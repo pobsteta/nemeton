@@ -1,6 +1,20 @@
 # Changelog
 
-## nemeton 2026.11.48.9000 (development)
+## nemeton 2026.11.49 (2026-11-28)
+
+Release du coeur qui permet a l’application de lancer l’arbitrage par le
+LLM : etage 2 du plan d’actions P4 (actions candidates, options
+chiffrees, priorite, contexte structure pour le LLM). La matrice
+signal-action est provisoire (relecture par un forestier non faite).
+
+**Aucun retrait ni changement de signature d’une fonction exportee
+stable** (ajouts seuls :
+[`p4_regles_actions()`](https://pobsteta.github.io/nemeton/reference/p4_regles_actions.md),
+[`p4_valider_regles_actions()`](https://pobsteta.github.io/nemeton/reference/p4_valider_regles_actions.md),
+[`p4_actions_candidates()`](https://pobsteta.github.io/nemeton/reference/p4_actions_candidates.md),
+[`p4_options()`](https://pobsteta.github.io/nemeton/reference/p4_options.md),
+[`p4_prioriser()`](https://pobsteta.github.io/nemeton/reference/p4_prioriser.md),
+[`p4_contexte_llm()`](https://pobsteta.github.io/nemeton/reference/p4_contexte_llm.md)).
 
 ### P4 : actions candidates, options et priorite (spec 072, section 15, mission 104)
 
