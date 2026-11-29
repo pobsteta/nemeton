@@ -10,6 +10,16 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.55] - 2026-11-29
+
+### Added
+- `create_validation_sampling_plan()` accepts `source = "ICD"` (sampling on the `niveau` layer of `read_icd_raster()`); other sources unchanged.
+- `s2_disposition_projet()` (exported): `"par_source"` when the `.migration_source_s2.json` marker exists, `"ancienne"` otherwise.
+- `p4_prix_reference()` and `p4_prix_par_essence()`: reference table of standing-timber prices (France Bois Foret for private forest, ONF for public forest); the default P4 computation is unchanged.
+
+### Changed
+- `s2_migrer_dossiers_source()` writes the marker when `reconfort/s2_bands*` already exist identically in `sentinel2_sen2cor`, and also migrates `fast_alert_mask`.
+
 ## [2026.11.54] - 2026-11-29
 
 ### Fixed
