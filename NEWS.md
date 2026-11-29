@@ -1,11 +1,11 @@
-# nemeton 2026.11.50.9000 (development)
+# nemeton 2026.11.51.9000 (development)
 
 ## Nouvelle disposition, a activer
 
 - **Dossiers par source Sentinel-2 (mission 108), eteints par defaut.** Une nouvelle disposition range chaque cache et chaque
   dossier de resultats du suivi sanitaire qui depend de la source dans `<dossier>_sen2cor` ou `<dossier>_theia`. Elle est
   **eteinte par defaut** : tant que l'option `nemeton.dossiers_par_source` n'est pas `TRUE` (`s2_dossiers_par_source(TRUE)`),
-  tout se comporte exactement comme en 2026.11.50 (Sen2Cor dans le dossier tel quel, THEIA dans `<dossier>_theia`, RECONFORT et
+  tout se comporte exactement comme en 2026.11.51 (Sen2Cor dans le dossier tel quel, THEIA dans `<dossier>_theia`, RECONFORT et
   `fast*` inchanges, y compris quand `source_s2` est donne). Mettre a jour le coeur ne change donc rien pour l'application ni
   pour nemetonmcp tant que l'option reste eteinte.
 - **Allumee**, la disposition s'applique quand `source_s2` est donne : bandes `sentinel2`, `fordead`, `icd`, `fast_raster` et `fast`
@@ -53,6 +53,24 @@
 
 Specification : `specs/073-dossiers-par-source/inventaire.md`. Les bandes RECONFORT gardees apres decoupage sur l'AOI sont
 reportees a la mission 110.
+
+# nemeton 2026.11.51 (2026-11-29)
+
+- **fix : FAST et l'ICD trouvent enfin les scènes THEIA.** Projet réel du
+  2026-11-29 (zone 76) : FAST sur THEIA ne calculait rien, `No cached NDVI scene
+  in [2017-01-01, 2026-11-29] under '.../sentinel2_theia'`, alors que le dossier
+  portait 226 scènes complètes. `.s2_scene_date()` lisait la date d'acquisition
+  sur le seul 3e champ `_` de l'identifiant : juste pour sen2cor
+  (`S2A_MSIL2A_20170314T104011_…`), faux pour THEIA
+  (`SENTINEL2A_20170403-104749-373_L2A_T31TFN_C`, 3e champ `L2A`), d'où une date
+  NA et toutes les scènes écartées par `.enumerate_cache_scenes()` (FAST) et
+  `.icd_scenes_cache()` (ICD). La date est maintenant le 3e champ s'il en donne
+  une valide (inchangé pour sen2cor et ESA, la date de traitement ne gagne
+  jamais), sinon le premier champ qui commence par `AAAAMMJJ`. Sur le vrai cache :
+  226 scènes FAST et 194 ICD au lieu de 0, cache sen2cor inchangé (189). Les
+  tests de la mission 096 posaient des scènes nommées comme sen2cor dans le
+  dossier `_theia` : le nouveau test utilise de vrais noms THEIA. Les résultats
+  FAST et ICD THEIA calculés avant cette version sont à refaire.
 
 # nemeton 2026.11.50 (2026-11-29)
 
