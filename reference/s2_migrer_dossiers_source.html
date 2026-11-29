@@ -17,7 +17,7 @@ overwrites an existing target folder."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.54</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.54.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,7 +174,7 @@ calibrated on).</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A `data.frame` journal with columns `dossier`, `de`, `vers`,
-  `source`, `action` (`"renomme"`, `"fusionne"`, `"conflit"`, `"conforme"`,
+  `source`, `action` (`"renomme"`, `"fusionne"`, `"doublon"`, `"conflit"`, `"conforme"`,
   `"echec"`, `"lien"`, `"occupe"`, `"inconnu"`) and `detail`.</p>
     </div>
     <div class="section level2">
@@ -190,7 +190,8 @@ because the methods would not find the renamed folders.</p>
     zone without a readable source takes `sen2cor` when the folder carries no
     suffix, `theia` when it is `_theia`. A `_theia` folder whose results say
     `sen2cor` (THEIA to Sen2Cor fallback) becomes `_sen2cor`.</p></li>
-<li><p>`fast_raster`, `fast`: the source is the `source_s2` tag of the COG
+<li><p>`fast_raster`, `fast`, `fast_alert_mask` (the FAST mask cache written
+    by the application): the source is the `source_s2` tag of the COG
     when readable, else `source_fast`, else `sen2cor` (`theia` for a `_theia`
     folder).</p></li>
 <li><p>`reconfort` (in `&lt;L&gt;` and in the project `cache` folder): each
@@ -205,8 +206,10 @@ because the methods would not find the renamed folders.</p>
     The old RECONFORT band caches `s2_bands` and `s2_bands_sen2cor` are
     **merged**, scene by scene and without overwriting, into the common
     Sen2Cor band cache `&lt;L&gt;/sentinel2_sen2cor`: a scene already present
-    there keeps its version, the old copy stays where it is and is reported
-    (`action = "conflit"`, one line per scene), so nothing is lost. What
+    there keeps its version and the old copy stays where it is, so nothing is
+    lost. When both copies hold the same files (same names, sizes and md5
+    sums) the old one is a duplicate (`action = "doublon"`); when they
+    differ it is a collision (`action = "conflit"`). One line per scene. What
     cannot be placed is left in place and reported (`action = "inconnu"`).</p></li>
 <li><p>`&lt;L&gt;/../zone_&lt;id&gt;` (RECONFORT copies kept at the project cache root)
     move to `&lt;L&gt;/../reconfort_&lt;source&gt;/zone_&lt;id&gt;`.</p></li>
@@ -225,14 +228,16 @@ everything in place (`action = "echec"`).</p>
 <p>The journal is also written to `&lt;L&gt;/.migration_source_s2.json`, **only when
 no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
 next call resumes what is left. The `"inconnu"` lines (source that cannot be
-read) do NOT hold the marker back and are not resumed: they stay in place
+read) and the `"doublon"` lines (old band copy identical to the common cache,
+left in place) do NOT hold the marker back and are not resumed: they stay in place
 until the caller moves them. Once the marker exists, a second call does
 nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
 `refaire = TRUE`.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[s2_dossier_source()], [s2_dossiers_par_source()]</p></div>
+    <div class="dont-index"><p>[s2_dossier_source()], [s2_dossiers_par_source()],
+[s2_disposition_projet()]</p></div>
     </div>
 
     <div class="section level2">
@@ -241,7 +246,7 @@ nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"sentinel2"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">s2_migrer_dossiers_source</span><span class="op">(</span><span class="va">d</span>, force <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dossier"</span>, <span class="st">"vers"</span>, <span class="st">"action"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     dossier                                           vers  action</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 sentinel2 /tmp/RtmpXifKqe/cache/layers/sentinel2_sen2cor renomme</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 sentinel2 /tmp/RtmpTLIgSo/cache/layers/sentinel2_sen2cor renomme</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

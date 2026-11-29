@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.54</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.54.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,7 +132,7 @@
 <span>  classes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3L</span>, <span class="fl">4L</span><span class="op">)</span>,</span>
 <span>  control_classes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span><span class="op">)</span>,</span>
 <span>  buffer_m <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  source <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FORDEAD"</span>, <span class="st">"FAST"</span>, <span class="st">"RECONFORT"</span><span class="op">)</span>,</span>
+<span>  source <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FORDEAD"</span>, <span class="st">"FAST"</span>, <span class="st">"RECONFORT"</span>, <span class="st">"ICD"</span><span class="op">)</span>,</span>
 <span>  weighting <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uniform"</span>, <span class="st">"continuous"</span><span class="op">)</span>,</span>
 <span>  weight_raster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -188,12 +188,19 @@ cells before drawing (cf. [fordead_alert_mask()]). Default `0`.</p></dd>
 
 <dt id="arg-source">source<a class="anchor" aria-label="anchor" href="#arg-source"></a></dt>
 <dd><p>Character. Tag stored on every row (`"FORDEAD"`,
-`"FAST"` or `"RECONFORT"`) so the field crew knows which pipeline
-raised the alert. Default `"FORDEAD"`. The function samples any
+`"FAST"`, `"RECONFORT"` or `"ICD"`) so the field crew knows which
+pipeline raised the alert. Default `"FORDEAD"`. The function samples any
 single-layer categorical `alert_raster` by `classes`; for
 `"RECONFORT"` the caller passes the broadleaf class raster (codes
 1 sain / 2 dépérissant / 3 très-dépérissant) with `classes = c(2, 3)`,
-`control_classes = c(1)`.</p></dd>
+`control_classes = c(1)`. For `"ICD"` the caller passes the `"niveau"`
+layer of [read_icd_raster()]: levels 0 normal, 1 watch, 2 alert, 3 strong
+alert, 4 repeated alert, in increasing severity as for FAST and FORDEAD,
+so the defaults `classes = c(3L, 4L)` and `control_classes = c(0L)` apply
+unchanged. With `weighting = "continuous"`, no ICD layer is proposed:
+`icd_min` lowers with severity (the reverse of what `weight_raster`
+expects), so the caller must supply a severity raster oriented the right
+way.</p></dd>
 
 
 <dt id="arg-weighting">weighting<a class="anchor" aria-label="anchor" href="#arg-weighting"></a></dt>

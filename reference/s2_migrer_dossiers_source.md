@@ -44,9 +44,9 @@ s2_migrer_dossiers_source(
 ## Value
 
 A \`data.frame\` journal with columns \`dossier\`, \`de\`, \`vers\`,
-\`source\`, \`action\` (\`"renomme"\`, \`"fusionne"\`, \`"conflit"\`,
-\`"conforme"\`, \`"echec"\`, \`"lien"\`, \`"occupe"\`, \`"inconnu"\`)
-and \`detail\`.
+\`source\`, \`action\` (\`"renomme"\`, \`"fusionne"\`, \`"doublon"\`,
+\`"conflit"\`, \`"conforme"\`, \`"echec"\`, \`"lien"\`, \`"occupe"\`,
+\`"inconnu"\`) and \`detail\`.
 
 ## Details
 
@@ -68,9 +68,10 @@ Rules, folder by folder (\`\<L\>\` is \`cache_layers_dir\`):
   \`\_theia\` folder whose results say \`sen2cor\` (THEIA to Sen2Cor
   fallback) becomes \`\_sen2cor\`.
 
-- \`fast_raster\`, \`fast\`: the source is the \`source_s2\` tag of the
-  COG when readable, else \`source_fast\`, else \`sen2cor\` (\`theia\`
-  for a \`\_theia\` folder).
+- \`fast_raster\`, \`fast\`, \`fast_alert_mask\` (the FAST mask cache
+  written by the application): the source is the \`source_s2\` tag of
+  the COG when readable, else \`source_fast\`, else \`sen2cor\`
+  (\`theia\` for a \`\_theia\` folder).
 
 - \`reconfort\` (in \`\<L\>\` and in the project \`cache\` folder): each
   \`zone\_\<id\>\` takes the source of its latest run
@@ -86,9 +87,12 @@ Rules, folder by folder (\`\<L\>\` is \`cache_layers_dir\`):
   \`s2_bands\` and \`s2_bands_sen2cor\` are \*\*merged\*\*, scene by
   scene and without overwriting, into the common Sen2Cor band cache
   \`\<L\>/sentinel2_sen2cor\`: a scene already present there keeps its
-  version, the old copy stays where it is and is reported (\`action =
-  "conflit"\`, one line per scene), so nothing is lost. What cannot be
-  placed is left in place and reported (\`action = "inconnu"\`).
+  version and the old copy stays where it is, so nothing is lost. When
+  both copies hold the same files (same names, sizes and md5 sums) the
+  old one is a duplicate (\`action = "doublon"\`); when they differ it
+  is a collision (\`action = "conflit"\`). One line per scene. What
+  cannot be placed is left in place and reported (\`action =
+  "inconnu"\`).
 
 - \`\<L\>/../zone\_\<id\>\` (RECONFORT copies kept at the project cache
   root) move to \`\<L\>/../reconfort\_\<source\>/zone\_\<id\>\`.
@@ -110,15 +114,17 @@ TARGET is inspected the same way (and never moved); a rename that fails
 The journal is also written to \`\<L\>/.migration_source_s2.json\`,
 \*\*only when no line is \`"echec"\`, \`"conflit"\`, \`"occupe"\` or
 \`"lien"\`\*\*; otherwise the next call resumes what is left. The
-\`"inconnu"\` lines (source that cannot be read) do NOT hold the marker
-back and are not resumed: they stay in place until the caller moves
-them. Once the marker exists, a second call does nothing and returns an
-empty journal (attribute \`deja_fait\` is \`TRUE\`), unless \`refaire =
-TRUE\`.
+\`"inconnu"\` lines (source that cannot be read) and the \`"doublon"\`
+lines (old band copy identical to the common cache, left in place) do
+NOT hold the marker back and are not resumed: they stay in place until
+the caller moves them. Once the marker exists, a second call does
+nothing and returns an empty journal (attribute \`deja_fait\` is
+\`TRUE\`), unless \`refaire = TRUE\`.
 
 ## See also
 
-\[s2_dossier_source()\], \[s2_dossiers_par_source()\]
+\[s2_dossier_source()\], \[s2_dossiers_par_source()\],
+\[s2_disposition_projet()\]
 
 ## Examples
 
@@ -127,5 +133,5 @@ d <- file.path(tempdir(), "cache", "layers")
 dir.create(file.path(d, "sentinel2"), recursive = TRUE)
 s2_migrer_dossiers_source(d, force = TRUE)[, c("dossier", "vers", "action")]
 #>     dossier                                           vers  action
-#> 1 sentinel2 /tmp/RtmpXifKqe/cache/layers/sentinel2_sen2cor renomme
+#> 1 sentinel2 /tmp/RtmpTLIgSo/cache/layers/sentinel2_sen2cor renomme
 ```

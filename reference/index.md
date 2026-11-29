@@ -180,6 +180,12 @@ Volume bois, productivite station et qualite bois d’oeuvre
 - [`p4_valider_parametres()`](https://pobsteta.github.io/nemeton/reference/p4_valider_parametres.md)
   : Validate a P4 parameter list
 
+- [`p4_prix_reference()`](https://pobsteta.github.io/nemeton/reference/p4_prix_reference.md)
+  : Reference prices of standing timber, by species (P4)
+
+- [`p4_prix_par_essence()`](https://pobsteta.github.io/nemeton/reference/p4_prix_par_essence.md)
+  : Named price vector for the P4 parameters
+
 - [`p4_synthese_foret()`](https://pobsteta.github.io/nemeton/reference/p4_synthese_foret.md)
   : P4 summary at forest scale (spec 072, section 7)
 
@@ -685,6 +691,8 @@ Ingestion des scenes, series par pixel, zones et caches de suivi
   : Sentinel-2 source of a health-monitoring method
 - [`s2_dossier_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossier_source.md)
   : Source-specific folder of a health-monitoring cache or result
+- [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  : Tell which folder layout a project uses
 - [`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md)
   : Switch of the per-source folder layout
 - [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md)

@@ -1,5 +1,48 @@
 # Changelog
 
+## nemeton 2026.11.54.9000 (development)
+
+- **Prix de reference du bois sur pied pour P4** (mission 118).
+  `p4_prix_reference(foret, categorie)` rend la table
+  `inst/extdata/p4_prix_reference.csv` (36 prix, chacun avec source,
+  page, licence et annee) : foret privee, France Bois Foret, indicateur
+  2026 (prix 2025, reutilisation autorisee), 14 lignes ; foret publique,
+  ONF, ventes d’automne 2024, annexe 1 du bilan de Genere (CC BY 4.0),
+  22 lignes par essence et classe de diametre. Meleze et « autres »
+  absents : aucun prix invente.
+  `p4_prix_par_essence(foret, categorie, approchee)` en tire le vecteur
+  nomme pour `prix$par_essence`, cle par les codes a quatre lettres que
+  P4 recoit (`QUPE`, `FASY`, … : ceux de
+  [`enrich_parcels_bdforet()`](https://pobsteta.github.io/nemeton/reference/enrich_parcels_bdforet.md)
+  et de P1) d’apres `inst/extdata/p4_prix_essences.csv` (pivot ESPAR).
+  Le prix du pin laricio s’applique a `PINI` (pin noir d’Autriche) par
+  defaut (decision de Pascal, 2026-11-29) ; `approchee = FALSE`
+  l’ecarte. **Le calcul par defaut de P4 ne change pas** :
+  `p4_parametres.yml` garde `par_essence: {}`.
+
+- **Disposition du projet et migration plus complete** (mission 117).
+  `s2_disposition_projet(cache_layers_dir)` (exportee) rend
+  `"par_source"` si le marqueur `.migration_source_s2.json` existe,
+  sinon `"ancienne"` : regle unique pour l’application et nemetonmcp.
+  [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md)
+  pose maintenant le marqueur quand les bandes `reconfort/s2_bands*`
+  existent deja a l’identique (memes noms, tailles, md5) dans
+  `sentinel2_sen2cor` : action `doublon`, l’ancienne copie reste en
+  place ; des fichiers differents restent un `conflit`. Elle migre aussi
+  `fast_alert_mask` vers `fast_alert_mask_<source>`.
+
+- **Validation : l’ICD devient une source de plan** (mission 115).
+  [`create_validation_sampling_plan()`](https://pobsteta.github.io/nemeton/reference/create_validation_sampling_plan.md)
+  accepte `source = "ICD"` (ajout d’une valeur, signature inchangee ;
+  FORDEAD, FAST et RECONFORT sont inchanges). Le plan se tire sur la
+  couche `niveau` de
+  [`read_icd_raster()`](https://pobsteta.github.io/nemeton/reference/read_icd_raster.md)
+  (0 normal, 1 surveillance, 2 alerte, 3 alerte forte, 4 alerte repetee
+  : gravite croissante, comme FAST et FORDEAD), avec les classes par
+  defaut `c(3, 4)` et le temoin `0`. Aucune couche continue de l’ICD
+  n’est proposee pour `weighting = "continuous"` : `icd_min` baisse avec
+  la gravite, a l’inverse de ce qu’attend `weight_raster`.
+
 ## nemeton 2026.11.54 (2026-11-29)
 
 - **fix : un OOM d’un moteur plafonné est de nouveau nommé « ran out of
