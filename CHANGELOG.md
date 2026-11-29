@@ -10,6 +10,14 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.52] - 2026-11-29
+
+### Added
+- Source-specific Sentinel-2 folders (mission 108): `s2_dossier_source()`, `s2_dossiers_par_source()`, `s2_migrer_dossiers_source()`, `reconfort_resultat_existant()`; optional `source_s2 = NULL` argument on the FORDEAD and ICD readers. The layout is **off by default** (option `nemeton.dossiers_par_source`), so behaviour is unchanged until it is switched on.
+
+### Fixed
+- RECONFORT readers (`reconfort_cache_manifest()`, `read_reconfort_alert_mask()`, `read_reconfort_pixel_series()`) now find zone ids >= 100000 (`zone_100000`, not `zone_1e+05`).
+
 ## [2026.11.51] - 2026-11-29
 
 ### Fixed
