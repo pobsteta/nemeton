@@ -194,6 +194,10 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-11-29 — Release `2026.11.55` : validation ICD, disposition par projet, prix de reference P4
+
+- Contient les missions 115, 117 et 118 (PR #727) : l'ICD source du plan de validation, `s2_disposition_projet()` et la migration complete, la table des prix du bois sur pied pour P4. Aucun changement cassant.
+
 ### 2026-11-29 — Verdict systemd attendu 10 s, release `2026.11.54` ; spec 074 proposée
 
 - Run RECONFORT zone 76 relancé avec `prlimit` (2026.11.50) : 6 chunks sur 7 écrits (0 le matin), puis OOM du cgroup à 18:43:04 (python 12,2 Go sous 12G, journal du noyau). Le pic d'IOTA² est surtout fixe et grandit avec les 269 dates (2025 et 2026, fenêtre voulue). Reste à faire : relancer avec `NEMETON_MEMORY_MAX=16G` (31 Go sur la machine).

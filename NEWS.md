@@ -1,4 +1,6 @@
-# nemeton 2026.11.54.9000 (development)
+# nemeton 2026.11.55 (2026-11-29)
+
+Resume : le plan de validation accepte l'ICD comme source ; `s2_disposition_projet()` (exportee) et une migration des dossiers Sentinel-2 plus complete ; la table de reference des prix du bois sur pied (France Bois Foret et ONF) pour P4. Aucun changement cassant : le calcul par defaut de P4 ne change pas, la disposition par source reste eteinte par defaut, `create_validation_sampling_plan()` gagne une valeur sans changer de signature.
 
 - **Prix de reference du bois sur pied pour P4** (mission 118). `p4_prix_reference(foret, categorie)` rend la table
   `inst/extdata/p4_prix_reference.csv` (36 prix, chacun avec source, page, licence et annee) : foret privee, France Bois Foret,
