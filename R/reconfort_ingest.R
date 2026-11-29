@@ -308,6 +308,52 @@ reconfort_aoi_tiles <- function(aoi, prefix = TRUE) {
 }
 
 
+# Limite de descripteurs de fichiers (RLIMIT_NOFILE) du processus R courant,
+# lue dans /proc : `c(soft = , hard = )` en chaînes ("unlimited" possible), ou
+# NULL hors Linux / si illisible.
+.nofile_limits <- function(path = "/proc/self/limits") {
+  lignes <- tryCatch(suppressWarnings(readLines(path, warn = FALSE)),
+                     error = function(e) character())
+  l <- grep("^Max open files", lignes, value = TRUE)
+  if (length(l) != 1L) return(NULL)
+  champs <- strsplit(trimws(sub("^Max open files", "", l)), "[[:space:]]+")[[1L]]
+  if (length(champs) < 2L) return(NULL)
+  c(soft = champs[[1L]], hard = champs[[2L]])
+}
+
+# Relève la limite douce de descripteurs de l'enfant au niveau de sa limite dure,
+# en préfixant la commande par `prlimit --nofile=<dure>: --`.
+#
+# Incident 2026-11-29 (zone 76, T31TFN) : 269 dates S2 — 6 187 fichiers — et
+# les 7 chunks de classification IOTA2 tombent sur `Too many open files
+# [system:24]` : OTB ouvre les bandes de toutes les dates à la fois. L'app
+# tournait avec la limite douce par défaut de systemd utilisateur (1024 ; dure
+# 1 048 576), et un `systemd-run --scope` HÉRITE des limites de l'appelant —
+# `--property=LimitNOFILE=` ne s'applique pas à un scope (propriété d'exécution
+# d'un service). Monter la douce jusqu'à la dure ne demande aucun privilège.
+#
+# `prlimit` exécute la commande en place (execve), tout comme `systemd-run
+# --scope` : le PID suivi par l'appelant reste celui du vrai travail. Sans
+# `prlimit` (non-Linux), ou si la douce vaut déjà la dure : commande inchangée.
+.raise_nofile <- function(cmd,
+                          prlimit = if (identical(.Platform$OS.type, "unix"))
+                            unname(Sys.which("prlimit")) else "",
+                          limits = .nofile_limits()) {
+  if (is.null(prlimit) || !nzchar(prlimit) || is.null(limits)) return(cmd)
+  soft <- limits[["soft"]]
+  hard <- limits[["hard"]]
+  if (identical(soft, hard)) return(cmd)
+  if (!identical(hard, "unlimited")) {
+    s <- suppressWarnings(as.numeric(soft))
+    h <- suppressWarnings(as.numeric(hard))
+    if (is.na(s) || is.na(h) || s >= h) return(cmd)
+  }
+  cmd$args <- c(paste0("--nofile=", hard, ":"), "--", cmd$command, cmd$args)
+  cmd$command <- prlimit
+  cmd
+}
+
+
 # Variables d'environnement des sous-processus python RECONFORT.
 # PYTHONDONTWRITEBYTECODE : les scripts tournent depuis le dossier installe du
 # paquet (inst/python/reconfort) ; sans elle, python y ecrit ses __pycache__
@@ -356,6 +402,7 @@ reconfort_aoi_tiles <- function(aoi, prefix = TRUE) {
       "-config_file", shQuote(cfg)),
     unit = unit
   )
+  cmd <- .raise_nofile(cmd)
   st <- withr::with_envvar(
     .reconfort_py_envvars(),
     withr::with_dir(workdir, {

@@ -1,11 +1,11 @@
-# nemeton (development version)
+# nemeton 2026.11.50.9000 (development)
 
 ## Nouvelle disposition, a activer
 
 - **Dossiers par source Sentinel-2 (mission 108), eteints par defaut.** Une nouvelle disposition range chaque cache et chaque
   dossier de resultats du suivi sanitaire qui depend de la source dans `<dossier>_sen2cor` ou `<dossier>_theia`. Elle est
   **eteinte par defaut** : tant que l'option `nemeton.dossiers_par_source` n'est pas `TRUE` (`s2_dossiers_par_source(TRUE)`),
-  tout se comporte exactement comme en 2026.11.49 (Sen2Cor dans le dossier tel quel, THEIA dans `<dossier>_theia`, RECONFORT et
+  tout se comporte exactement comme en 2026.11.50 (Sen2Cor dans le dossier tel quel, THEIA dans `<dossier>_theia`, RECONFORT et
   `fast*` inchanges, y compris quand `source_s2` est donne). Mettre a jour le coeur ne change donc rien pour l'application ni
   pour nemetonmcp tant que l'option reste eteinte.
 - **Allumee**, la disposition s'applique quand `source_s2` est donne : bandes `sentinel2`, `fordead`, `icd`, `fast_raster` et `fast`
@@ -53,6 +53,24 @@
 
 Specification : `specs/073-dossiers-par-source/inventaire.md`. Les bandes RECONFORT gardees apres decoupage sur l'AOI sont
 reportees a la mission 110.
+
+# nemeton 2026.11.50 (2026-11-29)
+
+- **fix : RECONFORT ne meurt plus de `Too many open files` sur une longue série S2.**
+  Run réel du 2026-11-29 (zone 76, tuile T31TFN, 269 dates, 6 187 fichiers) : les
+  7 chunks de classification IOTA2 tombaient sur
+  `boost::filesystem::directory_iterator::construct: Too many open files [system:24]`
+  (OTB ouvre les bandes de toutes les dates à la fois), aucun chunk écrit,
+  `IOTA2 produced no Classif_Seed_0.tif`. Cause : l'app tournait avec la limite
+  douce par défaut de systemd utilisateur (1024 descripteurs, dure 1 048 576), et
+  un `systemd-run --scope` hérite des limites de son appelant
+  (`--property=LimitNOFILE=` ne s'applique pas à un scope). Les enfants plafonnés
+  (`run_memory_capped()` et les scripts python RECONFORT) sont désormais lancés
+  sous `prlimit --nofile=<dure>:`, qui monte la limite douce à la dure sans
+  privilège ; le PID suivi reste celui du travail (`prlimit` et `systemd-run
+  --scope` s'exécutent en place). Sans `prlimit` (hors Linux), ou quand la douce
+  vaut déjà la dure, la commande est inchangée. Vérifié de bout en bout : parent à
+  1024, enfant plafonné à 1 048 576. Signatures inchangées.
 
 # nemeton 2026.11.49 (2026-11-28)
 
