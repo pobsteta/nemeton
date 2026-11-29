@@ -15,7 +15,9 @@ p4_synthese_foret(
 \item{units}{Output of \code{\link[=indicateur_p4_rendement_net]{indicateur_p4_rendement_net()}}.}
 
 \item{capital_field, surface_field}{Capital (EUR/ha) and area (ha) columns;
-without \code{surface_field}, the area of an \code{sf} object is used.}
+without \code{surface_field}, the area of an \code{sf} object is used. When
+\code{capital_field} is absent, the column \code{p4_capital} of
+\code{\link[=indicateur_p4_rendement_net]{indicateur_p4_rendement_net()}} is used.}
 
 \item{parametres}{Parameter list; default \code{\link[=p4_parametres]{p4_parametres()}}.}
 }

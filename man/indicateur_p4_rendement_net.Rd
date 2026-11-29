@@ -40,7 +40,10 @@ a \code{ndp} column of \code{units} is also honoured. Unknown means signal only.
 }
 \value{
 \code{units} with \code{P4}, \code{P4_norm}, \code{p4_rendement_brut},
-\verb{p4_perte_<alea>}, \code{p4_pertes_attendues}, \code{p4_rendement_geometrique},
+\code{p4_capital} and \code{p4_gain_valeur} (EUR/ha and EUR/ha/yr actually used,
+supplied or computed from the prices; \code{NA} where P4 is \code{NA} for lack of a
+price; supplied columns are never modified), \verb{p4_perte_<alea>},
+\code{p4_pertes_attendues}, \code{p4_rendement_geometrique},
 \code{p4_taux_exige}, \code{p4_ecart}, \code{p4_decision}, \code{p4_alea_dominant},
 \code{p4_signal_seulement}, \code{p4_ndp} and \code{p4_status}.
 }
