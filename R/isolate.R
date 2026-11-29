@@ -343,6 +343,9 @@ run_memory_capped <- function(fun, args = list(), package = "nemeton",
     c(f_script, f_in, f_out),
     memory_max = mm, systemd_run = systemd, unit = unit
   )
+  # Limite douce de descripteurs montée à la dure : le scope hérite sinon des
+  # 1024 de l'app, trop peu pour OTB/IOTA2 (incident 2026-11-29).
+  cmd <- .raise_nofile(cmd)
   # Naming the unit costs `--collect`, so we do its cleanup ourselves — on every
   # exit path, including the caller's interrupt.
   if (!is.null(cmd$unit)) on.exit(.capped_scope_reset(cmd$unit), add = TRUE)
