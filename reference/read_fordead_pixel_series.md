@@ -15,7 +15,8 @@ read_fordead_pixel_series(
   xy,
   crs = 4326,
   run_id = NULL,
-  cache_dir
+  cache_dir,
+  source_s2 = NULL
 )
 ```
 
@@ -47,6 +48,16 @@ read_fordead_pixel_series(
 
   Character(1). Root of the FORDEAD cache, typically
   \`\<project\>/cache/layers/fordead\`. Required.
+
+- source_s2:
+
+  Used only when the option \`nemeton.dossiers_par_source\` is on
+  (\[s2_dossiers_par_source()\]); ignored otherwise. \`NULL\` (default):
+  the folder of the FORDEAD default source (\`\<cache_dir\>\_sen2cor\`)
+  when it exists, else \`cache_dir\` as given; \`"theia"\` /
+  \`"sen2cor"\`: that source folder, else \`cache_dir\` without suffix
+  (the layout before the migration). With the option on, pass the source
+  of the run.
 
 ## Value
 

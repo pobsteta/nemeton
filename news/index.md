@@ -1,5 +1,111 @@
 # Changelog
 
+## nemeton 2026.11.51.9000 (development)
+
+### Nouvelle disposition, a activer
+
+- **Dossiers par source Sentinel-2 (mission 108), eteints par defaut.**
+  Une nouvelle disposition range chaque cache et chaque dossier de
+  resultats du suivi sanitaire qui depend de la source dans
+  `<dossier>_sen2cor` ou `<dossier>_theia`. Elle est **eteinte par
+  defaut** : tant que l’option `nemeton.dossiers_par_source` n’est pas
+  `TRUE` (`s2_dossiers_par_source(TRUE)`), tout se comporte exactement
+  comme en 2026.11.51 (Sen2Cor dans le dossier tel quel, THEIA dans
+  `<dossier>_theia`, RECONFORT et `fast*` inchanges, y compris quand
+  `source_s2` est donne). Mettre a jour le coeur ne change donc rien
+  pour l’application ni pour nemetonmcp tant que l’option reste eteinte.
+- **Allumee**, la disposition s’applique quand `source_s2` est donne :
+  bandes `sentinel2`, `fordead`, `icd`, `fast_raster` et `fast`
+  (suffixes d’apres le suffixe de `cache_dir` : `sentinel2_<source>`
+  donne `fast_<source>` et `fast_raster_<source>`) et RECONFORT (dossier
+  de travail et resultats `zone_<id>/` sous `reconfort_sen2cor` ou
+  `reconfort_theia`, frere de `cache_dir` quand il s’appelle
+  `reconfort`, sinon `<cache_dir>/reconfort_<source>` ; un temoin
+  `reconfort_run_<run_id>.json` est ecrit ; apres un repli de voie le
+  `final/` est aussi copie dans le dossier de la source effective ; le
+  cache de bandes Sen2Cor de RECONFORT est le cache commun
+  `sentinel2_sen2cor`). **Chaque appel doit alors passer `source_s2`** :
+  sans lui, les ecritures gardent le dossier donne et les lectures
+  cherchent le dossier de la source par defaut de la methode, avec
+  l’ancien emplacement en repli. Apres un repli THEIA vers Sen2Cor, la
+  serie entiere va dans `_sen2cor`.
+- `s2_dossier_source(dossier, source)` (exportee) est la regle unique de
+  nommage, idempotente.
+  [`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md)
+  lit ou pose l’option.
+- `s2_migrer_dossiers_source(<projet>/cache/layers)` renomme les
+  dossiers existants d’apres la source lue dans leurs resultats
+  (`run_meta.json`, `meta.json` de l’ICD, tag du COG FAST, argument
+  `source_fast`) : `_sen2cor` sans source lisible, `reconfort/` sans
+  source `reconfort_theia`, le contenu commun de `reconfort/` reparti
+  selon la source de chaque run. Elle refuse d’agir tant que l’option
+  est eteinte (`force = TRUE` pour passer outre), ne recalcule rien, ne
+  supprime rien, n’ecrase rien, ne deplace jamais la cible d’un lien
+  symbolique (le lien est renomme, ou refuse ; sa cible est inspectee),
+  saute un dossier qui porte un `.lock` vivant, des fichiers `.tmp_*` ou
+  des `*.tmp` (cache de bandes en cours d’ecriture), fusionne zone par
+  zone sans collision, signale les conflits, rend un journal et n’ecrit
+  `.migration_source_s2.json` que si rien n’a echoue, conflit, ete
+  occupe ou refuse (un second appel ne fait alors rien ; les lignes
+  `inconnu` ne retiennent pas le marqueur et ne sont pas reprises). Les
+  anciennes bandes de RECONFORT (`reconfort/s2_bands*`) sont
+  **fusionnees**, scene par scene et sans ecraser, dans le cache commun
+  `sentinel2_sen2cor` : une scene deja presente garde sa version,
+  l’ancienne reste en place et est signalee (`conflit`). Les dossiers de
+  travail `run_z...` du cache `<projet>/cache` vont dans
+  `reconfort_<source>/reconfort/`.
+- [`reconfort_cache_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_cache_manifest.md),
+  [`read_reconfort_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_alert_mask.md)
+  et
+  [`read_reconfort_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_pixel_series.md)
+  gagnent un dernier argument optionnel `source_s2 = NULL` (ajout
+  compatible, sans effet tant que l’option est eteinte).
+  `reconfort_cache_manifest(run_id = X)` cherche X dans tous les
+  dossiers de source ; un `final/` dont `run_meta.json` contredit la
+  source demandee est ecarte ; le manifeste porte `attr(, "source_s2")`.
+  [`prune_orphan_zone_caches()`](https://pobsteta.github.io/nemeton/reference/prune_orphan_zone_caches.md)
+  connait les dossiers suffixes (option allumee).
+- Option allumee : les lecteurs RECONFORT
+  ([`reconfort_cache_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_cache_manifest.md),
+  [`read_reconfort_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_alert_mask.md),
+  [`read_reconfort_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_pixel_series.md),
+  [`reconfort_resultat_existant()`](https://pobsteta.github.io/nemeton/reference/reconfort_resultat_existant.md))
+  cherchent aussi dans `reconfort_<source>` quand le `cache_dir`
+  d’origine n’existe plus (apres une migration uniforme, ou pour un run
+  lance option allumee). Les lecteurs FORDEAD
+  ([`read_fordead_dieback_mask()`](https://pobsteta.github.io/nemeton/reference/read_fordead_dieback_mask.md),
+  [`read_fordead_layer()`](https://pobsteta.github.io/nemeton/reference/read_fordead_layer.md),
+  [`read_fordead_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_fordead_pixel_series.md))
+  et ICD
+  ([`read_icd_raster()`](https://pobsteta.github.io/nemeton/reference/read_icd_raster.md),
+  [`read_icd_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_icd_pixel_series.md))
+  gagnent un dernier argument optionnel `source_s2 = NULL` (ajout
+  compatible, sans effet option eteinte) : ils lisent le dossier de la
+  source, ou celui du defaut de la methode, avec l’ancien emplacement en
+  repli.
+
+### Correction
+
+- [`reconfort_cache_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_cache_manifest.md),
+  [`read_reconfort_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_alert_mask.md)
+  et
+  [`read_reconfort_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_pixel_series.md)
+  : un identifiant de zone de 100000 ou plus (`zone_100000`, et non
+  `zone_1e+05`) est desormais lu a la bonne place. C’est un ecart voulu
+  par rapport a 2026.11.49, qui ne retrouvait pas ces dossiers ; il vaut
+  aussi option eteinte.
+
+### Nouveautes
+
+- `reconfort_resultat_existant(cache_dir, zone_id, s2_year, source_s2 = NULL)`
+  : dernier run RECONFORT d’une zone et d’une annee (`run_id`, date,
+  source) ou `NULL`, pour demander avant de relancer ; la classification
+  seule se refait avec `skip_ingest = TRUE`.
+
+Specification : `specs/073-dossiers-par-source/inventaire.md`. Les
+bandes RECONFORT gardees apres decoupage sur l’AOI sont reportees a la
+mission 110.
+
 ## nemeton 2026.11.51 (2026-11-29)
 
 - **fix : FAST et l’ICD trouvent enfin les scènes THEIA.** Projet réel

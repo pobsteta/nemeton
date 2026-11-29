@@ -683,6 +683,14 @@ Ingestion des scenes, series par pixel, zones et caches de suivi
   : Ingest a Sentinel-2 time series for the plots of a monitoring zone
 - [`s2_source_resoudre()`](https://pobsteta.github.io/nemeton/reference/s2_source_resoudre.md)
   : Sentinel-2 source of a health-monitoring method
+- [`s2_dossier_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossier_source.md)
+  : Source-specific folder of a health-monitoring cache or result
+- [`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md)
+  : Switch of the per-source folder layout
+- [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md)
+  : Migrate existing health-monitoring folders to the per-source layout
+- [`reconfort_resultat_existant()`](https://pobsteta.github.io/nemeton/reference/reconfort_resultat_existant.md)
+  : Latest existing RECONFORT result of a zone and year
 - [`build_ndvi_season_composite()`](https://pobsteta.github.io/nemeton/reference/build_ndvi_season_composite.md)
   : Season NDVI composite from cached Sentinel-2 scenes
 - [`build_index_stack()`](https://pobsteta.github.io/nemeton/reference/build_index_stack.md)

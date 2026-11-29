@@ -14,7 +14,8 @@ read_reconfort_pixel_series(
   xy,
   crs = 4326,
   run_id = NULL,
-  cache_dir
+  cache_dir,
+  source_s2 = NULL
 )
 ```
 
@@ -46,6 +47,14 @@ read_reconfort_pixel_series(
 
   Character(1). Root of the RECONFORT cache, typically
   \`\<project\>/cache/layers/reconfort\`. Required.
+
+- source_s2:
+
+  Used only when the option \`nemeton.dossiers_par_source\` is on
+  (\[s2_dossiers_par_source()\]). \`NULL\` (default): the RECONFORT
+  default source folder, the legacy layout, then the other source
+  folder; \`"theia"\` / \`"sen2cor"\`: that source folder, then the
+  legacy layout.
 
 ## Value
 

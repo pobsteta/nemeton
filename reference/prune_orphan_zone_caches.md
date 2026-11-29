@@ -41,7 +41,10 @@ prune_orphan_zone_caches(
   \`zone\_\<id\>/\` folders. Default covers the FAST continuous
   (\`fast_alert\`, \`fast_raster\`), FAST 0-4 mask (\`fast_alert_mask\`,
   \`fast\`), validation-sampling (\`fast_sampling\`) and FORDEAD
-  (\`fordead\`) caches.
+  (\`fordead\`) caches. When the option \`nemeton.dossiers_par_source\`
+  is on (\[s2_dossiers_par_source()\]) and \`subdirs\` is not given, the
+  \`\_sen2cor\` and \`\_theia\` variants of these folders are listed too
+  (\`fast_sen2cor\`, \`fordead_theia\`, ...).
 
 - dry_run:
 

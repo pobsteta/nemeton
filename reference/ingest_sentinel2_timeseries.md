@@ -262,7 +262,11 @@ ingest_sentinel2_timeseries(
   switches the WHOLE series to Sen2Cor (class
   \`nemeton_s2_repli_sen2cor\`); a 401/403 or missing keys is an error.
   The effective source is written in the outputs as \`source_s2\` only
-  when this argument is given. See \[s2_source_resoudre()\].
+  when this argument is given. When the option
+  \`nemeton.dossiers_par_source\` is on (\[s2_dossiers_par_source()\]),
+  caches and results go to \`\_sen2cor\` / \`\_theia\` folders
+  (\[s2_dossier_source()\]) and \`source_s2\` must be given in every
+  call. See \[s2_source_resoudre()\].
 
 ## Value
 

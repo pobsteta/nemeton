@@ -13,7 +13,8 @@ read_icd_raster(
   annee,
   result_dir,
   layer = c("niveau", "classe", "icd_min", "mois_alerte", "n_mois_valides"),
-  a_date = FALSE
+  a_date = FALSE,
+  source_s2 = NULL
 )
 ```
 
@@ -42,6 +43,16 @@ read_icd_raster(
 
   Logical. Read the "to date" set (every year on the months already
   available this year) instead of the full season.
+
+- source_s2:
+
+  Used only when the option \`nemeton.dossiers_par_source\` is on
+  (\[s2_dossiers_par_source()\]); ignored otherwise. \`NULL\` (default):
+  the folder of the ICD default source (\`\<result_dir\>\_sen2cor\`)
+  when it exists, else \`result_dir\` as given; \`"theia"\` /
+  \`"sen2cor"\`: that source folder, else \`result_dir\` without suffix
+  (the layout before the migration). With the option on, pass the source
+  of the run.
 
 ## Value
 

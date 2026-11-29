@@ -36,7 +36,13 @@ from the `alert` table independently).
 ## Usage
 
 ``` r
-reconfort_cache_manifest(cache_dir, zone_id, run_id = NULL, include_range = FALSE)
+reconfort_cache_manifest(
+  cache_dir,
+  zone_id,
+  run_id = NULL,
+  include_range = FALSE,
+  source_s2 = NULL
+)
 ```
 
 ## Arguments
@@ -44,7 +50,11 @@ reconfort_cache_manifest(cache_dir, zone_id, run_id = NULL, include_range = FALS
 - cache_dir:
 
   Project RECONFORT cache directory. The zone layers are resolved at
-  `<cache_dir>/zone_<zone_id>/` or, as a fallback,
+  `reconfort_<source>/zone_<zone_id>/` when the option
+  `nemeton.dossiers_par_source` is on
+  ([`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md)),
+  or, as a fallback (and always when it is off), at
+  `<cache_dir>/zone_<zone_id>/` then
   `<cache_dir>/reconfort/zone_<zone_id>/`.
 
 - zone_id:
@@ -63,6 +73,18 @@ reconfort_cache_manifest(cache_dir, zone_id, run_id = NULL, include_range = FALS
   (`terra::minmax(compute = TRUE)`), see
   [`reconfort_layer_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_layer_manifest.md).
   Default `FALSE`.
+
+- source_s2:
+
+  Only used when the option `nemeton.dossiers_par_source` is on
+  ([`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md));
+  ignored otherwise. `NULL` (default): the folder of the RECONFORT
+  default source (THEIA), then the legacy layout, then the other source
+  folder; `attr(, "source_s2")` of the result tells which source the
+  retained run belongs to. `"theia"` / `"sen2cor"`: that source folder
+  first, then the legacy layout. A `final/` folder whose `run_meta.json`
+  records another source is ignored. With `run_id`, every candidate
+  folder is searched for that run.
 
 ## Value
 

@@ -138,7 +138,8 @@ attached so the app can say how many and why.</p>
 <span>  <span class="va">annee</span>,</span>
 <span>  <span class="va">result_dir</span>,</span>
 <span>  layer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"niveau"</span>, <span class="st">"classe"</span>, <span class="st">"icd_min"</span>, <span class="st">"mois_alerte"</span>, <span class="st">"n_mois_valides"</span><span class="op">)</span>,</span>
-<span>  a_date <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  a_date <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -168,6 +169,15 @@ attached so the app can say how many and why.</p>
 <dt id="arg-a-date">a_date<a class="anchor" aria-label="anchor" href="#arg-a-date"></a></dt>
 <dd><p>Logical. Read the "to date" set (every year on the months
 already available this year) instead of the full season.</p></dd>
+
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p>Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+folder of the ICD default source (`&lt;result_dir&gt;_sen2cor`) when it
+exists, else `result_dir` as given; `"theia"` / `"sen2cor"`: that source
+folder, else `result_dir` without suffix (the layout before the migration).
+With the option on, pass the source of the run.</p></dd>
 
 </dl></div>
     <div class="section level2">

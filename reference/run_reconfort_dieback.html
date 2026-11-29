@@ -196,7 +196,14 @@ strictly positive integer.</p></dd>
 <dt id="arg-cache-dir">cache_dir<a class="anchor" aria-label="anchor" href="#arg-cache-dir"></a></dt>
 <dd><p>Project cache root. The per-run working directory is
 created under `&lt;cache_dir&gt;/reconfort/` (same caller-supplied
-convention as FORDEAD's `cache_dir`).</p></dd>
+convention as FORDEAD's `cache_dir`). When the option
+`nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]) and
+`source_s2` is given (mission 108), the run lives in the source folder
+`reconfort_sen2cor` or `reconfort_theia` (the sibling of `cache_dir` when it
+is itself named `reconfort`, else `&lt;cache_dir&gt;/reconfort_&lt;source&gt;`; see
+[s2_dossier_source()]): working directory
+`&lt;folder&gt;/reconfort/run_z&lt;id&gt;_S2&lt;year&gt;`, results `&lt;folder&gt;/zone_&lt;id&gt;/`, the
+latter in the folder of the EFFECTIVE source. Otherwise nothing changes.</p></dd>
 
 
 <dt id="arg-s-year">s2_year<a class="anchor" aria-label="anchor" href="#arg-s-year"></a></dt>
@@ -284,7 +291,8 @@ PENDING : à revoir après alignement de la version d'iota2.</p></dd>
 
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
 <dd><p>Explicit per-run working directory. Default
-`&lt;cache_dir&gt;/reconfort/run_z&lt;zone_id&gt;_S2&lt;s2_year&gt;`. The directory is
+`&lt;cache_dir&gt;/reconfort/run_z&lt;zone_id&gt;_S2&lt;s2_year&gt;` (under the
+`reconfort_&lt;source&gt;` folder when `source_s2` is given). The directory is
 locked (`.lock`, holding the PID) for the duration of the run; a second
 run on a directory held by a live process aborts. A pre-existing
 `output_dir` is never deleted, whatever `keep_workdir` says.</p></dd>
@@ -377,7 +385,12 @@ Sen2Cor - MAJA biases of CRswir and CRre measured on a single site
 <dd><p>Sentinel-2 band cache of the Sen2Cor route (the one of
 FAST / FORDEAD, `&lt;project&gt;/cache/layers/sentinel2`). Default: `&lt;cache_dir&gt;/layers/sentinel2`
 when `cache_dir` is the project `cache` folder or already holds that folder,
-otherwise `&lt;cache_dir&gt;/s2_bands` (a separate cache, not shared with FAST/FORDEAD).</p></dd>
+otherwise `&lt;cache_dir&gt;/s2_bands` (a separate cache, not shared with FAST/FORDEAD).
+With the option `nemeton.dossiers_par_source` on and `source_s2` given, the
+default is the common `sentinel2_sen2cor` cache of the project (the sibling
+of `cache_dir` when it is named `reconfort`, else
+`&lt;cache_dir&gt;/layers/sentinel2_sen2cor`, else `&lt;cache_dir&gt;/s2_bands_sen2cor`)
+and an explicit `s2_cache_dir` takes the `_sen2cor` suffix.</p></dd>
 
 
 <dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
@@ -389,7 +402,17 @@ nothing changes, `acquisition` decides), `"theia"` (MAJA: the `"fenetre"` /
 (class `nemeton_s2_source_non_calee`: RECONFORT is calibrated on MAJA) and
 `run_meta.json` records `source_s2`, `source_s2_demandee`, `calee_sur`,
 `repli_sen2cor` and `mention_source`. Without `source_s2` none of these keys
-is written. See [s2_source_resoudre()].</p></dd>
+is written. With the option `nemeton.dossiers_par_source` on
+([s2_dossiers_par_source()], mission 108), a given `source_s2` also selects
+the source folder: `reconfort_sen2cor` or `reconfort_theia` (working
+directory and `zone_&lt;id&gt;/` results, the latter in the folder of the effective
+source after a route fallback, see `cache_dir`), a run witness
+`zone_&lt;id&gt;/reconfort_run_&lt;run_id&gt;.json` is written and, after a route
+fallback, the `final/` folder is also copied to the effective source folder.
+With the option off, or without `source_s2`, the legacy
+`&lt;cache_dir&gt;/reconfort` and `&lt;cache_dir&gt;/zone_&lt;id&gt;` layout is kept. With the
+option on, pass `source_s2` in every call. See [s2_source_resoudre()],
+[s2_dossier_source()].</p></dd>
 
 </dl></div>
     <div class="section level2">

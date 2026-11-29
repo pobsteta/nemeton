@@ -190,7 +190,13 @@ from the <code>alert</code> table independently).</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">reconfort_cache_manifest</span><span class="op">(</span><span class="va">cache_dir</span>, <span class="va">zone_id</span>, run_id <span class="op">=</span> <span class="cn">NULL</span>, include_range <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">reconfort_cache_manifest</span><span class="op">(</span></span>
+<span>  <span class="va">cache_dir</span>,</span>
+<span>  <span class="va">zone_id</span>,</span>
+<span>  run_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  include_range <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -199,8 +205,10 @@ from the <code>alert</code> table independently).</p>
 
 <dl><dt id="arg-cache-dir">cache_dir<a class="anchor" aria-label="anchor" href="#arg-cache-dir"></a></dt>
 <dd><p>Project RECONFORT cache directory. The zone layers are
-resolved at <code>&lt;cache_dir&gt;/zone_&lt;zone_id&gt;/</code> or, as a fallback,
-<code>&lt;cache_dir&gt;/reconfort/zone_&lt;zone_id&gt;/</code>.</p></dd>
+resolved at <code>reconfort_&lt;source&gt;/zone_&lt;zone_id&gt;/</code> when the option
+<code>nemeton.dossiers_par_source</code> is on (<code><a href="s2_dossiers_par_source.html">s2_dossiers_par_source()</a></code>), or, as
+a fallback (and always when it is off), at <code>&lt;cache_dir&gt;/zone_&lt;zone_id&gt;/</code>
+then <code>&lt;cache_dir&gt;/reconfort/zone_&lt;zone_id&gt;/</code>.</p></dd>
 
 
 <dt id="arg-zone-id">zone_id<a class="anchor" aria-label="anchor" href="#arg-zone-id"></a></dt>
@@ -217,6 +225,17 @@ recent run in the zone cache.</p></dd>
 rasters with the actual min/max of their displayed band
 (<code>terra::minmax(compute = TRUE)</code>), see <code><a href="reconfort_layer_manifest.html">reconfort_layer_manifest()</a></code>.
 Default <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p>Only used when the option <code>nemeton.dossiers_par_source</code> is on
+(<code><a href="s2_dossiers_par_source.html">s2_dossiers_par_source()</a></code>); ignored otherwise. <code>NULL</code> (default): the
+folder of the RECONFORT default source (THEIA), then the legacy layout,
+then the other source folder; <code>attr(, "source_s2")</code> of the result tells which
+source the retained run belongs to. <code>"theia"</code> / <code>"sen2cor"</code>: that source
+folder first, then the legacy layout. A <code>final/</code> folder whose
+<code>run_meta.json</code> records another source is ignored. With <code>run_id</code>, every
+candidate folder is searched for that run.</p></dd>
 
 </dl></div>
     <div class="section level2">

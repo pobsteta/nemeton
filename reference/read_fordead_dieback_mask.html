@@ -139,7 +139,8 @@
 <span>  run_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  apply_zone_mask <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -177,6 +178,15 @@ monitoring zone polygon (the managed UGF perimeter) are set to <code>NA</code>.<
 <dt id="arg-mask-polygon">mask_polygon<a class="anchor" aria-label="anchor" href="#arg-mask-polygon"></a></dt>
 <dd><p>Optional <code>sf</code>/<code>sfc</code> polygon used as the zone mask
 instead of the polygon stored for the zone in the database.</p></dd>
+
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p>Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+folder of the FORDEAD default source (`&lt;cache_dir&gt;_sen2cor`) when it
+exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+folder, else `cache_dir` without suffix (the layout before the migration).
+With the option on, pass the source of the run.</p></dd>
 
 </dl></div>
     <div class="section level2">

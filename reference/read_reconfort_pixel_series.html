@@ -139,7 +139,8 @@ reconstruct, so no Python / reticulate is involved.</p>
 <span>  <span class="va">xy</span>,</span>
 <span>  crs <span class="op">=</span> <span class="fl">4326</span>,</span>
 <span>  run_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  <span class="va">cache_dir</span></span>
+<span>  <span class="va">cache_dir</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -172,6 +173,13 @@ recent bundle of the zone is used.</p></dd>
 <dt id="arg-cache-dir">cache_dir<a class="anchor" aria-label="anchor" href="#arg-cache-dir"></a></dt>
 <dd><p>Character(1). Root of the RECONFORT cache,
 typically `&lt;project&gt;/cache/layers/reconfort`. Required.</p></dd>
+
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p>Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]). `NULL` (default): the RECONFORT default
+source folder, the legacy layout, then the other source folder;
+`"theia"` / `"sen2cor"`: that source folder, then the legacy layout.</p></dd>
 
 </dl></div>
     <div class="section level2">

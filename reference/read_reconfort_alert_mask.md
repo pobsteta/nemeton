@@ -9,12 +9,6 @@ outside the broadleaf mask. The RECONFORT mirror of
 \`classes = c(2, 3)\`, \`control_classes = c(1)\`) so the broadleaf
 validation plan reuses the same raster sampling machinery as FORDEAD.
 
-Looks up
-\`\<cache_dir\>/zone\_\<zone_id\>/reconfort_mask\_\<run_id\>.tif\`
-(written by the \`persist\` phase of \[run_reconfort_dieback()\]); when
-\`run_id\` is \`NULL\` the most recent file (lexicographic, hence
-chronological) is returned.
-
 ## Usage
 
 ``` r
@@ -24,7 +18,8 @@ read_reconfort_alert_mask(
   run_id = NULL,
   cache_dir = NULL,
   apply_zone_mask = TRUE,
-  mask_polygon = NULL
+  mask_polygon = NULL,
+  source_s2 = NULL
 )
 ```
 
@@ -56,10 +51,28 @@ read_reconfort_alert_mask(
 
   Optional \`sf\`/\`sfc\` polygon overriding the AOI.
 
+- source_s2:
+
+  Used only when the option \`nemeton.dossiers_par_source\` is on.
+  \`NULL\`: the RECONFORT default source folder, the legacy layout, then
+  the other source folder; \`"theia"\` / \`"sen2cor"\`: that source
+  folder, then the legacy layout.
+
 ## Value
 
 A single-band \`terra::SpatRaster\`, or \`NULL\` when no mask is
 available.
+
+## Details
+
+Looks up
+\`\<cache_dir\>/zone\_\<zone_id\>/reconfort_mask\_\<run_id\>.tif\`
+(written by the \`persist\` phase of \[run_reconfort_dieback()\]) or,
+when the option \`nemeton.dossiers_par_source\` is on, in
+\`reconfort\_\<source\>/zone\_\<zone_id\>/\` first (see
+\[run_reconfort_dieback()\]); when \`run_id\` is \`NULL\` the most
+recent file (lexicographic, hence chronological on the
+\`YYYYMMDDTHHMMSS\` suffix) is returned.
 
 ## Lifecycle
 

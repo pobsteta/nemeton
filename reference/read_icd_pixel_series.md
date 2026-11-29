@@ -9,7 +9,14 @@ the thresholds, and the class and level of each year.
 ## Usage
 
 ``` r
-read_icd_pixel_series(zone_id, xy, crs = 4326, result_dir, a_date = FALSE)
+read_icd_pixel_series(
+  zone_id,
+  xy,
+  crs = 4326,
+  result_dir,
+  a_date = FALSE,
+  source_s2 = NULL
+)
 ```
 
 ## Arguments
@@ -33,6 +40,16 @@ read_icd_pixel_series(zone_id, xy, crs = 4326, result_dir, a_date = FALSE)
 - a_date:
 
   Logical. Read the "to date" annual set.
+
+- source_s2:
+
+  Used only when the option \`nemeton.dossiers_par_source\` is on
+  (\[s2_dossiers_par_source()\]); ignored otherwise. \`NULL\` (default):
+  the folder of the ICD default source (\`\<result_dir\>\_sen2cor\`)
+  when it exists, else \`result_dir\` as given; \`"theia"\` /
+  \`"sen2cor"\`: that source folder, else \`result_dir\` without suffix
+  (the layout before the migration). With the option on, pass the source
+  of the run.
 
 ## Value
 

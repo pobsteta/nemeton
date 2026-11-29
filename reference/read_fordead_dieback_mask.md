@@ -14,7 +14,8 @@ read_fordead_dieback_mask(
   run_id = NULL,
   cache_dir = NULL,
   apply_zone_mask = TRUE,
-  mask_polygon = NULL
+  mask_polygon = NULL,
+  source_s2 = NULL
 )
 ```
 
@@ -52,6 +53,16 @@ read_fordead_dieback_mask(
 
   Optional `sf`/`sfc` polygon used as the zone mask instead of the
   polygon stored for the zone in the database.
+
+- source_s2:
+
+  Used only when the option \`nemeton.dossiers_par_source\` is on
+  (\[s2_dossiers_par_source()\]); ignored otherwise. \`NULL\` (default):
+  the folder of the FORDEAD default source (\`\<cache_dir\>\_sen2cor\`)
+  when it exists, else \`cache_dir\` as given; \`"theia"\` /
+  \`"sen2cor"\`: that source folder, else \`cache_dir\` without suffix
+  (the layout before the migration). With the option on, pass the source
+  of the run.
 
 ## Value
 

@@ -60,7 +60,15 @@ run_reconfort_dieback(
 
   Project cache root. The per-run working directory is created under
   \`\<cache_dir\>/reconfort/\` (same caller-supplied convention as
-  FORDEAD's \`cache_dir\`).
+  FORDEAD's \`cache_dir\`). When the option
+  \`nemeton.dossiers_par_source\` is on (\[s2_dossiers_par_source()\])
+  and \`source_s2\` is given (mission 108), the run lives in the source
+  folder \`reconfort_sen2cor\` or \`reconfort_theia\` (the sibling of
+  \`cache_dir\` when it is itself named \`reconfort\`, else
+  \`\<cache_dir\>/reconfort\_\<source\>\`; see \[s2_dossier_source()\]):
+  working directory \`\<folder\>/reconfort/run_z\<id\>\_S2\<year\>\`,
+  results \`\<folder\>/zone\_\<id\>/\`, the latter in the folder of the
+  EFFECTIVE source. Otherwise nothing changes.
 
 - s2_year:
 
@@ -146,7 +154,8 @@ run_reconfort_dieback(
 - output_dir:
 
   Explicit per-run working directory. Default
-  \`\<cache_dir\>/reconfort/run_z\<zone_id\>\_S2\<s2_year\>\`. The
+  \`\<cache_dir\>/reconfort/run_z\<zone_id\>\_S2\<s2_year\>\` (under the
+  \`reconfort\_\<source\>\` folder when \`source_s2\` is given). The
   directory is locked (\`.lock\`, holding the PID) for the duration of
   the run; a second run on a directory held by a live process aborts. A
   pre-existing \`output_dir\` is never deleted, whatever
@@ -241,7 +250,12 @@ run_reconfort_dieback(
   \`\<cache_dir\>/layers/sentinel2\` when \`cache_dir\` is the project
   \`cache\` folder or already holds that folder, otherwise
   \`\<cache_dir\>/s2_bands\` (a separate cache, not shared with
-  FAST/FORDEAD).
+  FAST/FORDEAD). With the option \`nemeton.dossiers_par_source\` on and
+  \`source_s2\` given, the default is the common \`sentinel2_sen2cor\`
+  cache of the project (the sibling of \`cache_dir\` when it is named
+  \`reconfort\`, else \`\<cache_dir\>/layers/sentinel2_sen2cor\`, else
+  \`\<cache_dir\>/s2_bands_sen2cor\`) and an explicit \`s2_cache_dir\`
+  takes the \`\_sen2cor\` suffix.
 
 - source_s2:
 
@@ -255,7 +269,19 @@ run_reconfort_dieback(
   calibrated on MAJA) and \`run_meta.json\` records \`source_s2\`,
   \`source_s2_demandee\`, \`calee_sur\`, \`repli_sen2cor\` and
   \`mention_source\`. Without \`source_s2\` none of these keys is
-  written. See \[s2_source_resoudre()\].
+  written. With the option \`nemeton.dossiers_par_source\` on
+  (\[s2_dossiers_par_source()\], mission 108), a given \`source_s2\`
+  also selects the source folder: \`reconfort_sen2cor\` or
+  \`reconfort_theia\` (working directory and \`zone\_\<id\>/\` results,
+  the latter in the folder of the effective source after a route
+  fallback, see \`cache_dir\`), a run witness
+  \`zone\_\<id\>/reconfort_run\_\<run_id\>.json\` is written and, after
+  a route fallback, the \`final/\` folder is also copied to the
+  effective source folder. With the option off, or without
+  \`source_s2\`, the legacy \`\<cache_dir\>/reconfort\` and
+  \`\<cache_dir\>/zone\_\<id\>\` layout is kept. With the option on,
+  pass \`source_s2\` in every call. See \[s2_source_resoudre()\],
+  \[s2_dossier_source()\].
 
 ## Value
 

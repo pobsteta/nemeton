@@ -6,22 +6,14 @@ outside the broadleaf mask. The RECONFORT mirror of
 [read_fordead_dieback_mask()] — it feeds
 [create_validation_sampling_plan()] (`source = &quot;RECONFORT&quot;`,
 `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
-validation plan reuses the same raster sampling machinery as FORDEAD.
-Looks up `&amp;lt;cache_dir&amp;gt;/zone_&amp;lt;zone_id&amp;gt;/reconfort_mask_&amp;lt;run_id&amp;gt;.tif`
-(written by the `persist` phase of [run_reconfort_dieback()]); when
-`run_id` is `NULL` the most recent file (lexicographic, hence
-chronological) is returned."><meta property="og:description" content="Returns the categorical class raster produced by
+validation plan reuses the same raster sampling machinery as FORDEAD."><meta property="og:description" content="Returns the categorical class raster produced by
 [run_reconfort_dieback()] for the given monitoring zone. Values:
 `1 = sain`, `2 = dépérissant`, `3 = très dépérissant`, `0`/`NA`
 outside the broadleaf mask. The RECONFORT mirror of
 [read_fordead_dieback_mask()] — it feeds
 [create_validation_sampling_plan()] (`source = &quot;RECONFORT&quot;`,
 `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
-validation plan reuses the same raster sampling machinery as FORDEAD.
-Looks up `&amp;lt;cache_dir&amp;gt;/zone_&amp;lt;zone_id&amp;gt;/reconfort_mask_&amp;lt;run_id&amp;gt;.tif`
-(written by the `persist` phase of [run_reconfort_dieback()]); when
-`run_id` is `NULL` the most recent file (lexicographic, hence
-chronological) is returned."><meta property="og:image" content="https://pobsteta.github.io/nemeton/logo.svg"></head><body>
+validation plan reuses the same raster sampling machinery as FORDEAD."><meta property="og:image" content="https://pobsteta.github.io/nemeton/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -149,10 +141,6 @@ outside the broadleaf mask. The RECONFORT mirror of
 [create_validation_sampling_plan()] (`source = "RECONFORT"`,
 `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
 validation plan reuses the same raster sampling machinery as FORDEAD.</p>
-<p>Looks up `&lt;cache_dir&gt;/zone_&lt;zone_id&gt;/reconfort_mask_&lt;run_id&gt;.tif`
-(written by the `persist` phase of [run_reconfort_dieback()]); when
-`run_id` is `NULL` the most recent file (lexicographic, hence
-chronological) is returned.</p>
     </div>
 
     <div class="section level2">
@@ -163,7 +151,8 @@ chronological) is returned.</p>
 <span>  run_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  apply_zone_mask <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -196,10 +185,26 @@ typically `&lt;project&gt;/cache/layers/reconfort`. Required.</p></dd>
 <dt id="arg-mask-polygon">mask_polygon<a class="anchor" aria-label="anchor" href="#arg-mask-polygon"></a></dt>
 <dd><p>Optional `sf`/`sfc` polygon overriding the AOI.</p></dd>
 
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p>Used only when the option `nemeton.dossiers_par_source` is
+on. `NULL`: the RECONFORT default source folder, the legacy layout, then
+the other source folder; `"theia"` / `"sen2cor"`: that source folder, then
+the legacy layout.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A single-band `terra::SpatRaster`, or `NULL` when no mask is available.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Looks up `&lt;cache_dir&gt;/zone_&lt;zone_id&gt;/reconfort_mask_&lt;run_id&gt;.tif`
+(written by the `persist` phase of [run_reconfort_dieback()]) or, when the
+option `nemeton.dossiers_par_source` is on, in
+`reconfort_&lt;source&gt;/zone_&lt;zone_id&gt;/` first (see [run_reconfort_dieback()]);
+when `run_id` is `NULL` the most recent file (lexicographic, hence
+chronological on the `YYYYMMDDTHHMMSS` suffix) is returned.</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
