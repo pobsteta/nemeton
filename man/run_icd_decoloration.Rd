@@ -89,7 +89,7 @@ This method is calibrated on Sen2Cor: `"theia"` warns (class
 THEIA unavailable switches the WHOLE series to Sen2Cor (class
 `nemeton_s2_repli_sen2cor`); a 401/403 or missing keys is an error. The
 effective source is written in the outputs as `source_s2` only when this
-argument is given. THEIA results go to `<result_dir>_theia`. See [s2_source_resoudre()].}
+argument is given. THEIA results go to `<result_dir>_theia`. When the option `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]), caches and results go to `_sen2cor` / `_theia` folders ([s2_dossier_source()]) and `source_s2` must be given in every call. See [s2_source_resoudre()].}
 }
 \value{
 A list with `status` (`"success"`, `"cancelled"`, `"error"`),

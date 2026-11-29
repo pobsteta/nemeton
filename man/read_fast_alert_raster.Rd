@@ -116,7 +116,10 @@ trailing window is likewise anchored on the last real acquisition.}
 
 \item{result_cache_dir}{Character scalar or `NULL`. Root of the result
 COG cache. When `NULL` (default) it is `file.path(dirname(cache_dir),
-"fast_raster")`; COGs land under `<result_cache_dir>/zone_<id>/
+"fast_raster")`, suffixed like `cache_dir` when it carries a source
+suffix (`fast_raster_sen2cor` / `fast_raster_theia`, see
+[s2_dossier_source()]) and only when the option
+`nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]); COGs land under `<result_cache_dir>/zone_<id>/
 fast_<INDEX>_<MODE>_thr<threshold>_<from>_<to>_w<window>_<hash8>.tif`
 (verbose, deterministic — same parameters yield the same name, so the
 cache hit is preserved). At most
@@ -135,7 +138,7 @@ off its calibration source warns (class `nemeton_s2_source_non_calee`) and
 records `calee_sur` and `mention_source`; THEIA unavailable switches the
 WHOLE series to Sen2Cor (class `nemeton_s2_repli_sen2cor`); a 401/403 or
 missing keys is an error. The effective source is written in the outputs
-as `source_s2`. See [s2_source_resoudre()].}
+as `source_s2`. When the option `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]), caches and results go to `_sen2cor` / `_theia` folders ([s2_dossier_source()]); without `source_s2` the Sen2Cor folder is read when it exists (the FAST default source), else `cache_dir` as given. See [s2_source_resoudre()].}
 }
 \value{
 A `terra::SpatRaster` (single layer, EPSG:2154) when at least

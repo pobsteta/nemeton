@@ -11,7 +11,8 @@ read_fordead_layer(
   run_id = NULL,
   cache_dir = NULL,
   apply_zone_mask = TRUE,
-  mask_polygon = NULL
+  mask_polygon = NULL,
+  source_s2 = NULL
 )
 }
 \arguments{
@@ -35,6 +36,13 @@ most recent bundle.}
 
 \item{mask_polygon}{Optional `sf`/`sfc` overriding the DB-resolved
 AOI.}
+
+\item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+folder, else `cache_dir` without suffix (the layout before the migration).
+With the option on, pass the source of the run.}
 }
 \value{
 A `terra::SpatRaster` (single band) or `NULL`.

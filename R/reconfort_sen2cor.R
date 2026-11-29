@@ -414,6 +414,26 @@ reconfort_caracteristiques_v3 <- function(obs, dates_obs, dates_grille,
                              quiet = quiet)
 }
 
+# Cache de bandes Sen2Cor par defaut quand l'interrupteur des dossiers par source
+# est allume (mission 108) : le cache commun `sentinel2_sen2cor` du projet, celui
+# de FAST/FORDEAD/ICD. `cache_dir` nomme `reconfort` (`<projet>/cache/layers/reconfort`) :
+# son frere `sentinel2_sen2cor` ; `cache_dir` = dossier `cache` du projet, ou le
+# contenant `layers/sentinel2` : `<cache_dir>/layers/sentinel2_sen2cor` ; sinon un
+# cache a part `<cache_dir>/s2_bands_sen2cor`.
+.reconfort_s2_cache_source <- function(cache_dir) {
+  base <- .s2_sans_barre(cache_dir)
+  if (identical(.s2_nom(.s2_sans_suffixe(base)), "reconfort")) {
+    return(file.path(dirname(base), "sentinel2_sen2cor"))
+  }
+  layers <- file.path(base, "layers")
+  if (identical(basename(normalizePath(base, mustWork = FALSE)), "cache") ||
+      dir.exists(file.path(layers, "sentinel2")) ||
+      dir.exists(file.path(layers, "sentinel2_sen2cor"))) {
+    return(file.path(layers, "sentinel2_sen2cor"))
+  }
+  file.path(base, "s2_bands_sen2cor")
+}
+
 # Cache Sentinel-2 par defaut de la voie Sen2Cor : celui de FAST/FORDEAD
 # (`<projet>/cache/layers/sentinel2`) quand `cache_dir` est le dossier `cache`
 # du projet ou le contient deja ; sinon un cache a part `<cache_dir>/s2_bands`.

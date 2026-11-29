@@ -4,12 +4,20 @@
 \alias{reconfort_cache_manifest}
 \title{Discover the persisted RECONFORT display layers from the cache (L6)}
 \usage{
-reconfort_cache_manifest(cache_dir, zone_id, run_id = NULL, include_range = FALSE)
+reconfort_cache_manifest(
+  cache_dir,
+  zone_id,
+  run_id = NULL,
+  include_range = FALSE,
+  source_s2 = NULL
+)
 }
 \arguments{
 \item{cache_dir}{Project RECONFORT cache directory. The zone layers are
-resolved at \code{<cache_dir>/zone_<zone_id>/} or, as a fallback,
-\code{<cache_dir>/reconfort/zone_<zone_id>/}.}
+resolved at \code{reconfort_<source>/zone_<zone_id>/} when the option
+\code{nemeton.dossiers_par_source} is on (\code{\link[=s2_dossiers_par_source]{s2_dossiers_par_source()}}), or, as
+a fallback (and always when it is off), at \code{<cache_dir>/zone_<zone_id>/}
+then \code{<cache_dir>/reconfort/zone_<zone_id>/}.}
 
 \item{zone_id}{Scalar monitoring-zone id.}
 
@@ -20,6 +28,15 @@ recent run in the zone cache.}
 rasters with the actual min/max of their displayed band
 (\code{terra::minmax(compute = TRUE)}), see \code{\link[=reconfort_layer_manifest]{reconfort_layer_manifest()}}.
 Default \code{FALSE}.}
+
+\item{source_s2}{Only used when the option \code{nemeton.dossiers_par_source} is on
+(\code{\link[=s2_dossiers_par_source]{s2_dossiers_par_source()}}); ignored otherwise. \code{NULL} (default): the
+folder of the RECONFORT default source (THEIA), then the legacy layout,
+then the other source folder; \code{attr(, "source_s2")} of the result tells which
+source the retained run belongs to. \code{"theia"} / \code{"sen2cor"}: that source
+folder first, then the legacy layout. A \code{final/} folder whose
+\code{run_meta.json} records another source is ignored. With \code{run_id}, every
+candidate folder is searched for that run.}
 }
 \value{
 A \code{data.frame} with the same columns as

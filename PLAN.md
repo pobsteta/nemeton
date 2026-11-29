@@ -113,6 +113,17 @@ un raccourci.
 Voie `acquisition = "sen2cor"` de `run_reconfort_dieback()` : modele v3 lu et applique en R (noyau Rust), pile de 134
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-11-29* (mission 108, cycle dev `2026.11.49.9001`, branche `travail-108`, non poussee) : dossiers par source
+Sentinel-2. Fait : inventaire (`specs/073-dossiers-par-source/inventaire.md`) et regle unique `s2_dossier_source()` (exportee,
+remplace `.S2_SUFFIXE_CACHE_THEIA`) : `<dossier>_sen2cor` / `<dossier>_theia`, idempotente ; `fast_raster`/`fast` suffixes d'apres
+`cache_dir` ; RECONFORT sous `reconfort_<source>/zone_<id>/` ; `s2_migrer_dossiers_source()`, `reconfort_resultat_existant()`,
+tests. **Activation explicite (decision de Pascal)** : la disposition est eteinte par defaut (option
+`nemeton.dossiers_par_source`, `s2_dossiers_par_source()`), le comportement eteint est celui de 2026.11.49 ; la mission 109 (app)
+l'allumera et lancera la migration, la 111 corrigera nemetonmcp. Hors perimetre : bandes RECONFORT gardees (mission 110).
+Amendement n. 3 (relecture n. 2) : les lecteurs RECONFORT cherchent dans `reconfort_<source>` quand `layers/reconfort` a disparu ;
+lecteurs FORDEAD et ICD avec `source_s2 = NULL` ; la migration inspecte la cible des liens et les `*.tmp`, fusionne les anciennes
+bandes RECONFORT dans `sentinel2_sen2cor` sans ecraser, range les `run_z...` dans `reconfort_<s>/reconfort/`.
+
 **Journal** — *2026-11-27* : branche locale `reconfort-sen2cor` (partie de `origin/main` 479ba13ab, non poussee ; l'orchestrateur
 la poussera apres la fusion de la #710). Validation sur le run IOTA2 de Couchey (520 591 pixels) : MAJA -> IOTA2 80,20 %
 d'accord de classe ; Sen2Cor -> 25,01 % de pixels qui changent de classe, 70,37 % d'accord avec IOTA2. Reste : la mission

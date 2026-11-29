@@ -718,13 +718,15 @@ test_that("FAST sans source_s2 : aucun attribut, aucun tag, aucun avertissement 
 })
 
 test_that("FAST avec source_s2 : attribut et tag ; hors calage, un seul avertissement par session et par cache", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
   skip_if_terra_write_broken()
   skip_if_not_installed("terra")
   rm(list = ls(nemeton:::.s2_avertis), envir = nemeton:::.s2_avertis)
   base <- withr::local_tempdir()
   cache <- file.path(base, "sentinel2")
-  dir.create(cache); dir.create(paste0(cache, "_theia"))
-  .write_one_ndvi_scene(cache); .write_one_ndvi_scene(paste0(cache, "_theia"))
+  dir.create(paste0(cache, "_sen2cor")); dir.create(paste0(cache, "_theia"))
+  .write_one_ndvi_scene(paste0(cache, "_sen2cor"))
+  .write_one_ndvi_scene(paste0(cache, "_theia"))
   rcache <- withr::local_tempdir()
   con <- structure(list(), class = c("FakeConn", "DBIConnection"))
   args <- list(con, 1L, index = "NDVI", date_from = "2025-05-01",
@@ -748,4 +750,29 @@ test_that("FAST avec source_s2 : attribut et tag ; hors calage, un seul avertiss
   .write_one_ndvi_scene(paste0(a2$cache_dir, "_theia"))
   expect_warning(suppressMessages(do.call(read_fast_alert_raster, a2)),
                  class = "nemeton_s2_source_non_calee")
+})
+
+test_that("FAST avec source_s2, interrupteur eteint : Sen2Cor dans le dossier tel quel, THEIA dans `_theia`, `fast_raster` partage", {
+  skip_if_terra_write_broken()
+  skip_if_not_installed("terra")
+  expect_false(s2_dossiers_par_source())
+  base <- withr::local_tempdir()
+  cache <- file.path(base, "sentinel2")
+  dir.create(cache); dir.create(paste0(cache, "_theia"))
+  .write_one_ndvi_scene(cache); .write_one_ndvi_scene(paste0(cache, "_theia"))
+  con <- structure(list(), class = c("FakeConn", "DBIConnection"))
+  args <- list(con, 1L, index = "NDVI", date_from = "2025-05-01",
+               date_to = "2025-06-01", mode = "count", cache_dir = cache,
+               apply_zone_mask = FALSE)
+  r0 <- suppressMessages(do.call(read_fast_alert_raster,
+                                 c(args, list(source_s2 = "sen2cor"))))
+  expect_identical(attr(r0, "source_s2"), "sen2cor")
+  r1 <- suppressWarnings(suppressMessages(do.call(read_fast_alert_raster,
+                                                  c(args, list(source_s2 = "theia")))))
+  expect_identical(attr(r1, "source_s2"), "theia")
+  # dossier des resultats : `fast_raster`, frere de `sentinel2`, sans suffixe
+  expect_true(dir.exists(file.path(base, "fast_raster")))
+  expect_false(dir.exists(file.path(base, "fast_raster_sen2cor")))
+  expect_false(dir.exists(file.path(base, "fast_raster_theia")))
+  expect_false(dir.exists(paste0(cache, "_sen2cor")))
 })

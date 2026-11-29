@@ -124,7 +124,10 @@
 #'   trailing window is likewise anchored on the last real acquisition.
 #' @param result_cache_dir Character scalar or `NULL`. Root of the result
 #'   COG cache. When `NULL` (default) it is `file.path(dirname(cache_dir),
-#'   "fast_raster")`; COGs land under `<result_cache_dir>/zone_<id>/
+#'   "fast_raster")`, suffixed like `cache_dir` when it carries a source
+#'   suffix (`fast_raster_sen2cor` / `fast_raster_theia`, see
+#'   [s2_dossier_source()]) and only when the option
+#'   `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]); COGs land under `<result_cache_dir>/zone_<id>/
 #'   fast_<INDEX>_<MODE>_thr<threshold>_<from>_<to>_w<window>_<hash8>.tif`
 #'   (verbose, deterministic — same parameters yield the same name, so the
 #'   cache hit is preserved). At most
@@ -173,7 +176,7 @@
 #'   records `calee_sur` and `mention_source`; THEIA unavailable switches the
 #'   WHOLE series to Sen2Cor (class `nemeton_s2_repli_sen2cor`); a 401/403 or
 #'   missing keys is an error. The effective source is written in the outputs
-#'   as `source_s2`. See [s2_source_resoudre()].
+#'   as `source_s2`. When the option `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]), caches and results go to `_sen2cor` / `_theia` folders ([s2_dossier_source()]); without `source_s2` the Sen2Cor folder is read when it exists (the FAST default source), else `cache_dir` as given. See [s2_source_resoudre()].
 #' @export
 read_fast_alert_raster <- function(con, zone_id,
                                    index          = c("NDVI", "NBR", "NDMI", "NDRE"),
@@ -202,10 +205,16 @@ read_fast_alert_raster <- function(con, zone_id,
   if (!is.null(source_s2)) {
     if (!missing(cache_dir) && is.character(cache_dir) &&
         length(cache_dir) == 1L) {
-      cache_dir <- .s2_cache_dir_source(cache_dir, source_s2)
+      cache_dir <- .s2_dossier_si_source(cache_dir, source_s2)
     }
     .s2_avertir_non_calee("fast", source_s2,
                           cle = if (!missing(cache_dir)) cache_dir else "")
+  } else if (!missing(cache_dir) && is.character(cache_dir) &&
+             length(cache_dir) == 1L) {
+    # Interrupteur allume, sans source : le dossier de la source par defaut de
+    # FAST s'il existe, sinon `cache_dir` tel quel (rien ne change interrupteur
+    # eteint).
+    cache_dir <- .s2_dossier_lecture(cache_dir, NULL, "fast")
   }
   # Mode-dependent default index: NDVI for count/rolling (back-compat),
   # NDMI for trend (moisture decouples first under chronic stress). An
@@ -334,7 +343,7 @@ read_fast_alert_raster <- function(con, zone_id,
   # makes a revisit instant and self-invalidates when a new scene lands in
   # the cache or any parameter changes (the content IS the key).
   if (is.null(result_cache_dir)) {
-    result_cache_dir <- file.path(dirname(cache_dir), "fast_raster")
+    result_cache_dir <- .s2_dossier_frere(cache_dir, "fast_raster")
   }
   mask_wkt <- if (!is.null(poly))
     tryCatch(sf::st_as_text(sf::st_geometry(poly)[[1L]]),

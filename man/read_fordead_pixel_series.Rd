@@ -10,7 +10,8 @@ read_fordead_pixel_series(
   xy,
   crs = 4326,
   run_id = NULL,
-  cache_dir
+  cache_dir,
+  source_s2 = NULL
 )
 }
 \arguments{
@@ -28,6 +29,13 @@ most recent bundle of the zone is used.}
 
 \item{cache_dir}{Character(1). Root of the FORDEAD cache,
 typically `<project>/cache/layers/fordead`. Required.}
+
+\item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+folder, else `cache_dir` without suffix (the layout before the migration).
+With the option on, pass the source of the run.}
 }
 \value{
 A `data.frame` ordered by `obs_date`, with columns:

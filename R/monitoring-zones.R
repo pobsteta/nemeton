@@ -364,7 +364,10 @@ build_project_monitoring_zones <- function(con, project_name, project_uuid,
 #'   `zone_<id>/` folders. Default covers the FAST continuous
 #'   (`fast_alert`, `fast_raster`), FAST 0-4 mask (`fast_alert_mask`,
 #'   `fast`), validation-sampling (`fast_sampling`) and FORDEAD
-#'   (`fordead`) caches.
+#'   (`fordead`) caches. When the option `nemeton.dossiers_par_source` is on
+#'   ([s2_dossiers_par_source()]) and `subdirs` is not given, the `_sen2cor` and
+#'   `_theia` variants of these folders are listed too (`fast_sen2cor`,
+#'   `fordead_theia`, ...).
 #' @param dry_run Logical. When `TRUE`, report what would be removed
 #'   without deleting anything. Default `FALSE`.
 #' @param project_uuid Optional character scalar (or `NULL`, default). The
@@ -402,6 +405,13 @@ prune_orphan_zone_caches <- function(con, cache_root,
   empty <- data.frame(path = character(0), zone_id = integer(0),
                       removed = logical(0), stringsAsFactors = FALSE)
   if (!dir.exists(cache_root)) return(invisible(empty))
+  # Interrupteur des dossiers par source allume : les variantes suffixees des
+  # dossiers par defaut sont aussi des caches de zone (mission 108).
+  if (missing(subdirs) && .s2_dossiers_actifs()) {
+    subdirs <- c(subdirs, unlist(lapply(subdirs, function(n) {
+      vapply(.S2_SOURCES, function(s) paste0(n, .S2_SUFFIXES[[s]]), character(1))
+    }), use.names = FALSE))
+  }
 
   if (!is.null(project_uuid) &&
       (!is.character(project_uuid) || length(project_uuid) != 1L ||

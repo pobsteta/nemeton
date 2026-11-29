@@ -10,7 +10,8 @@ read_reconfort_pixel_series(
   xy,
   crs = 4326,
   run_id = NULL,
-  cache_dir
+  cache_dir,
+  source_s2 = NULL
 )
 }
 \arguments{
@@ -28,6 +29,11 @@ recent bundle of the zone is used.}
 
 \item{cache_dir}{Character(1). Root of the RECONFORT cache,
 typically `<project>/cache/layers/reconfort`. Required.}
+
+\item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]). `NULL` (default): the RECONFORT default
+source folder, the legacy layout, then the other source folder;
+`"theia"` / `"sen2cor"`: that source folder, then the legacy layout.}
 }
 \value{
 A `data.frame` ordered by `obs_date`, with columns `obs_date`

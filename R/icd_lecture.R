@@ -16,6 +16,12 @@
 #'   `"n_mois_valides"`.
 #' @param a_date Logical. Read the "to date" set (every year on the months
 #'   already available this year) instead of the full season.
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+#'   folder of the ICD default source (`<result_dir>_sen2cor`) when it
+#'   exists, else `result_dir` as given; `"theia"` / `"sen2cor"`: that source
+#'   folder, else `result_dir` without suffix (the layout before the migration).
+#'   With the option on, pass the source of the run.
 #' @return A one-layer [terra::SpatRaster], with attributes `annee`,
 #'   `a_date`, `provisoire` (the year under way), `n_pixels_zone`,
 #'   `n_pixels_icd`, `n_pixels_sans_icd`; `NULL` when the year has not been
@@ -25,8 +31,9 @@
 read_icd_raster <- function(zone_id, annee, result_dir,
                             layer = c("niveau", "classe", "icd_min",
                                       "mois_alerte", "n_mois_valides"),
-                            a_date = FALSE) {
+                            a_date = FALSE, source_s2 = NULL) {
   layer <- match.arg(layer)
+  result_dir <- .s2_dossier_lecture(result_dir, .s2_source_valider(source_s2), "icd")
   zdir <- .icd_dossier_zone(result_dir, zone_id)
   f <- file.path(zdir, if (isTRUE(a_date)) "annuel_a_date" else "annuel",
                  sprintf("%04d.tif", as.integer(annee)))
@@ -55,6 +62,12 @@ read_icd_raster <- function(zone_id, annee, result_dir,
 #' @param crs CRS of `xy` (default 4326: longitude, latitude).
 #' @param result_dir Character. Root of the ICD results.
 #' @param a_date Logical. Read the "to date" annual set.
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+#'   folder of the ICD default source (`<result_dir>_sen2cor`) when it
+#'   exists, else `result_dir` as given; `"theia"` / `"sen2cor"`: that source
+#'   folder, else `result_dir` without suffix (the layout before the migration).
+#'   With the option on, pass the source of the run.
 #' @return `NULL` when the zone has no result or the point is outside the
 #'   grid. Otherwise a list: `essence` (`NA` for a pixel without ICD, with
 #'   `motif`), `serie` (long `data.frame`: `annee`, `mois`, `indice`, `brut`,
@@ -65,10 +78,11 @@ read_icd_raster <- function(zone_id, annee, result_dir,
 #' @seealso [run_icd_decoloration()], [read_icd_raster()].
 #' @export
 read_icd_pixel_series <- function(zone_id, xy, crs = 4326, result_dir,
-                                  a_date = FALSE) {
+                                  a_date = FALSE, source_s2 = NULL) {
   if (!is.numeric(xy) || length(xy) != 2L || anyNA(xy)) {
     cli::cli_abort("{.arg xy} must be a length-2 numeric, no NA.")
   }
+  result_dir <- .s2_dossier_lecture(result_dir, .s2_source_valider(source_s2), "icd")
   zdir <- .icd_dossier_zone(result_dir, zone_id)
   fe <- file.path(zdir, "essence.tif")
   meta <- .icd_lire_meta(zdir)

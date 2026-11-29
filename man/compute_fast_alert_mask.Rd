@@ -64,7 +64,11 @@ makes the effective decline risk `alpha / 2` — see
 written under
 `<mask_cache_dir>/zone_<id>/fast_alert_<INDEX>_<mode>_<hash16>.tif`.
 Defaults to a `fast/` sibling of `cache_dir` (i.e.
-`<project>/cache/layers/fast/`). Since v0.198.0 the name is
+`<project>/cache/layers/fast/`), or, only when the option
+`nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]),
+`fast_sen2cor/` / `fast_theia/` when `cache_dir` carries a source suffix
+(`sentinel2_sen2cor`, `sentinel2_theia`, see [s2_dossier_source()]).
+Since v0.198.0 the name is
 **content addressed** (hash of the grid and of the 0-4 values, plus
 index and mode): two identical calls return the same file without
 rewriting it, two different calls can never overwrite each other.

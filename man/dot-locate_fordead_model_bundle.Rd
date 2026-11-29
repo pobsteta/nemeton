@@ -4,7 +4,12 @@
 \alias{.locate_fordead_model_bundle}
 \title{Locate a FORDEAD diagnostic bundle directory}
 \usage{
-.locate_fordead_model_bundle(cache_dir, zone_id, run_id = NULL)
+.locate_fordead_model_bundle(
+  cache_dir,
+  zone_id,
+  run_id = NULL,
+  source_s2 = NULL
+)
 }
 \arguments{
 \item{cache_dir}{Character(1). Root of the FORDEAD cache.}
@@ -12,6 +17,13 @@
 \item{zone_id}{Integer. `monitoring_zone.id`.}
 
 \item{run_id}{Optional character/integer. Explicit run selector.}
+
+\item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+folder, else `cache_dir` without suffix (the layout before the migration).
+With the option on, pass the source of the run.}
 }
 \value{
 Character(1) bundle directory, or `NULL` when none exists.
