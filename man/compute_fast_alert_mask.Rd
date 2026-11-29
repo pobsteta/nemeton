@@ -24,7 +24,8 @@ compute_fast_alert_mask(
   mask_polygon = NULL,
   cache_result = TRUE,
   result_cache_dir = NULL,
-  parallel = FALSE
+  parallel = FALSE,
+  source_s2 = NULL
 )
 }
 \arguments{
@@ -100,6 +101,13 @@ monitoring zone polygon (the managed UGF perimeter) are set to \code{NA}.}
 
 \item{mask_polygon}{Optional \code{sf}/\code{sfc} polygon used as the zone mask
 instead of the polygon stored for the zone in the database.}
+
+\item{source_s2}{Sentinel-2 reflectance source, \code{NULL} (default),
+\code{"sen2cor"} or \code{"theia"}. Passed through to [read_fast_alert_raster()]
+(folder of that source, calibration warning, \code{source_s2} GeoTIFF tag on the
+continuous COG). The persisted 0-4 mask carries the same \code{source_s2} tag,
+and the source enters its content-addressed name, so a Sen2Cor and a THEIA
+mask never share a file. \code{NULL}: behaviour, names and files unchanged.}
 }
 \value{
 Invisibly, the absolute path to the persisted TIF, or

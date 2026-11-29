@@ -1,3 +1,22 @@
+# nemeton 2026.11.53 (2026-11-29)
+
+- **feat : la source Sentinel-2 est gravée dans les rasters FAST.** Constat du
+  2026-11-29 (zone 76) : après un FAST sur THEIA, ni le COG continu ni le masque
+  0-4 ne disaient s'ils venaient de Sen2Cor ou de THEIA, parce que
+  `compute_fast_alert_mask()` n'avait pas d'argument `source_s2` et que l'app
+  l'appelait avec le seul dossier `sentinel2_theia`.
+  `compute_fast_alert_mask()` gagne `source_s2 = NULL`, transmis à
+  `read_fast_alert_raster()`. Le masque 0-4 porte le tag GeoTIFF `source_s2`
+  comme le COG continu, et la source entre dans son nom adressé par contenu : un
+  masque Sen2Cor et un masque THEIA ne partagent jamais un fichier.
+  `read_fast_alert_mask()` rend `attr(, "source_s2")` quand le fichier est tagué.
+  Un COG continu déjà en cache sans tag est retagué au premier appel qui donne
+  la source, sans recalcul ni changement de nom. Sans `source_s2`, comportement,
+  noms et fichiers inchangés. Brief de câblage de l'app :
+  `specs/073-dossiers-par-source/brief-nemetonshiny-fast-source.md` (dont le
+  plan de tirage de validation, qui peut aujourd'hui réutiliser un masque de
+  l'autre source).
+
 # nemeton 2026.11.52 (2026-11-29)
 
 Resume : la disposition des dossiers par source Sentinel-2 (mission 108) arrive, **eteinte par defaut** (`nemeton.dossiers_par_source`), donc sans effet tant qu'on ne l'allume pas ; une migration des dossiers existants est fournie ; les zones d'identifiant 100000 ou plus sont de nouveau lues a la bonne place. Aucun changement cassant option eteinte.
