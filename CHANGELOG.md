@@ -10,6 +10,12 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.46] - 2026-11-29
+
+### Fixed
+- Memory-capped children (`run_memory_capped()`, RECONFORT python scripts) are started under `prlimit --nofile=<hard>:`, so they no longer inherit the caller's 1024 soft file-descriptor limit; an IOTA2 classification over 269 Sentinel-2 dates died of `Too many open files`.
+- Also released: the development-cycle changes since 2026.11.45 (missions 060 to 085: DEPERIS round, RECONFORT spike and THEIA windowed reads, ICD indicator, tile mosaic SRS equivalence, IGN LiDAR tiles before point-cloud products); see NEWS.md.
+
 ## [2026.11.45] - 2026-11-24
 
 ### Changed
