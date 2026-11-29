@@ -22,10 +22,18 @@ NULL
 #' @param cache_dir Character(1). Root of the FORDEAD cache.
 #' @param zone_id Integer. `monitoring_zone.id`.
 #' @param run_id Optional character/integer. Explicit run selector.
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+#'   folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+#'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+#'   folder, else `cache_dir` without suffix (the layout before the migration).
+#'   With the option on, pass the source of the run.
 #' @return Character(1) bundle directory, or `NULL` when none exists.
 #' @keywords internal
 .locate_fordead_model_bundle <- function(cache_dir, zone_id,
-                                         run_id = NULL) {
+                                         run_id = NULL, source_s2 = NULL) {
+  source_s2 <- .s2_source_valider(source_s2)
+  cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }
@@ -141,6 +149,12 @@ NULL
 #'   most recent bundle of the zone is used.
 #' @param cache_dir Character(1). Root of the FORDEAD cache,
 #'   typically `<project>/cache/layers/fordead`. Required.
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+#'   folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+#'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+#'   folder, else `cache_dir` without suffix (the layout before the migration).
+#'   With the option on, pass the source of the run.
 #'
 #' @return A `data.frame` ordered by `obs_date`, with columns:
 #'   \describe{
@@ -181,7 +195,8 @@ NULL
 #'
 #' @export
 read_fordead_pixel_series <- function(con, zone_id, xy, crs = 4326,
-                                      run_id = NULL, cache_dir) {
+                                      run_id = NULL, cache_dir,
+                                      source_s2 = NULL) {
   if (length(zone_id) != 1L || is.na(zone_id) ||
       !is.finite(suppressWarnings(as.numeric(zone_id)))) {
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
@@ -200,7 +215,8 @@ read_fordead_pixel_series <- function(con, zone_id, xy, crs = 4326,
     stop("Package `sf` is required.", call. = FALSE)
   }
 
-  model_dir <- .locate_fordead_model_bundle(cache_dir, zid, run_id)
+  source_s2 <- .s2_source_valider(source_s2)
+  model_dir <- .locate_fordead_model_bundle(cache_dir, zid, run_id, source_s2)
   if (is.null(model_dir)) return(NULL)
 
   coeff_fp  <- file.path(model_dir, "coeff_model.tif")

@@ -99,13 +99,20 @@ NULL
 
 # Dossier ou fichier en cours d'ecriture : un `.lock` dont le PID est vivant
 # (RECONFORT, `<dossier de travail>/.lock`) ou un fichier temporaire (`.tmp_*` de
-# l'ICD, `.fast_*_tmp_*` de FAST, `.lock-*`). Un lien n'est pas parcouru : seul le
-# lien est renomme.
+# l'ICD, `.fast_*_tmp_*` de FAST, `.lock-*`, `*.tmp` du cache de bandes). Un lien
+# n'est jamais parcouru pour etre deplace, mais sa cible est INSPECTEE : un
+# verrou vivant ou un `.tmp` dans la cible rend le lien occupe.
+.MIGRATION_RE_TMP <- "^\\.(tmp_|fast_.*tmp_|lock-)|\\.tmp$"
+
 .migration_occupe <- function(de) {
-  if (.migration_est_lien(de)) return(FALSE)
-  if (!dir.exists(de)) return(grepl("^\\.(tmp_|fast_.*tmp_|lock-)", basename(de)))
-  f <- list.files(de, pattern = "^\\.(tmp_|fast_.*tmp_|lock-|lock$)", all.files = TRUE,
-                  recursive = TRUE, full.names = TRUE)
+  cible <- de
+  if (.migration_est_lien(de)) {
+    cible <- normalizePath(de, mustWork = FALSE)
+    if (!file.exists(cible)) return(FALSE)
+  }
+  if (!dir.exists(cible)) return(grepl(.MIGRATION_RE_TMP, basename(cible)))
+  f <- list.files(cible, pattern = paste0(.MIGRATION_RE_TMP, "|^\\.lock$"),
+                  all.files = TRUE, recursive = TRUE, full.names = TRUE)
   if (!length(f)) return(FALSE)
   for (x in f) {
     if (!identical(basename(x), ".lock")) return(TRUE)
@@ -185,9 +192,13 @@ NULL
 # est reparti selon la source lue dans chaque run. Zones `zone_<id>` : source du
 # dernier run de la zone ; dossiers de travail `run_z...` (au premier niveau ou
 # sous `reconfort/`) : source de leur `run_meta.json` ; `sharkrf/` et `s2_bands*`
-# (voie Sen2Cor seulement) : `reconfort_sen2cor` ; tout le reste, et un run dont on
-# ne sait pas la source, reste en place (`action = "inconnu"`).
-.migration_plan_reconfort <- function(rec, label = "reconfort") {
+# (voie Sen2Cor seulement) : `reconfort_sen2cor` ; les bandes `s2_bands*` sont
+# FUSIONNEES, scene par scene et sans ecraser, dans le cache commun
+# `<L>/sentinel2_sen2cor` ; tout le reste, et un run dont on ne sait pas la
+# source, reste en place (`action = "inconnu"`). Les runs d'un dossier `reconfort/`
+# du cache du projet (`cache_dir = <projet>/cache`) vont dans
+# `reconfort_<s>/reconfort/`, comme les nouveaux runs.
+.migration_plan_reconfort <- function(rec, L, label = "reconfort") {
   enfants <- list.files(rec, all.files = TRUE, no.. = TRUE)
   rac <- c(rec, file.path(rec, "reconfort"))
   rel <- function(source, ...) file.path(s2_dossier_source(rec, source), ...)
@@ -201,18 +212,28 @@ NULL
     }
   }
   est_dir <- function(e) dir.exists(file.path(rec, e))
-  renomme <- FALSE   # `s2_bands` change de nom : pas de renommage du dossier entier
+  bandes <- FALSE   # contenu a ranger ailleurs que dans le dossier : pas de renommage entier
   for (e in enfants) {
     if (grepl("^zone_[0-9]+$", e) && est_dir(e)) {
       s <- .migration_source_reconfort(file.path(rec, e), sub("^zone_", "", e), rac)
       ajouter(file.path(rec, e), if (is.na(s)) "theia" else s, e)
     } else if (grepl("^run_z[0-9]+_S2[0-9]+$", e) && est_dir(e)) {
-      ajouter(file.path(rec, e), .migration_source_run(file.path(rec, e)), e)
+      bandes <- TRUE
+      ajouter(file.path(rec, e), .migration_source_run(file.path(rec, e)),
+              "reconfort", e)
     } else if (identical(e, "sharkrf")) {
-      ajouter(file.path(rec, e), "sen2cor", e)
-    } else if (e %in% c("s2_bands", "s2_bands_sen2cor")) {
-      if (identical(e, "s2_bands")) renomme <- TRUE
-      ajouter(file.path(rec, e), "sen2cor", "s2_bands_sen2cor")
+      bandes <- TRUE
+      ajouter(file.path(rec, e), "sen2cor", "reconfort", e)
+    } else if (e %in% c("s2_bands", "s2_bands_sen2cor") && est_dir(e) &&
+               !.migration_est_lien(file.path(rec, e))) {
+      # Fusion dans le cache commun : une scene deja presente garde la version en
+      # place, l'ancienne reste ici (action `conflit`).
+      bandes <- TRUE
+      for (n in list.files(file.path(rec, e), all.files = TRUE, no.. = TRUE)) {
+        el[[length(el) + 1L]] <- .migration_element(
+          file.path(rec, e, n), file.path(L, "sentinel2_sen2cor", n),
+          "sen2cor", FALSE, label)
+      }
     } else if (identical(e, "reconfort") && est_dir(e) && !.migration_est_lien(file.path(rec, e))) {
       for (n in list.files(file.path(rec, e), all.files = TRUE, no.. = TRUE)) {
         d <- file.path(rec, e, n)
@@ -233,7 +254,7 @@ NULL
   if (!length(el)) {
     return(list(.migration_element(rec, rel("theia"), "theia", TRUE, label)))
   }
-  if (length(sources) == 1L && !is.na(sources) && !renomme &&
+  if (length(sources) == 1L && !is.na(sources) && !bandes &&
       !any(vapply(el, function(x) !is.null(x$refus), logical(1)))) {
     return(list(.migration_element(rec, s2_dossier_source(rec, sources), sources, TRUE, label)))
   }
@@ -265,13 +286,16 @@ NULL
   ligne <- function(action, detail = NA_character_, de_ = de, vers_ = vers) {
     .migration_ligne(el$label, de_, vers_, el$source, action, detail)
   }
+  if (identical(el$refus, "lien") && .migration_occupe(de)) {
+    return(ligne("occupe", "a live .lock or a .tmp file is present in the link target, left in place"))
+  }
   if (!is.null(el$refus)) return(ligne(el$refus, el$detail))
   if (identical(normalizePath(de, mustWork = FALSE),
                 normalizePath(vers, mustWork = FALSE))) {
     return(ligne("conforme"))
   }
   if (.migration_occupe(de)) {
-    return(ligne("occupe", "a live .lock or a .tmp_ file is present, left in place"))
+    return(ligne("occupe", "a live .lock or a .tmp file is present, left in place"))
   }
   if (!.migration_existe(vers)) {
     ok <- .migration_deplacer(de, vers)
@@ -341,7 +365,7 @@ NULL
   }
   # RECONFORT : `reconfort/` du dossier des couches et de la racine du cache.
   for (rec in unique(c(dossier("reconfort"), file.path(cache, "reconfort")))) {
-    if (existe(rec)) ajouter(.migration_plan_reconfort(rec))
+    if (existe(rec)) ajouter(.migration_plan_reconfort(rec, L))
   }
   # `<cache>/zone_<id>` : copies RECONFORT d'avant `reconfort/` ; chaque zone part
   # sous `<cache>/reconfort_<source>/zone_<id>`.
@@ -388,10 +412,15 @@ NULL
 #'     is `"sen2cor"`); without a readable source it takes `theia` (the default
 #'     route was THEIA). The shared content follows the run it belongs to: a
 #'     working directory `run_z<id>_S2<year>` takes the source of its own
-#'     `run_meta.json` (or of its `sen2cor/` / `s2_download/` sub-folder),
-#'     `sharkrf/` and `s2_bands*` (Sen2Cor route only) go to `reconfort_sen2cor`
-#'     (`s2_bands` becomes `s2_bands_sen2cor`). What cannot be placed is left in
-#'     place and reported (`action = "inconnu"`).
+#'     `run_meta.json` (or of its `sen2cor/` / `s2_download/` sub-folder) and
+#'     goes to `reconfort_<source>/reconfort/run_z...`, like the new runs;
+#'     `sharkrf/` (Sen2Cor route only) goes to `reconfort_sen2cor/reconfort/`.
+#'     The old RECONFORT band caches `s2_bands` and `s2_bands_sen2cor` are
+#'     **merged**, scene by scene and without overwriting, into the common
+#'     Sen2Cor band cache `<L>/sentinel2_sen2cor`: a scene already present
+#'     there keeps its version, the old copy stays where it is and is reported
+#'     (`action = "conflit"`, one line per scene), so nothing is lost. What
+#'     cannot be placed is left in place and reported (`action = "inconnu"`).
 #'   \item `<L>/../zone_<id>` (RECONFORT copies kept at the project cache root)
 #'     move to `<L>/../reconfort_<source>/zone_<id>`.
 #' }
@@ -403,13 +432,17 @@ NULL
 #'
 #' Safety: a symbolic link is renamed itself, never its target and never merged
 #' (`action = "lien"` when the target exists, or when a link would have to be
-#' split by source); a folder holding a live `.lock` (PID alive) or `.tmp_*`
-#' files is skipped (`action = "occupe"`); a rename that fails (another file
-#' system) leaves everything in place (`action = "echec"`).
+#' split by source); a folder holding a live `.lock` (PID alive), `.tmp_*` files
+#' or `*.tmp` files (band cache being written) is skipped
+#' (`action = "occupe"`); for a symbolic link the TARGET is inspected the same
+#' way (and never moved); a rename that fails (another file system) leaves
+#' everything in place (`action = "echec"`).
 #'
 #' The journal is also written to `<L>/.migration_source_s2.json`, **only when
 #' no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
-#' next call resumes what is left. Once the marker exists, a second call does
+#' next call resumes what is left. The `"inconnu"` lines (source that cannot be
+#' read) do NOT hold the marker back and are not resumed: they stay in place
+#' until the caller moves them. Once the marker exists, a second call does
 #' nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
 #' `refaire = TRUE`.
 #'

@@ -61,10 +61,15 @@ Rules, folder by folder (`<L>` is `cache_layers_dir`):
     is `"sen2cor"`); without a readable source it takes `theia` (the default
     route was THEIA). The shared content follows the run it belongs to: a
     working directory `run_z<id>_S2<year>` takes the source of its own
-    `run_meta.json` (or of its `sen2cor/` / `s2_download/` sub-folder),
-    `sharkrf/` and `s2_bands*` (Sen2Cor route only) go to `reconfort_sen2cor`
-    (`s2_bands` becomes `s2_bands_sen2cor`). What cannot be placed is left in
-    place and reported (`action = "inconnu"`).
+    `run_meta.json` (or of its `sen2cor/` / `s2_download/` sub-folder) and
+    goes to `reconfort_<source>/reconfort/run_z...`, like the new runs;
+    `sharkrf/` (Sen2Cor route only) goes to `reconfort_sen2cor/reconfort/`.
+    The old RECONFORT band caches `s2_bands` and `s2_bands_sen2cor` are
+    **merged**, scene by scene and without overwriting, into the common
+    Sen2Cor band cache `<L>/sentinel2_sen2cor`: a scene already present
+    there keeps its version, the old copy stays where it is and is reported
+    (`action = "conflit"`, one line per scene), so nothing is lost. What
+    cannot be placed is left in place and reported (`action = "inconnu"`).
   \item `<L>/../zone_<id>` (RECONFORT copies kept at the project cache root)
     move to `<L>/../reconfort_<source>/zone_<id>`.
 }
@@ -76,13 +81,17 @@ collision; a collision leaves the old entry in place and is reported
 
 Safety: a symbolic link is renamed itself, never its target and never merged
 (`action = "lien"` when the target exists, or when a link would have to be
-split by source); a folder holding a live `.lock` (PID alive) or `.tmp_*`
-files is skipped (`action = "occupe"`); a rename that fails (another file
-system) leaves everything in place (`action = "echec"`).
+split by source); a folder holding a live `.lock` (PID alive), `.tmp_*` files
+or `*.tmp` files (band cache being written) is skipped
+(`action = "occupe"`); for a symbolic link the TARGET is inspected the same
+way (and never moved); a rename that fails (another file system) leaves
+everything in place (`action = "echec"`).
 
 The journal is also written to `<L>/.migration_source_s2.json`, **only when
 no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
-next call resumes what is left. Once the marker exists, a second call does
+next call resumes what is left. The `"inconnu"` lines (source that cannot be
+read) do NOT hold the marker back and are not resumed: they stay in place
+until the caller moves them. Once the marker exists, a second call does
 nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
 `refaire = TRUE`.
 }

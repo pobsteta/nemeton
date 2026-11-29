@@ -310,7 +310,7 @@ test_that("migration RECONFORT : le contenu commun suit la source de chaque run 
   expect_true(ex("reconfort_sen2cor", "zone_5", "reconfort_mask_b.tif"))
   expect_true(ex("reconfort_sen2cor", "reconfort", "run_z5_S22024", "results"))
   expect_true(ex("reconfort_sen2cor", "reconfort", "sharkrf", "m.rds"))
-  expect_true(ex("reconfort_sen2cor", "s2_bands_sen2cor", "S", "B04.tif"))
+  expect_true(ex("sentinel2_sen2cor", "S", "B04.tif"))                 # bandes : cache commun
   expect_true(ex("reconfort_sen2cor", "reconfort", "run_z6_S22024", "sen2cor", "scene.tif"))
   # source inconnue : rien n'est deplace, c'est signale
   expect_true(ex("reconfort", "reconfort", "run_z7_S22024", "dossier_vide.txt"))
@@ -622,4 +622,215 @@ test_that("read_reconfort_alert_mask lit le dossier de la source", {
                                             apply_zone_mask = FALSE), "SpatRaster")
   expect_null(read_reconfort_alert_mask(NULL, 3, cache_dir = cache, source_s2 = "sen2cor",
                                         apply_zone_mask = FALSE))
+})
+
+# --- Amendement n 3 ----------------------------------------------------------
+
+# Projet dont `layers/reconfort` a ete migre vers `reconfort_theia` : le
+# `cache_dir` d'origine n'existe plus.
+projet_reconfort_migre <- function(env = parent.frame()) {
+  L <- nouveau_projet(env)
+  rec <- file.path(L, "reconfort")
+  skip_if_terra_write_broken()
+  r <- terra::rast(nrows = 2, ncols = 2, vals = 1:4)
+  dir.create(file.path(rec, "zone_1", "run_20250101T000000"), recursive = TRUE)
+  terra::writeRaster(r, file.path(rec, "zone_1", "reconfort_mask_20250101T000000.tif"))
+  ecrire_json(list(run_id = "20250101T000000", s2_year = 2025, source_s2 = "theia"),
+              file.path(rec, "zone_1", "reconfort_run_20250101T000000.json"))
+  list(L = L, rec = rec)
+}
+
+test_that("les lecteurs RECONFORT cherchent dans reconfort_<source> quand layers/reconfort a disparu (bloquant)", {
+  actif()
+  skip_if_not_installed("terra")
+  p <- projet_reconfort_migre()
+  j <- s2_migrer_dossiers_source(p$L)
+  expect_identical(j$action, "renomme")
+  expect_false(dir.exists(p$rec))
+  expect_gt(nrow(reconfort_cache_manifest(p$rec, 1)), 0L)
+  expect_s4_class(read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec,
+                                            apply_zone_mask = FALSE), "SpatRaster")
+  expect_s4_class(read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec, source_s2 = "theia",
+                                            apply_zone_mask = FALSE), "SpatRaster")
+  expect_null(read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec, source_s2 = "sen2cor",
+                                        apply_zone_mask = FALSE))
+  expect_match(.locate_reconfort_features_bundle(p$rec, 1), "reconfort_theia", fixed = TRUE)
+  r <- reconfort_resultat_existant(p$rec, 1, 2025)
+  expect_identical(r$run_id, "20250101T000000")
+  expect_identical(r$source, "theia")
+  # un run lance interrupteur allume : `cache_dir` n'a jamais existe
+  cache <- file.path(withr::local_tempdir(), "layers", "reconfort")
+  ecrire_json(list(run_id = "20260101T000000", s2_year = 2025, source_s2 = "sen2cor"),
+              file.path(dirname(cache), "reconfort_sen2cor", "zone_2", "reconfort_run_20260101T000000.json"))
+  expect_identical(reconfort_resultat_existant(cache, 2, 2025)$source, "sen2cor")
+  expect_null(reconfort_resultat_existant(cache, 2, 2025, "theia"))
+  # interrupteur eteint : rien ne change, un dossier absent donne NULL
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  expect_null(reconfort_resultat_existant(cache, 2, 2025))
+  expect_null(read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec, apply_zone_mask = FALSE))
+  expect_null(.locate_reconfort_features_bundle(p$rec, 1))
+})
+
+test_that(".reconfort_racine est idempotente et ne retire le suffixe que d'un dossier reconfort", {
+  d <- file.path(tempdir(), "layers", "reconfort")
+  expect_identical(.reconfort_racine(d, "theia"), paste0(d, "_theia"))
+  expect_identical(.reconfort_racine(paste0(d, "_theia"), "theia"), paste0(d, "_theia"))
+  expect_identical(.reconfort_racine(paste0(d, "_theia"), "sen2cor"), paste0(d, "_sen2cor"))
+  expect_identical(.reconfort_racine(paste0(d, "/"), "theia"), paste0(d, "_theia"))
+  # un dossier projet suffixe n'est pas une racine RECONFORT
+  p <- file.path(tempdir(), "projet_theia")
+  expect_identical(.reconfort_racine(p, "sen2cor"), file.path(p, "reconfort_sen2cor"))
+})
+
+test_that("lecteurs FORDEAD : source_s2, source par defaut, ancien en repli, dossier d'origine disparu (M9 bis)", {
+  actif()
+  skip_if_not_installed("terra")
+  skip_if_terra_write_broken()
+  L <- nouveau_projet()
+  cree <- function(dossier, zone = 1L, run = "20190101T120000") {
+    md <- file.path(L, dossier, sprintf("zone_%d", zone), sprintf("model_%s", run))
+    dir.create(md, recursive = TRUE)
+    r <- terra::rast(nrows = 4, ncols = 5, xmin = 0, xmax = 50, ymin = 0, ymax = 40, crs = "EPSG:2154")
+    terra::values(r) <- as.numeric(seq_len(20))
+    terra::writeRaster(r, file.path(md, "first_anomaly.tif"))
+    terra::writeRaster(r, file.path(dirname(md), sprintf("dieback_mask_%s.tif", run)))
+    md
+  }
+  d <- file.path(L, "fordead")
+  # ancien seul : lu, avec ou sans source
+  cree("fordead")
+  expect_s4_class(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE), "SpatRaster")
+  expect_s4_class(read_fordead_layer(NULL, 1L, "first_anomaly", cache_dir = d, apply_zone_mask = FALSE,
+                                     source_s2 = "theia"), "SpatRaster")
+  # migration : `fordead` disparait, `fordead_sen2cor` existe
+  s2_migrer_dossiers_source(L)
+  expect_false(dir.exists(d))
+  expect_s4_class(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE), "SpatRaster")
+  expect_s4_class(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE,
+                                            source_s2 = "sen2cor"), "SpatRaster")
+  expect_null(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE,
+                                        source_s2 = "theia"))
+  expect_match(.locate_fordead_model_bundle(d, 1L), "fordead_sen2cor", fixed = TRUE)
+  expect_match(.locate_fordead_model_bundle(d, 1L, source_s2 = "sen2cor"), "fordead_sen2cor", fixed = TRUE)
+  expect_null(.locate_fordead_model_bundle(d, 1L, source_s2 = "theia"))
+  expect_s4_class(read_fordead_layer(NULL, 1L, "first_anomaly", cache_dir = d,
+                                     apply_zone_mask = FALSE), "SpatRaster")
+  expect_error(read_fordead_layer(NULL, 1L, "first_anomaly", cache_dir = d, source_s2 = "x"),
+               class = "nemeton_s2_source_invalide")
+  # interrupteur eteint : le dossier donne est lu tel quel, source_s2 est sans effet
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  expect_null(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE,
+                                        source_s2 = "sen2cor"))
+  expect_s4_class(read_fordead_dieback_mask(NULL, 1L, cache_dir = file.path(L, "fordead_sen2cor"),
+                                            apply_zone_mask = FALSE, source_s2 = "theia"), "SpatRaster")
+})
+
+test_that("lecteurs ICD : source_s2, source par defaut, dossier d'origine disparu (M9 bis)", {
+  actif()
+  skip_if_not_installed("terra")
+  skip_if_terra_write_broken()
+  L <- nouveau_projet()
+  zd <- file.path(L, "icd", "zone_5")
+  dir.create(file.path(zd, "annuel"), recursive = TRUE)
+  r <- terra::rast(nrows = 2, ncols = 2, vals = 1:4)
+  names(r) <- "niveau"
+  terra::writeRaster(r, file.path(zd, "annuel", "2023.tif"))
+  ecrire_json(list(source_s2 = "sen2cor", annees = 2023), file.path(zd, "meta.json"))
+  d <- file.path(L, "icd")
+  expect_s4_class(read_icd_raster(5L, 2023L, d, "niveau"), "SpatRaster")
+  s2_migrer_dossiers_source(L)
+  expect_false(dir.exists(d))
+  expect_s4_class(read_icd_raster(5L, 2023L, d, "niveau"), "SpatRaster")
+  expect_s4_class(read_icd_raster(5L, 2023L, d, "niveau", source_s2 = "sen2cor"), "SpatRaster")
+  expect_null(read_icd_raster(5L, 2023L, d, "niveau", source_s2 = "theia"))
+  expect_null(read_icd_pixel_series(5L, c(0, 0), 4326, d, source_s2 = "theia"))
+  expect_error(read_icd_raster(5L, 2023L, d, source_s2 = "x"), class = "nemeton_s2_source_invalide")
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  expect_null(read_icd_raster(5L, 2023L, d, "niveau", source_s2 = "sen2cor"))
+})
+
+test_that("migration : un fichier .tmp du cache de bandes rend le dossier occupe (M7 bis)", {
+  actif()
+  L <- nouveau_projet()
+  touch(L, "sentinel2", "S", "B04.tif.tmp")
+  touch(L, "fordead", "zone_1", "a.tif")
+  avant <- empreinte(L)
+  j <- s2_migrer_dossiers_source(L)
+  expect_identical(j$action[j$dossier == "sentinel2"], "occupe")
+  expect_true(dir.exists(file.path(L, "sentinel2")))
+  expect_true(dir.exists(file.path(L, "fordead_sen2cor")))
+  expect_identical(empreinte(L), avant)
+  expect_false(file.exists(file.path(L, ".migration_source_s2.json")))
+  unlink(file.path(L, "sentinel2", "S", "B04.tif.tmp"))
+  j2 <- s2_migrer_dossiers_source(L)
+  expect_true(dir.exists(file.path(L, "sentinel2_sen2cor")))
+  expect_true(file.exists(file.path(L, ".migration_source_s2.json")))
+})
+
+test_that("migration : un lien est inspecte par sa cible (.lock vivant, .tmp), sans jamais deplacer la cible (M7 bis)", {
+  actif()
+  skip_on_os("windows")
+  # `.tmp` dans la cible d'un lien `sentinel2`
+  L <- nouveau_projet()
+  ext <- withr::local_tempdir()
+  touch(ext, "S", "B04.tif.tmp")
+  file.symlink(ext, file.path(L, "sentinel2"))
+  avant <- empreinte(ext)
+  j <- s2_migrer_dossiers_source(L)
+  expect_identical(j$action, "occupe")
+  expect_true(est_lien(file.path(L, "sentinel2")))
+  expect_identical(empreinte(ext), avant)
+  # verrou vivant dans la cible d'un lien `reconfort`
+  L2 <- nouveau_projet()
+  ext2 <- withr::local_tempdir()
+  w <- file.path(ext2, "reconfort", "run_z1_S22025")
+  dir.create(w, recursive = TRUE)
+  writeLines(as.character(Sys.getpid()), file.path(w, ".lock"))
+  file.symlink(ext2, file.path(L2, "reconfort"))
+  j2 <- s2_migrer_dossiers_source(L2)
+  expect_true(all(j2$action == "occupe"))
+  expect_true(est_lien(file.path(L2, "reconfort")))
+  expect_true(file.exists(file.path(w, ".lock")))
+  expect_false(file.exists(file.path(L2, ".migration_source_s2.json")))
+})
+
+test_that("migration : les bandes de RECONFORT sont fusionnees dans sentinel2_sen2cor sans ecraser (decision de Pascal)", {
+  actif()
+  L <- nouveau_projet()
+  rec <- file.path(L, "reconfort")
+  touch(rec, "zone_4", "r.tif")
+  ecrire_json(list(run_id = "a", s2_year = 2024, source_s2 = "sen2cor"),
+              file.path(chemin_final(rec, 4), "run_meta.json"))
+  # `s2_bands` : une scene nouvelle, une scene deja dans le cache commun
+  touch(rec, "s2_bands", "S_nouvelle", "B04.tif")
+  f_old <- touch(rec, "s2_bands", "S_commune", "B04.tif")
+  writeLines("ancienne", f_old)
+  f_new <- touch(L, "sentinel2_sen2cor", "S_commune", "B04.tif")
+  writeLines("en place", f_new)
+  touch(rec, "s2_bands_sen2cor", "S_autre", "B08.tif")
+  n_avant <- length(list.files(dirname(L), recursive = TRUE, all.files = TRUE))
+  j <- s2_migrer_dossiers_source(L)
+  expect_true(file.exists(file.path(L, "sentinel2_sen2cor", "S_nouvelle", "B04.tif")))
+  expect_true(file.exists(file.path(L, "sentinel2_sen2cor", "S_autre", "B08.tif")))
+  expect_identical(readLines(f_new), "en place")                         # la version en place est gardee
+  expect_identical(readLines(f_old), "ancienne")                         # l'ancienne reste, signalee
+  cf <- j[j$action == "conflit", ]
+  expect_equal(nrow(cf), 1L)
+  expect_match(cf$de, "S_commune", fixed = TRUE)
+  expect_false(file.exists(file.path(L, ".migration_source_s2.json")))   # un conflit : pas de marqueur
+  expect_equal(length(list.files(dirname(L), recursive = TRUE, all.files = TRUE)), n_avant)
+  expect_false(dir.exists(file.path(L, "reconfort_sen2cor", "s2_bands_sen2cor")))
+})
+
+test_that("migration : les run_z... du cache <projet>/cache vont dans reconfort_<s>/reconfort/ comme les nouveaux runs", {
+  actif()
+  L <- nouveau_projet()
+  rec <- file.path(dirname(L), "reconfort")             # <cache>/reconfort : cache_dir = <cache>
+  touch(rec, "run_z6_S22024", "sen2cor", "scene.tif")
+  touch(rec, "sharkrf", "m.rds")
+  j <- s2_migrer_dossiers_source(L)
+  expect_true(file.exists(file.path(dirname(L), "reconfort_sen2cor", "reconfort",
+                                    "run_z6_S22024", "sen2cor", "scene.tif")))
+  expect_true(file.exists(file.path(dirname(L), "reconfort_sen2cor", "reconfort", "sharkrf", "m.rds")))
+  expect_false(any(j$action %in% c("echec", "conflit", "occupe", "lien")))
 })

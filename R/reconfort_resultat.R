@@ -32,7 +32,7 @@ reconfort_resultat_existant <- function(cache_dir, zone_id, s2_year,
                                         source_s2 = NULL) {
   source_s2 <- .s2_source_valider(source_s2)
   if (!is.character(cache_dir) || length(cache_dir) != 1L || is.na(cache_dir) ||
-      !dir.exists(cache_dir)) return(NULL)
+      !.reconfort_cache_present(cache_dir, source_s2)) return(NULL)
   if (length(zone_id) != 1L || is.na(zone_id)) return(NULL)
   s2_year <- suppressWarnings(as.integer(s2_year))
   if (length(s2_year) != 1L || is.na(s2_year)) return(NULL)

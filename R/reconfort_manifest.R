@@ -294,9 +294,28 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 # Idempotente : un `cache_dir` deja nomme `reconfort_<source>` rend la racine de
 # la source demandee, sans imbriquer un deuxieme `reconfort`.
 .reconfort_racine <- function(cache_dir, source) {
-  base <- .s2_sans_suffixe(cache_dir)
-  if (!identical(.s2_nom(base), "reconfort")) base <- file.path(base, "reconfort")
+  base <- .s2_sans_barre(cache_dir)
+  sans <- .s2_sans_suffixe(base)
+  # Le suffixe n'est retire que si le nom sans suffixe est `reconfort` : un
+  # dossier `projet_theia` n'est pas une racine RECONFORT.
+  if (identical(.s2_nom(sans), "reconfort")) {
+    base <- sans
+  } else {
+    base <- file.path(base, "reconfort")
+  }
   s2_dossier_source(base, source)
+}
+
+# Le cache RECONFORT existe-t-il ? Interrupteur eteint : `cache_dir` lui-meme.
+# Allume : `cache_dir`, ou l'un des dossiers `reconfort_<source>` (apres une
+# migration uniforme, ou pour un run lance interrupteur allume, `cache_dir`
+# d'origine n'existe plus).
+.reconfort_cache_present <- function(cache_dir, source_s2 = NULL) {
+  if (is.null(cache_dir) || length(cache_dir) != 1L || is.na(cache_dir) ||
+      !nzchar(cache_dir)) return(FALSE)
+  if (dir.exists(cache_dir)) return(TRUE)
+  .s2_dossiers_actifs() &&
+    any(dir.exists(.reconfort_dossiers_source(cache_dir, source_s2)))
 }
 
 # Source lue dans le chemin d'un fichier ou dossier range sous `reconfort_<source>`

@@ -248,16 +248,27 @@ s2_dossier_source <- function(dossier, source) {
   s2_dossier_source(.s2_sans_suffixe(dossier), source)
 }
 
-# Dossier a LIRE quand l'appel ne donne pas `source_s2` (interrupteur allume) : le
-# dossier de la source par defaut de la methode s'il existe, sinon le dossier tel
-# quel (ancien emplacement). Un dossier deja suffixe est rendu tel quel.
+# Dossier a LIRE (interrupteur allume ; eteint, le dossier est rendu tel quel).
+#   * avec `source` : le dossier de cette source s'il existe, sinon l'ancien
+#     emplacement (dossier sans suffixe) ;
+#   * sans `source` : le dossier de la source par defaut de la methode s'il existe,
+#     sinon le dossier tel quel (ancien emplacement). Un dossier deja suffixe est
+#     rendu tel quel.
 .s2_dossier_lecture <- function(dossier, source, methode) {
-  if (!is.null(source)) return(.s2_dossier_si_source(dossier, source))
   if (!.s2_dossiers_actifs() || is.null(dossier) || length(dossier) != 1L ||
-      is.na(dossier) || !nzchar(dossier) ||
-      !is.null(.s2_source_du_dossier(dossier))) {
+      is.na(dossier) || !nzchar(dossier)) {
     return(dossier)
   }
+  if (!is.null(source)) {
+    # Avec une source : son dossier s'il existe, sinon l'ancien emplacement (le
+    # dossier sans suffixe, d'avant la migration), sinon le dossier de la source
+    # (qui n'existe pas : le lecteur rend NULL).
+    cand <- .s2_dossier_si_source(dossier, source)
+    if (dir.exists(cand)) return(cand)
+    ancien <- .s2_sans_suffixe(dossier)
+    return(if (dir.exists(ancien)) ancien else cand)
+  }
+  if (!is.null(.s2_source_du_dossier(dossier))) return(dossier)
   cand <- s2_dossier_source(dossier, .S2_CALEE_SUR[[methode]])
   if (dir.exists(cand)) cand else dossier
 }

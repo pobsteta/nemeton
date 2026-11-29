@@ -47,6 +47,12 @@
 #'   (default `TRUE`).
 #' @param mask_polygon Optional `sf`/`sfc` overriding the DB-resolved
 #'   AOI.
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+#'   folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+#'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+#'   folder, else `cache_dir` without suffix (the layout before the migration).
+#'   With the option on, pass the source of the run.
 #'
 #' @return A `terra::SpatRaster` (single band) or `NULL`.
 #' @section Lifecycle:
@@ -59,7 +65,8 @@ read_fordead_layer <- function(con,
                                run_id    = NULL,
                                cache_dir = NULL,
                                apply_zone_mask = TRUE,
-                               mask_polygon    = NULL) {
+                               mask_polygon    = NULL,
+                               source_s2       = NULL) {
   layers <- c("first_anomaly", "anomaly_index", "modelled_pixels")
   if (length(layer) != 1L || !layer %in% layers) {
     stop(sprintf("`layer` must be one of %s.",
@@ -70,6 +77,8 @@ read_fordead_layer <- function(con,
       !is.finite(suppressWarnings(as.numeric(zone_id)))) {
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
   }
+  source_s2 <- .s2_source_valider(source_s2)
+  cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }

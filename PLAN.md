@@ -120,6 +120,9 @@ remplace `.S2_SUFFIXE_CACHE_THEIA`) : `<dossier>_sen2cor` / `<dossier>_theia`, i
 tests. **Activation explicite (decision de Pascal)** : la disposition est eteinte par defaut (option
 `nemeton.dossiers_par_source`, `s2_dossiers_par_source()`), le comportement eteint est celui de 2026.11.49 ; la mission 109 (app)
 l'allumera et lancera la migration, la 111 corrigera nemetonmcp. Hors perimetre : bandes RECONFORT gardees (mission 110).
+Amendement n. 3 (relecture n. 2) : les lecteurs RECONFORT cherchent dans `reconfort_<source>` quand `layers/reconfort` a disparu ;
+lecteurs FORDEAD et ICD avec `source_s2 = NULL` ; la migration inspecte la cible des liens et les `*.tmp`, fusionne les anciennes
+bandes RECONFORT dans `sentinel2_sen2cor` sans ecraser, range les `run_z...` dans `reconfort_<s>/reconfort/`.
 
 **Journal** — *2026-11-27* : branche locale `reconfort-sen2cor` (partie de `origin/main` 479ba13ab, non poussee ; l'orchestrateur
 la poussera apres la fusion de la #710). Validation sur le run IOTA2 de Couchey (520 591 pixels) : MAJA -> IOTA2 80,20 %

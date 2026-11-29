@@ -22,13 +22,29 @@
   (`run_meta.json`, `meta.json` de l'ICD, tag du COG FAST, argument `source_fast`) : `_sen2cor` sans source lisible, `reconfort/`
   sans source `reconfort_theia`, le contenu commun de `reconfort/` reparti selon la source de chaque run. Elle refuse d'agir tant
   que l'option est eteinte (`force = TRUE` pour passer outre), ne recalcule rien, ne supprime rien, n'ecrase rien, ne deplace
-  jamais la cible d'un lien symbolique (le lien est renomme, ou refuse), saute un dossier qui porte un `.lock` vivant ou des
-  fichiers `.tmp_*`, fusionne zone par zone sans collision, signale les conflits, rend un journal et n'ecrit
-  `.migration_source_s2.json` que si rien n'a echoue, conflit, ete occupe ou refuse (un second appel ne fait alors rien).
+  jamais la cible d'un lien symbolique (le lien est renomme, ou refuse ; sa cible est inspectee), saute un dossier qui porte un
+  `.lock` vivant, des fichiers `.tmp_*` ou des `*.tmp` (cache de bandes en cours d'ecriture), fusionne zone par zone sans
+  collision, signale les conflits, rend un journal et n'ecrit `.migration_source_s2.json` que si rien n'a echoue, conflit, ete
+  occupe ou refuse (un second appel ne fait alors rien ; les lignes `inconnu` ne retiennent pas le marqueur et ne sont pas
+  reprises). Les anciennes bandes de RECONFORT (`reconfort/s2_bands*`) sont **fusionnees**, scene par scene et sans ecraser, dans
+  le cache commun `sentinel2_sen2cor` : une scene deja presente garde sa version, l'ancienne reste en place et est signalee
+  (`conflit`). Les dossiers de travail `run_z...` du cache `<projet>/cache` vont dans `reconfort_<source>/reconfort/`.
 - `reconfort_cache_manifest()`, `read_reconfort_alert_mask()` et `read_reconfort_pixel_series()` gagnent un dernier argument
   optionnel `source_s2 = NULL` (ajout compatible, sans effet tant que l'option est eteinte). `reconfort_cache_manifest(run_id = X)`
   cherche X dans tous les dossiers de source ; un `final/` dont `run_meta.json` contredit la source demandee est ecarte ; le
   manifeste porte `attr(, "source_s2")`. `prune_orphan_zone_caches()` connait les dossiers suffixes (option allumee).
+- Option allumee : les lecteurs RECONFORT (`reconfort_cache_manifest()`, `read_reconfort_alert_mask()`,
+  `read_reconfort_pixel_series()`, `reconfort_resultat_existant()`) cherchent aussi dans `reconfort_<source>` quand le `cache_dir`
+  d'origine n'existe plus (apres une migration uniforme, ou pour un run lance option allumee). Les lecteurs FORDEAD
+  (`read_fordead_dieback_mask()`, `read_fordead_layer()`, `read_fordead_pixel_series()`) et ICD (`read_icd_raster()`,
+  `read_icd_pixel_series()`) gagnent un dernier argument optionnel `source_s2 = NULL` (ajout compatible, sans effet option
+  eteinte) : ils lisent le dossier de la source, ou celui du defaut de la methode, avec l'ancien emplacement en repli.
+
+## Correction
+
+- `reconfort_cache_manifest()`, `read_reconfort_alert_mask()` et `read_reconfort_pixel_series()` : un identifiant de zone de
+  100000 ou plus (`zone_100000`, et non `zone_1e+05`) est desormais lu a la bonne place. C'est un ecart voulu par rapport a
+  2026.11.49, qui ne retrouvait pas ces dossiers ; il vaut aussi option eteinte.
 
 ## Nouveautes
 

@@ -33,7 +33,7 @@ NULL
 #' @keywords internal
 .locate_reconfort_features_bundle <- function(cache_dir, zone_id,
                                               run_id = NULL, source_s2 = NULL) {
-  if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
+  if (!.reconfort_cache_present(cache_dir, source_s2)) {
     return(NULL)
   }
   for (zone_dir in .reconfort_zone_dirs(cache_dir, as.integer(zone_id), source_s2,
@@ -221,13 +221,13 @@ read_reconfort_alert_mask <- function(con,
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
   }
   zid <- as.integer(zone_id)
-  if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
+  source_s2 <- .s2_source_valider(source_s2)
+  if (!.reconfort_cache_present(cache_dir, source_s2)) {
     return(NULL)
   }
   if (!requireNamespace("terra", quietly = TRUE)) {
     stop("Package `terra` required.", call. = FALSE)
   }
-  source_s2 <- .s2_source_valider(source_s2)
   fp <- NULL
   for (zone_dir in .reconfort_zone_dirs(cache_dir, zid, source_s2,
                                         ancien_reconfort = .s2_dossiers_actifs())) {

@@ -41,6 +41,9 @@ ou `<dossier>_theia`, selon la source EFFECTIVE du run (repli THEIA vers Sen2Cor
 
 ## 4. Etat de la mission 108
 
+(Amendement n. 3 : les lecteurs RECONFORT, FORDEAD et ICD lisent aussi `<dossier>_<source>` quand le dossier d'origine n'existe
+plus ; les anciennes bandes `reconfort/s2_bands*` sont fusionnees dans le cache commun `sentinel2_sen2cor`.)
+
 Faits : point 1 (cet inventaire), point 2 (`s2_dossier_source()`, remplacement de `.S2_SUFFIXE_CACHE_THEIA`), point 3 (RECONFORT
 par source, `fast_raster` et `fast` d'apres `cache_dir`), point 5 (`s2_migrer_dossiers_source()`), point 6
 (`reconfort_resultat_existant()`), point 7 (NEWS) et point 8 (tests). Hors perimetre : les bandes RECONFORT gardees (point 4, mission 110).

@@ -42,6 +42,12 @@
 #'   monitoring zone polygon (the managed UGF perimeter) are set to `NA`.
 #' @param mask_polygon Optional `sf`/`sfc` polygon used as the zone mask
 #'   instead of the polygon stored for the zone in the database.
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
+#'   folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
+#'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
+#'   folder, else `cache_dir` without suffix (the layout before the migration).
+#'   With the option on, pass the source of the run.
 #' @return A `terra::SpatRaster` with a single integer band, or
 #'   `NULL` when no mask is available (no `cache_dir` provided, the
 #'   directory doesn't exist, or no file matches).
@@ -68,13 +74,16 @@ read_fordead_dieback_mask <- function(con,
                                       run_id    = NULL,
                                       cache_dir = NULL,
                                       apply_zone_mask = TRUE,
-                                      mask_polygon    = NULL) {
+                                      mask_polygon    = NULL,
+                                      source_s2       = NULL) {
   if (length(zone_id) != 1L || is.na(zone_id) ||
       !is.finite(suppressWarnings(as.numeric(zone_id)))) {
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
   }
   zid <- as.integer(zone_id)
 
+  source_s2 <- .s2_source_valider(source_s2)
+  cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }
