@@ -113,6 +113,8 @@ un raccourci.
 Voie `acquisition = "sen2cor"` de `run_reconfort_dieback()` : modele v3 lu et applique en R (noyau Rust), pile de 134
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-11-29* (mission 117, cycle dev `2026.11.52.9000`, branche `travail-115`, non poussee) : `s2_disposition_projet()` exportee (marqueur seul) ; migration : bandes RECONFORT identiques = `doublon` (marqueur pose), differentes = `conflit` ; `fast_alert_mask` migre comme `fast`. Tests : `test-dossiers-source.R`.
+
 **Journal** — *2026-11-29* (mission 115, cycle dev `2026.11.52.9000`, branche `travail-115`, non poussee) : `create_validation_sampling_plan()`
 accepte `source = "ICD"` (couche `niveau`, 0 a 4 en gravite croissante, classes `c(3, 4)` et temoin `0`), tests ajoutes ; retour en cycle dev.
 

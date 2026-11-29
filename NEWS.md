@@ -1,5 +1,11 @@
 # nemeton 2026.11.52.9000 (development)
 
+- **Disposition du projet et migration plus complete** (mission 117). `s2_disposition_projet(cache_layers_dir)` (exportee) rend
+  `"par_source"` si le marqueur `.migration_source_s2.json` existe, sinon `"ancienne"` : regle unique pour l'application et
+  nemetonmcp. `s2_migrer_dossiers_source()` pose maintenant le marqueur quand les bandes `reconfort/s2_bands*` existent deja
+  a l'identique (memes noms, tailles, md5) dans `sentinel2_sen2cor` : action `doublon`, l'ancienne copie reste en place ;
+  des fichiers differents restent un `conflit`. Elle migre aussi `fast_alert_mask` vers `fast_alert_mask_<source>`.
+
 - **Validation : l'ICD devient une source de plan** (mission 115). `create_validation_sampling_plan()` accepte `source = "ICD"`
   (ajout d'une valeur, signature inchangee ; FORDEAD, FAST et RECONFORT sont inchanges). Le plan se tire sur la couche
   `niveau` de `read_icd_raster()` (0 normal, 1 surveillance, 2 alerte, 3 alerte forte, 4 alerte repetee : gravite croissante,
