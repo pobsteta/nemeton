@@ -560,6 +560,7 @@ reference:
     - ingest_sentinel2_timeseries
     - s2_source_resoudre
     - s2_dossier_source
+    - s2_dossiers_par_source
     - s2_migrer_dossiers_source
     - reconfort_resultat_existant
     - build_ndvi_season_composite

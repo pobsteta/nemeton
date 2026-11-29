@@ -1157,6 +1157,7 @@ test_that("RECONFORT : source_s2 explicite avertit et inscrit la source ; `deman
 })
 
 test_that("RECONFORT avec source_s2 : sorties sous reconfort_<source>, temoin ecrit ; sans : ancien chemin", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
   skip_if_terra_write_broken()
   con <- local_con()
   cache <- withr::local_tempdir()
@@ -1172,7 +1173,7 @@ test_that("RECONFORT avec source_s2 : sorties sous reconfort_<source>, temoin ec
   expect_identical(r$source, "theia")
   expect_identical(reconfort_resultat_existant(cache, 7, 2024, "theia")$run_id, res$run_id)
   expect_null(reconfort_resultat_existant(cache, 7, 2024, "sen2cor"))
-  expect_equal(nrow(reconfort_cache_manifest(cache, 7, source_s2 = "theia")) > 0, TRUE)
+  expect_equal(nrow(suppressWarnings(reconfort_cache_manifest(cache, 7, source_s2 = "theia"))) > 0, TRUE)
 
   cache2 <- withr::local_tempdir()
   res2 <- run_reconfort_dieback(con = con, zone_id = 7L, cache_dir = cache2,
@@ -1180,4 +1181,88 @@ test_that("RECONFORT avec source_s2 : sorties sous reconfort_<source>, temoin ec
   expect_true(startsWith(res2$workdir, file.path(cache2, "reconfort")))
   expect_true(dir.exists(file.path(cache2, "zone_7")))
   expect_false(dir.exists(file.path(cache2, "reconfort_theia")))
+})
+
+test_that("RECONFORT avec source_s2, interrupteur eteint : disposition de 2026.11.49, rien de nouveau ecrit", {
+  skip_if_terra_write_broken()
+  expect_false(s2_dossiers_par_source())
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  res <- run_reconfort_dieback(con = con, zone_id = 7L, cache_dir = cache,
+    s2_year = 2024L, tiles = "T31UDP", quiet = TRUE, source_s2 = "theia",
+    keep_workdir = TRUE)
+  expect_true(startsWith(res$workdir, file.path(cache, "reconfort", "run_z7")))
+  expect_true(dir.exists(file.path(cache, "zone_7")))
+  expect_length(Sys.glob(file.path(cache, "zone_7", "reconfort_run_*.json")), 0L)
+  expect_false(dir.exists(file.path(cache, "reconfort_theia")))
+  expect_false(dir.exists(file.path(cache, "reconfort_sen2cor")))
+  # `run_meta.json` garde la source (mission 096), le dossier non
+  expect_identical(jsonlite::read_json(res$meta)$source_s2, "theia")
+  expect_gt(nrow(suppressWarnings(reconfort_cache_manifest(cache, 7, source_s2 = "theia"))), 0L)
+})
+
+test_that("RECONFORT Sen2Cor, interrupteur allume : cache de bandes commun `sentinel2_sen2cor` (M4)", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
+  skip_if_terra_write_broken()
+  con <- local_con()
+  base <- withr::local_tempdir()
+  cache <- file.path(base, "cache", "layers", "reconfort"); dir.create(cache, recursive = TRUE)
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sen2cor(calls)
+  suppressWarnings(run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+                        tiles = "T31TFN", quiet = TRUE, acquisition = "sen2cor",
+                        source_s2 = "sen2cor"))
+  expect_identical(calls$sen2cor_args$s2_cache_dir,
+                   file.path(base, "cache", "layers", "sentinel2_sen2cor"))
+  expect_true(dir.exists(file.path(base, "cache", "layers", "reconfort_sen2cor", "zone_3")))
+  # un cache explicite prend le suffixe de la source ; interrupteur eteint : tel quel
+  suppressWarnings(run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+                        tiles = "T31TFN", quiet = TRUE, acquisition = "sen2cor",
+                        source_s2 = "sen2cor", s2_cache_dir = file.path(base, "mon_cache")))
+  expect_identical(calls$sen2cor_args$s2_cache_dir, file.path(base, "mon_cache_sen2cor"))
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  suppressWarnings(run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+                        tiles = "T31TFN", quiet = TRUE, acquisition = "sen2cor",
+                        source_s2 = "sen2cor", s2_cache_dir = file.path(base, "mon_cache")))
+  expect_identical(calls$sen2cor_args$s2_cache_dir, file.path(base, "mon_cache"))
+})
+
+test_that("RECONFORT repli de voie THEIA -> Sen2Cor : le final/ est copie dans reconfort_sen2cor, celui de reconfort_theia est ecarte (M2)", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
+  skip_if_terra_write_broken()
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  withr::local_envvar(TLD_ACCESS_KEY = "", TLD_SECRET_KEY = "")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  testthat::local_mocked_bindings(
+    reconfort_ingest_s2 = function(...) stop("GEODES : compte absent"),
+    .reconfort_run_py = function(...) stop("IOTA2 appele"))
+  mock_sen2cor(calls)
+  out <- .lancer_capturant(run_reconfort_dieback(
+    con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+    tiles = "T31TFN", quiet = TRUE, source_s2 = "theia"))
+  res <- out$val
+  expect_identical(jsonlite::read_json(res$meta)$source_s2, "sen2cor")
+  # dossier de travail : la source prevue ; resultats et copie du final/ : la source effective
+  expect_true(startsWith(res$workdir, file.path(cache, "reconfort_theia", "reconfort")))
+  expect_true(dir.exists(file.path(cache, "reconfort_sen2cor", "zone_3")))
+  expect_length(Sys.glob(file.path(cache, "reconfort_sen2cor", "zone_3", "reconfort_run_*.json")), 1L)
+  copie <- file.path(cache, "reconfort_sen2cor", "reconfort", basename(res$workdir), "results",
+                     "iota2_results_classif_labels-z3-S2_2024", "final")
+  expect_true(file.exists(file.path(copie, "run_meta.json")))
+  expect_true(file.exists(file.path(copie, "Classif_Seed_0.tif")))
+  expect_true(file.exists(file.path(res$rasters$final_dir, "run_meta.json")))   # l'original reste
+  # lecteurs : la source THEIA ne voit pas le final/ qui contredit, la source Sen2Cor voit la copie
+  expect_equal(nrow(suppressWarnings(reconfort_cache_manifest(cache, 3, source_s2 = "theia"))), 0L)
+  m <- suppressWarnings(reconfort_cache_manifest(cache, 3, source_s2 = "sen2cor"))
+  expect_gt(nrow(m), 0L)
+  expect_true(all(startsWith(m$path, copie)))
+  expect_identical(attr(suppressWarnings(reconfort_cache_manifest(cache, 3)), "source_s2"), "sen2cor")
+  r <- reconfort_resultat_existant(cache, 3, 2024)
+  expect_identical(r$source, "sen2cor")
+  expect_identical(r$run_id, res$run_id)
 })

@@ -115,10 +115,11 @@ caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer (cache F
 
 **Journal** — *2026-11-29* (mission 108, cycle dev `2026.11.49.9001`, branche `travail-108`, non poussee) : dossiers par source
 Sentinel-2. Fait : inventaire (`specs/073-dossiers-par-source/inventaire.md`) et regle unique `s2_dossier_source()` (exportee,
-remplace `.S2_SUFFIXE_CACHE_THEIA`) : `<dossier>_sen2cor` / `<dossier>_theia`, idempotente. Les pipelines qui recoivent `source_s2`
-suffixent maintenant aussi Sen2Cor ; sans `source_s2` le chemin historique est conserve (decision de Pascal). Ajoute le 2026-11-29 :
-`fast_raster`/`fast` suffixes d'apres `cache_dir`, RECONFORT sous `reconfort_<source>/zone_<id>/` (lecture avec repli ancien),
-`s2_migrer_dossiers_source()`, `reconfort_resultat_existant()`, tests. Hors perimetre : bandes RECONFORT gardees (mission 110).
+remplace `.S2_SUFFIXE_CACHE_THEIA`) : `<dossier>_sen2cor` / `<dossier>_theia`, idempotente ; `fast_raster`/`fast` suffixes d'apres
+`cache_dir` ; RECONFORT sous `reconfort_<source>/zone_<id>/` ; `s2_migrer_dossiers_source()`, `reconfort_resultat_existant()`,
+tests. **Activation explicite (decision de Pascal)** : la disposition est eteinte par defaut (option
+`nemeton.dossiers_par_source`, `s2_dossiers_par_source()`), le comportement eteint est celui de 2026.11.49 ; la mission 109 (app)
+l'allumera et lancera la migration, la 111 corrigera nemetonmcp. Hors perimetre : bandes RECONFORT gardees (mission 110).
 
 **Journal** — *2026-11-27* : branche locale `reconfort-sen2cor` (partie de `origin/main` 479ba13ab, non poussee ; l'orchestrateur
 la poussera apres la fusion de la #710). Validation sur le run IOTA2 de Couchey (520 591 pixels) : MAJA -> IOTA2 80,20 %

@@ -1,26 +1,34 @@
 # nemeton (development version)
 
-## Changements cassants
+## Nouvelle disposition, a activer
 
-- **Dossiers par source Sentinel-2 (mission 108).** `s2_dossier_source()` (nouvelle, exportee) donne `<dossier>_sen2cor` ou
-  `<dossier>_theia`. Quand `source_s2` est donne, les caches et resultats vont desormais dans le dossier suffixe de la source
-  effective (apres un repli THEIA vers Sen2Cor : `_sen2cor`), **Sen2Cor compris** (avant : Sen2Cor dans le dossier tel quel, seul
-  THEIA suffixe) :
-  - bandes `sentinel2`, `fordead`, `icd` ;
-  - `fast_raster` et `fast`, suffixes d'apres le suffixe de `cache_dir` (`sentinel2_<source>` donne `fast_raster_<source>` et
-    `fast_<source>`) ;
-  - RECONFORT : le dossier de travail et les resultats persistes (`zone_<id>/` : copies `reconfort_mask_/score_/proba_<run_id>.tif`,
-    bundle `run_<run_id>/`) vont sous `reconfort_sen2cor` ou `reconfort_theia` (frere de `cache_dir` quand il s'appelle `reconfort`,
-    sinon `<cache_dir>/reconfort_<source>`), les resultats dans le dossier de la source effective. Un temoin
-    `reconfort_run_<run_id>.json` est ecrit a cote des copies.
-  **Sans `source_s2`, le chemin historique est conserve** (aucun changement). `reconfort_cache_manifest()`,
-  `read_reconfort_alert_mask()` et `read_reconfort_pixel_series()` lisent les dossiers de source avec l'ancien emplacement en repli
-  et gagnent un argument final optionnel `source_s2 = NULL` (ajout compatible).
-  **Migration** d'un projet existant : `s2_migrer_dossiers_source(<projet>/cache/layers)` renomme chaque dossier ancien d'apres la
-  source lue dans ses resultats (`run_meta.json`, `meta.json` de l'ICD, tag du COG FAST, argument `source_fast`), `_sen2cor` sans
-  source lisible, `reconfort/` sans source `reconfort_theia` ; elle ne recalcule rien, ne supprime rien, n'ecrase rien, fusionne
-  zone par zone sans collision, signale les conflits, rend un journal et ecrit `.migration_source_s2.json` (un second appel ne fait
-  rien).
+- **Dossiers par source Sentinel-2 (mission 108), eteints par defaut.** Une nouvelle disposition range chaque cache et chaque
+  dossier de resultats du suivi sanitaire qui depend de la source dans `<dossier>_sen2cor` ou `<dossier>_theia`. Elle est
+  **eteinte par defaut** : tant que l'option `nemeton.dossiers_par_source` n'est pas `TRUE` (`s2_dossiers_par_source(TRUE)`),
+  tout se comporte exactement comme en 2026.11.49 (Sen2Cor dans le dossier tel quel, THEIA dans `<dossier>_theia`, RECONFORT et
+  `fast*` inchanges, y compris quand `source_s2` est donne). Mettre a jour le coeur ne change donc rien pour l'application ni
+  pour nemetonmcp tant que l'option reste eteinte.
+- **Allumee**, la disposition s'applique quand `source_s2` est donne : bandes `sentinel2`, `fordead`, `icd`, `fast_raster` et `fast`
+  (suffixes d'apres le suffixe de `cache_dir` : `sentinel2_<source>` donne `fast_<source>` et `fast_raster_<source>`) et RECONFORT
+  (dossier de travail et resultats `zone_<id>/` sous `reconfort_sen2cor` ou `reconfort_theia`, frere de `cache_dir` quand il
+  s'appelle `reconfort`, sinon `<cache_dir>/reconfort_<source>` ; un temoin `reconfort_run_<run_id>.json` est ecrit ; apres un
+  repli de voie le `final/` est aussi copie dans le dossier de la source effective ; le cache de bandes Sen2Cor de RECONFORT est
+  le cache commun `sentinel2_sen2cor`). **Chaque appel doit alors passer `source_s2`** : sans lui, les ecritures gardent le dossier
+  donne et les lectures cherchent le dossier de la source par defaut de la methode, avec l'ancien emplacement en repli. Apres un
+  repli THEIA vers Sen2Cor, la serie entiere va dans `_sen2cor`.
+- `s2_dossier_source(dossier, source)` (exportee) est la regle unique de nommage, idempotente. `s2_dossiers_par_source()` lit ou pose
+  l'option.
+- `s2_migrer_dossiers_source(<projet>/cache/layers)` renomme les dossiers existants d'apres la source lue dans leurs resultats
+  (`run_meta.json`, `meta.json` de l'ICD, tag du COG FAST, argument `source_fast`) : `_sen2cor` sans source lisible, `reconfort/`
+  sans source `reconfort_theia`, le contenu commun de `reconfort/` reparti selon la source de chaque run. Elle refuse d'agir tant
+  que l'option est eteinte (`force = TRUE` pour passer outre), ne recalcule rien, ne supprime rien, n'ecrase rien, ne deplace
+  jamais la cible d'un lien symbolique (le lien est renomme, ou refuse), saute un dossier qui porte un `.lock` vivant ou des
+  fichiers `.tmp_*`, fusionne zone par zone sans collision, signale les conflits, rend un journal et n'ecrit
+  `.migration_source_s2.json` que si rien n'a echoue, conflit, ete occupe ou refuse (un second appel ne fait alors rien).
+- `reconfort_cache_manifest()`, `read_reconfort_alert_mask()` et `read_reconfort_pixel_series()` gagnent un dernier argument
+  optionnel `source_s2 = NULL` (ajout compatible, sans effet tant que l'option est eteinte). `reconfort_cache_manifest(run_id = X)`
+  cherche X dans tous les dossiers de source ; un `final/` dont `run_meta.json` contredit la source demandee est ecarte ; le
+  manifeste porte `attr(, "source_s2")`. `prune_orphan_zone_caches()` connait les dossiers suffixes (option allumee).
 
 ## Nouveautes
 

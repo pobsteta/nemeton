@@ -7,7 +7,10 @@
 #' the run witnesses `reconfort_run_<run_id>.json` written next to the
 #' `zone_<id>/` copies by [run_reconfort_dieback()], and the `run_meta.json` of
 #' the IOTA2 `final/` folders, in the source folders `reconfort_sen2cor` /
-#' `reconfort_theia` and in the legacy layout.
+#' `reconfort_theia` (when the option `nemeton.dossiers_par_source` is on, see
+#' [s2_dossiers_par_source()]) and in the legacy layout. The witnesses are only
+#' written when that option is on and `source_s2` was given to the run; without
+#' them a run is found while its working directory (`final/run_meta.json`) exists.
 #'
 #' To redo only the classification, call [run_reconfort_dieback()] again with
 #' `skip_ingest = TRUE` (the ingested scenes of the working directory are
@@ -43,26 +46,24 @@ reconfort_resultat_existant <- function(cache_dir, zone_id, s2_year,
     if (is.na(src)) src <- src_dossier
     if (is.na(src)) src <- "theia"
     rows[[length(rows) + 1L]] <<- data.frame(
-      run_id = rid, source = src, dossier = dossier, stringsAsFactors = FALSE)
+      run_id = rid, source = src, dossier = dossier,
+      coherent = is.na(src_dossier) || identical(src_dossier, src),
+      stringsAsFactors = FALSE)
   }
-  src_de <- function(path) {
-    for (s in .S2_SOURCES) {
-      if (grepl(paste0("/reconfort", .S2_SUFFIXES[[s]], "(/|$)"), path)) return(s)
-    }
-    NA_character_
-  }
+  src_de <- .reconfort_source_du_chemin
+  zid <- as.integer(zone_id)
   # Temoins de run
-  for (zd in .reconfort_zone_dirs(cache_dir, zone_id, NULL)) {
+  for (zd in .reconfort_zone_dirs(cache_dir, zid, NULL)) {
     for (f in Sys.glob(file.path(zd, "reconfort_run_*.json"))) {
       add(.migration_lire_json(f), zd, src_de(f))
     }
   }
   # run_meta.json des dossiers final/ (dossier de travail encore present)
-  lab <- sprintf("iota2_results_classif_labels-z%s-S2_%d", zone_id, s2_year)
+  lab <- sprintf("iota2_results_classif_labels-z%d-S2_%d", zid, s2_year)
   racines <- c(.reconfort_roots_source(cache_dir), cache_dir,
                file.path(cache_dir, "reconfort"))
   globs <- unlist(lapply(racines, function(r) c(
-    file.path(r, sprintf("output_zone_%s", zone_id), "results", lab, "final", "run_meta.json"),
+    file.path(r, sprintf("output_zone_%d", zid), "results", lab, "final", "run_meta.json"),
     file.path(r, "*", "results", lab, "final", "run_meta.json"))))
   for (f in unique(Sys.glob(globs))) {
     add(.migration_lire_json(f), dirname(f), src_de(f))
@@ -71,8 +72,11 @@ reconfort_resultat_existant <- function(cache_dir, zone_id, s2_year,
   d <- do.call(rbind, rows)
   if (!is.null(source_s2)) d <- d[d$source == source_s2, , drop = FALSE]
   if (!nrow(d)) return(NULL)
-  d <- d[order(d$run_id), , drop = FALSE]
-  d <- d[nrow(d), , drop = FALSE]
+  # Un meme run peut etre vu deux fois (temoin, `final/`, copie du `final/` dans
+  # le dossier de la source effective) : on prefere la ligne dont le dossier est
+  # celui de la source du run.
+  d <- d[d$run_id == max(d$run_id), , drop = FALSE]
+  d <- d[order(!d$coherent), , drop = FALSE][1L, , drop = FALSE]
   data.frame(
     run_id = d$run_id,
     date = as.POSIXct(strptime(d$run_id, "%Y%m%dT%H%M%S", tz = "")),

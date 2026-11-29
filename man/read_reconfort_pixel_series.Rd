@@ -30,8 +30,10 @@ recent bundle of the zone is used.}
 \item{cache_dir}{Character(1). Root of the RECONFORT cache,
 typically `<project>/cache/layers/reconfort`. Required.}
 
-\item{source_s2}{`NULL` (default: any source folder, newest first) or
-`"theia"` / `"sen2cor"` (that source folder only, then the legacy layout).}
+\item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
+on ([s2_dossiers_par_source()]). `NULL` (default): the RECONFORT default
+source folder, the legacy layout, then the other source folder;
+`"theia"` / `"sen2cor"`: that source folder, then the legacy layout.}
 }
 \value{
 A `data.frame` ordered by `obs_date`, with columns `obs_date`

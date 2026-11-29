@@ -738,6 +738,7 @@ test_that("ICD source_s2 = 'theia' : avertit, resultats THEIA, meta.json a plat 
 })
 
 test_that("ICD : THEIA en panne en cours de serie -> serie refaite sur Sen2Cor, meta.json dit le repli", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
   skip_if_not_installed("terra"); skip_if_not_installed("sf")
   tmp <- withr::local_tempdir()
   cache <- file.path(tmp, "cache"); dir.create(cache)
@@ -769,6 +770,46 @@ test_that("ICD : THEIA en panne en cours de serie -> serie refaite sur Sen2Cor, 
   expect_true(res$repli_sen2cor)
   expect_identical(normalizePath(dirname(res$zone_dir)),
                    normalizePath(file.path(tmp, "icd_sen2cor")))
+  meta <- jsonlite::read_json(file.path(res$zone_dir, "meta.json"), simplifyVector = TRUE)
+  expect_identical(meta$source_s2, "sen2cor")
+  expect_identical(meta$source_s2_demandee, "theia")
+  expect_true(meta$repli_sen2cor)
+  expect_match(meta$cause_repli, "timed out")
+})
+
+test_that("ICD : THEIA en panne en cours de serie -> interrupteur eteint : disposition de 2026.11.49", {
+  expect_false(s2_dossiers_par_source())
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache); zf <- zone_et_foret(g)
+  vus <- character(0)
+  testthat::local_mocked_bindings(
+    .reconfort_stac_sonde = function(...) list(etat = "ok", hote = "h", cause = NA_character_),
+    .reconfort_fenetre_cles_presentes = function() TRUE,
+    ingest_s2_raw_bands_to_cache = function(con, zone_id, bands, start, end, cache_dir,
+                                            source_effective = NULL, ...) {
+      vus <<- c(vus, source_effective)
+      if (identical(source_effective, "theia")) {
+        .s2_signaler_panne_theia(simpleError("curl: Connection timed out"))
+      }
+      list(cancelled = FALSE)
+    })
+  res <- NULL
+  suppressWarnings(expect_warning(
+    res <- run_icd_decoloration(
+      structure(list(), class = "fausse_con"), 7L, cache, file.path(tmp, "icd"),
+      bdforet = zf$bdforet, aoi = zf$zone, ingest = TRUE, write_alerts = FALSE,
+      start_year = 2019L, end_year = 2023L, today = as.Date("2023-11-15"),
+      source_s2 = "theia"),
+    class = "nemeton_s2_repli_sen2cor"))
+  expect_identical(vus[1], "theia")
+  expect_true(all(vus[-1] == "sen2cor"))
+  expect_equal(res$status, "success")
+  expect_equal(res$source_s2, "sen2cor")
+  expect_true(res$repli_sen2cor)
+  expect_identical(normalizePath(dirname(res$zone_dir)),
+                   normalizePath(file.path(tmp, "icd")))
   meta <- jsonlite::read_json(file.path(res$zone_dir, "meta.json"), simplifyVector = TRUE)
   expect_identical(meta$source_s2, "sen2cor")
   expect_identical(meta$source_s2_demandee, "theia")

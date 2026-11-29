@@ -36,8 +36,16 @@ ou `<dossier>_theia`, selon la source EFFECTIVE du run (repli THEIA vers Sen2Cor
 - `R/service_compute.R:591` (`build_spectral_diversity`, `<L>/sentinel2`) et `:4120` (`build_s2_ndvi_layer`, `<cache_dir>/sentinel2`) : lisent les bandes, a pointer sur la source du projet.
 - Lancements qui passent `source_s2` : `R/service_monitoring.R:189-217,460,879,1078`, `R/mod_monitoring.R:2525,3189,3987,4282`.
 
-## 4. Decoupage de la mission 108 realise dans cette passe
+- `nemetonmcp` (lecture seule, mission 111) : `r/R/rasters.R` et `r/R/sante.R` lisent `cache/layers/fordead` en dur (et les
+  autres dossiers sans suffixe). Ils ne bougent pas tant que l'interrupteur `nemeton.dossiers_par_source` est eteint.
 
-Point 1 (cet inventaire) et point 2 (`s2_dossier_source()`, remplacement de `.S2_SUFFIXE_CACHE_THEIA`) sont faits. Les points
-3 a 6 (RECONFORT par source, bandes gardees, migration, resultat existant) restent a faire : voir le rapport de la mission,
-section « Arret apres le point 2 ».
+## 4. Etat de la mission 108
+
+Faits : point 1 (cet inventaire), point 2 (`s2_dossier_source()`, remplacement de `.S2_SUFFIXE_CACHE_THEIA`), point 3 (RECONFORT
+par source, `fast_raster` et `fast` d'apres `cache_dir`), point 5 (`s2_migrer_dossiers_source()`), point 6
+(`reconfort_resultat_existant()`), point 7 (NEWS) et point 8 (tests). Hors perimetre : les bandes RECONFORT gardees (point 4, mission 110).
+
+**Activation explicite (amendement n. 2).** Tout ce qui precede n'agit que lorsque l'option `nemeton.dossiers_par_source` est
+`TRUE` (`s2_dossiers_par_source()`). Eteinte (defaut), les chemins sont ceux de 2026.11.49. Allumee, un appel qui donne
+`source_s2` ecrit dans le dossier de la source effective ; un appel sans `source_s2` ecrit dans le dossier donne et lit le
+dossier de la source par defaut de la methode, avec l'ancien emplacement en repli.

@@ -11,8 +11,11 @@
 # global (`source_s2 = "theia"` ou `"sen2cor"`) s'applique aux quatre.
 #
 # Regles tenues ici :
-#   * jamais deux sources dans une meme serie : un dossier par source, `<dossier>_sen2cor`
-#     ou `<dossier>_theia` (mission 108, `s2_dossier_source()`) ;
+#   * jamais deux sources dans une meme serie : un dossier par source. Disposition
+#     d'origine (096, par defaut) : le cache Sen2Cor est le dossier tel quel, le
+#     cache THEIA son frere `<dossier>_theia`. Disposition de la mission 108,
+#     a allumer par l'option `nemeton.dossiers_par_source` : `<dossier>_sen2cor`
+#     ou `<dossier>_theia` (`s2_dossier_source()`) ;
 #   * THEIA indisponible -> la serie ENTIERE passe sur Sen2Cor, avec un
 #     avertissement de classe `nemeton_s2_repli_sen2cor` ;
 #   * THEIA qui repond 401/403 ou cles absentes -> erreur claire, pas de repli ;
@@ -108,12 +111,61 @@ s2_source_resoudre <- function(methode = c("reconfort", "fast", "fordead", "icd"
   invisible(TRUE)
 }
 
+#' Switch of the per-source folder layout
+#'
+#' Since mission 108 the caches and results of the Sentinel-2 health-monitoring
+#' methods can live in `<folder>_sen2cor` or `<folder>_theia` (see
+#' [s2_dossier_source()]). That layout is **off by default**: with the option
+#' `nemeton.dossiers_par_source` unset or `FALSE`, every function behaves
+#' exactly as in release 2026.11.49 (Sen2Cor in the folder as is, THEIA in
+#' `<folder>_theia`, RECONFORT and the FAST result folders unchanged, whether or
+#' not `source_s2` is given). The application turns the layout on once it has
+#' migrated the project folders with [s2_migrer_dossiers_source()].
+#'
+#' With the layout on, pass `source_s2` in **every** call: without it the
+#' writers keep the folder they are given (no source, no suffix) and the readers
+#' look in the folder of the method default source (`s2_source_resoudre()`),
+#' then in the unsuffixed folder.
+#'
+#' @param actif Missing (default): only read the state. `TRUE` or `FALSE`: set
+#'   the option `nemeton.dossiers_par_source`.
+#' @return The current state (a logical) when `actif` is missing; otherwise the
+#'   previous state, invisibly.
+#' @seealso [s2_dossier_source()], [s2_migrer_dossiers_source()]
+#' @export
+#' @examples
+#' s2_dossiers_par_source()
+#' old <- s2_dossiers_par_source(TRUE)
+#' s2_dossiers_par_source(old)
+s2_dossiers_par_source <- function(actif) {
+  avant <- .s2_dossiers_actifs()
+  if (missing(actif)) return(avant)
+  if (!is.logical(actif) || length(actif) != 1L || is.na(actif)) {
+    cli::cli_abort("{.arg actif} must be {.code TRUE} or {.code FALSE}.")
+  }
+  options(nemeton.dossiers_par_source = actif)
+  invisible(avant)
+}
+
+# Etat de l'interrupteur : seule la valeur logique TRUE l'allume.
+.s2_dossiers_actifs <- function() {
+  isTRUE(getOption("nemeton.dossiers_par_source", FALSE))
+}
+
+# Chemin sans barre finale, `/` ou `\` (chemins Windows compris).
+.s2_sans_barre <- function(dossier) sub("[/\\\\]+$", "", dossier)
+
+# Dernier element d'un chemin, `/` ou `\` (chemins Windows compris).
+.s2_nom <- function(dossier) sub("^.*[/\\\\]", "", .s2_sans_barre(dossier))
+
 #' Source-specific folder of a health-monitoring cache or result
 #'
 #' Every cache and result folder of the Sentinel-2 health-monitoring methods
 #' (FAST, FORDEAD, ICD, RECONFORT) that depends on the Sentinel-2 source lives
 #' in `<folder>_sen2cor` or `<folder>_theia`, so that two sources are never
-#' mixed in one series. This is the single rule that builds the name.
+#' mixed in one series. This is the single rule that builds the name. The
+#' methods only use it when the layout is switched on, see
+#' [s2_dossiers_par_source()].
 #'
 #' The function is idempotent: a folder already carrying the suffix of
 #' `source` is returned as is (trailing slashes dropped). A folder carrying the
@@ -125,7 +177,7 @@ s2_source_resoudre <- function(methode = c("reconfort", "fast", "fordead", "icd"
 #'   `<project>/cache/layers/sentinel2`.
 #' @param source `"sen2cor"` or `"theia"`.
 #' @return The folder path with the source suffix.
-#' @seealso [s2_source_resoudre()]
+#' @seealso [s2_source_resoudre()], [s2_dossiers_par_source()]
 #' @export
 #' @examples
 #' s2_dossier_source("/p/cache/layers/sentinel2", "sen2cor")
@@ -141,7 +193,7 @@ s2_dossier_source <- function(dossier, source) {
       !nzchar(dossier)) {
     return(dossier)
   }
-  base <- sub("/+$", "", dossier)
+  base <- .s2_sans_barre(dossier)
   suf <- .S2_SUFFIXES[[source]]
   if (endsWith(base, suf)) return(base)
   autre <- .S2_SUFFIXES[[setdiff(.S2_SOURCES, source)]]
@@ -154,28 +206,70 @@ s2_dossier_source <- function(dossier, source) {
   paste0(base, suf)
 }
 
-# Comme `s2_dossier_source()`, mais sans source (appel historique, sans
-# `source_s2`) le dossier reste tel quel : l'application du defaut de la
-# methode a ce cas est la suite de la mission 108 (voir l'inventaire).
-.s2_dossier_si_source <- function(dossier, source) {
-  if (is.null(source)) return(dossier)
-  s2_dossier_source(dossier, source)
-}
-
 # Source lue dans le suffixe d'un dossier (`..._sen2cor` / `..._theia`), ou NULL.
 .s2_source_du_dossier <- function(dossier) {
   if (is.null(dossier) || length(dossier) != 1L || is.na(dossier)) return(NULL)
-  base <- sub("/+$", "", dossier)
+  base <- .s2_sans_barre(dossier)
   for (s in .S2_SOURCES) if (endsWith(base, .S2_SUFFIXES[[s]])) return(s)
   NULL
 }
 
-# Dossier frere de `cache_dir` (meme parent), de nom `nom`, portant le suffixe de
-# source de `cache_dir` quand il en a un : `sentinel2_theia` -> `<nom>_theia`.
-# Sans suffixe (appel historique), `<nom>` tel quel (mission 108).
+# Le dossier sans son suffixe de source, sans barre finale.
+.s2_sans_suffixe <- function(dossier) {
+  base <- .s2_sans_barre(dossier)
+  for (s in .S2_SOURCES) {
+    suf <- .S2_SUFFIXES[[s]]
+    if (endsWith(base, suf)) return(substr(base, 1L, nchar(base) - nchar(suf)))
+  }
+  base
+}
+
+# Dossier de la source EFFECTIVE d'un lancement.
+#   * Interrupteur eteint : exactement l'ancienne regle (release 2026.11.49) :
+#     Sen2Cor et absence de source laissent le dossier tel quel, THEIA le suffixe
+#     `_theia` (idempotent).
+#   * Allume : sans source le dossier reste tel quel (appel d'ecriture historique) ;
+#     avec une source, on repart du dossier SANS suffixe avant d'appliquer la
+#     source, de sorte qu'un repli THEIA vers Sen2Cor a partir de `..._theia`
+#     donne `..._sen2cor` et non une erreur.
+.s2_dossier_si_source <- function(dossier, source) {
+  if (!.s2_dossiers_actifs()) {
+    if (is.null(dossier) || !nzchar(dossier)) return(dossier)
+    if (!identical(source, "theia")) return(dossier)
+    base <- sub("/+$", "", dossier)
+    if (endsWith(base, "_theia")) return(base)
+    return(paste0(base, "_theia"))
+  }
+  if (is.null(source)) return(dossier)
+  if (is.null(dossier) || length(dossier) != 1L || is.na(dossier) ||
+      !nzchar(dossier)) {
+    return(dossier)
+  }
+  s2_dossier_source(.s2_sans_suffixe(dossier), source)
+}
+
+# Dossier a LIRE quand l'appel ne donne pas `source_s2` (interrupteur allume) : le
+# dossier de la source par defaut de la methode s'il existe, sinon le dossier tel
+# quel (ancien emplacement). Un dossier deja suffixe est rendu tel quel.
+.s2_dossier_lecture <- function(dossier, source, methode) {
+  if (!is.null(source)) return(.s2_dossier_si_source(dossier, source))
+  if (!.s2_dossiers_actifs() || is.null(dossier) || length(dossier) != 1L ||
+      is.na(dossier) || !nzchar(dossier) ||
+      !is.null(.s2_source_du_dossier(dossier))) {
+    return(dossier)
+  }
+  cand <- s2_dossier_source(dossier, .S2_CALEE_SUR[[methode]])
+  if (dir.exists(cand)) cand else dossier
+}
+
+# Dossier frere de `cache_dir` (meme parent), de nom `nom`.
+#   * Interrupteur eteint : `file.path(dirname(cache_dir), nom)`, comme en 2026.11.49.
+#   * Allume : il porte le suffixe de source de `cache_dir` quand il en a un :
+#     `sentinel2_theia` -> `<nom>_theia`. Sans suffixe, `<nom>` tel quel.
 .s2_dossier_frere <- function(cache_dir, nom) {
+  if (!.s2_dossiers_actifs()) return(file.path(dirname(cache_dir), nom))
   src <- .s2_source_du_dossier(cache_dir)
-  d <- file.path(dirname(sub("/+$", "", cache_dir)), nom)
+  d <- file.path(dirname(.s2_sans_barre(cache_dir)), nom)
   if (is.null(src)) d else s2_dossier_source(d, src)
 }
 

@@ -29,8 +29,10 @@ typically `<project>/cache/layers/reconfort`. Required.}
 
 \item{mask_polygon}{Optional `sf`/`sfc` polygon overriding the AOI.}
 
-\item{source_s2}{`NULL` (any source folder, newest first) or `"theia"` /
-`"sen2cor"` (that source folder only, then the legacy layout).}
+\item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
+on. `NULL`: the RECONFORT default source folder, the legacy layout, then
+the other source folder; `"theia"` / `"sen2cor"`: that source folder, then
+the legacy layout.}
 }
 \value{
 A single-band `terra::SpatRaster`, or `NULL` when no mask is available.
@@ -44,13 +46,14 @@ outside the broadleaf mask. The RECONFORT mirror of
 [create_validation_sampling_plan()] (`source = "RECONFORT"`,
 `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
 validation plan reuses the same raster sampling machinery as FORDEAD.
-
-Looks up `reconfort_<source>/zone_<zone_id>/reconfort_mask_<run_id>.tif` (the source folder derives from `cache_dir`, see [run_reconfort_dieback()])
-(written by the `persist` phase of [run_reconfort_dieback()] when
-`source_s2` was given; legacy `<cache_dir>/zone_<zone_id>/` read as a
-fallback, mission 108); when
-`run_id` is `NULL` the most recent file (lexicographic, hence
-chronological) is returned.
+}
+\details{
+Looks up `<cache_dir>/zone_<zone_id>/reconfort_mask_<run_id>.tif`
+(written by the `persist` phase of [run_reconfort_dieback()]) or, when the
+option `nemeton.dossiers_par_source` is on, in
+`reconfort_<source>/zone_<zone_id>/` first (see [run_reconfort_dieback()]);
+when `run_id` is `NULL` the most recent file (lexicographic, hence
+chronological on the `YYYYMMDDTHHMMSS` suffix) is returned.
 }
 \section{Lifecycle}{
 

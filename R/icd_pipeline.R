@@ -11,7 +11,7 @@
 .icd_resoudre_result_dir <- function(result_dir, cache_dir = NULL) {
   if (!is.null(result_dir) && nzchar(result_dir)) return(result_dir)
   if (!is.null(cache_dir) && nzchar(cache_dir)) {
-    return(file.path(dirname(cache_dir), "icd"))
+    return(.s2_dossier_frere(cache_dir, "icd"))
   }
   cli::cli_abort("{.arg result_dir} (or {.arg cache_dir}) is required.")
 }
@@ -309,7 +309,7 @@
 #'   THEIA unavailable switches the WHOLE series to Sen2Cor (class
 #'   `nemeton_s2_repli_sen2cor`); a 401/403 or missing keys is an error. The
 #'   effective source is written in the outputs as `source_s2` only when this
-#'   argument is given. THEIA results go to `<result_dir>_theia`. See [s2_source_resoudre()].
+#'   argument is given. THEIA results go to `<result_dir>_theia`. When the option `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]), caches and results go to `_sen2cor` / `_theia` folders ([s2_dossier_source()]) and `source_s2` must be given in every call. See [s2_source_resoudre()].
 #' @export
 run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
                                  result_dir = NULL,

@@ -19,7 +19,9 @@ The folder path with the source suffix.
 Every cache and result folder of the Sentinel-2 health-monitoring methods
 (FAST, FORDEAD, ICD, RECONFORT) that depends on the Sentinel-2 source lives
 in `<folder>_sen2cor` or `<folder>_theia`, so that two sources are never
-mixed in one series. This is the single rule that builds the name.
+mixed in one series. This is the single rule that builds the name. The
+methods only use it when the layout is switched on, see
+[s2_dossiers_par_source()].
 }
 \details{
 The function is idempotent: a folder already carrying the suffix of
@@ -33,5 +35,5 @@ s2_dossier_source("/p/cache/layers/sentinel2", "sen2cor")
 s2_dossier_source("/p/cache/layers/fordead", "theia")
 }
 \seealso{
-[s2_source_resoudre()]
+[s2_source_resoudre()], [s2_dossiers_par_source()]
 }

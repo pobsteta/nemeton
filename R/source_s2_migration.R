@@ -89,12 +89,48 @@ NULL
   .migration_source_meta(.migration_lire_json(f))
 }
 
+# --- Liens, verrous ------------------------------------------------------------
+
+# Vrai pour un lien symbolique (le lien lui-meme, qu'il soit casse ou non).
+.migration_est_lien <- function(chemin) {
+  l <- suppressWarnings(Sys.readlink(chemin))
+  !is.na(l) && nzchar(l)
+}
+
+# Dossier ou fichier en cours d'ecriture : un `.lock` dont le PID est vivant
+# (RECONFORT, `<dossier de travail>/.lock`) ou un fichier temporaire (`.tmp_*` de
+# l'ICD, `.fast_*_tmp_*` de FAST, `.lock-*`). Un lien n'est pas parcouru : seul le
+# lien est renomme.
+.migration_occupe <- function(de) {
+  if (.migration_est_lien(de)) return(FALSE)
+  if (!dir.exists(de)) return(grepl("^\\.(tmp_|fast_.*tmp_|lock-)", basename(de)))
+  f <- list.files(de, pattern = "^\\.(tmp_|fast_.*tmp_|lock-|lock$)", all.files = TRUE,
+                  recursive = TRUE, full.names = TRUE)
+  if (!length(f)) return(FALSE)
+  for (x in f) {
+    if (!identical(basename(x), ".lock")) return(TRUE)
+    pid <- tryCatch(suppressWarnings(as.integer(readLines(x, n = 1L, warn = FALSE))),
+                    error = function(e) NA_integer_)
+    if (length(pid) == 1L && !is.na(pid) && .reconfort_pid_alive(pid)) return(TRUE)
+  }
+  FALSE
+}
+
 # --- Planification -----------------------------------------------------------
 
-# Plan de migration d'un dossier `chemin` : liste d'elements
-# `list(de, vers, source, entier, label)`. `defaut` est la source des dossiers sans
-# source lisible ; `lire_zone(zone_dir, zone_id)` rend la source lue d'une zone ou NA.
-# `base_vers(source)` rend le dossier cible d'une source.
+# Element de plan. `refus` (NULL ou une action : "lien", "inconnu") dit que
+# l'element n'est pas deplace.
+.migration_element <- function(de, vers, source, entier, label, refus = NULL,
+                               detail = NA_character_) {
+  list(de = de, vers = vers, source = source, entier = entier, label = label,
+       refus = refus, detail = detail)
+}
+
+# Plan de migration d'un dossier `chemin` : liste d'elements. `defaut` est la
+# source des dossiers sans source lisible ; `lire_zone(zone_dir, zone_id)` rend la
+# source lue d'une zone ou NA. `base_vers(source)` rend le dossier cible d'une
+# source. Un dossier qui est un lien symbolique n'est jamais ouvert pour deplacer
+# ses zones : renomme en entier si ses zones s'accordent, sinon refuse (`lien`).
 .migration_planifier <- function(chemin, label, defaut, lire_zone, base_vers) {
   enfants <- list.files(chemin, all.files = TRUE, no.. = TRUE)
   zones <- enfants[grepl("^zone_[0-9]+$", enfants) &
@@ -106,49 +142,150 @@ NULL
   distinctes <- unique(src_zone)
   if (length(distinctes) <= 1L) {
     src <- if (length(distinctes)) distinctes else defaut
-    return(list(list(de = chemin, vers = base_vers(src), source = src,
-                     entier = TRUE, label = label)))
+    return(list(.migration_element(chemin, base_vers(src), src, TRUE, label)))
+  }
+  if (.migration_est_lien(chemin)) {
+    return(list(.migration_element(
+      chemin, NA_character_, defaut, TRUE, label, refus = "lien",
+      detail = "symbolic link whose zones have different sources, not split")))
   }
   # Zones de sources differentes : chaque zone part dans le dossier de sa source ;
   # le reste du dossier suit la source par defaut.
   plan <- lapply(zones, function(z) {
-    list(de = file.path(chemin, z), vers = file.path(base_vers(src_zone[[z]]), z),
-         source = src_zone[[z]], entier = FALSE, label = label)
+    .migration_element(file.path(chemin, z), file.path(base_vers(src_zone[[z]]), z),
+                       src_zone[[z]], FALSE, label)
   })
   reste <- setdiff(enfants, zones)
   c(plan, lapply(reste, function(e) {
-    list(de = file.path(chemin, e), vers = file.path(base_vers(defaut), e),
-         source = defaut, entier = FALSE, label = label)
+    .migration_element(file.path(chemin, e), file.path(base_vers(defaut), e),
+                       defaut, FALSE, label)
   }))
+}
+
+# Source d'un dossier de travail RECONFORT `run_z<id>_S2<annee>` : `run_meta.json`
+# de son `final/` (une source absente de ce fichier veut dire THEIA, la voie par
+# defaut d'avant), a defaut les sous-dossiers propres a chaque voie (`sen2cor/`,
+# ou `s2_download/` / `S2_data/`), sinon NA (on ne sait pas).
+.migration_source_run <- function(run_dir) {
+  f <- .migration_plus_recent(Sys.glob(file.path(
+    run_dir, "results", "iota2_results_classif_labels-*", "final", "run_meta.json")))
+  if (!is.na(f)) {
+    m <- .migration_lire_json(f)
+    if (!is.null(m)) {
+      s <- .migration_source_meta(m)
+      return(if (is.na(s)) "theia" else s)
+    }
+  }
+  if (dir.exists(file.path(run_dir, "sen2cor"))) return("sen2cor")
+  if (any(dir.exists(file.path(run_dir, c("s2_download", "S2_data"))))) return("theia")
+  NA_character_
+}
+
+# Plan du dossier `reconfort/` (cache du pipeline RECONFORT) : son contenu commun
+# est reparti selon la source lue dans chaque run. Zones `zone_<id>` : source du
+# dernier run de la zone ; dossiers de travail `run_z...` (au premier niveau ou
+# sous `reconfort/`) : source de leur `run_meta.json` ; `sharkrf/` et `s2_bands*`
+# (voie Sen2Cor seulement) : `reconfort_sen2cor` ; tout le reste, et un run dont on
+# ne sait pas la source, reste en place (`action = "inconnu"`).
+.migration_plan_reconfort <- function(rec, label = "reconfort") {
+  enfants <- list.files(rec, all.files = TRUE, no.. = TRUE)
+  rac <- c(rec, file.path(rec, "reconfort"))
+  rel <- function(source, ...) file.path(s2_dossier_source(rec, source), ...)
+  el <- list()
+  ajouter <- function(de, source, ...) {
+    el[[length(el) + 1L]] <<- if (is.na(source)) {
+      .migration_element(de, NA_character_, NA_character_, FALSE, label,
+                         refus = "inconnu", detail = "source unknown, left in place")
+    } else {
+      .migration_element(de, rel(source, ...), source, FALSE, label)
+    }
+  }
+  est_dir <- function(e) dir.exists(file.path(rec, e))
+  renomme <- FALSE   # `s2_bands` change de nom : pas de renommage du dossier entier
+  for (e in enfants) {
+    if (grepl("^zone_[0-9]+$", e) && est_dir(e)) {
+      s <- .migration_source_reconfort(file.path(rec, e), sub("^zone_", "", e), rac)
+      ajouter(file.path(rec, e), if (is.na(s)) "theia" else s, e)
+    } else if (grepl("^run_z[0-9]+_S2[0-9]+$", e) && est_dir(e)) {
+      ajouter(file.path(rec, e), .migration_source_run(file.path(rec, e)), e)
+    } else if (identical(e, "sharkrf")) {
+      ajouter(file.path(rec, e), "sen2cor", e)
+    } else if (e %in% c("s2_bands", "s2_bands_sen2cor")) {
+      if (identical(e, "s2_bands")) renomme <- TRUE
+      ajouter(file.path(rec, e), "sen2cor", "s2_bands_sen2cor")
+    } else if (identical(e, "reconfort") && est_dir(e) && !.migration_est_lien(file.path(rec, e))) {
+      for (n in list.files(file.path(rec, e), all.files = TRUE, no.. = TRUE)) {
+        d <- file.path(rec, e, n)
+        if (grepl("^run_z[0-9]+_S2[0-9]+$", n) && dir.exists(d)) {
+          ajouter(d, .migration_source_run(d), "reconfort", n)
+        } else if (identical(n, "sharkrf")) {
+          ajouter(d, "sen2cor", "reconfort", n)
+        } else {
+          ajouter(d, NA_character_)
+        }
+      }
+    } else {
+      ajouter(file.path(rec, e), NA_character_)
+    }
+  }
+  sources <- unique(vapply(el, function(x) x$source, character(1)))
+  # Une seule source pour tout le dossier, rien de special : on le renomme en entier.
+  if (!length(el)) {
+    return(list(.migration_element(rec, rel("theia"), "theia", TRUE, label)))
+  }
+  if (length(sources) == 1L && !is.na(sources) && !renomme &&
+      !any(vapply(el, function(x) !is.null(x$refus), logical(1)))) {
+    return(list(.migration_element(rec, s2_dossier_source(rec, sources), sources, TRUE, label)))
+  }
+  if (.migration_est_lien(rec)) {
+    return(list(.migration_element(
+      rec, NA_character_, NA_character_, TRUE, label, refus = "lien",
+      detail = "symbolic link whose content is not uniform, not split")))
+  }
+  el
 }
 
 # --- Execution ---------------------------------------------------------------
 
+# Renomme `de` en `vers` (cree le dossier parent). Un lien symbolique est renomme
+# lui-meme, jamais sa cible. Aucune copie : un renommage qui echoue (autre systeme
+# de fichiers) laisse tout en place.
 .migration_deplacer <- function(de, vers) {
   dir.create(dirname(vers), recursive = TRUE, showWarnings = FALSE)
   isTRUE(suppressWarnings(file.rename(de, vers)))
 }
 
-# Applique un element du plan. Jamais d'ecrasement, jamais de suppression.
+# `vers` existe-t-il (lien casse compris) ?
+.migration_existe <- function(vers) file.exists(vers) || .migration_est_lien(vers)
+
+# Applique un element du plan. Jamais d'ecrasement, jamais de suppression, jamais
+# de deplacement du contenu d'une cible de lien.
 .migration_appliquer <- function(el) {
   de <- el$de; vers <- el$vers
   ligne <- function(action, detail = NA_character_, de_ = de, vers_ = vers) {
     .migration_ligne(el$label, de_, vers_, el$source, action, detail)
   }
+  if (!is.null(el$refus)) return(ligne(el$refus, el$detail))
   if (identical(normalizePath(de, mustWork = FALSE),
                 normalizePath(vers, mustWork = FALSE))) {
     return(ligne("conforme"))
   }
-  if (!file.exists(vers)) {
+  if (.migration_occupe(de)) {
+    return(ligne("occupe", "a live .lock or a .tmp_ file is present, left in place"))
+  }
+  if (!.migration_existe(vers)) {
     ok <- .migration_deplacer(de, vers)
     return(if (ok) ligne("renomme") else ligne("echec", "rename failed"))
+  }
+  if (.migration_est_lien(de) || .migration_est_lien(vers)) {
+    return(ligne("lien", "symbolic link and target exists, never merged"))
   }
   if (isTRUE(el$entier) && dir.exists(de) && dir.exists(vers)) {
     # Fusion enfant par enfant, sans collision seulement.
     out <- list()
     for (e in list.files(de, all.files = TRUE, no.. = TRUE)) {
       d1 <- file.path(de, e); v1 <- file.path(vers, e)
-      out[[length(out) + 1L]] <- if (file.exists(v1)) {
+      out[[length(out) + 1L]] <- if (.migration_existe(v1)) {
         ligne("conflit", "target exists, old kept in place", d1, v1)
       } else if (.migration_deplacer(d1, v1)) {
         ligne("fusionne", NA_character_, d1, v1)
@@ -172,11 +309,12 @@ NULL
 
   # Bandes Sentinel-2 : le dossier sans suffixe etait Sen2Cor (avant 096).
   if (existe(dossier("sentinel2"))) {
-    ajouter(list(list(de = dossier("sentinel2"),
-                      vers = s2_dossier_source(dossier("sentinel2"), "sen2cor"),
-                      source = "sen2cor", entier = TRUE, label = "sentinel2")))
+    ajouter(list(.migration_element(dossier("sentinel2"),
+                                    s2_dossier_source(dossier("sentinel2"), "sen2cor"),
+                                    "sen2cor", TRUE, "sentinel2")))
   }
-  # FORDEAD, ICD, FAST, FAST continu : dossier nu (defaut Sen2Cor) ou `_theia`.
+  # FORDEAD, ICD, FAST, FAST continu : dossier nu (defaut Sen2Cor, ou `source_fast`
+  # pour FAST) ou `_theia`.
   familles <- list(
     fordead = list(lire = function(d, z) .migration_source_fordead(d)),
     icd = list(lire = function(d, z) .migration_source_icd(d)),
@@ -189,8 +327,10 @@ NULL
     for (suf in c("", "_theia")) {
       chemin <- dossier(paste0(nom, suf))
       if (!existe(chemin)) next
-      defaut <- if (nzchar(suf)) "theia" else (source_fast %||% "sen2cor")
-      if (!(nom %in% c("fast", "fast_raster"))) defaut <- if (nzchar(suf)) "theia" else "sen2cor"
+      defaut <- if (nzchar(suf)) "theia" else "sen2cor"
+      if (!nzchar(suf) && nom %in% c("fast", "fast_raster")) {
+        defaut <- source_fast %||% "sen2cor"
+      }
       base_vers <- local({
         n <- nom
         function(s) s2_dossier_source(file.path(L, n), s)
@@ -199,13 +339,9 @@ NULL
                                    familles[[nom]]$lire, base_vers))
     }
   }
-  # RECONFORT : `reconfort/` (cache du pipeline) dont les runs sans source sont THEIA.
-  rec <- dossier("reconfort")
-  if (existe(rec)) {
-    ajouter(.migration_planifier(
-      rec, "reconfort", "theia",
-      function(d, z) .migration_source_reconfort(d, z, c(rec, file.path(rec, "reconfort"))),
-      function(s) s2_dossier_source(rec, s)))
+  # RECONFORT : `reconfort/` du dossier des couches et de la racine du cache.
+  for (rec in unique(c(dossier("reconfort"), file.path(cache, "reconfort")))) {
+    if (existe(rec)) ajouter(.migration_plan_reconfort(rec))
   }
   # `<cache>/zone_<id>` : copies RECONFORT d'avant `reconfort/` ; chaque zone part
   # sous `<cache>/reconfort_<source>/zone_<id>`.
@@ -213,9 +349,9 @@ NULL
   for (z in zc[dir.exists(file.path(cache, zc))]) {
     s <- .migration_source_reconfort(file.path(cache, z), sub("^zone_", "", z), cache)
     if (is.na(s)) s <- "theia"
-    ajouter(list(list(de = file.path(cache, z),
-                      vers = file.path(.reconfort_racine(cache, s), z),
-                      source = s, entier = TRUE, label = "cache/zone")))
+    ajouter(list(.migration_element(file.path(cache, z),
+                                    file.path(.reconfort_racine(cache, s), z),
+                                    s, TRUE, "cache/zone")))
   }
   plan
 }
@@ -229,6 +365,11 @@ NULL
 #' in their own results. It recomputes nothing, deletes nothing and never
 #' overwrites an existing target folder.
 #'
+#' The per-source layout is **off by default** ([s2_dossiers_par_source()]): with
+#' the option `nemeton.dossiers_par_source` off, the function refuses to act
+#' (error of class `nemeton_s2_dossiers_desactives`) unless `force = TRUE`,
+#' because the methods would not find the renamed folders.
+#'
 #' Rules, folder by folder (`<L>` is `cache_layers_dir`):
 #' \itemize{
 #'   \item `sentinel2` (bands): was Sen2Cor, becomes `sentinel2_sen2cor`;
@@ -241,10 +382,16 @@ NULL
 #'   \item `fast_raster`, `fast`: the source is the `source_s2` tag of the COG
 #'     when readable, else `source_fast`, else `sen2cor` (`theia` for a `_theia`
 #'     folder).
-#'   \item `reconfort`: each `zone_<id>` takes the source of its latest run
-#'     (`reconfort_run_<id>.json` witness or `run_meta.json`: `source_s2`, or
-#'     `sen2cor` when `acquisition` is `"sen2cor"`); without a readable source
-#'     it becomes `reconfort_theia` (the default route was THEIA).
+#'   \item `reconfort` (in `<L>` and in the project `cache` folder): each
+#'     `zone_<id>` takes the source of its latest run (`reconfort_run_<id>.json`
+#'     witness or `run_meta.json`: `source_s2`, or `sen2cor` when `acquisition`
+#'     is `"sen2cor"`); without a readable source it takes `theia` (the default
+#'     route was THEIA). The shared content follows the run it belongs to: a
+#'     working directory `run_z<id>_S2<year>` takes the source of its own
+#'     `run_meta.json` (or of its `sen2cor/` / `s2_download/` sub-folder),
+#'     `sharkrf/` and `s2_bands*` (Sen2Cor route only) go to `reconfort_sen2cor`
+#'     (`s2_bands` becomes `s2_bands_sen2cor`). What cannot be placed is left in
+#'     place and reported (`action = "inconnu"`).
 #'   \item `<L>/../zone_<id>` (RECONFORT copies kept at the project cache root)
 #'     move to `<L>/../reconfort_<source>/zone_<id>`.
 #' }
@@ -254,9 +401,17 @@ NULL
 #' collision; a collision leaves the old entry in place and is reported
 #' (`action = "conflit"`).
 #'
-#' The journal is also written to `<L>/.migration_source_s2.json`. A second call
-#' does nothing and returns an empty journal (attribute `deja_fait` is `TRUE`),
-#' unless `refaire = TRUE` (to retry after solving a conflict by hand).
+#' Safety: a symbolic link is renamed itself, never its target and never merged
+#' (`action = "lien"` when the target exists, or when a link would have to be
+#' split by source); a folder holding a live `.lock` (PID alive) or `.tmp_*`
+#' files is skipped (`action = "occupe"`); a rename that fails (another file
+#' system) leaves everything in place (`action = "echec"`).
+#'
+#' The journal is also written to `<L>/.migration_source_s2.json`, **only when
+#' no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
+#' next call resumes what is left. Once the marker exists, a second call does
+#' nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
+#' `refaire = TRUE`.
 #'
 #' @param cache_layers_dir The project `cache/layers` folder.
 #' @param source_fast `NULL`, `"sen2cor"` or `"theia"`: source of the FAST
@@ -264,23 +419,31 @@ NULL
 #'   source it last used). Default `NULL` (`sen2cor`, the source FAST is
 #'   calibrated on).
 #' @param refaire Redo the migration even when the marker file exists.
+#' @param force Run even when the per-source layout is off
+#'   ([s2_dossiers_par_source()]). Default `FALSE`.
 #' @return A `data.frame` journal with columns `dossier`, `de`, `vers`,
 #'   `source`, `action` (`"renomme"`, `"fusionne"`, `"conflit"`, `"conforme"`,
-#'   `"echec"`) and `detail`.
-#' @seealso [s2_dossier_source()]
+#'   `"echec"`, `"lien"`, `"occupe"`, `"inconnu"`) and `detail`.
+#' @seealso [s2_dossier_source()], [s2_dossiers_par_source()]
 #' @export
 #' @examples
 #' d <- file.path(tempdir(), "cache", "layers")
 #' dir.create(file.path(d, "sentinel2"), recursive = TRUE)
-#' s2_migrer_dossiers_source(d)[, c("dossier", "vers", "action")]
+#' s2_migrer_dossiers_source(d, force = TRUE)[, c("dossier", "vers", "action")]
 s2_migrer_dossiers_source <- function(cache_layers_dir, source_fast = NULL,
-                                      refaire = FALSE) {
+                                      refaire = FALSE, force = FALSE) {
+  if (!.s2_dossiers_actifs() && !isTRUE(force)) {
+    cli::cli_abort(
+      c("The per-source folder layout is off.",
+        i = "Switch it on with {.code s2_dossiers_par_source(TRUE)} (option {.code nemeton.dossiers_par_source}), or pass {.code force = TRUE}."),
+      class = "nemeton_s2_dossiers_desactives")
+  }
   if (!is.character(cache_layers_dir) || length(cache_layers_dir) != 1L ||
       is.na(cache_layers_dir) || !dir.exists(cache_layers_dir)) {
     cli::cli_abort("{.arg cache_layers_dir} must be an existing folder.")
   }
   source_fast <- .s2_source_valider(source_fast)
-  L <- sub("/+$", "", cache_layers_dir)
+  L <- .s2_sans_barre(cache_layers_dir)
   marqueur <- file.path(L, .MIGRATION_MARQUEUR)
   if (file.exists(marqueur) && !isTRUE(refaire)) {
     out <- .migration_journal_vide()
@@ -291,11 +454,13 @@ s2_migrer_dossiers_source <- function(cache_layers_dir, source_fast = NULL,
   lignes <- lapply(plan, .migration_appliquer)
   journal <- if (length(lignes)) do.call(rbind, lignes) else .migration_journal_vide()
   rownames(journal) <- NULL
-  entree <- list(
-    fait_le = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
-    journal = lapply(seq_len(nrow(journal)), function(i) as.list(journal[i, ])))
-  writeLines(jsonlite::toJSON(entree, auto_unbox = TRUE, null = "null",
-                              na = "null", pretty = TRUE), marqueur)
+  if (!any(journal$action %in% c("echec", "conflit", "occupe", "lien"))) {
+    entree <- list(
+      fait_le = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
+      journal = lapply(seq_len(nrow(journal)), function(i) as.list(journal[i, ])))
+    writeLines(jsonlite::toJSON(entree, auto_unbox = TRUE, null = "null",
+                                na = "null", pretty = TRUE), marqueur)
+  }
   attr(journal, "deja_fait") <- FALSE
   journal
 }

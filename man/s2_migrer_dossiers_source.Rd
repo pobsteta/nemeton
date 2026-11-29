@@ -4,22 +4,30 @@
 \alias{s2_migrer_dossiers_source}
 \title{Migrate existing health-monitoring folders to the per-source layout}
 \usage{
-s2_migrer_dossiers_source(cache_layers_dir, source_fast = NULL, refaire = FALSE)
+s2_migrer_dossiers_source(
+  cache_layers_dir,
+  source_fast = NULL,
+  refaire = FALSE,
+  force = FALSE
+)
 }
 \arguments{
 \item{cache_layers_dir}{The project `cache/layers` folder.}
 
 \item{source_fast}{`NULL`, `"sen2cor"` or `"theia"`: source of the FAST
-  caches when it cannot be read from the files (the application knows which
-  source it last used). Default `NULL` (`sen2cor`, the source FAST is
-  calibrated on).}
+caches when it cannot be read from the files (the application knows which
+source it last used). Default `NULL` (`sen2cor`, the source FAST is
+calibrated on).}
 
 \item{refaire}{Redo the migration even when the marker file exists.}
+
+\item{force}{Run even when the per-source layout is off
+([s2_dossiers_par_source()]). Default `FALSE`.}
 }
 \value{
 A `data.frame` journal with columns `dossier`, `de`, `vers`,
   `source`, `action` (`"renomme"`, `"fusionne"`, `"conflit"`, `"conforme"`,
-  `"echec"`) and `detail`.
+  `"echec"`, `"lien"`, `"occupe"`, `"inconnu"`) and `detail`.
 }
 \description{
 Before mission 108 the Sentinel-2 caches and results of the health-monitoring
@@ -30,6 +38,11 @@ in their own results. It recomputes nothing, deletes nothing and never
 overwrites an existing target folder.
 }
 \details{
+The per-source layout is **off by default** ([s2_dossiers_par_source()]): with
+the option `nemeton.dossiers_par_source` off, the function refuses to act
+(error of class `nemeton_s2_dossiers_desactives`) unless `force = TRUE`,
+because the methods would not find the renamed folders.
+
 Rules, folder by folder (`<L>` is `cache_layers_dir`):
 \itemize{
   \item `sentinel2` (bands): was Sen2Cor, becomes `sentinel2_sen2cor`;
@@ -42,10 +55,16 @@ Rules, folder by folder (`<L>` is `cache_layers_dir`):
   \item `fast_raster`, `fast`: the source is the `source_s2` tag of the COG
     when readable, else `source_fast`, else `sen2cor` (`theia` for a `_theia`
     folder).
-  \item `reconfort`: each `zone_<id>` takes the source of its latest run
-    (`reconfort_run_<id>.json` witness or `run_meta.json`: `source_s2`, or
-    `sen2cor` when `acquisition` is `"sen2cor"`); without a readable source
-    it becomes `reconfort_theia` (the default route was THEIA).
+  \item `reconfort` (in `<L>` and in the project `cache` folder): each
+    `zone_<id>` takes the source of its latest run (`reconfort_run_<id>.json`
+    witness or `run_meta.json`: `source_s2`, or `sen2cor` when `acquisition`
+    is `"sen2cor"`); without a readable source it takes `theia` (the default
+    route was THEIA). The shared content follows the run it belongs to: a
+    working directory `run_z<id>_S2<year>` takes the source of its own
+    `run_meta.json` (or of its `sen2cor/` / `s2_download/` sub-folder),
+    `sharkrf/` and `s2_bands*` (Sen2Cor route only) go to `reconfort_sen2cor`
+    (`s2_bands` becomes `s2_bands_sen2cor`). What cannot be placed is left in
+    place and reported (`action = "inconnu"`).
   \item `<L>/../zone_<id>` (RECONFORT copies kept at the project cache root)
     move to `<L>/../reconfort_<source>/zone_<id>`.
 }
@@ -55,15 +74,23 @@ folder already exists the content is merged child by child if there is no
 collision; a collision leaves the old entry in place and is reported
 (`action = "conflit"`).
 
-The journal is also written to `<L>/.migration_source_s2.json`. A second call
-does nothing and returns an empty journal (attribute `deja_fait` is `TRUE`),
-unless `refaire = TRUE` (to retry after solving a conflict by hand).
+Safety: a symbolic link is renamed itself, never its target and never merged
+(`action = "lien"` when the target exists, or when a link would have to be
+split by source); a folder holding a live `.lock` (PID alive) or `.tmp_*`
+files is skipped (`action = "occupe"`); a rename that fails (another file
+system) leaves everything in place (`action = "echec"`).
+
+The journal is also written to `<L>/.migration_source_s2.json`, **only when
+no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
+next call resumes what is left. Once the marker exists, a second call does
+nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
+`refaire = TRUE`.
 }
 \examples{
 d <- file.path(tempdir(), "cache", "layers")
 dir.create(file.path(d, "sentinel2"), recursive = TRUE)
-s2_migrer_dossiers_source(d)[, c("dossier", "vers", "action")]
+s2_migrer_dossiers_source(d, force = TRUE)[, c("dossier", "vers", "action")]
 }
 \seealso{
-[s2_dossier_source()]
+[s2_dossier_source()], [s2_dossiers_par_source()]
 }

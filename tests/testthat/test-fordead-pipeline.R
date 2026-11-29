@@ -1159,6 +1159,7 @@ test_that("FORDEAD source_s2 = 'theia' : cache et resultats THEIA, calage dit, s
 })
 
 test_that("FORDEAD source_s2 = 'theia', THEIA en panne : serie sur Sen2Cor, resultats Sen2Cor, repli dit", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
   skip_if_not_installed("terra"); skip_if_no_reticulate(); skip_if_no_sf()
   ko <- function(...) list(etat = "indisponible", hote = "h", cause = "HTTP 503")
   vu <- NULL
@@ -1181,4 +1182,36 @@ test_that("FORDEAD source_s2 = 'theia', THEIA en panne : serie sur Sen2Cor, resu
   expect_identical(m$source_s2_demandee, "theia")
   expect_true(m$repli_sen2cor)
   expect_match(m$cause_repli, "503")
+})
+
+test_that("FORDEAD source_s2 = 'theia', THEIA en panne, interrupteur eteint : disposition de 2026.11.49 (Sen2Cor sans suffixe)", {
+  skip_if_not_installed("terra"); skip_if_no_reticulate(); skip_if_no_sf()
+  expect_false(s2_dossiers_par_source())
+  ko <- function(...) list(etat = "indisponible", hote = "h", cause = "HTTP 503")
+  vu <- NULL
+  suppressWarnings(expect_warning(
+    vu <- .run_fordead_s2(source_s2 = "theia", sonde = ko, keep_output = TRUE),
+    class = "nemeton_s2_repli_sen2cor"))
+  expect_identical(vu$out$source_s2, "sen2cor")
+  expect_identical(vu$ingest[[1]]$cache_dir, vu$cache)
+  expect_identical(vu$model_dir,
+                   file.path(dirname(vu$cache), "fordead", "zone_1",
+                             paste0("model_", vu$run_meta$run_id)))
+  expect_match(vu$out$output_dir, "/fordead/zone_1/run_", fixed = TRUE)
+})
+
+test_that("FORDEAD source_s2 = 'sen2cor', interrupteur allume : cache et resultats `_sen2cor`", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
+  skip_if_not_installed("terra"); skip_if_no_reticulate(); skip_if_no_sf()
+  vu <- .run_fordead_s2(source_s2 = "sen2cor")
+  expect_identical(vu$ingest[[1]]$cache_dir, paste0(vu$cache, "_sen2cor"))
+  expect_identical(vu$model_dir,
+                   file.path(dirname(vu$cache), "fordead_sen2cor", "zone_1",
+                             paste0("model_", vu$run_meta$run_id)))
+  # sans source_s2 : l'ancien chemin, meme allume
+  vu0 <- .run_fordead_s2()
+  expect_identical(vu0$ingest[[1]]$cache_dir, vu0$cache)
+  expect_identical(vu0$model_dir,
+                   file.path(dirname(vu0$cache), "fordead", "zone_1",
+                             paste0("model_", vu0$run_meta$run_id)))
 })

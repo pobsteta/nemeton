@@ -14,17 +14,21 @@ NULL
 
 #' Locate a RECONFORT feature bundle directory
 #'
-#' Bundles live under `<cache_dir>/reconfort_<source>/zone_<zone_id>/run_<run_id>/`
-#' (mission 108; the legacy `<cache_dir>/zone_<zone_id>/run_<run_id>/` is read as
-#' a fallback, see `.reconfort_zone_dirs()`) (mirror of [.locate_fordead_model_bundle()], `run_` prefix). When
-#' `run_id` is `NULL` the most recent bundle (lexicographic, hence
-#' chronological on the `YYYYMMDDTHHMMSS` suffix) wins.
+#' Bundles live under `<cache_dir>/zone_<zone_id>/run_<run_id>/` (mirror of
+#' [.locate_fordead_model_bundle()], `run_` prefix), or, when the option
+#' `nemeton.dossiers_par_source` is on, under
+#' `reconfort_<source>/zone_<zone_id>/run_<run_id>/` first (see
+#' `.reconfort_zone_dirs()`). When `run_id` is `NULL` the most recent bundle
+#' (lexicographic, hence chronological on the `YYYYMMDDTHHMMSS` suffix) of the
+#' first folder that holds one wins.
 #'
 #' @param cache_dir Character(1). Root of the RECONFORT cache.
 #' @param zone_id Integer. `monitoring_zone.id`.
 #' @param run_id Optional character/integer. Explicit run selector.
-#' @param source_s2 `NULL` (any source folder, newest first) or `"theia"` /
-#'   `"sen2cor"` (that source folder only, then the legacy layout).
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on. `NULL`: the RECONFORT default source folder, the legacy layout, then
+#'   the other source folder; `"theia"` / `"sen2cor"`: that source folder, then
+#'   the legacy layout.
 #' @return Character(1) bundle directory, or `NULL` when none exists.
 #' @keywords internal
 .locate_reconfort_features_bundle <- function(cache_dir, zone_id,
@@ -32,7 +36,8 @@ NULL
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }
-  for (zone_dir in .reconfort_zone_dirs(cache_dir, as.integer(zone_id), source_s2)) {
+  for (zone_dir in .reconfort_zone_dirs(cache_dir, as.integer(zone_id), source_s2,
+                                        ancien_reconfort = .s2_dossiers_actifs())) {
     if (!is.null(run_id)) {
       d <- file.path(zone_dir, sprintf("run_%s", as.character(run_id)))
       if (dir.exists(d)) return(d)
@@ -66,8 +71,10 @@ NULL
 #'   recent bundle of the zone is used.
 #' @param cache_dir Character(1). Root of the RECONFORT cache,
 #'   typically `<project>/cache/layers/reconfort`. Required.
-#' @param source_s2 `NULL` (default: any source folder, newest first) or
-#'   `"theia"` / `"sen2cor"` (that source folder only, then the legacy layout).
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on ([s2_dossiers_par_source()]). `NULL` (default): the RECONFORT default
+#'   source folder, the legacy layout, then the other source folder;
+#'   `"theia"` / `"sen2cor"`: that source folder, then the legacy layout.
 #'
 #' @return A `data.frame` ordered by `obs_date`, with columns:
 #'   \describe{
@@ -172,11 +179,11 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
 #' `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
 #' validation plan reuses the same raster sampling machinery as FORDEAD.
 #'
-#' Looks up `reconfort_<source>/zone_<zone_id>/reconfort_mask_<run_id>.tif` (the source folder derives from `cache_dir`, see [run_reconfort_dieback()])
-#' (written by the `persist` phase of [run_reconfort_dieback()] when
-#' `source_s2` was given; legacy `<cache_dir>/zone_<zone_id>/` read as a
-#' fallback, mission 108); when
-#' `run_id` is `NULL` the most recent file (lexicographic, hence
+#' Looks up `<cache_dir>/zone_<zone_id>/reconfort_mask_<run_id>.tif`
+#' (written by the `persist` phase of [run_reconfort_dieback()]) or, when the
+#' option `nemeton.dossiers_par_source` is on, in
+#' `reconfort_<source>/zone_<zone_id>/` first (see [run_reconfort_dieback()]);
+#' when `run_id` is `NULL` the most recent file (lexicographic, hence
 #' chronological on the `YYYYMMDDTHHMMSS` suffix) is returned.
 #'
 #' @param con A `DBI` connection or `NULL`. Used (when not `NULL`) to
@@ -189,8 +196,10 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
 #' @param apply_zone_mask Logical. Re-mask to the UGF zone AOI. Default
 #'   `TRUE`.
 #' @param mask_polygon Optional `sf`/`sfc` polygon overriding the AOI.
-#' @param source_s2 `NULL` (any source folder, newest first) or `"theia"` /
-#'   `"sen2cor"` (that source folder only, then the legacy layout).
+#' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
+#'   on. `NULL`: the RECONFORT default source folder, the legacy layout, then
+#'   the other source folder; `"theia"` / `"sen2cor"`: that source folder, then
+#'   the legacy layout.
 #'
 #' @return A single-band `terra::SpatRaster`, or `NULL` when no mask is
 #'   available.
@@ -220,7 +229,8 @@ read_reconfort_alert_mask <- function(con,
   }
   source_s2 <- .s2_source_valider(source_s2)
   fp <- NULL
-  for (zone_dir in .reconfort_zone_dirs(cache_dir, zid, source_s2)) {
+  for (zone_dir in .reconfort_zone_dirs(cache_dir, zid, source_s2,
+                                        ancien_reconfort = .s2_dossiers_actifs())) {
     if (!is.null(run_id)) {
       f <- file.path(zone_dir, sprintf("reconfort_mask_%s.tif", as.character(run_id)))
       if (file.exists(f)) { fp <- f; break }

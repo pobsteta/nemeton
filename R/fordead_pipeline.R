@@ -380,7 +380,7 @@ NULL
 #'   THEIA unavailable switches the WHOLE series to Sen2Cor (class
 #'   `nemeton_s2_repli_sen2cor`); a 401/403 or missing keys is an error. The
 #'   effective source is written in the outputs as `source_s2` only when this
-#'   argument is given. FORDEAD results of a THEIA run go to `<mask_cache_dir>_theia`. See [s2_source_resoudre()].
+#'   argument is given. FORDEAD results of a THEIA run go to `<mask_cache_dir>_theia`. When the option `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]), caches and results go to `_sen2cor` / `_theia` folders ([s2_dossier_source()]) and `source_s2` must be given in every call. See [s2_source_resoudre()].
 #' @export
 run_fordead_dieback <- function(con,
                                 zone_id,
@@ -446,12 +446,13 @@ run_fordead_dieback <- function(con,
   # can pick it up. `run_ts` doubles as the run identifier in the
   # `dieback_mask_<YYYYMMDDTHHMMSS>.tif` filename.
   if (is.null(mask_cache_dir)) {
-    mask_cache_dir <- file.path(dirname(cache_dir), "fordead")
+    mask_cache_dir <- .s2_dossier_frere(cache_dir, "fordead")
   }
   run_ts   <- format(t0, "%Y%m%dT%H%M%S")
   # Mission 096 : les resultats d'une source THEIA vont dans `<mask_cache_dir>_theia`
-  # (comme l'ICD), pour qu'un run THEIA n'efface pas un resultat Sen2Cor. Sans
-  # `source_s2`, ou sur Sen2Cor, le chemin est celui d'avant.
+  # (comme l'ICD), pour qu'un run THEIA n'efface pas un resultat Sen2Cor. Mission
+  # 108, interrupteur allume (`s2_dossiers_par_source()`) : `_sen2cor` ou `_theia`
+  # selon la source effective. Sans `source_s2`, le chemin est celui d'avant.
   mask_cache_dir_base <- mask_cache_dir
   .fordead_zone_dir <- function(src) {
     file.path(.s2_dossier_si_source(mask_cache_dir_base, src),

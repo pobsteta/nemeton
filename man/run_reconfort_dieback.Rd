@@ -43,12 +43,14 @@ strictly positive integer.}
 
 \item{cache_dir}{Project cache root. The per-run working directory is
 created under `<cache_dir>/reconfort/` (same caller-supplied
-convention as FORDEAD's `cache_dir`). When `source_s2` is given (mission 108)
-the run lives in the source folder `reconfort_sen2cor` or `reconfort_theia`
-(the sibling of `cache_dir` when it is itself named `reconfort`, else
-`<cache_dir>/reconfort_<source>`; see [s2_dossier_source()]): working
-directory `<folder>/reconfort/run_z<id>_S2<year>`, results `<folder>/zone_<id>/`,
-the latter in the folder of the EFFECTIVE source.}
+convention as FORDEAD's `cache_dir`). When the option
+`nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]) and
+`source_s2` is given (mission 108), the run lives in the source folder
+`reconfort_sen2cor` or `reconfort_theia` (the sibling of `cache_dir` when it
+is itself named `reconfort`, else `<cache_dir>/reconfort_<source>`; see
+[s2_dossier_source()]): working directory
+`<folder>/reconfort/run_z<id>_S2<year>`, results `<folder>/zone_<id>/`, the
+latter in the folder of the EFFECTIVE source. Otherwise nothing changes.}
 
 \item{s2_year}{Integer, the **last** year of the two-year Sentinel-2
 series — the single temporal control of a run (the app exposes only
@@ -189,7 +191,11 @@ Sen2Cor - MAJA biases of CRswir and CRre measured on a single site
 FAST / FORDEAD, `<project>/cache/layers/sentinel2`). Default: `<cache_dir>/layers/sentinel2`
 when `cache_dir` is the project `cache` folder or already holds that folder,
 otherwise `<cache_dir>/s2_bands` (a separate cache, not shared with FAST/FORDEAD).
-When `source_s2` is given it takes the `_sen2cor` suffix (`sentinel2_sen2cor`).}
+With the option `nemeton.dossiers_par_source` on and `source_s2` given, the
+default is the common `sentinel2_sen2cor` cache of the project (the sibling
+of `cache_dir` when it is named `reconfort`, else
+`<cache_dir>/layers/sentinel2_sen2cor`, else `<cache_dir>/s2_bands_sen2cor`)
+and an explicit `s2_cache_dir` takes the `_sen2cor` suffix.}
 
 \item{source_s2}{Sentinel-2 reflectance source (mission 096): `NULL` (default:
 nothing changes, `acquisition` decides), `"theia"` (MAJA: the `"fenetre"` /
@@ -199,11 +205,16 @@ nothing changes, `acquisition` decides), `"theia"` (MAJA: the `"fenetre"` /
 (class `nemeton_s2_source_non_calee`: RECONFORT is calibrated on MAJA) and
 `run_meta.json` records `source_s2`, `source_s2_demandee`, `calee_sur`,
 `repli_sen2cor` and `mention_source`. Without `source_s2` none of these keys
-is written. Since mission 108 a given `source_s2` also selects the
-source folder: `reconfort_sen2cor` or `reconfort_theia` (working directory
-and `zone_<id>/` results, the latter in the folder of the effective source
-after a route fallback, see `cache_dir`); without it the legacy
-`<cache_dir>/reconfort` and `<cache_dir>/zone_<id>` layout is kept. See [s2_source_resoudre()],
+is written. With the option `nemeton.dossiers_par_source` on
+([s2_dossiers_par_source()], mission 108), a given `source_s2` also selects
+the source folder: `reconfort_sen2cor` or `reconfort_theia` (working
+directory and `zone_<id>/` results, the latter in the folder of the effective
+source after a route fallback, see `cache_dir`), a run witness
+`zone_<id>/reconfort_run_<run_id>.json` is written and, after a route
+fallback, the `final/` folder is also copied to the effective source folder.
+With the option off, or without `source_s2`, the legacy
+`<cache_dir>/reconfort` and `<cache_dir>/zone_<id>` layout is kept. With the
+option on, pass `source_s2` in every call. See [s2_source_resoudre()],
 [s2_dossier_source()].}
 }
 \value{

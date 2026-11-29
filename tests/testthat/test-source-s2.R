@@ -295,6 +295,7 @@ test_that("recherche THEIA qui echoue : panne (repli de la serie), pas 'aucune s
 })
 
 test_that("serie THEIA dont la RECHERCHE echoue : la serie entiere est refaite sur Sen2Cor", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
   testthat::skip_if_not_installed("sf")
   testthat::skip_if_not_installed("httr2")
   lus <- character(0)
@@ -320,6 +321,7 @@ test_that("serie THEIA dont la RECHERCHE echoue : la serie entiere est refaite s
 })
 
 test_that("serie complete sur THEIA en panne : une seule source dans le cache final", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
   testthat::skip_if_not_installed("sf")
   recherches <- list(); lus <- character(0)
   testthat::local_mocked_bindings(
@@ -380,8 +382,15 @@ test_that("FAST sans source_s2 : meme resume qu'avant, aucune sonde, cache incha
                                                     "2020-12-31", cache_dir = d,
                                                     source_s2 = "sen2cor"))
   expect_equal(r2$source_s2, "sen2cor"); expect_false(r2$repli_sen2cor)
-  expect_equal(vu$cache, paste0(d, "_sen2cor"))
+  expect_equal(vu$cache, d)   # interrupteur eteint : Sen2Cor reste dans le dossier tel quel
   expect_equal(vu$source, c("cdse", "pc"))
+  # interrupteur allume : le dossier de la source effective
+  withr::with_options(list(nemeton.dossiers_par_source = TRUE), {
+    suppressMessages(ingest_sentinel2_timeseries(make_con(), 1L, "2020-01-01",
+                                                 "2020-12-31", cache_dir = d,
+                                                 source_s2 = "sen2cor"))
+    expect_equal(vu$cache, paste0(d, "_sen2cor"))
+  })
 })
 
 test_that("RECONFORT : source_s2 contradictoire avec acquisition = erreur de classe dediee", {

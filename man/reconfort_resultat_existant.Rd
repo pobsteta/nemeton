@@ -27,7 +27,10 @@ year, so that the caller can ask before launching a new (long) run. It reads
 the run witnesses `reconfort_run_<run_id>.json` written next to the
 `zone_<id>/` copies by [run_reconfort_dieback()], and the `run_meta.json` of
 the IOTA2 `final/` folders, in the source folders `reconfort_sen2cor` /
-`reconfort_theia` and in the legacy layout.
+`reconfort_theia` (when the option `nemeton.dossiers_par_source` is on, see
+[s2_dossiers_par_source()]) and in the legacy layout. The witnesses are only
+written when that option is on and `source_s2` was given to the run; without
+them a run is found while its working directory (`final/run_meta.json`) exists.
 }
 \details{
 To redo only the classification, call [run_reconfort_dieback()] again with
