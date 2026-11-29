@@ -10,6 +10,11 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.50] - 2026-11-29
+
+### Fixed
+- Memory-capped children (`run_memory_capped()`, RECONFORT python scripts) are started under `prlimit --nofile=<hard>:`, so they no longer inherit the caller's 1024 soft file-descriptor limit; an IOTA2 classification over 269 Sentinel-2 dates died of `Too many open files`.
+
 ## [2026.11.45] - 2026-11-24
 
 ### Changed
