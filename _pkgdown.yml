@@ -279,6 +279,8 @@ reference:
     - indicateur_p4_rendement_net
     - p4_parametres
     - p4_valider_parametres
+    - p4_prix_reference
+    - p4_prix_par_essence
     - p4_synthese_foret
     - p4_ruine_foret
     - p4_pareto
