@@ -1098,14 +1098,35 @@ extract_pixel_trend <- function(cache_dir, scenes_df, xy, crs = 4326,
   out[order(out$obs_date), , drop = FALSE]
 }
 
-# Parse the sensing date (3rd `_`-field, first 8 chars = YYYYMMDD) from
-# one or more S2 scene ids. Returns Date (NA when the field is absent).
+# Parse the sensing date (YYYYMMDD) from one or more S2 scene ids. Returns
+# Date (NA when no field carries a date).
+#
+# sen2cor / Planetary Computer : `S2A_MSIL2A_20170314T104011_R008_T31TFN_<traitement>`
+#   -> 3e champ `_` (le 7e, date de traitement, ne doit pas gagner).
+# THEIA (MAJA) : `SENTINEL2A_20170403-104749-373_L2A_T31TFN_C` -> 2e champ ; le
+#   3e vaut `L2A`. Lu jusqu'en 2026.11.50 sur le seul 3e champ, la date sortait
+#   NA : FAST et l'ICD sur `sentinel2_theia/` ne retenaient AUCUNE scene (226
+#   sur 226 ecartees, zone 76, 2026-11-29).
+# Regle : le 3e champ s'il donne une date valide (comportement historique,
+# inchange), sinon le premier champ qui commence par une date AAAAMMJJ valide.
 .s2_scene_date <- function(scene_id) {
   parts <- strsplit(as.character(scene_id), "_", fixed = TRUE)
-  ymd <- vapply(parts, function(p)
-    if (length(p) >= 3L) substr(p[[3L]], 1L, 8L) else NA_character_,
-    character(1))
-  as.Date(ymd, format = "%Y%m%d")
+  en_date <- function(x) {
+    if (is.na(x) || !grepl("^[0-9]{8}", x)) return(as.Date(NA))
+    as.Date(substr(x, 1L, 8L), format = "%Y%m%d")
+  }
+  out <- vapply(parts, function(p) {
+    if (length(p) >= 3L) {
+      d <- en_date(p[[3L]])
+      if (!is.na(d)) return(as.numeric(d))
+    }
+    for (x in p) {
+      d <- en_date(x)
+      if (!is.na(d)) return(as.numeric(d))
+    }
+    NA_real_
+  }, numeric(1))
+  as.Date(out, origin = "1970-01-01")
 }
 
 # `"count"` mode — count of per-date alerts (index < threshold).

@@ -10,6 +10,11 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.51] - 2026-11-29
+
+### Fixed
+- FAST and ICD found no scene in a THEIA cache: the acquisition date was read from the 3rd `_` field of the scene id, which is `L2A` in THEIA ids (`SENTINEL2A_20170403-104749-373_L2A_T31TFN_C`). The date is now the 3rd field when it parses, otherwise the first field starting with `YYYYMMDD`; sen2cor and ESA ids are unchanged.
+
 ## [2026.11.50] - 2026-11-29
 
 ### Fixed
