@@ -109,6 +109,46 @@ test_that(".capped_scope_result and _reset answer safely when asked nothing", {
   expect_true(is.na(r) || identical(r, "success"))
 })
 
+# Scope qui met plus de 2 s a statuer apres l'OOM (MESURE 2026-11-29 : noyau a
+# 18:43:04, `Failed with result 'oom-kill'` a 18:43:06). `ask` simule systemctl.
+.scope_lent <- function(secondes, resultat = "oom-kill") {
+  fin <- Sys.time() + secondes
+  function(prop) {
+    if (identical(prop, "ActiveState")) {
+      if (Sys.time() < fin) "deactivating" else "failed"
+    } else if (identical(prop, "Result")) resultat else NA_character_
+  }
+}
+
+test_that(".capped_scope_result attend un scope lent a statuer (verdict oom-kill)", {
+  t0 <- Sys.time()
+  r <- nemeton:::.capped_scope_result("nemeton-x.scope", poll_ms = 50L,
+                                      ask = .scope_lent(2.5))
+  expect_identical(r, "oom-kill")
+  # Il rend la main des que le scope a statue, sans attendre tout le delai.
+  expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 6)
+  # Avec l'ancien delai de 2 s, la reponse manquait : c'est le defaut corrige.
+  expect_true(is.na(nemeton:::.capped_scope_result(
+    "nemeton-x.scope", timeout_ms = 2000L, poll_ms = 50L,
+    ask = .scope_lent(2.5))))
+})
+
+test_that(".capped_scope_result rend NA quand le scope ne statue jamais", {
+  r <- nemeton:::.capped_scope_result("nemeton-x.scope", timeout_ms = 300L,
+                                      poll_ms = 50L, ask = .scope_lent(60))
+  expect_true(is.na(r))
+})
+
+test_that("le verdict d'un scope lent donne le message « ran out of memory »", {
+  st <- structure(143L, systemd_result = nemeton:::.capped_scope_result(
+    "nemeton-x.scope", poll_ms = 50L, ask = .scope_lent(2.5)))
+  msg <- nemeton:::.capped_failure_message(
+    "RECONFORT map production (zone 76)", st, "12G",
+    attr(st, "systemd_result"))
+  expect_true(any(grepl("ran out of memory", msg)))
+  expect_false(any(grepl("verdict unavailable", msg)))
+})
+
 # --- Citer la trace de l'enfant quand elle a ete gardee -----------------
 # `log_path` (brief du 2026-09-03) ne sert a rien si le message d'echec ne dit
 # pas ou regarder. Et sans `log_path`, rien ne change : c'est le defaut.

@@ -187,12 +187,24 @@
 # the child's exit status reaches us; `Result` reads `success` for a unit that
 # is still active, which is exactly the ambiguity to avoid. So wait for
 # `ActiveState` to settle first, briefly, and give up rather than guess.
-.capped_scope_result <- function(unit, timeout_ms = 2000L, poll_ms = 100L) {
+#
+# 10 s, pas 2 : MESURE 2026-11-29 (RECONFORT zone 76), python tue par le noyau a
+# 18:43:04 (`Memory cgroup out of memory`), scope marque `Failed with result
+# 'oom-kill'` a 18:43:06 seulement — le temps que systemd arrete les autres
+# processus du scope (SIGTERM, d'ou le « signal 15 » vu cote R). Avec 2 s, la
+# question tombait avant la reponse et le message disait « systemd's verdict
+# unavailable » au lieu de « ran out of memory ». L'attente ne joue qu'apres un
+# echec, et rend la main des que le scope a statue.
+# `ask` n'existe que pour les tests (simuler un scope lent a statuer).
+.capped_scope_result <- function(unit, timeout_ms = 10000L, poll_ms = 100L,
+                                 ask = NULL) {
   if (is.null(unit) || !nzchar(unit)) return(NA_character_)
-  bin <- unname(Sys.which("systemctl"))
-  if (!nzchar(bin)) return(NA_character_)
+  if (is.null(ask)) {
+    bin <- unname(Sys.which("systemctl"))
+    if (!nzchar(bin)) return(NA_character_)
+  }
 
-  ask <- function(prop) {
+  if (is.null(ask)) ask <- function(prop) {
     out <- tryCatch(
       suppressWarnings(system2(bin, c("--user", "show", "--property", prop,
                                       "--value", unit),
