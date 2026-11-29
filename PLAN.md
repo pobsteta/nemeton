@@ -209,6 +209,27 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-11-29 — FAST et ICD sur THEIA : date des scènes lue au bon champ, release `2026.11.51`
+
+- Signalé par Pascal : « quand je lance un calcul FAST sur THEIA, le
+  calcul ne se fait pas ». Journal de l’app (`journalctl --user`,
+  service `nemetonshiny`, 14:37:54) :
+  `No cached NDVI scene ... under '.../sentinel2_theia'` puis
+  `No FAST alert raster to persist for zone 76`, alors que le dossier
+  porte 226 scènes complètes.
+- Cause : `.s2_scene_date()` (`R/fast_alert_raster.R`) lisait le seul 3e
+  champ `_`, `L2A` chez THEIA → date NA → 0 scène dans
+  `.enumerate_cache_scenes()` et `.icd_scenes_cache()`. Les tests de la
+  mission 096 mettaient des noms sen2cor dans le dossier `_theia`, d’où
+  le trou.
+- Correctif : 3e champ s’il donne une date, sinon premier champ
+  `AAAAMMJJ`. Test `tests/testthat/test-s2-scene-date.R` (vrais noms
+  THEIA, 3 cas sur 4 rouges sur l’ancien code). Vrai cache : 226 scènes
+  FAST, 194 ICD, sen2cor inchangé (189).
+- Reste à faire : relancer FAST et l’ICD sur THEIA dans l’app après
+  installation (les rasters `icd_theia/zone_76/annuel/` du 13:46 sont
+  probablement vides).
+
 ### 2026-11-29 — RECONFORT : limite de descripteurs des enfants plafonnés, release `2026.11.50`
 
 - Run réel zone 76 / T31TFN (269 dates S2, 6 187 fichiers) en échec :

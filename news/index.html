@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.51</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,6 +117,11 @@
       <small>Source: <a href="https://github.com/pobsteta/nemeton/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.11.51" id="nemeton-20261151-2026-11-29">nemeton 2026.11.51 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261151-2026-11-29"></a></h2>
+<ul><li>
+<strong>fix : FAST et l’ICD trouvent enfin les scènes THEIA.</strong> Projet réel du 2026-11-29 (zone 76) : FAST sur THEIA ne calculait rien, <code>No cached NDVI scene in [2017-01-01, 2026-11-29] under '.../sentinel2_theia'</code>, alors que le dossier portait 226 scènes complètes. <code>.s2_scene_date()</code> lisait la date d’acquisition sur le seul 3e champ <code>_</code> de l’identifiant : juste pour sen2cor (<code>S2A_MSIL2A_20170314T104011_…</code>), faux pour THEIA (<code>SENTINEL2A_20170403-104749-373_L2A_T31TFN_C</code>, 3e champ <code>L2A</code>), d’où une date NA et toutes les scènes écartées par <code>.enumerate_cache_scenes()</code> (FAST) et <code>.icd_scenes_cache()</code> (ICD). La date est maintenant le 3e champ s’il en donne une valide (inchangé pour sen2cor et ESA, la date de traitement ne gagne jamais), sinon le premier champ qui commence par <code>AAAAMMJJ</code>. Sur le vrai cache : 226 scènes FAST et 194 ICD au lieu de 0, cache sen2cor inchangé (189). Les tests de la mission 096 posaient des scènes nommées comme sen2cor dans le dossier <code>_theia</code> : le nouveau test utilise de vrais noms THEIA. Les résultats FAST et ICD THEIA calculés avant cette version sont à refaire.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.11.50" id="nemeton-20261150-2026-11-29">nemeton 2026.11.50 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261150-2026-11-29"></a></h2>
 <ul><li>
