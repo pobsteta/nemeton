@@ -364,9 +364,9 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
       repli = isTRUE(sel$repli) || isTRUE(info$repli),
       cause = if (isTRUE(info$repli)) info$cause else sel$cause)
     do.call(.run_icd_decoloration_src, args_src(
-      src, .s2_cache_dir_source(cache_dir, src),
+      src, .s2_dossier_si_source(cache_dir, src),
       if (!is.null(result_dir) && nzchar(result_dir))
-        .s2_cache_dir_source(result_dir, src) else NULL,
+        .s2_dossier_si_source(result_dir, src) else NULL,
       meta_source))
   })
   res <- r$valeur
@@ -416,8 +416,8 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
     zone <- sf::st_transform(zone, 2154)
     grille <- .icd_grille(zone)
     zdir <- .icd_dossier_zone(
-      .s2_cache_dir_source(.icd_resoudre_result_dir(result_dir, cache_dir),
-                           source_effective %||% "sen2cor"), zid)
+      .s2_dossier_si_source(.icd_resoudre_result_dir(result_dir, cache_dir),
+                           source_effective), zid)
     dir.create(zdir, recursive = TRUE, showWarnings = FALSE)
     res$zone_dir <- zdir
     emit(list(current = "icd:start", zone_id = zid,

@@ -454,10 +454,10 @@ run_fordead_dieback <- function(con,
   # `source_s2`, ou sur Sen2Cor, le chemin est celui d'avant.
   mask_cache_dir_base <- mask_cache_dir
   .fordead_zone_dir <- function(src) {
-    file.path(.s2_cache_dir_source(mask_cache_dir_base, src),
+    file.path(.s2_dossier_si_source(mask_cache_dir_base, src),
               paste0("zone_", zone_id))
   }
-  zone_dir <- .fordead_zone_dir(source_s2 %||% "sen2cor")
+  zone_dir <- .fordead_zone_dir(source_s2)
 
   # When `keep_output` is requested and the caller left `output_dir`
   # at its default tempfile, run FORDEAD directly inside the project
@@ -578,7 +578,7 @@ run_fordead_dieback <- function(con,
           bands             = FORDEAD_BANDS,
           start             = .train_start,
           end               = .mon_end,
-          cache_dir         = .s2_cache_dir_source(cache_dir_base, src),
+          cache_dir         = .s2_dossier_si_source(cache_dir_base, src),
           max_cloud         = max_cloud,
           progress_callback = progress_callback,
           source_effective  = src
@@ -588,7 +588,7 @@ run_fordead_dieback <- function(con,
       src_effective <- r_ing$source
       repli_s2 <- isTRUE(sel_s2$repli) || isTRUE(r_ing$repli)
       cause_s2 <- if (isTRUE(r_ing$repli)) r_ing$cause else sel_s2$cause
-      cache_dir <- .s2_cache_dir_source(cache_dir_base, src_effective)
+      cache_dir <- .s2_dossier_si_source(cache_dir_base, src_effective)
       # Le dossier de resultats suit la source EFFECTIVE (repli compris).
       if (!identical(src_effective, source_s2)) {
         zone_dir <- .fordead_zone_dir(src_effective)

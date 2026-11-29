@@ -11,8 +11,8 @@
 # global (`source_s2 = "theia"` ou `"sen2cor"`) s'applique aux quatre.
 #
 # Regles tenues ici :
-#   * jamais deux sources dans une meme serie : un cache par source (le cache
-#     Sen2Cor reste a sa place, le cache THEIA est son frere `<cache>_theia`) ;
+#   * jamais deux sources dans une meme serie : un dossier par source, `<dossier>_sen2cor`
+#     ou `<dossier>_theia` (mission 108, `s2_dossier_source()`) ;
 #   * THEIA indisponible -> la serie ENTIERE passe sur Sen2Cor, avec un
 #     avertissement de classe `nemeton_s2_repli_sen2cor` ;
 #   * THEIA qui repond 401/403 ou cles absentes -> erreur claire, pas de repli ;
@@ -30,8 +30,9 @@ NULL
 .S2_CALEE_SUR <- c(reconfort = "theia", fast = "sen2cor",
                    fordead = "sen2cor", icd = "sen2cor")
 
-# Suffixe du dossier de cache THEIA (frere du cache Sen2Cor).
-.S2_SUFFIXE_CACHE_THEIA <- "_theia"
+# Suffixe de dossier de chaque source (mission 108) : cache et resultats d'une
+# source vivent dans `<dossier>_sen2cor` ou `<dossier>_theia`.
+.S2_SUFFIXES <- c(sen2cor = "_sen2cor", theia = "_theia")
 
 # Valide `source_s2` : NULL (defaut par methode) ou `"theia"` / `"sen2cor"`.
 .s2_source_valider <- function(source_s2) {
@@ -107,15 +108,58 @@ s2_source_resoudre <- function(methode = c("reconfort", "fast", "fordead", "icd"
   invisible(TRUE)
 }
 
-# Dossier de cache d'une source : le cache Sen2Cor est `cache_dir` tel quel (les
-# projets existants ne bougent pas), le cache THEIA est son frere
-# `<cache_dir>_theia`. Idempotent : un dossier deja suffixe est rendu tel quel.
-.s2_cache_dir_source <- function(cache_dir, source) {
-  if (is.null(cache_dir) || !nzchar(cache_dir)) return(cache_dir)
-  if (!identical(source, "theia")) return(cache_dir)
-  base <- sub("/+$", "", cache_dir)
-  if (endsWith(base, .S2_SUFFIXE_CACHE_THEIA)) return(base)
-  paste0(base, .S2_SUFFIXE_CACHE_THEIA)
+#' Source-specific folder of a health-monitoring cache or result
+#'
+#' Every cache and result folder of the Sentinel-2 health-monitoring methods
+#' (FAST, FORDEAD, ICD, RECONFORT) that depends on the Sentinel-2 source lives
+#' in `<folder>_sen2cor` or `<folder>_theia`, so that two sources are never
+#' mixed in one series. This is the single rule that builds the name.
+#'
+#' The function is idempotent: a folder already carrying the suffix of
+#' `source` is returned as is (trailing slashes dropped). A folder carrying the
+#' suffix of the OTHER source is an error (class `nemeton_s2_dossier_incoherent`).
+#' `source` is the EFFECTIVE source of the run: after a THEIA to Sen2Cor
+#' fallback it is `"sen2cor"`. Empty or `NULL` folders are returned unchanged.
+#'
+#' @param dossier Folder path (character scalar), for example
+#'   `<project>/cache/layers/sentinel2`.
+#' @param source `"sen2cor"` or `"theia"`.
+#' @return The folder path with the source suffix.
+#' @seealso [s2_source_resoudre()]
+#' @export
+#' @examples
+#' s2_dossier_source("/p/cache/layers/sentinel2", "sen2cor")
+#' s2_dossier_source("/p/cache/layers/fordead", "theia")
+s2_dossier_source <- function(dossier, source) {
+  if (!is.character(source) || length(source) != 1L || is.na(source) ||
+      !source %in% .S2_SOURCES) {
+    cli::cli_abort(
+      "{.arg source} must be {.val theia} or {.val sen2cor}.",
+      class = "nemeton_s2_source_invalide")
+  }
+  if (is.null(dossier) || length(dossier) != 1L || is.na(dossier) ||
+      !nzchar(dossier)) {
+    return(dossier)
+  }
+  base <- sub("/+$", "", dossier)
+  suf <- .S2_SUFFIXES[[source]]
+  if (endsWith(base, suf)) return(base)
+  autre <- .S2_SUFFIXES[[setdiff(.S2_SOURCES, source)]]
+  if (endsWith(base, autre)) {
+    cli::cli_abort(
+      c("Folder {.path {base}} carries the suffix of the other source.",
+        i = "The requested source is {.val {source}}: a series never mixes two sources."),
+      class = "nemeton_s2_dossier_incoherent")
+  }
+  paste0(base, suf)
+}
+
+# Comme `s2_dossier_source()`, mais sans source (appel historique, sans
+# `source_s2`) le dossier reste tel quel : l'application du defaut de la
+# methode a ce cas est la suite de la mission 108 (voir l'inventaire).
+.s2_dossier_si_source <- function(dossier, source) {
+  if (is.null(source)) return(dossier)
+  s2_dossier_source(dossier, source)
 }
 
 # Choisit la source EFFECTIVE d'un lancement qui va chercher des scenes (reseau).

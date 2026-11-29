@@ -65,11 +65,26 @@ test_that("l'avertissement avec cle n'est donne qu'une fois par session et par c
                  class = "nemeton_s2_source_non_calee")
 })
 
-test_that("un cache par source, le cache Sen2Cor ne bouge pas", {
-  expect_identical(.s2_cache_dir_source("/p/cache/sentinel2", "sen2cor"), "/p/cache/sentinel2")
-  th <- .s2_cache_dir_source("/p/cache/sentinel2/", "theia")
+test_that("s2_dossier_source : un dossier par source, suffixe idempotent", {
+  expect_identical(s2_dossier_source("/p/cache/sentinel2", "sen2cor"),
+                   "/p/cache/sentinel2_sen2cor")
+  th <- s2_dossier_source("/p/cache/sentinel2/", "theia")
   expect_identical(th, "/p/cache/sentinel2_theia")
-  expect_identical(.s2_cache_dir_source(th, "theia"), th)   # idempotent
+  expect_identical(s2_dossier_source(th, "theia"), th)           # idempotent
+  sc <- s2_dossier_source("/p/cache/fordead", "sen2cor")
+  expect_identical(s2_dossier_source(sc, "sen2cor"), sc)
+  expect_identical(s2_dossier_source("/p/x_sen2cor/", "sen2cor"), "/p/x_sen2cor")
+  # jamais deux sources : un suffixe de l'autre source est une erreur
+  expect_error(s2_dossier_source(th, "sen2cor"),
+               class = "nemeton_s2_dossier_incoherent")
+  expect_error(s2_dossier_source(sc, "theia"),
+               class = "nemeton_s2_dossier_incoherent")
+  # source invalide ou absente
+  expect_error(s2_dossier_source("/p/x", NULL), class = "nemeton_s2_source_invalide")
+  expect_error(s2_dossier_source("/p/x", "maja"), class = "nemeton_s2_source_invalide")
+  # dossier vide ou NULL : rendu tel quel
+  expect_null(s2_dossier_source(NULL, "theia"))
+  expect_identical(s2_dossier_source("", "theia"), "")
 })
 
 test_that("choix de source : THEIA joignable, indisponible, refuse, sans cles", {
@@ -295,13 +310,13 @@ test_that("serie THEIA dont la RECHERCHE echoue : la serie entiere est refaite s
   expect_warning(
     r <- .s2_avec_repli("fordead", "theia", function(src) {
       ingest_s2_raw_bands_to_cache(make_con(), 1L, "B04", "2020-01-01", "2020-12-31",
-                                   .s2_cache_dir_source(base, src),
+                                   s2_dossier_source(base, src),
                                    source_effective = src)
     }), class = "nemeton_s2_repli_sen2cor")
   expect_equal(r$source, "sen2cor")
   expect_true(r$repli)
   expect_equal(r$valeur$n_scenes, 2L)           # les scenes Sen2Cor, pas « No scene found »
-  expect_true(all(lus == base))
+  expect_true(all(lus == paste0(base, "_sen2cor")))
 })
 
 test_that("serie complete sur THEIA en panne : une seule source dans le cache final", {
@@ -323,7 +338,7 @@ test_that("serie complete sur THEIA en panne : une seule source dans le cache fi
   expect_warning(
     r <- .s2_avec_repli("fordead", "theia", function(src) {
       ingest_s2_raw_bands_to_cache(make_con(), 1L, "B04", "2020-01-01", "2020-12-31",
-                                   .s2_cache_dir_source(base, src),
+                                   s2_dossier_source(base, src),
                                    source_effective = src)
     }), class = "nemeton_s2_repli_sen2cor")
   expect_equal(r$source, "sen2cor")
@@ -331,7 +346,7 @@ test_that("serie complete sur THEIA en panne : une seule source dans le cache fi
   expect_equal(recherches[[2]], c("cdse", "pc"))
   expect_equal(r$valeur$source_s2, "sen2cor")
   # le dernier passage n'a touche que le cache Sen2Cor
-  expect_true(all(tail(lus, 2) == base))
+  expect_true(all(tail(lus, 2) == paste0(base, "_sen2cor")))
 })
 
 test_that("FAST sans source_s2 : meme resume qu'avant, aucune sonde, cache inchange", {
@@ -365,7 +380,7 @@ test_that("FAST sans source_s2 : meme resume qu'avant, aucune sonde, cache incha
                                                     "2020-12-31", cache_dir = d,
                                                     source_s2 = "sen2cor"))
   expect_equal(r2$source_s2, "sen2cor"); expect_false(r2$repli_sen2cor)
-  expect_equal(vu$cache, d)
+  expect_equal(vu$cache, paste0(d, "_sen2cor"))
   expect_equal(vu$source, c("cdse", "pc"))
 })
 

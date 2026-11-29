@@ -113,6 +113,12 @@ un raccourci.
 Voie `acquisition = "sen2cor"` de `run_reconfort_dieback()` : modele v3 lu et applique en R (noyau Rust), pile de 134
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-11-29* (mission 108, cycle dev `2026.11.49.9001`, branche `travail-108`, non poussee) : dossiers par source
+Sentinel-2. Fait : inventaire (`specs/073-dossiers-par-source/inventaire.md`) et regle unique `s2_dossier_source()` (exportee,
+remplace `.S2_SUFFIXE_CACHE_THEIA`) : `<dossier>_sen2cor` / `<dossier>_theia`, idempotente. Les pipelines qui recoivent `source_s2`
+suffixent maintenant aussi Sen2Cor ; sans `source_s2` le chemin historique est conserve (a trancher). A faire : points 3 a 6
+(RECONFORT par source, bandes gardees, migration, resultat existant), derivations `fast`/`fast_raster`, tests des methodes.
+
 **Journal** — *2026-11-27* : branche locale `reconfort-sen2cor` (partie de `origin/main` 479ba13ab, non poussee ; l'orchestrateur
 la poussera apres la fusion de la #710). Validation sur le run IOTA2 de Couchey (520 591 pixels) : MAJA -> IOTA2 80,20 %
 d'accord de classe ; Sen2Cor -> 25,01 % de pixels qui changent de classe, 70,37 % d'accord avec IOTA2. Reste : la mission

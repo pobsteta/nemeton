@@ -1,3 +1,13 @@
+# nemeton (development version)
+
+## Changements cassants
+
+- **Dossiers par source Sentinel-2 (mission 108, en cours).** `s2_dossier_source()` (nouvelle, exportee) donne `<dossier>_sen2cor` ou
+  `<dossier>_theia`. Quand `source_s2` est donne, les caches et resultats de FAST, FORDEAD et ICD vont desormais dans le dossier
+  suffixe de la source effective, **Sen2Cor compris** (avant : Sen2Cor dans le dossier tel quel, seul THEIA suffixe). Un projet
+  existant doit renommer ses dossiers (fonction de migration annoncee, pas encore livree dans cette passe). Specification :
+  `specs/073-dossiers-par-source/inventaire.md`.
+
 # nemeton 2026.11.49 (2026-11-28)
 
 Release du coeur qui permet a l'application de lancer l'arbitrage par le LLM : etage 2 du plan d'actions P4 (actions candidates,

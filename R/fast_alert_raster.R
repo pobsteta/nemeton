@@ -202,7 +202,7 @@ read_fast_alert_raster <- function(con, zone_id,
   if (!is.null(source_s2)) {
     if (!missing(cache_dir) && is.character(cache_dir) &&
         length(cache_dir) == 1L) {
-      cache_dir <- .s2_cache_dir_source(cache_dir, source_s2)
+      cache_dir <- .s2_dossier_si_source(cache_dir, source_s2)
     }
     .s2_avertir_non_calee("fast", source_s2,
                           cle = if (!missing(cache_dir)) cache_dir else "")

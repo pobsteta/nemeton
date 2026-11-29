@@ -330,7 +330,7 @@ ingest_sentinel2_timeseries <- function(con, zone_id,
   r <- .s2_avec_repli("fast", sel$effective, function(src) {
     .ingest_sentinel2_timeseries_src(
       con, zone_id, start, end, bands, max_cloud, skip_cached,
-      .s2_cache_dir_source(cache_dir, src), progress_callback, cancel_path,
+      .s2_dossier_si_source(cache_dir, src), progress_callback, cancel_path,
       prewarm_alerts, prewarm_mask_cache_dir, source_effective = src)
   })
   out <- r$valeur
