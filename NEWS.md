@@ -1,3 +1,14 @@
+# nemeton 2026.11.54 (2026-11-29)
+
+- **fix : un OOM d'un moteur plafonné est de nouveau nommé « ran out of memory ».**
+  RECONFORT zone 76, 2026-11-29 : python tué par le noyau à 18:43:04 (OOM du
+  cgroup, 12,2 Go sous 12G), scope marqué `Failed with result 'oom-kill'` à
+  18:43:06 seulement, le temps que systemd arrête le reste du scope. Le verdict
+  n'était attendu que 2 s : le message disait « killed (signal 15; systemd's
+  verdict unavailable) ». L'attente monte à 10 s ; elle ne joue qu'après un
+  échec et rend la main dès que le scope a statué. Concerne
+  `run_memory_capped()` et les scripts python RECONFORT.
+
 # nemeton 2026.11.53 (2026-11-29)
 
 - **feat : la source Sentinel-2 est gravée dans les rasters FAST.** Constat du
