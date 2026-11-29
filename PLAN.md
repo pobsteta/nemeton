@@ -232,6 +232,21 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-11-29 — Verdict systemd attendu 10 s, release `2026.11.54` ; spec 074 proposée
+
+- Run RECONFORT zone 76 relancé avec `prlimit` (2026.11.50) : 6 chunks
+  sur 7 écrits (0 le matin), puis OOM du cgroup à 18:43:04 (python 12,2
+  Go sous 12G, journal du noyau). Le pic d’IOTA² est surtout fixe et
+  grandit avec les 269 dates (2025 et 2026, fenêtre voulue). Reste à
+  faire : relancer avec `NEMETON_MEMORY_MAX=16G` (31 Go sur la machine).
+- Message R faux (« verdict unavailable ») : systemd statue 2 s après le
+  noyau, `.capped_scope_result()` n’attendait que 2 s. Délai porté à 10
+  s (`R/memory-ceiling.R`), interrogation injectable, 3 tests dans
+  `test-capped-diagnosis.R`.
+- Spec 074 (RECONFORT sans IOTA², moteur natif R + Rust) proposée, PR
+  \#729 ; ADR 0004 à rédiger par Pascal côté nemetonplateforme ; seuils
+  d’équivalence à fixer par Pascal.
+
 ### 2026-11-29 — FAST : source Sentinel-2 gravée dans le COG et le masque, release `2026.11.53`
 
 - Question de Pascal : comment savoir si les pixels FAST viennent de

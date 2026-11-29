@@ -13,6 +13,15 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.11.54\] - 2026-11-29
+
+### Fixed
+
+- The systemd verdict of a failed capped scope is awaited up to 10 s
+  instead of 2 s: an OOM-killed RECONFORT run was reported as “systemd’s
+  verdict unavailable” because systemd settled the scope 2 s after the
+  kernel kill.
+
 ## \[2026.11.53\] - 2026-11-29
 
 ### Added
