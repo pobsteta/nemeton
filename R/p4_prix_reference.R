@@ -79,9 +79,10 @@ p4_prix_reference <- function(foret = c("privee", "publique"), categorie = NULL)
 #' file `inst/extdata/p4_prix_essences.csv`, with the ESPAR code of the IFN as
 #' pivot. A source species may stand for several codes (oak gives `"QURO"` and
 #' `"QUPE"`). It is `"exacte"` when the two nomenclatures name the same taxon,
-#' `"approchee"` otherwise: the Laricio pine price would go to `"PINI"`, which
-#' is the Austrian black pine, and is therefore left out unless
-#' `approchee = TRUE`. Species with no code (Sitka spruce), aggregates
+#' `"approchee"` otherwise: the Laricio pine price goes to `"PINI"`, which is
+#' the Austrian black pine (decision of Pascal, 2026-11-29: the price applies to
+#' pines). Approximate correspondences are kept by default; `approchee = FALSE`
+#' drops them. Species with no code (Sitka spruce), aggregates
 #' ("toutes_essences", "taillis_feuillus") and species absent from the source
 #' (larch) give no entry: they stay unpriced, never filled.
 #'
@@ -90,7 +91,8 @@ p4_prix_reference <- function(foret = c("privee", "publique"), categorie = NULL)
 #'
 #' @param foret `"privee"` or `"publique"`.
 #' @param categorie Category to keep; `NULL` for the default of `foret`.
-#' @param approchee If `TRUE`, also keep the approximate correspondences.
+#' @param approchee If `TRUE` (default), keep the approximate correspondences
+#'   (Laricio pine to `"PINI"`).
 #'
 #' @return A named numeric vector (EUR per cubic metre), names being species
 #'   codes.
@@ -108,7 +110,7 @@ p4_prix_reference <- function(foret = c("privee", "publique"), categorie = NULL)
 #' @export
 p4_prix_par_essence <- function(foret = c("privee", "publique"),
                                 categorie = NULL,
-                                approchee = FALSE) {
+                                approchee = TRUE) {
   foret <- match.arg(foret)
   if (is.null(categorie)) categorie <- if (foret == "privee") "moyenne" else "total"
   if (!is.character(categorie) || length(categorie) != 1L || is.na(categorie)) {

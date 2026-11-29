@@ -78,9 +78,8 @@ test_that("the named vector is keyed by the species codes P4 receives", {
   expect_equal(priv[["POSP"]], 62)
   # ni agregat, ni Sitka, ni laricio approche
   expect_false(any(c("toutes_essences", "toutes_resineuses") %in% names(priv)))
-  expect_false("PINI" %in% names(priv))
-  expect_true("PINI" %in% names(p4_prix_par_essence("privee", approchee = TRUE)))
-  expect_equal(p4_prix_par_essence("privee", approchee = TRUE)[["PINI"]], 45)
+  expect_equal(priv[["PINI"]], 45)   # laricio -> pin noir, decision de Pascal
+  expect_false("PINI" %in% names(p4_prix_par_essence("privee", approchee = FALSE)))
 
   pub <- p4_prix_par_essence("publique")
   expect_equal(pub[["QUPE"]], 282.0)

@@ -7,7 +7,7 @@
 p4_prix_par_essence(
   foret = c("privee", "publique"),
   categorie = NULL,
-  approchee = FALSE
+  approchee = TRUE
 )
 }
 \arguments{
@@ -15,7 +15,8 @@ p4_prix_par_essence(
 
 \item{categorie}{Category to keep; \code{NULL} for the default of \code{foret}.}
 
-\item{approchee}{If \code{TRUE}, also keep the approximate correspondences.}
+\item{approchee}{If \code{TRUE} (default), keep the approximate correspondences
+(Laricio pine to \code{"PINI"}).}
 }
 \value{
 A named numeric vector (EUR per cubic metre), names being species
@@ -33,9 +34,10 @@ The correspondence between the keys of the source and these codes is the
 file \code{inst/extdata/p4_prix_essences.csv}, with the ESPAR code of the IFN as
 pivot. A source species may stand for several codes (oak gives \code{"QURO"} and
 \code{"QUPE"}). It is \code{"exacte"} when the two nomenclatures name the same taxon,
-\code{"approchee"} otherwise: the Laricio pine price would go to \code{"PINI"}, which
-is the Austrian black pine, and is therefore left out unless
-\code{approchee = TRUE}. Species with no code (Sitka spruce), aggregates
+\code{"approchee"} otherwise: the Laricio pine price goes to \code{"PINI"}, which is
+the Austrian black pine (decision of Pascal, 2026-11-29: the price applies to
+pines). Approximate correspondences are kept by default; \code{approchee = FALSE}
+drops them. Species with no code (Sitka spruce), aggregates
 ("toutes_essences", "taillis_feuillus") and species absent from the source
 (larch) give no entry: they stay unpriced, never filled.
 

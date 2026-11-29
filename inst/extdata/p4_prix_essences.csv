@@ -10,4 +10,4 @@ sapin_pectine,ABAL,61,exacte,
 pin_maritime,PIPI,51,exacte,
 pin_sylvestre,PISY,52,exacte,
 peuplier,POSP,19,exacte,"Peuplier cultive ; code que la BD Foret donne aux peupliers"
-pin_laricio,PINI,54,approchee,"PINI est le pin noir d'Autriche (espar 54) ; la BD Foret l'attribue aussi aux pins laricio (53CO, 53CA). Le prix laricio de France Bois Foret n'est pas celui du pin noir"
+pin_laricio,PINI,54,approchee,"PINI est le pin noir d'Autriche (espar 54) ; la BD Foret l'attribue aussi aux pins laricio (53CO, 53CA). Decision de Pascal du 2026-11-29 : le prix du pin laricio s'applique a PINI (pins)"
