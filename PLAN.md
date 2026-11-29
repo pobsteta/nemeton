@@ -257,6 +257,14 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-11-29 — Release `2026.11.55` : validation ICD, disposition par projet, prix de reference P4
+
+- Contient les missions 115, 117 et 118 (PR \#727) : l’ICD source du
+  plan de validation,
+  [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  et la migration complete, la table des prix du bois sur pied pour P4.
+  Aucun changement cassant.
+
 ### 2026-11-29 — Verdict systemd attendu 10 s, release `2026.11.54` ; spec 074 proposée
 
 - Run RECONFORT zone 76 relancé avec `prlimit` (2026.11.50) : 6 chunks

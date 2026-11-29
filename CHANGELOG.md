@@ -13,6 +13,30 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.11.55\] - 2026-11-29
+
+### Added
+
+- [`create_validation_sampling_plan()`](https://pobsteta.github.io/nemeton/reference/create_validation_sampling_plan.md)
+  accepts `source = "ICD"` (sampling on the `niveau` layer of
+  [`read_icd_raster()`](https://pobsteta.github.io/nemeton/reference/read_icd_raster.md));
+  other sources unchanged.
+- [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  (exported): `"par_source"` when the `.migration_source_s2.json` marker
+  exists, `"ancienne"` otherwise.
+- [`p4_prix_reference()`](https://pobsteta.github.io/nemeton/reference/p4_prix_reference.md)
+  and
+  [`p4_prix_par_essence()`](https://pobsteta.github.io/nemeton/reference/p4_prix_par_essence.md):
+  reference table of standing-timber prices (France Bois Foret for
+  private forest, ONF for public forest); the default P4 computation is
+  unchanged.
+
+### Changed
+
+- [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md)
+  writes the marker when `reconfort/s2_bands*` already exist identically
+  in `sentinel2_sen2cor`, and also migrates `fast_alert_mask`.
+
 ## \[2026.11.54\] - 2026-11-29
 
 ### Fixed
