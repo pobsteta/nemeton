@@ -723,8 +723,9 @@ test_that("FAST avec source_s2 : attribut et tag ; hors calage, un seul avertiss
   rm(list = ls(nemeton:::.s2_avertis), envir = nemeton:::.s2_avertis)
   base <- withr::local_tempdir()
   cache <- file.path(base, "sentinel2")
-  dir.create(cache); dir.create(paste0(cache, "_theia"))
-  .write_one_ndvi_scene(cache); .write_one_ndvi_scene(paste0(cache, "_theia"))
+  dir.create(paste0(cache, "_sen2cor")); dir.create(paste0(cache, "_theia"))
+  .write_one_ndvi_scene(paste0(cache, "_sen2cor"))
+  .write_one_ndvi_scene(paste0(cache, "_theia"))
   rcache <- withr::local_tempdir()
   con <- structure(list(), class = c("FakeConn", "DBIConnection"))
   args <- list(con, 1L, index = "NDVI", date_from = "2025-05-01",

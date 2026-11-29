@@ -1166,13 +1166,13 @@ test_that("FORDEAD source_s2 = 'theia', THEIA en panne : serie sur Sen2Cor, resu
     vu <- .run_fordead_s2(source_s2 = "theia", sonde = ko, keep_output = TRUE),
     class = "nemeton_s2_repli_sen2cor"))
   expect_identical(vu$out$source_s2, "sen2cor")
-  expect_identical(vu$ingest[[1]]$cache_dir, vu$cache)
+  expect_identical(vu$ingest[[1]]$cache_dir, paste0(vu$cache, "_sen2cor"))
   expect_identical(vu$ingest[[1]]$source_effective, "sen2cor")
   expect_identical(vu$model_dir,
-                   file.path(dirname(vu$cache), "fordead", "zone_1",
+                   file.path(dirname(vu$cache), "fordead_sen2cor", "zone_1",
                              paste0("model_", vu$run_meta$run_id)))
   # le dossier de run suit la source effective, sans laisser de dossier THEIA vide
-  expect_match(vu$out$output_dir, "/fordead/zone_1/run_", fixed = TRUE)
+  expect_match(vu$out$output_dir, "/fordead_sen2cor/zone_1/run_", fixed = TRUE)
   expect_false(dir.exists(file.path(dirname(vu$cache), "fordead_theia")) &&
                  length(list.files(file.path(dirname(vu$cache), "fordead_theia"),
                                    recursive = TRUE)) > 0L)
