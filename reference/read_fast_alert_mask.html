@@ -15,7 +15,7 @@ written or reused one (by mtime, ties broken by filename). Pass
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -185,7 +185,9 @@ instead of the polygon stored for the zone in the database.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A `terra::SpatRaster` (single layer, categorical 0-4) or
-  `NULL`.</p>
+  `NULL`. When the file carries a `source_s2` GeoTIFF tag (written by
+  [compute_fast_alert_mask()] called with `source_s2`), the raster has a
+  `source_s2` attribute (`"sen2cor"` or `"theia"`).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

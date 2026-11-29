@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,6 +117,11 @@
       <small>Source: <a href="https://github.com/pobsteta/nemeton/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.11.53" id="nemeton-20261153-2026-11-29">nemeton 2026.11.53 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261153-2026-11-29"></a></h2>
+<ul><li>
+<strong>feat : la source Sentinel-2 est gravée dans les rasters FAST.</strong> Constat du 2026-11-29 (zone 76) : après un FAST sur THEIA, ni le COG continu ni le masque 0-4 ne disaient s’ils venaient de Sen2Cor ou de THEIA, parce que <code><a href="../reference/compute_fast_alert_mask.html">compute_fast_alert_mask()</a></code> n’avait pas d’argument <code>source_s2</code> et que l’app l’appelait avec le seul dossier <code>sentinel2_theia</code>. <code><a href="../reference/compute_fast_alert_mask.html">compute_fast_alert_mask()</a></code> gagne <code>source_s2 = NULL</code>, transmis à <code><a href="../reference/read_fast_alert_raster.html">read_fast_alert_raster()</a></code>. Le masque 0-4 porte le tag GeoTIFF <code>source_s2</code> comme le COG continu, et la source entre dans son nom adressé par contenu : un masque Sen2Cor et un masque THEIA ne partagent jamais un fichier. <code><a href="../reference/read_fast_alert_mask.html">read_fast_alert_mask()</a></code> rend <code>attr(, "source_s2")</code> quand le fichier est tagué. Un COG continu déjà en cache sans tag est retagué au premier appel qui donne la source, sans recalcul ni changement de nom. Sans <code>source_s2</code>, comportement, noms et fichiers inchangés. Brief de câblage de l’app : <code>specs/073-dossiers-par-source/brief-nemetonshiny-fast-source.md</code> (dont le plan de tirage de validation, qui peut aujourd’hui réutiliser un masque de l’autre source).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.11.52" id="nemeton-20261152-2026-11-29">nemeton 2026.11.52 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261152-2026-11-29"></a></h2>
 <p>Resume : la disposition des dossiers par source Sentinel-2 (mission 108) arrive, <strong>eteinte par defaut</strong> (<code>nemeton.dossiers_par_source</code>), donc sans effet tant qu’on ne l’allume pas ; une migration des dossiers existants est fournie ; les zones d’identifiant 100000 ou plus sont de nouveau lues a la bonne place. Aucun changement cassant option eteinte.</p>

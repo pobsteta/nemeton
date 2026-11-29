@@ -57,6 +57,9 @@ read_fast_alert_mask(
 ## Value
 
 A \`terra::SpatRaster\` (single layer, categorical 0-4) or \`NULL\`.
+When the file carries a \`source_s2\` GeoTIFF tag (written by
+\[compute_fast_alert_mask()\] called with \`source_s2\`), the raster has
+a \`source_s2\` attribute (\`"sen2cor"\` or \`"theia"\`).
 
 ## Details
 

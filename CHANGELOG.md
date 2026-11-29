@@ -13,6 +13,20 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.11.53\] - 2026-11-29
+
+### Added
+
+- [`compute_fast_alert_mask()`](https://pobsteta.github.io/nemeton/reference/compute_fast_alert_mask.md)
+  gains `source_s2`: passed to
+  [`read_fast_alert_raster()`](https://pobsteta.github.io/nemeton/reference/read_fast_alert_raster.md),
+  the 0-4 mask carries the `source_s2` GeoTIFF tag and the source enters
+  its content-addressed name;
+  [`read_fast_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_fast_alert_mask.md)
+  returns `attr(, "source_s2")` for a tagged file; an untagged cached
+  continuous COG is re-tagged when the source is given. Without
+  `source_s2`, nothing changes.
+
 ## \[2026.11.52\] - 2026-11-29
 
 ### Added

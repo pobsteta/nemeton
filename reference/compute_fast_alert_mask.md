@@ -29,7 +29,8 @@ compute_fast_alert_mask(
   mask_polygon = NULL,
   cache_result = TRUE,
   result_cache_dir = NULL,
-  parallel = FALSE
+  parallel = FALSE,
+  source_s2 = NULL
 )
 ```
 
@@ -136,6 +137,16 @@ compute_fast_alert_mask(
 
   Optional `sf`/`sfc` polygon used as the zone mask instead of the
   polygon stored for the zone in the database.
+
+- source_s2:
+
+  Sentinel-2 reflectance source, `NULL` (default), `"sen2cor"` or
+  `"theia"`. Passed through to \[read_fast_alert_raster()\] (folder of
+  that source, calibration warning, `source_s2` GeoTIFF tag on the
+  continuous COG). The persisted 0-4 mask carries the same `source_s2`
+  tag, and the source enters its content-addressed name, so a Sen2Cor
+  and a THEIA mask never share a file. `NULL`: behaviour, names and
+  files unchanged.
 
 ## Value
 

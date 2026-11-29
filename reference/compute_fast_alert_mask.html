@@ -15,7 +15,7 @@ and **persists it to disk** so that downstream consumers
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -156,7 +156,8 @@ and **persists it to disk** so that downstream consumers
 <span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cache_result <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  result_cache_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  parallel <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -265,6 +266,15 @@ monitoring zone polygon (the managed UGF perimeter) are set to <code>NA</code>.<
 <dt id="arg-mask-polygon">mask_polygon<a class="anchor" aria-label="anchor" href="#arg-mask-polygon"></a></dt>
 <dd><p>Optional <code>sf</code>/<code>sfc</code> polygon used as the zone mask
 instead of the polygon stored for the zone in the database.</p></dd>
+
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p>Sentinel-2 reflectance source, <code>NULL</code> (default),
+<code>"sen2cor"</code> or <code>"theia"</code>. Passed through to [read_fast_alert_raster()]
+(folder of that source, calibration warning, <code>source_s2</code> GeoTIFF tag on the
+continuous COG). The persisted 0-4 mask carries the same <code>source_s2</code> tag,
+and the source enters its content-addressed name, so a Sen2Cor and a THEIA
+mask never share a file. <code>NULL</code>: behaviour, names and files unchanged.</p></dd>
 
 </dl></div>
     <div class="section level2">
