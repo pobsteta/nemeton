@@ -108,6 +108,19 @@ un raccourci.
 
 ---
 
+# Chantier — RECONFORT sur Sen2Cor (mission 095)
+
+Voie `acquisition = "sen2cor"` de `run_reconfort_dieback()` : modele v3 lu et applique en R (noyau Rust), pile de 134
+caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer (cache FAST/FORDEAD). **Indicatif, non valide.**
+
+**Journal** — *2026-11-27* : branche locale `reconfort-sen2cor` (partie de `origin/main` 479ba13ab, non poussee ; l'orchestrateur
+la poussera apres la fusion de la #710). Validation sur le run IOTA2 de Couchey (520 591 pixels) : MAJA -> IOTA2 80,20 %
+d'accord de classe ; Sen2Cor -> 25,01 % de pixels qui changent de classe, 70,37 % d'accord avec IOTA2. Reste : la mission
+nemetonshiny (choix de la voie, marquage « indicatif » a l'ecran) ; une validation sur un autre site et avec une verite
+terrain. (Le repli THEIA -> GEODES est livre par la mission 089, voir le journal du 2026-11-27 ci-dessous.)
+
+---
+
 # Chantier — Modèles de fondation et itinéraires sylvicoles (specs 064, 065)
 
 > Brief de Pascal du 2026-11-05 (« Modèles de fondation et raisonnement
@@ -160,11 +173,90 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
-### 2026-11-29 — RECONFORT : limite de descripteurs des enfants plafonnés, release `2026.11.46`
+### 2026-11-29 — RECONFORT : limite de descripteurs des enfants plafonnés, release `2026.11.50`
 
 - Run réel zone 76 / T31TFN (269 dates S2, 6 187 fichiers) en échec : les 7 chunks `ClassificationUsingOTB` meurent de `Too many open files [system:24]`, 0 chunk écrit. Pas d'OOM (journal système muet). L'app avait une limite douce de 1024 (défaut systemd utilisateur, dure 1 048 576) et le `systemd-run --scope` en hérite.
 - `R/reconfort_ingest.R` : `.nofile_limits()` (lit `/proc/self/limits`) et `.raise_nofile()` (préfixe `prlimit --nofile=<dure>: --`), appliqué dans `.reconfort_run_py()` et `run_memory_capped()` (`R/isolate.R`). Test `tests/testthat/test-nofile.R` (dont un enfant réel sous douce 1024). Vérifié de bout en bout : `run_memory_capped()` depuis un R à 1024 → l'enfant voit 1 048 576.
-- Release `2026.11.46` : embarque aussi le cycle dev `2026.11.45.9000`–`.9005` (missions 060 à 085). Reste à faire : relancer le run RECONFORT zone 76 depuis l'app.
+- Suite complète (avant rebase sur 2026.11.49) : 1 échec, `test-corriger_finn.R:149`, stochastique, vert en isolé sur `main` et sur la branche. Reste à faire : relancer le run RECONFORT zone 76 depuis l'app.
+
+### 2026-11-27 — Mission 096 : une source Sentinel-2 choisie pour FAST, FORDEAD, RECONFORT et l'ICD, cycle dev `2026.11.46.9002`
+
+Partie d'`origin/main` 2fae116 (089 + 095). `source_s2 = NULL | "theia" | "sen2cor"` ; defaut par methode (RECONFORT theia, FAST
+FORDEAD ICD sen2cor, decision de Pascal apres les etudes 092/093). Fichier `R/source_s2.R` (resolution, cache par source,
+repli de serie, metadonnees) ; branchements dans `R/monitoring.R`, `R/sentinel2_cache.R`, `R/fast_alert_raster.R`,
+`R/fordead_pipeline.R`, `R/icd_pipeline.R`, `R/reconfort_pipeline.R`. Tests : `tests/testthat/test-source-s2.R`.
+Non fait : comparaison Couchey FAST/FORDEAD/ICD entre sources (pas de cache Sen2Cor, pas de PostGIS ni de Python fordead ici).
+Corrections apres relecture (meme jour) : sans `source_s2`, l'appel historique `stac_search_s2()` (MUSCATE compris) et aucune
+cle nouvelle dans les sorties ; `validee` supprime partout (decision de Pascal) ; mention en anglais et ASCII ; detection de
+panne en cours de lecture bornee, 401/403 en cours de serie -> `nemeton_s2_theia_refuse` ; recherche THEIA en echec -> repli de
+la serie ; meta.json de l'ICD a plat et fidele apres repli ; resultats FORDEAD par source.
+
+### 2026-11-27 — Mission 089 : repli automatique THEIA -> GEODES quand le catalogue STAC est indisponible (mission 089 de nemetonplateforme), cycle dev `2026.11.46.9001`
+
+Premier essai reel de la voie fenetre (Couchey, T31TFN, 2026) en echec : `api.stac.teledetection.fr` injoignable (« Timeout was
+reached » dans `.stac_search_paginate()`). `run_reconfort_dieback()` sonde maintenant le catalogue (`.reconfort_stac_sonde()`,
+`R/reconfort_fenetre.R`) avant l'ingest par fenetre : indisponible -> avertissement `nemeton_reconfort_repli_archive` et voie
+archive GEODES (si `acquisition` n'est pas imposee ; sinon erreur `nemeton_reconfort_stac_indisponible`) ; 401/403 -> erreur
+`nemeton_reconfort_stac_refuse`, sans repli. Repli aussi si le catalogue lache en cours d'ingest. Chaine THEIA -> GEODES ->
+Sen2Cor via `.reconfort_voie_suivante()` ; repli Sen2Cor « conda absent » inchange (decision de Pascal). Voie retenue et
+`causes_repli` dans `run_meta.json` et la progression. Point 4 : les fifos `supervisor_stdin` / `supervisor_stdout` viennent du
+superviseur global de `processx` (`supervise = TRUE` dans `run_memory_capped()`) ; ils sont rendus en sortie quand c'est
+`run_memory_capped()` qui l'a demarre. Non rejoue ici : l'avertissement `future` lui-meme (le `future` installe, 1.33.1, ne le
+produit pas). Tests : `test-reconfort-pipeline.R` (repli, refus, voie imposee, non-regression), `test-isolate.R` (fifos, arret
+du fils sur mort du parent).
+
+### 2026-11-28 — Release 2026.11.49 (mission 106 de nemetonplateforme), version stable posee
+
+DESCRIPTION, NEWS.md (`# nemeton 2026.11.49 (2026-11-28)`) et CITATION.cff alignes sur `2026.11.49` ; le tag et la
+release sont poses par `release.yml` a la fusion sur `main`, le passage en `.9000` suit la release. Contenu depuis
+`v2026.11.48` (PR #719 seule) : actions candidates P4, options et priorite (spec 072 section 15, mission 104), pour que
+l'app lance la mission 105. Ajouts seuls (6 fonctions exportees), aucun retrait ni changement de signature. Matrice
+signal-action provisoire. Aucun chantier clos par cette release.
+
+### 2026-11-28 — Mission 104 : P4, actions candidates, options et priorite (spec 072 section 15), cycle dev `2026.11.48.9000`
+
+- Branche `travail-104` (partie d'`origin/main` e036f3aca ; a fusionner avec `main` apres la release 2026.11.48). Cote coeur de la partie B
+  du brief app : `specs/072-p4-rendement-net-risque/actions.md`, `inst/extdata/p4_regles_actions.yml` (provisoire), `R/p4_actions.R`
+  (`p4_regles_actions()`, `p4_valider_regles_actions()`, `p4_actions_candidates()`, `p4_options()`, `p4_prioriser()`, `p4_contexte_llm()`).
+- Tableau de tests du brief reproduit sur la foret de reference (NDP 3) : UGF 3 rang 1, manque a gagner 617,4 EUR/an (le brief lit 617,1 :
+  il arrondit 0,9355 a 0,935), UGF 1 concentrante de la tempete. Tests : `test-indicator-p4-actions.R`.
+- Non fait : relecture de la matrice par un forestier ; etages 3 et 4 (mission 105, cote app) ; aucune release.
+
+### 2026-11-28 — Mission 101 : P4 rendement net du risque, spec 072 jalons M0 a M3, cycle dev `2026.11.47.9001`
+
+- Branche `travail-101` (partie d'`origin/main` e7eea9076 + spec 072 fusionnee). M0 : `inst/extdata/p4_parametres.yml`, `p4_parametres()`,
+  `p4_valider_parametres()`, note `specs/072-p4-rendement-net-risque/alignement.md`. M1 : `indicateur_p4_rendement_net()` + regle de normalisation
+  dediee. M2 : `p4_synthese_foret()`, `p4_ruine_foret()`, `p4_pareto()`, `p4_selectionner_axes()`. M3 : capital et gain depuis P1, P2 et les
+  prix, drapeau `p4_signal_seulement`, declaration dans `INDICATOR_FAMILIES` et `.INDICATOR_META` (45 indicateurs, 14 conditionnels).
+- Jeu de reference du sect. 10 reproduit a 0,005 point (tests `test-indicator-p4-*.R`). Non-regression : `famille_production` de
+  `massif_demo_units` identique, `list_indicators(conditionnels = FALSE)` = 31.
+- Non fait : M4 (brief app), valeurs economiques (provisoires, sect. 13), aucune release.
+
+### 2026-11-28 — Release 2026.11.48 (mission 102 de nemetonplateforme), version stable posee
+
+DESCRIPTION, NEWS.md (`# nemeton 2026.11.48 (2026-11-28)`) et CITATION.cff alignes sur `2026.11.48` ; le tag et la
+release sont poses par `release.yml` a la fusion sur `main`, le passage en `.9000` suit la release. Contenu depuis
+`v2026.11.47` (PR #715 et #717) : indicateur conditionnel P4, rendement net du risque (spec 072, mission 101), avec synthese
+foret, risque de ruine, Pareto et selection des axes. Aucun retrait d'export (7 ajouts) ; 45 indicateurs dont 14
+conditionnels, `yaml` en Imports et erreurs `nemeton_p4_*` listes en tete de NEWS. Aucun chantier clos par cette release.
+
+### 2026-11-28 — Release 2026.11.47 (mission 098 de nemetonplateforme), version stable posee
+
+DESCRIPTION, NEWS.md (`# nemeton 2026.11.47 (2026-11-28)`) et CITATION.cff alignes sur `2026.11.47` ; le tag et la
+release sont poses par `release.yml` a la fusion sur `main`, le passage en `.9000` suit la release. Contenu depuis
+`v2026.11.46` (PR #711 a #713) : RECONFORT sur Sen2Cor, indicatif, modele v3 lu en R (mission 095) ; repli THEIA ->
+GEODES -> Sen2Cor et fifos du superviseur processx (mission 089) ; source Sentinel-2 au choix `source_s2` (mission 096).
+Aucun retrait d'export (4 ajouts) ; comportements nouveaux listes en tete de NEWS. Aucun chantier clos par cette release.
+
+### 2026-11-27 — Release 2026.11.46 (mission 087 de nemetonplateforme), version stable posee
+
+DESCRIPTION, NEWS.md (`# nemeton 2026.11.46 (2026-11-27)`) et CITATION.cff alignes sur `2026.11.46` ; le tag et la
+release sont poses par `release.yml` a la fusion sur `main`, le passage en `.9000` suit la release. Contenu depuis
+`v2026.11.45` (PR #694 a #709) : ICD, spec 071 (#706) ; RECONFORT par fenetres THEIA (#705), spike et premier noyau
+Rust (#702), carte de classes du spike (#707) ; tournee DEPERIS (#703, #704) ; inventaire video (#699 a #701) ;
+mosaique de dalles unique et dalles IGN avant les produits derives (#708, #709) ; ERA5 timeseries (#697, #698) ;
+etude FAST hors paquet (#694, sans entree NEWS) ; docs `skip_cached` (#696). Aucun retrait d'export ; comportements
+plus stricts listes en tete de NEWS. Aucun chantier clos par cette release.
 
 ### 2026-11-26 — Mission 085 : dalles MNH/MNT IGN contre produits derives du nuage, SRS equivalents par identite de points (mission 085 de nemetonplateforme), cycle dev `2026.11.45.9005`
 

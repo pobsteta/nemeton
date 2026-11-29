@@ -276,6 +276,19 @@ reference:
     - indicateur_p1_volume
     - indicateur_p2_station
     - indicateur_p3_qualite_bois
+    - indicateur_p4_rendement_net
+    - p4_parametres
+    - p4_valider_parametres
+    - p4_synthese_foret
+    - p4_ruine_foret
+    - p4_pareto
+    - p4_selectionner_axes
+    - p4_regles_actions
+    - p4_valider_regles_actions
+    - p4_actions_candidates
+    - p4_options
+    - p4_prioriser
+    - p4_contexte_llm
     - volume_mobilisable
 
   - subtitle: "References IFN par essence x sylvoecoregion (spec 040)"
@@ -545,6 +558,7 @@ reference:
     contents:
     - monitoring_ingest
     - ingest_sentinel2_timeseries
+    - s2_source_resoudre
     - build_ndvi_season_composite
     - build_index_stack
     - read_s2_band_raster
@@ -752,6 +766,9 @@ reference:
     - reconfort_predire
     - reconfort_comparer_amont
     - reconfort_carte_spike
+    - reconfort_sharkrf_lire
+    - reconfort_sharkrf_predire
+    - reconfort_caracteristiques_v3
 
   - subtitle: "Suivi sanitaire - indicateur composite de decoloration ICD (spec 071)"
     desc: >

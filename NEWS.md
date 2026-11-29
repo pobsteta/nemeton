@@ -1,4 +1,4 @@
-# nemeton 2026.11.46 (2026-11-29)
+# nemeton 2026.11.50 (2026-11-29)
 
 - **fix : RECONFORT ne meurt plus de `Too many open files` sur une longue série S2.**
   Run réel du 2026-11-29 (zone 76, tuile T31TFN, 269 dates, 6 187 fichiers) : les
@@ -16,6 +16,165 @@
   vaut déjà la dure, la commande est inchangée. Vérifié de bout en bout : parent à
   1024, enfant plafonné à 1 048 576. Signatures inchangées.
 
+# nemeton 2026.11.49 (2026-11-28)
+
+Release du coeur qui permet a l'application de lancer l'arbitrage par le LLM : etage 2 du plan d'actions P4 (actions candidates,
+options chiffrees, priorite, contexte structure pour le LLM). La matrice signal-action est provisoire (relecture par un forestier
+non faite).
+
+**Aucun retrait ni changement de signature d'une fonction exportee stable** (ajouts seuls : `p4_regles_actions()`,
+`p4_valider_regles_actions()`, `p4_actions_candidates()`, `p4_options()`, `p4_prioriser()`, `p4_contexte_llm()`).
+
+## P4 : actions candidates, options et priorite (spec 072, section 15, mission 104)
+
+Etage 2 du plan d'actions pilote par P4 : un moteur de regles **deterministe, sans LLM**, qui produit pour chaque UGF des actions
+candidates, au plus trois options chiffrees (conserver, intervenir, convertir) et une priorite. **La matrice signal-action est
+provisoire** (`inst/extdata/p4_regles_actions.yml`, `provisoire: true`) : un forestier doit la relire avant toute mise en service,
+et cette relecture n'est pas faite. Aucune fonction existante n'est modifiee.
+
+- Ajouts exportes : `p4_regles_actions()` et `p4_valider_regles_actions()` (classe d'erreur `nemeton_p4_regles_invalides`),
+  `p4_actions_candidates()`, `p4_options()` (`p4_net_apres` recalcule par `indicateur_p4_rendement_net()`, effets qualitatifs,
+  options dominees marquees), `p4_prioriser()` (`manque_a_gagner = max(0, -ecart - seuil) x capital x surface`, `priorite = manque x
+  confiance NDP`, a priorite egale l'UGF dominee d'abord ; listes a part : UGF concentrantes, acquisitions) et `p4_contexte_llm()`
+  (objet structure de B7, sans texte libre issu des donnees).
+- Garde-fous : vocation, axes proteges, precision (sous NDP 3 : acquisition seule), ampleur (pas de coupe rase, prelevement borne),
+  tracabilite (regle, valeurs P4, versions). Les seuils d'alerte des profils sont un parametre (`garde_profil`) fourni par l'application.
+- Invariants du code, non surchargeables par le YAML : `recolte` <=> `prelevement_capital > 0` <=> tableau `coupes` ; hors production et
+  mixte, ou pour une UGF a capitaliser, toute option qui preleve prend sa variante sans recolte ; plancher NDP de decision a 3 ;
+  `conserver` toujours presente (marquee `dominee`, jamais ecartee). `p4_contexte_llm()` n'emploie que des identifiants `ugf_<n>`, la
+  correspondance etant rendue dans l'attribut `correspondance`.
+- Specification : `specs/072-p4-rendement-net-risque/actions.md` (section 15 de la spec 072).
+
+# nemeton 2026.11.48 (2026-11-28)
+
+Release du coeur qui permet a l'application d'exposer P4 : nouvel indicateur conditionnel P4, rendement net du risque (spec 072),
+avec sa synthese a l'echelle de la foret, son risque de ruine, son front de Pareto et la selection des axes, et le refus des
+`R*_norm` incoherents.
+
+**Aucun retrait ni changement de signature d'une fonction exportee stable** (NAMESPACE : sept ajouts `indicateur_p4_rendement_net()`,
+`p4_parametres()`, `p4_valider_parametres()`, `p4_synthese_foret()`, `p4_ruine_foret()`, `p4_pareto()`, `p4_selectionner_axes()`).
+**Comportements nouveaux a connaitre** : `list_indicators()` rend 45 indicateurs dont 14 conditionnels (31 de base inchanges) ;
+`yaml` passe en `Imports` ; nouvelles erreurs `nemeton_p4_norm_incoherent` et `nemeton_p4_colonne_brute` ; sans colonne `vocation`,
+P4 est `NA` et aucun score existant ne change.
+
+## P4 : rendement net du risque (spec 072, mission 101)
+
+Nouvel indicateur **conditionnel** P4 (famille P) : rendement annuel du capital sur pied net des pertes attendues dues aux aleas
+(incendie, tempete, secheresse et sanitaire, abroutissement), compare au taux exige de la vocation de l'UGF. **Toutes les valeurs
+economiques sont provisoires** (`inst/extdata/p4_parametres.yml`, aucun prix livre).
+
+- Ajouts exportes : `indicateur_p4_rendement_net()`, `p4_parametres()`, `p4_valider_parametres()`, `p4_synthese_foret()`,
+  `p4_ruine_foret()`, `p4_pareto()`, `p4_selectionner_axes()`.
+- `list_indicators()` rend 45 indicateurs (14 conditionnels) ; `list_indicators(conditionnels = FALSE)` rend toujours 31.
+  Sans colonne `vocation` (ou sans capital et gain calculables), P4 est `NA` avec `p4_status = "skipped_no_p4_source"` : aucun
+  score `famille_production` existant ne change, `massif_demo_units` est inchange (il ne porte pas P4).
+- `normalize_indicator("P4", ...)` : regle dediee, `arrondi(100 x P4 / plafond_score)` bornee a [0, 100].
+- Deux erreurs a connaitre : `nemeton_p4_norm_incoherent` (une colonne `Ri_norm` qui n'est pas celle de `normalize_indicator()` a cote de `Ri`, typiquement issue de `normalize_indicators()` par lot, qui n'inverse pas les scores de risque) et `nemeton_p4_colonne_brute` (une brute `Ri`, R5 compris, sans `Ri_norm`).
+- `yaml` passe en `Imports`, `FactoMineR` en `Suggests`.
+
+# nemeton 2026.11.47 (2026-11-28)
+
+Release du coeur qui permet a l'application de regler et d'afficher la source Sentinel-2 : RECONFORT sur reflectances
+Sen2Cor (voie `acquisition = "sen2cor"`, INDICATIVE, non validee) avec le modele v3 lu en R, hors IOTA2 ; repli
+automatique THEIA -> GEODES -> Sen2Cor ; source Sentinel-2 au choix (`source_s2`) pour FAST, FORDEAD, RECONFORT et l'ICD,
+avec un defaut propre a chaque methode ; liberation des fifos du superviseur `processx`.
+
+**Aucun retrait ni changement de signature d'une fonction exportee stable** (NAMESPACE : seulement des ajouts,
+`reconfort_caracteristiques_v3()`, `reconfort_sharkrf_lire()`, `reconfort_sharkrf_predire()`, `s2_source_resoudre()`).
+**Comportements nouveaux a connaitre** : `run_reconfort_dieback()` bascule seul, sans `acquisition` donne, de THEIA vers
+GEODES puis Sen2Cor (avertissements nommes) et fait une sonde reseau du catalogue STAC avant l'ingest ; `run_meta.json`
+de RECONFORT gagne `acquisition` et `causes_repli` ; la sortie Sen2Cor est indicative et ne porte pas de champ `validee`
+(jamais publie). Sans `source_s2`, FAST, FORDEAD et l'ICD ne changent pas.
+
+- **feat : une source Sentinel-2 choisie pour FAST, FORDEAD, RECONFORT et l'ICD** (mission 096). Nouveau parametre `source_s2`
+  (`NULL`, `"theia"` ou `"sen2cor"`) sur `ingest_sentinel2_timeseries()`, `read_fast_alert_raster()`, `run_fordead_dieback()`,
+  `run_icd_decoloration()` et `run_reconfort_dieback()`, et `s2_source_resoudre()` (exportee) qui dit la source et son calage.
+  **Chaque methode garde la source sur laquelle elle est calee** (decision de Pascal du 2026-11-27, apres les etudes 092 et
+  093) : RECONFORT = `"theia"` (MAJA), FAST, FORDEAD et ICD = `"sen2cor"`. **Sans `source_s2`, rien ne change** : memes appels
+  (`stac_search_s2()` avec ses sources par defaut `c("cdse", "pc", "muscate")`, repli MUSCATE compris), memes caches, memes
+  dossiers de resultats, aucune sonde reseau, aucun avertissement, et aucune cle nouvelle dans `run_meta.json` (FORDEAD,
+  RECONFORT), `meta.json` (ICD), le retour de FORDEAD et de l'ICD, l'attribut `source_s2` de `read_fast_alert_raster()` ni le
+  tag du COG FAST. Seules exceptions, deja livrees par la 089 : `acquisition` et `causes_repli` de RECONFORT.
+  Avec `source_s2` : `"theia"` = scenes MAJA du catalogue STAC THEIA, cache frere `<cache_dir>_theia` (le cache Sen2Cor ne
+  bouge pas), masque CLM range comme une SCL (9 nuage, 4 clair, 0 absent) pour l'ICD ; resultats de l'ICD dans
+  `<result_dir>_theia` et de FORDEAD dans `<mask_cache_dir>_theia` (un run THEIA n'efface pas un resultat Sen2Cor) ;
+  `"sen2cor"` = CDSE puis Planetary Computer, **sans** le repli MUSCATE (il aurait mele deux sources dans un cache).
+  **Attention, calage** : FAST, FORDEAD et l'ICD sont calibres sur Sen2Cor ; lances sur `"theia"`, et RECONFORT sur `"sen2cor"`,
+  ils avertissent (classe `nemeton_s2_source_non_calee`, une seule fois par session et par cache pour FAST) et inscrivent
+  `calee_sur` et `mention_source` (seuils a revoir, etudes 092 et 093). **Il n'y a pas de champ `validee`** : l'appelant
+  compare `calee_sur` a la source effective (`source_s2`, ou `source_reflectances` pour la voie Sen2Cor de RECONFORT).
+  Jamais deux sources dans une meme serie : THEIA indisponible (sonde `.reconfort_stac_sonde()`), en panne en cours de lecture
+  (reseau, delai, 5xx, 408, 429, SSL, motifs bornes) ou **recherche THEIA en echec** (que `stac_search_s2()` avale en
+  avertissement et table vide, comportement inchange pour ses autres appelants) -> la serie ENTIERE est refaite sur Sen2Cor,
+  avertissement `nemeton_s2_repli_sen2cor`, et les metadonnees disent le repli. 401/403, y compris en cours de serie ->
+  erreur `nemeton_s2_theia_refuse` ; cles absentes -> `nemeton_s2_theia_sans_cles` ; `source_s2` contraire a `acquisition` ->
+  `nemeton_s2_source_incoherente`. Le repli de RECONFORT (THEIA -> GEODES -> Sen2Cor, 089) ne change pas. La source effective
+  est inscrite, a plat, dans `run_meta.json` (FORDEAD, RECONFORT), `meta.json` (ICD, comme les deux autres), tag GeoTIFF
+  `source_s2` (cache FAST), colonne `source_s2` du resume d'ingestion FAST et champ `source_s2` des resultats, **seulement
+  quand `source_s2` est donne**.
+- **Changement de la 095 (non publiee) : `validee` disparait de la sortie Sen2Cor de RECONFORT.** `run_meta.json` ne porte plus
+  `validee`, les GeoTIFF plus le tag `VALIDEE` ; restent `source_reflectances = "sen2cor"`, `mention` (indicative),
+  `correction_sen2cor` et le tag `MENTION`.
+
+- **feat : `run_reconfort_dieback()` bascule sur les archives GEODES quand le catalogue STAC THEIA est indisponible** (mission 089).
+  Avant l'ingest par fenetre, une sonde legere du catalogue (racine de l'API, delai de 15 s, une nouvelle tentative) classe
+  la reponse : **indisponible** (delai depasse, connexion impossible, HTTP 5xx, 408, 429) -> repli ; **refus** (HTTP 401 / 403)
+  -> erreur de classe `nemeton_reconfort_stac_refuse`, jamais de repli silencieux (les cles sont en cause, une autre voie
+  n'y changerait rien) ; sinon voie fenetre inchangee, sans avertissement. Le repli n'a lieu que si `acquisition` n'a pas ete
+  donnee : avertissement de classe `nemeton_reconfort_repli_archive` ("THEIA STAC catalogue unavailable (cause): falling back to
+  GEODES archives (~2 GB per scene)"). `acquisition = "fenetre"` explicite avec un catalogue en panne : erreur de classe
+  `nemeton_reconfort_stac_indisponible` (hote et cause). Meme traitement quand le catalogue lache en cours d'ingest, sonde
+  passee (erreur `httr2` de connexion ou 5xx). L'ordre de repli est THEIA -> GEODES -> Sen2Cor (`.reconfort_voie_suivante()`) ;
+  le repli Sen2Cor « conda absent » est inchange. La voie retenue est inscrite dans `run_meta.json` (`acquisition`) et dans la
+  progression (`current = "reconfort:voie"`) ; `causes_repli` porte desormais chaque cause de repli, dans l'ordre (THEIA puis
+  GEODES), pour toutes les voies et plus seulement pour Sen2Cor.
+- **fix : `run_memory_capped()` ne laisse plus ouverts les deux fifos du superviseur `processx`** (mission 089, point 4).
+  `supervise = TRUE` demarre, au premier appel de la session R, le superviseur global de `processx` et garde ses fifos
+  `supervisor_stdin` / `supervisor_stdout` ouverts toute la vie du processus ; dans un worker `future`, ils sortaient en
+  avertissement « added connections » a chaque run RECONFORT. Quand c'est `run_memory_capped()` qui demarre le superviseur,
+  il le rend en sortie (`processx::supervisor_kill()`), apres l'arret du fils ; l'arret du fils sur mort du parent reste
+  garanti tant qu'il tourne (mission 075, teste). Un superviseur deja demarre par un autre usager n'est pas touche, et avec plusieurs `run_memory_capped()` simultanes ou imbriques (compteur d'appels en cours) il n'est rendu qu'a la sortie du dernier. Limite : `supervisor_kill()` tue tous les enfants supervises de la session ; un processus supervise par du code tiers, demarre pendant le run, est donc tue a cette liberation finale.
+
+- **feat : RECONFORT sur reflectances Sen2Cor, voie `acquisition = "sen2cor"` (INDICATIF, NON VALIDE)** (mission 095).
+  Troisieme voie de `run_reconfort_dieback()`, sans IOTA2, conda, THEIA ni GEODES : les scenes Sentinel-2 L2A de
+  Planetary Computer sont lues par le cache de FAST/FORDEAD (`.get_s2_band_raster()`, offset BOA, masque SCL 4 et 5),
+  mises sur une grille de 10 m (plus proche voisin), interpolees sur les 67 dates du modele (pas de 10 jours depuis le
+  1er janvier de N-1, `reconfort_caracteristiques_v3()` : bandes interpolees puis CRswir_1..67 et CRre_1..67, bords
+  constants), puis classees par le modele v3 lu en R (`reconfort_sharkrf_lire()` / `reconfort_sharkrf_predire()`, R vectorise ; le lecteur refuse par une erreur de classe
+  `nemeton_sharkrf_format` tout fichier tronque, mal forme, cyclique ou a classe de feuille hors 0..K-1). Une routine Rust
+  (arbre puis pixels) a ete essayee puis **retiree** : sur le vrai v3, 134 variables, elle n'etait que 2,6 fois plus rapide
+  que le R (5 000 lignes : 1,3 s contre 3,3 s ; 20 000 lignes : 6,5 s contre 13,8 s ; 3 mesures Rust, 2 mesures R), sous le
+  seuil de 3 fois retenu. Compter ~15 min de classification pour 520 000 pixels. Sorties aux noms et formats
+  de la voie IOTA2 ; `run_meta.json` porte `source_reflectances = "sen2cor"` et `mention` (indicative), les GeoTIFF les tags
+  `SOURCE_REFLECTANCES` et `MENTION` (le champ `validee` a disparu avec la 096). Voie choisie explicitement, ou **en dernier recours** (avertissement de classe
+  `nemeton_reconfort_repli_sen2cor`, qui dit les causes THEIA et GEODES) quand `acquisition` est laisse par defaut et que
+  la voie GEODES echoue ou que l'environnement conda manque ; une seule voie en echec ne declenche pas le repli. Le repli
+  THEIA -> GEODES sur indisponibilite du catalogue est livre par la mission 089 (voir ci-dessus). Parametre
+  `correction_sen2cor = c("aucune", "biais")` : `"aucune"` par defaut ; `"biais"` retire les biais moyens de l'etude 092
+  (CRswir 0,0112, CRre 0,0258), **ajustes sur un seul site (Couchey)**.
+  **Validation sur le vrai run IOTA2 de Couchey (zone 63, v3, 2025, T31TFN, 520 591 pixels feuillus, tout le masque,
+  pixel a pixel)** : avec les 192 scenes MAJA du run, le predicteur R reproduit la classe IOTA2 sur **80,20 %** des
+  pixels (ecart absolu moyen des votes 65,0 sur 1000) ; avec Sen2Cor (150 scenes), **25,01 % des pixels changent de
+  classe** par rapport a MAJA (surtout vers la classe 3 : 47 774 pixels de classe 2 passent en 3), et l'accord avec IOTA2
+  tombe a **70,37 %** (ecart des votes 96,3). Meme ordre de grandeur que l'etude 093 (24,3 % et 69,7 % sur 1 000 pixels).
+  Le modele a ete entraine sur MAJA : les cartes Sen2Cor sont **indicatives, non validees**, sur un seul site. Les 20 %
+  de desaccord avec IOTA2 meme sur MAJA viennent du gap-filling d'IOTA2, non reproduit exactement (091 section 7).
+  Rejouer : `data-raw/comparaison_reconfort/valider_sen2cor.R`.
+
+# nemeton 2026.11.46 (2026-11-27)
+
+Release du coeur qui porte l'indicateur composite de decoloration (ICD, spec 071) pour que l'application puisse
+l'offrir : ICD en quatrieme methode du suivi sanitaire, RECONFORT par fenetres de bandes THEIA, spike de
+re-entrainement RECONFORT et sa carte de classes (premier noyau Rust, optionnel), tournee DEPERIS avec Ramulus,
+mosaique de dalles unique (un SRS reellement different est refuse) et dalles IGN avant les produits derives du nuage.
+
+**Comportements devenus plus stricts** (aucun retrait ni changement de signature d'une fonction exportee stable) :
+une mosaique de dalles refuse par une erreur nommee toute dalle au SRS reellement different au lieu de l'ignorer en
+silence ; le CVAT de l'inventaire video est ecrit au codage exact de Groma et un autre codage est refuse ;
+`reconfort_carte_spike()` refuse par defaut une grille d'un autre CRS, d'une autre resolution ou decalee ;
+un NetCDF ERA5 `timeseries` incomplet est efface et redemande au lieu d'etre pris pour un cache.
+Le paquet declare desormais du code compile optionnel (Cargo, rustc) : sans eux, il s'installe sur des replis R purs.
+
 
 - **fix : regression de la #708 sur un projet reel : dalles MNH IGN + `chm.tif` melanges** (mission 085).
   Sur un projet reel (Couchey), `resolve_project_chm()` levait `nemeton_mosaique_srs` : `cache/layers/lidar_mnh/`
@@ -26,8 +185,10 @@
   IGN (0,5 m) priment**, `chm.tif` (`dtm.tif` pour le MNT) n'est qu'un candidat suivant, sans dalles, libelle
   « LiDAR HD CHM (nuage, lasR) » (« LiDAR HD MNT (nuage, lasR) ») ; `*_mosaic.tif` est ecarte des dossiers LiDAR.
   (2) L'equivalence des SRS devient semantique : en plus de `terra::same.crs()` et de la chaine PROJ, deux SRS sont
-  equivalents si la transformation des coins de l'emprise de la dalle de l'un vers l'autre est l'identite a 1 mm
-  pres (les dalles IGN declarent un ellipsoide WGS84 sans datum nomme, le WKT complet GRS80). Les SRS reellement
+  equivalents si leurs parametres concordent (meme methode et memes parametres de projection a 1e-9, ellipsoides de meme
+  demi-grand axe a 1 mm et d'aplatissement inverse a 1e-6 relatif, GRS80 et WGS84 confondus, pas de `+towgs84` non nul d'un
+  seul cote), critere independant de la version de PROJ ; une transformation de points qui est l'identite a 1 mm pres suffit aussi
+  (les dalles IGN declarent un ellipsoide WGS84 sans datum nomme, le WKT complet GRS80). Les SRS reellement
   differents (2154/27572, 2154/3035, UTM 31/32, Lambert-93 a `x_0 = 700001`) restent refuses.
 
 - **fix : mosaique de dalles qui jetait les dalles au SRS ecrit autrement** (mission 082).
@@ -183,6 +344,13 @@
   et redemandé ; si la réponse reste incomplète, `rsen_era5ts_echec`. Limite : un
   reste non écrit dont la valeur est plausible (0 pour `tcc`, `ssrd`, `fdir`,
   `tp`) n'est pas détectable. Signatures inchangées.
+
+- **fix : ERA5 `timeseries`, une liste d'annees vide est nommee comme telle** (mission 049). Le refus avant tout appel
+  au CDS disait « the requested year is missing (NA) » ; il dit maintenant qu'aucune annee n'a ete demandee. Classe
+  d'erreur et cas NA, annee ouverte et annee close inchanges.
+
+- **docs : `ingest_sentinel2_timeseries()`, `skip_cached = FALSE` ne force pas de retelechargement** (mission 047).
+  Documentation et tests seulement.
 
 # nemeton 2026.11.45 (2026-11-24)
 

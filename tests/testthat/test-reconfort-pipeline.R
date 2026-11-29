@@ -21,6 +21,8 @@ mock_pipeline <- function(calls_env, write_score = TRUE, exit = 0L) {
     .reconfort_probamap_fixed = function(...) TRUE,
     .reconfort_chunk_mask_fixed = function(...) TRUE,
     .reconfort_env_defects = function(...) character(),
+    # Aucun reseau dans les tests : catalogue THEIA joignable par defaut.
+    .reconfort_stac_sonde_une = function(...) list(statut = 200L, cause = NA_character_),
     ensure_reconfort_model   = function(version, cache_dir = NULL, quiet = FALSE) {
       d <- withr::local_tempdir(.local_envir = calls_env$env)
       p <- file.path(d, "model_1_seed_0.txt"); writeLines("model", p); p
@@ -760,4 +762,396 @@ test_that("aoi_crop = FALSE : voie archive, meme avec cles et 'fenetre' explicit
   run_acq(calls, aoi_crop = FALSE, acquisition = "fenetre")
   expect_identical(calls$ingest_acq, "archive")
   expect_null(calls$ingest_aoi)
+})
+
+# --- Voie Sen2Cor (mission 095) : aucun appel conda, THEIA ni GEODES --------
+
+.aoi_sen2cor <- function() {
+  sf::st_sfc(sf::st_polygon(list(rbind(c(4.93, 47.21), c(4.97, 47.21), c(4.97, 47.25),
+                                       c(4.93, 47.25), c(4.93, 47.21)))), crs = 4326)
+}
+
+mock_sen2cor <- function(calls_env) {
+  bindings <- list(
+    .get_zone_aoi = function(...) .aoi_sen2cor(),
+    reconfort_sharkrf_lire = function(...) structure(list(), class = "reconfort_sharkrf"),
+    .reconfort_carte_sen2cor = function(aoi, modele, s2_year, final_dir, ...) {
+      calls_env$sen2cor <- TRUE
+      calls_env$sen2cor_args <- list(...)
+      dir.create(final_dir, recursive = TRUE, showWarnings = FALSE)
+      f <- function(n) { p <- file.path(final_dir, n); writeLines("x", p); p }
+      list(final_dir = final_dir, classif = f("Classif_Seed_0.tif"),
+           classif_masked = f(sprintf("Final_Classif_masked_%s.tif", s2_year)),
+           probability = f("ProbabilityMap_seed_0.tif"),
+           probability_masked = f(sprintf("Final_Proba_map_masked%s.tif", s2_year)),
+           continuous_score = f(sprintf("Final_continuous_score_masked%s.tif", s2_year)))
+    },
+    .postprocess_reconfort_rasters = function(...) NULL,
+    .insert_reconfort_alerts = function(...) 0L)
+  do.call(testthat::local_mocked_bindings, c(bindings, list(.env = calls_env$env)))
+}
+
+test_that("acquisition = 'sen2cor' n'appelle ni conda, ni THEIA, ni GEODES, et marque la sortie", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  testthat::local_mocked_bindings(
+    .ensure_reconfort_python = function(...) stop("conda appele"),
+    .reconfort_run_py = function(...) stop("IOTA2 appele"),
+    reconfort_ingest_s2 = function(...) stop("ingestion THEIA/GEODES appelee"))
+  mock_sen2cor(calls)
+  res <- run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache,
+                               s2_year = 2024L, tiles = "T31TFN", quiet = TRUE,
+                               acquisition = "sen2cor")
+  expect_equal(res$status, "completed")
+  expect_true(isTRUE(calls$sen2cor))
+  expect_identical(calls$sen2cor_args$correction, "aucune")
+  meta <- jsonlite::read_json(res$meta)
+  expect_identical(meta$source_reflectances, "sen2cor")
+  expect_null(meta$validee)
+  expect_identical(meta$mention, nemeton:::.RECONFORT_SEN2COR_MENTION)
+})
+
+test_that("correction_sen2cor = 'biais' est transmise, jamais par defaut", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sen2cor(calls)
+  run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+                        tiles = "T31TFN", quiet = TRUE, acquisition = "sen2cor",
+                        correction_sen2cor = "biais")
+  expect_identical(calls$sen2cor_args$correction, "biais")
+})
+
+.lancer_capturant <- function(expr) {
+  ws <- list()
+  val <- withCallingHandlers(expr, warning = function(w) {
+    ws[[length(ws) + 1L]] <<- w
+    invokeRestart("muffleWarning")
+  })
+  list(val = val, warnings = ws)
+}
+
+test_that("fenetre indisponible ET archive en echec : repli Sen2Cor avec les deux causes", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  withr::local_envvar(TLD_ACCESS_KEY = "", TLD_SECRET_KEY = "")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  testthat::local_mocked_bindings(
+    reconfort_ingest_s2 = function(...) stop("GEODES : compte absent"),
+    .reconfort_run_py = function(...) stop("IOTA2 appele"))
+  mock_sen2cor(calls)
+  out <- .lancer_capturant(run_reconfort_dieback(
+    con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+    tiles = "T31TFN", quiet = TRUE))
+  expect_true(isTRUE(calls$sen2cor))
+  repli <- Filter(function(w) inherits(w, "nemeton_reconfort_repli_sen2cor"), out$warnings)
+  expect_length(repli, 1L)
+  causes <- jsonlite::read_json(out$val$meta)$causes_repli
+  expect_true(nzchar(causes$fenetre))   # THEIA : cles absentes
+  expect_true(nzchar(causes$archive))   # GEODES : ingestion en echec
+  expect_identical(jsonlite::read_json(out$val$meta)$source_reflectances, "sen2cor")
+})
+
+test_that("une seule voie en echec : pas de repli Sen2Cor", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sen2cor(calls)
+  # Fenetre indisponible (pas de cles), archive qui marche : on reste sur IOTA2.
+  withr::local_envvar(TLD_ACCESS_KEY = "", TLD_SECRET_KEY = "")
+  out <- .lancer_capturant(run_reconfort_dieback(
+    con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+    tiles = "T31TFN", quiet = TRUE))
+  expect_null(calls$sen2cor)
+  expect_true(calls$ingest)
+  expect_false(any(vapply(out$warnings, inherits, NA, "nemeton_reconfort_repli_sen2cor")))
+  # Fenetre en echec (hors indisponibilite du catalogue) avec des cles presentes :
+  # aucun repli.
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  testthat::local_mocked_bindings(
+    reconfort_ingest_s2 = function(...) stop("THEIA injoignable"))
+  expect_error(suppressWarnings(run_reconfort_dieback(
+    con = con, zone_id = 4L, cache_dir = cache, s2_year = 2024L,
+    tiles = "T31TFN", quiet = TRUE)))
+  expect_null(calls$sen2cor)
+})
+
+test_that("sans environnement conda, la voie par defaut se replie sur Sen2Cor, la voie imposee echoue", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  testthat::local_mocked_bindings(.ensure_reconfort_python = function(...) stop("no conda"))
+  mock_sen2cor(calls)
+  out <- .lancer_capturant(run_reconfort_dieback(
+    con = con, zone_id = 3L, cache_dir = cache, s2_year = 2024L,
+    tiles = "T31TFN", quiet = TRUE))
+  expect_true(isTRUE(calls$sen2cor))
+  expect_true(any(vapply(out$warnings, inherits, NA, "nemeton_reconfort_repli_sen2cor")))
+  calls$sen2cor <- NULL
+  expect_error(run_reconfort_dieback(con = con, zone_id = 5L, cache_dir = cache,
+                                     s2_year = 2024L, tiles = "T31TFN", quiet = TRUE,
+                                     acquisition = "archive"))
+  expect_null(calls$sen2cor)
+})
+
+# --- Repli THEIA -> GEODES (mission 089) ------------------------------------
+
+# Simule la sonde du catalogue : `statut` HTTP (NA = delai/connexion), sans reseau
+# et sans attente entre les deux essais.
+mock_sonde <- function(calls_env, statut, cause = NA_character_) {
+  testthat::local_mocked_bindings(
+    .reconfort_stac_sonde_une = function(url, timeout = 15L) {
+      calls_env$sondes <- (calls_env$sondes %||% 0L) + 1L
+      list(statut = statut, cause = cause)
+    },
+    .reconfort_stac_pause = function(...) invisible(NULL),
+    .env = calls_env$env)
+}
+
+test_that("STAC en delai depasse : avertissement de repli, ingest en archive (089 cas 1)", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sonde(calls, NA_integer_, "Timeout was reached [api.stac.teledetection.fr]")
+  out <- .lancer_capturant(run_acq(calls))
+  expect_identical(calls$ingest_acq, "archive")
+  expect_identical(calls$sondes, 2L)  # une nouvelle tentative
+  repli <- Filter(function(w) inherits(w, "nemeton_reconfort_repli_archive"), out$warnings)
+  expect_length(repli, 1L)
+  expect_match(conditionMessage(repli[[1]]), "Timeout was reached", fixed = TRUE)
+  expect_match(conditionMessage(repli[[1]]), "GEODES archives", fixed = TRUE)
+  meta <- jsonlite::read_json(out$val$meta)
+  expect_identical(meta$acquisition, "archive")
+  expect_match(meta$causes_repli$fenetre, "unavailable")
+})
+
+test_that("STAC en 503 : repli sur l'archive (089 cas 2)", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sonde(calls, 503L)
+  out <- .lancer_capturant(run_acq(calls))
+  expect_identical(calls$ingest_acq, "archive")
+  repli <- Filter(function(w) inherits(w, "nemeton_reconfort_repli_archive"), out$warnings)
+  expect_length(repli, 1L)
+  expect_match(conditionMessage(repli[[1]]), "HTTP 503", fixed = TRUE)
+})
+
+test_that("STAC en 401/403 : erreur claire, pas de repli, ingest jamais appele (089 cas 3)", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  for (st in c(401L, 403L)) {
+    calls <- new.env(); calls$env <- environment()
+    mock_pipeline(calls)
+    mock_sonde(calls, st)
+    expect_error(run_acq(calls), class = "nemeton_reconfort_stac_refuse")
+    expect_null(calls$ingest_acq)
+    expect_identical(calls$sondes, 1L)  # pas de nouvelle tentative sur un refus
+  }
+})
+
+test_that("voie fenetre imposee + STAC injoignable : erreur nemeton_reconfort_stac_indisponible (089 cas 4)", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sonde(calls, NA_integer_, "Timeout was reached")
+  expect_error(run_acq(calls, acquisition = "fenetre"),
+               class = "nemeton_reconfort_stac_indisponible")
+  expect_null(calls$ingest_acq)
+})
+
+test_that("STAC joignable : voie fenetre, aucun avertissement de repli (089 cas 5)", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sonde(calls, 200L)
+  out <- .lancer_capturant(run_acq(calls))
+  expect_identical(calls$ingest_acq, "fenetre")
+  expect_identical(calls$sondes, 1L)
+  expect_false(any(vapply(out$warnings, inherits, NA, "nemeton_reconfort_repli_archive")))
+  meta <- jsonlite::read_json(out$val$meta)
+  expect_identical(meta$acquisition, "fenetre")
+  expect_null(meta$causes_repli)
+})
+
+test_that("catalogue lache en cours d'ingest : repli archive, ou erreur lisible si fenetre imposee", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  vus <- character()
+  testthat::local_mocked_bindings(
+    reconfort_ingest_s2 = function(aoi = NULL, tiles = NULL, s2_root, acquisition = NA_character_, ...) {
+      vus <<- c(vus, acquisition)
+      if (identical(acquisition, "fenetre")) {
+        rlang::abort("search failed", class = "httr2_failure")
+      }
+      ex <- file.path(s2_root, "extracted", tiles)
+      for (e in ex) dir.create(e, recursive = TRUE, showWarnings = FALSE)
+      list(tiles = tiles, s2_root = s2_root, extracted = ex)
+    })
+  out <- .lancer_capturant(run_acq(calls))
+  expect_identical(vus, c("fenetre", "archive"))
+  expect_true(any(vapply(out$warnings, inherits, NA, "nemeton_reconfort_repli_archive")))
+  expect_identical(jsonlite::read_json(out$val$meta)$acquisition, "archive")
+  expect_error(run_acq(calls, acquisition = "fenetre"),
+               class = "nemeton_reconfort_stac_indisponible")
+})
+
+test_that("THEIA indisponible puis GEODES en echec : Sen2Cor, causes dans l'ordre THEIA puis GEODES", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sen2cor(calls)
+  mock_sonde(calls, 503L)
+  testthat::local_mocked_bindings(
+    reconfort_ingest_s2 = function(...) stop("GEODES : compte absent"))
+  out <- .lancer_capturant(run_reconfort_dieback(
+    con = local_con(), zone_id = 3L, cache_dir = withr::local_tempdir(),
+    s2_year = 2024L, tiles = "T31TFN", quiet = TRUE))
+  expect_true(isTRUE(calls$sen2cor))
+  expect_true(any(vapply(out$warnings, inherits, NA, "nemeton_reconfort_repli_archive")))
+  expect_true(any(vapply(out$warnings, inherits, NA, "nemeton_reconfort_repli_sen2cor")))
+  meta <- jsonlite::read_json(out$val$meta)
+  expect_identical(names(meta$causes_repli), c("fenetre", "archive"))
+  expect_identical(meta$acquisition, "sen2cor")
+})
+
+test_that("la sonde STAC distingue delai, 5xx, 401/403 et reponse normale (httr2 simule)", {
+  testthat::local_mocked_bindings(.theia_stac_api = function(...) "https://stac.exemple.test/api/")
+  sonde_avec <- function(rep) {
+    httr2::with_mocked_responses(function(req) rep, 
+      .reconfort_stac_sonde(timeout = 1L, essais = 2L, pause = 0))
+  }
+  r <- sonde_avec(httr2::response(status_code = 200L))
+  expect_identical(r$etat, "ok"); expect_identical(r$hote, "stac.exemple.test")
+  expect_identical(sonde_avec(httr2::response(status_code = 503L))$etat, "indisponible")
+  expect_identical(sonde_avec(httr2::response(status_code = 429L))$etat, "indisponible")
+  expect_identical(sonde_avec(httr2::response(status_code = 401L))$etat, "refuse")
+  expect_identical(sonde_avec(httr2::response(status_code = 403L))$etat, "refuse")
+  expect_identical(sonde_avec(httr2::response(status_code = 404L))$etat, "ok")
+  # Delai depasse : la requete simulee leve une erreur de connexion.
+  to <- httr2::with_mocked_responses(
+    function(req) rlang::abort("Timeout was reached [stac.exemple.test]"),
+    .reconfort_stac_sonde(timeout = 1L, essais = 2L, pause = 0))
+  expect_identical(to$etat, "indisponible")
+  expect_match(to$cause, "Timeout was reached")
+})
+
+test_that("la classification des erreurs d'une recherche STAC", {
+  e5 <- structure(class = c("httr2_http_503", "httr2_http", "httr2_error", "rlang_error", "error", "condition"),
+                  list(message = "HTTP 503", resp = httr2::response(status_code = 503L)))
+  e4 <- structure(class = c("httr2_http_403", "httr2_http", "httr2_error", "rlang_error", "error", "condition"),
+                  list(message = "HTTP 403", resp = httr2::response(status_code = 403L)))
+  ef <- structure(class = c("httr2_failure", "httr2_error", "rlang_error", "error", "condition"),
+                  list(message = "Timeout was reached"))
+  expect_identical(.reconfort_stac_classer_erreur(e5), "indisponible")
+  expect_identical(.reconfort_stac_classer_erreur(e4), "refuse")
+  expect_identical(.reconfort_stac_classer_erreur(ef), "indisponible")
+  expect_identical(.reconfort_stac_classer_erreur(simpleError("autre")), "autre")
+  # Erreur emboitee (cli_abort(parent = )).
+  emb <- structure(class = c("rlang_error", "error", "condition"),
+                   list(message = "wrap", parent = ef))
+  expect_identical(.reconfort_stac_classer_erreur(emb), "indisponible")
+})
+
+# --- Retrocompatibilite (mission 096) : sans `source_s2`, rien ne bouge ------
+
+# Cles de `run_meta.json` d'un run sans `source_s2`, telles qu'origin/main
+# (2fae116, 089 et 095 comprises) les ecrit. `acquisition` et `causes_repli`
+# viennent de la 089 ; aucune cle de la 096. Seul ecart voulu avec origin/main :
+# `validee` (095) est supprime, decision de Pascal du 2026-11-27.
+.cles_run_meta_main <- c(
+  "tool", "status", "zone_id", "run_id", "tiles", "s2_year", "date_from",
+  "date_to", "v_model", "species", "n_classes", "masked", "mask", "env",
+  "scheduler_type", "rasters", "n_alerts", "features_bundle", "elapsed_sec",
+  "generated_at", "acquisition")
+.cles_096 <- c("source_s2", "source_s2_demandee", "calee_sur", "repli_sen2cor",
+               "cause_repli", "mention_source", "validee")
+
+# Lance `f()` en notant tous les avertissements (classes et messages).
+.noter_avertissements <- function(f) {
+  cl <- character(0); msgs <- character(0)
+  res <- withCallingHandlers(f(),
+    warning = function(w) {
+      cl <<- c(cl, class(w)); msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  list(res = res, classes = cl, messages = msgs)
+}
+
+test_that("RECONFORT sans source_s2 (voie fenetre) : memes cles qu'origin/main, aucun avertissement 096", {
+  skip_if_terra_write_broken()
+  withr::local_envvar(TLD_ACCESS_KEY = "a", TLD_SECRET_KEY = "b")
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  out <- .noter_avertissements(function() run_acq(calls))
+  expect_identical(calls$ingest_acq, "fenetre")
+  expect_false(any(grepl("^nemeton_s2_", out$classes)))
+  meta <- jsonlite::read_json(out$res$meta)
+  expect_setequal(names(meta), .cles_run_meta_main)
+  expect_false(any(.cles_096 %in% names(meta)))
+  expect_identical(meta$acquisition, "fenetre")
+  expect_identical(meta$tool, "reconfort")
+})
+
+test_that("RECONFORT acquisition = 'sen2cor' explicite, sans source_s2 : le comportement d'origin/main", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sen2cor(calls)
+  msgs <- character(0)
+  out <- .noter_avertissements(function() {
+    withCallingHandlers(
+      run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache,
+                            s2_year = 2024L, tiles = "T31TFN", quiet = TRUE,
+                            acquisition = "sen2cor"),
+      message = function(m) {
+        msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage")
+      })
+  })
+  # Un seul cli_alert_warning (un message), aucune condition `warning` de la 096.
+  expect_false(any(grepl("^nemeton_s2_", out$classes)))
+  expect_false(any(grepl("calibrated", out$messages)))
+  expect_equal(sum(grepl("indicative|not validated|Sen2Cor", msgs, ignore.case = TRUE)), 1L)
+  meta <- jsonlite::read_json(out$res$meta)
+  expect_setequal(names(meta), c(.cles_run_meta_main, "source_reflectances",
+                                 "mention", "correction_sen2cor"))
+  expect_false(any(.cles_096 %in% names(meta)))
+  expect_identical(meta$source_reflectances, "sen2cor")
+  expect_identical(meta$mention, nemeton:::.RECONFORT_SEN2COR_MENTION)
+  expect_identical(meta$acquisition, "sen2cor")
+})
+
+test_that("RECONFORT : source_s2 explicite avertit et inscrit la source ; `demandee` ne dit jamais theia sans demande", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  mock_sen2cor(calls)
+  out <- NULL
+  expect_warning(
+    out <- run_reconfort_dieback(con = con, zone_id = 3L, cache_dir = cache,
+                                 s2_year = 2024L, tiles = "T31TFN", quiet = TRUE,
+                                 source_s2 = "sen2cor"),
+    class = "nemeton_s2_source_non_calee")
+  meta <- jsonlite::read_json(out$meta)
+  expect_identical(meta$source_s2, "sen2cor")
+  expect_identical(meta$source_s2_demandee, "sen2cor")
+  expect_identical(meta$calee_sur, "theia")
+  expect_false(isTRUE(meta$repli_sen2cor))
+  expect_null(meta$validee)
+  expect_false(is.null(meta$mention_source))
 })
