@@ -1,4 +1,4 @@
-# nemeton 2026.11.53.9000 (development)
+# nemeton 2026.11.54.9000 (development)
 
 - **Prix de reference du bois sur pied pour P4** (mission 118). `p4_prix_reference(foret, categorie)` rend la table
   `inst/extdata/p4_prix_reference.csv` (36 prix, chacun avec source, page, licence et annee) : foret privee, France Bois Foret,
@@ -20,6 +20,17 @@
   `niveau` de `read_icd_raster()` (0 normal, 1 surveillance, 2 alerte, 3 alerte forte, 4 alerte repetee : gravite croissante,
   comme FAST et FORDEAD), avec les classes par defaut `c(3, 4)` et le temoin `0`. Aucune couche continue de l'ICD n'est
   proposee pour `weighting = "continuous"` : `icd_min` baisse avec la gravite, a l'inverse de ce qu'attend `weight_raster`.
+
+# nemeton 2026.11.54 (2026-11-29)
+
+- **fix : un OOM d'un moteur plafonné est de nouveau nommé « ran out of memory ».**
+  RECONFORT zone 76, 2026-11-29 : python tué par le noyau à 18:43:04 (OOM du
+  cgroup, 12,2 Go sous 12G), scope marqué `Failed with result 'oom-kill'` à
+  18:43:06 seulement, le temps que systemd arrête le reste du scope. Le verdict
+  n'était attendu que 2 s : le message disait « killed (signal 15; systemd's
+  verdict unavailable) ». L'attente monte à 10 s ; elle ne joue qu'après un
+  échec et rend la main dès que le scope a statué. Concerne
+  `run_memory_capped()` et les scripts python RECONFORT.
 
 # nemeton 2026.11.53 (2026-11-29)
 
