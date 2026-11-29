@@ -366,7 +366,16 @@ read_fast_alert_raster <- function(con, zone_id,
       attr(cached, "mode")  <- mode
       attr(cached, "index") <- index
       attr(cached, "cached") <- TRUE
-      if (!is.null(source_s2)) attr(cached, "source_s2") <- source_s2
+      if (!is.null(source_s2)) {
+        # COG ecrit sans tag (appel sans `source_s2`, avant 2026.11.53) : la
+        # source est desormais connue, on la grave. Le nom adresse par contenu
+        # ne change pas (la cle porte deja les scene-ids de la source).
+        if (is.null(.fast_tag_source(cached))) {
+          .fast_raster_cache_write(terra::toMemory(cached), cpath,
+                                   source_s2 = source_s2)
+        }
+        attr(cached, "source_s2") <- source_s2
+      }
       return(cached)
     }
   }

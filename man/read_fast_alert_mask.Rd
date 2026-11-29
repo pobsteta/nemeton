@@ -36,7 +36,9 @@ instead of the polygon stored for the zone in the database.}
 }
 \value{
 A `terra::SpatRaster` (single layer, categorical 0-4) or
-  `NULL`.
+  `NULL`. When the file carries a `source_s2` GeoTIFF tag (written by
+  [compute_fast_alert_mask()] called with `source_s2`), the raster has a
+  `source_s2` attribute (`"sen2cor"` or `"theia"`).
 }
 \description{
 Strict mirror of [read_fordead_dieback_mask()]: looks under
