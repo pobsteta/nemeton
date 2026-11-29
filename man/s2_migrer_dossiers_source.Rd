@@ -26,7 +26,7 @@ calibrated on).}
 }
 \value{
 A `data.frame` journal with columns `dossier`, `de`, `vers`,
-  `source`, `action` (`"renomme"`, `"fusionne"`, `"conflit"`, `"conforme"`,
+  `source`, `action` (`"renomme"`, `"fusionne"`, `"doublon"`, `"conflit"`, `"conforme"`,
   `"echec"`, `"lien"`, `"occupe"`, `"inconnu"`) and `detail`.
 }
 \description{
@@ -52,7 +52,8 @@ Rules, folder by folder (`<L>` is `cache_layers_dir`):
     zone without a readable source takes `sen2cor` when the folder carries no
     suffix, `theia` when it is `_theia`. A `_theia` folder whose results say
     `sen2cor` (THEIA to Sen2Cor fallback) becomes `_sen2cor`.
-  \item `fast_raster`, `fast`: the source is the `source_s2` tag of the COG
+  \item `fast_raster`, `fast`, `fast_alert_mask` (the FAST mask cache written
+    by the application): the source is the `source_s2` tag of the COG
     when readable, else `source_fast`, else `sen2cor` (`theia` for a `_theia`
     folder).
   \item `reconfort` (in `<L>` and in the project `cache` folder): each
@@ -67,8 +68,10 @@ Rules, folder by folder (`<L>` is `cache_layers_dir`):
     The old RECONFORT band caches `s2_bands` and `s2_bands_sen2cor` are
     **merged**, scene by scene and without overwriting, into the common
     Sen2Cor band cache `<L>/sentinel2_sen2cor`: a scene already present
-    there keeps its version, the old copy stays where it is and is reported
-    (`action = "conflit"`, one line per scene), so nothing is lost. What
+    there keeps its version and the old copy stays where it is, so nothing is
+    lost. When both copies hold the same files (same names, sizes and md5
+    sums) the old one is a duplicate (`action = "doublon"`); when they
+    differ it is a collision (`action = "conflit"`). One line per scene. What
     cannot be placed is left in place and reported (`action = "inconnu"`).
   \item `<L>/../zone_<id>` (RECONFORT copies kept at the project cache root)
     move to `<L>/../reconfort_<source>/zone_<id>`.
@@ -90,7 +93,8 @@ everything in place (`action = "echec"`).
 The journal is also written to `<L>/.migration_source_s2.json`, **only when
 no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
 next call resumes what is left. The `"inconnu"` lines (source that cannot be
-read) do NOT hold the marker back and are not resumed: they stay in place
+read) and the `"doublon"` lines (old band copy identical to the common cache,
+left in place) do NOT hold the marker back and are not resumed: they stay in place
 until the caller moves them. Once the marker exists, a second call does
 nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
 `refaire = TRUE`.
@@ -101,5 +105,6 @@ dir.create(file.path(d, "sentinel2"), recursive = TRUE)
 s2_migrer_dossiers_source(d, force = TRUE)[, c("dossier", "vers", "action")]
 }
 \seealso{
-[s2_dossier_source()], [s2_dossiers_par_source()]
+[s2_dossier_source()], [s2_dossiers_par_source()],
+[s2_disposition_projet()]
 }

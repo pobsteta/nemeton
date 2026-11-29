@@ -128,9 +128,33 @@ NULL
 # Element de plan. `refus` (NULL ou une action : "lien", "inconnu") dit que
 # l'element n'est pas deplace.
 .migration_element <- function(de, vers, source, entier, label, refus = NULL,
-                               detail = NA_character_) {
+                               detail = NA_character_, bandes = FALSE) {
   list(de = de, vers = vers, source = source, entier = entier, label = label,
-       refus = refus, detail = detail)
+       refus = refus, detail = detail, bandes = bandes)
+}
+
+# Empreinte d'un fichier ou d'un dossier : un vecteur nomme (chemin relatif) de
+# "taille:md5" ; NULL si un fichier est illisible.
+.migration_empreinte <- function(chemin) {
+  if (dir.exists(chemin)) {
+    f <- list.files(chemin, all.files = TRUE, recursive = TRUE, no.. = TRUE)
+    base <- chemin
+  } else {
+    f <- basename(chemin); base <- dirname(chemin)
+  }
+  f <- sort(f)
+  if (!length(f)) return(character(0))
+  p <- file.path(base, f)
+  md5 <- unname(tools::md5sum(p))
+  if (anyNA(md5)) return(NULL)
+  stats::setNames(paste0(file.size(p), ":", md5), f)
+}
+
+# Deux copies d'une scene de bandes sont-elles identiques (memes noms, tailles et
+# empreintes md5) ?
+.migration_memes_fichiers <- function(a, b) {
+  ea <- .migration_empreinte(a); eb <- .migration_empreinte(b)
+  !is.null(ea) && !is.null(eb) && identical(ea, eb)
 }
 
 # Plan de migration d'un dossier `chemin` : liste d'elements. `defaut` est la
@@ -232,7 +256,7 @@ NULL
       for (n in list.files(file.path(rec, e), all.files = TRUE, no.. = TRUE)) {
         el[[length(el) + 1L]] <- .migration_element(
           file.path(rec, e, n), file.path(L, "sentinel2_sen2cor", n),
-          "sen2cor", FALSE, label)
+          "sen2cor", FALSE, label, bandes = TRUE)
       }
     } else if (identical(e, "reconfort") && est_dir(e) && !.migration_est_lien(file.path(rec, e))) {
       for (n in list.files(file.path(rec, e), all.files = TRUE, no.. = TRUE)) {
@@ -320,6 +344,10 @@ NULL
     if (!length(out)) out <- list(ligne("conforme", "old folder is empty"))
     return(do.call(rbind, out))
   }
+  if (isTRUE(el$bandes) && .migration_memes_fichiers(de, vers)) {
+    return(ligne("doublon",
+                 "same files already in the common band cache, old copy kept in place"))
+  }
   ligne("conflit", "target exists, old kept in place")
 }
 
@@ -337,7 +365,7 @@ NULL
                                     s2_dossier_source(dossier("sentinel2"), "sen2cor"),
                                     "sen2cor", TRUE, "sentinel2")))
   }
-  # FORDEAD, ICD, FAST, FAST continu : dossier nu (defaut Sen2Cor, ou `source_fast`
+  # FORDEAD, ICD, FAST, FAST continu, masque FAST de l'app : dossier nu (defaut Sen2Cor, ou `source_fast`
   # pour FAST) ou `_theia`.
   familles <- list(
     fordead = list(lire = function(d, z) .migration_source_fordead(d)),
@@ -346,13 +374,14 @@ NULL
       s <- .migration_source_fast_raster(d)
       if (is.na(s) && !is.null(source_fast)) source_fast else s
     }),
-    fast = list(lire = function(d, z) source_fast %||% NA_character_))
+    fast = list(lire = function(d, z) source_fast %||% NA_character_),
+    fast_alert_mask = list(lire = function(d, z) source_fast %||% NA_character_))
   for (nom in names(familles)) {
     for (suf in c("", "_theia")) {
       chemin <- dossier(paste0(nom, suf))
       if (!existe(chemin)) next
       defaut <- if (nzchar(suf)) "theia" else "sen2cor"
-      if (!nzchar(suf) && nom %in% c("fast", "fast_raster")) {
+      if (!nzchar(suf) && nom %in% c("fast", "fast_raster", "fast_alert_mask")) {
         defaut <- source_fast %||% "sen2cor"
       }
       base_vers <- local({
@@ -403,7 +432,8 @@ NULL
 #'     zone without a readable source takes `sen2cor` when the folder carries no
 #'     suffix, `theia` when it is `_theia`. A `_theia` folder whose results say
 #'     `sen2cor` (THEIA to Sen2Cor fallback) becomes `_sen2cor`.
-#'   \item `fast_raster`, `fast`: the source is the `source_s2` tag of the COG
+#'   \item `fast_raster`, `fast`, `fast_alert_mask` (the FAST mask cache written
+#'     by the application): the source is the `source_s2` tag of the COG
 #'     when readable, else `source_fast`, else `sen2cor` (`theia` for a `_theia`
 #'     folder).
 #'   \item `reconfort` (in `<L>` and in the project `cache` folder): each
@@ -441,7 +471,8 @@ NULL
 #' The journal is also written to `<L>/.migration_source_s2.json`, **only when
 #' no line is `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**; otherwise the
 #' next call resumes what is left. The `"inconnu"` lines (source that cannot be
-#' read) do NOT hold the marker back and are not resumed: they stay in place
+#' read) and the `"doublon"` lines (old band copy identical to the common cache,
+#' left in place) do NOT hold the marker back and are not resumed: they stay in place
 #' until the caller moves them. Once the marker exists, a second call does
 #' nothing and returns an empty journal (attribute `deja_fait` is `TRUE`), unless
 #' `refaire = TRUE`.
@@ -455,9 +486,10 @@ NULL
 #' @param force Run even when the per-source layout is off
 #'   ([s2_dossiers_par_source()]). Default `FALSE`.
 #' @return A `data.frame` journal with columns `dossier`, `de`, `vers`,
-#'   `source`, `action` (`"renomme"`, `"fusionne"`, `"conflit"`, `"conforme"`,
+#'   `source`, `action` (`"renomme"`, `"fusionne"`, `"doublon"`, `"conflit"`, `"conforme"`,
 #'   `"echec"`, `"lien"`, `"occupe"`, `"inconnu"`) and `detail`.
-#' @seealso [s2_dossier_source()], [s2_dossiers_par_source()]
+#' @seealso [s2_dossier_source()], [s2_dossiers_par_source()],
+#'   [s2_disposition_projet()]
 #' @export
 #' @examples
 #' d <- file.path(tempdir(), "cache", "layers")
@@ -496,4 +528,30 @@ s2_migrer_dossiers_source <- function(cache_layers_dir, source_fast = NULL,
   }
   attr(journal, "deja_fait") <- FALSE
   journal
+}
+
+#' Tell which folder layout a project uses
+#'
+#' Single rule for "is this project already in the per-source layout?", shared by
+#' the application and `nemetonmcp`. A project is in the per-source layout when
+#' the marker file `.migration_source_s2.json`, written by
+#' [s2_migrer_dossiers_source()] once the migration is complete, exists in its
+#' `cache/layers` folder. Nothing else is looked at (no suffixed folder, no
+#' option).
+#'
+#' @param cache_layers_dir The project `cache/layers` folder.
+#' @return `"par_source"` when the marker exists, `"ancienne"` otherwise.
+#' @seealso [s2_migrer_dossiers_source()], [s2_dossiers_par_source()]
+#' @export
+#' @examples
+#' d <- file.path(tempdir(), "cache", "layers")
+#' dir.create(d, recursive = TRUE, showWarnings = FALSE)
+#' s2_disposition_projet(d)
+s2_disposition_projet <- function(cache_layers_dir) {
+  if (!is.character(cache_layers_dir) || length(cache_layers_dir) != 1L ||
+      is.na(cache_layers_dir)) {
+    cli::cli_abort("{.arg cache_layers_dir} must be a single path.")
+  }
+  L <- .s2_sans_barre(cache_layers_dir)
+  if (file.exists(file.path(L, .MIGRATION_MARQUEUR))) "par_source" else "ancienne"
 }

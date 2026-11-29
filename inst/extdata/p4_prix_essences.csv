@@ -1,0 +1,13 @@
+essence,code_p4,espar,correspondance,note
+chene,QURO,02,exacte,"Chene pedoncule ; la ligne Chene de France Bois Foret couvre pedoncule et sessile"
+chene,QUPE,03,exacte,"Chene sessile ; code que la BD Foret donne aux Chenes decidus (enrich_parcels_bdforet)"
+hetre,FASY,09,exacte,
+frene,FREX,17C,exacte,"Frene commun ; la BD Foret ne produit pas ce code, un projet doit le saisir"
+chataignier,CASA,10,exacte,
+douglas,PSME,64,exacte,
+epicea_commun,PIAB,62,exacte,"La BD Foret donne PIAB a Epicea et a Sapin, epicea"
+sapin_pectine,ABAL,61,exacte,
+pin_maritime,PIPI,51,exacte,
+pin_sylvestre,PISY,52,exacte,
+peuplier,POSP,19,exacte,"Peuplier cultive ; code que la BD Foret donne aux peupliers"
+pin_laricio,PINI,54,approchee,"PINI est le pin noir d'Autriche (espar 54) ; la BD Foret l'attribue aussi aux pins laricio (53CO, 53CA). Decision de Pascal du 2026-11-29 : le prix du pin laricio s'applique a PINI (pins)"

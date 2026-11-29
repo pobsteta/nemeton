@@ -270,3 +270,15 @@ territoriales ONF. Elle est aussi retenue par l'AIC dans les modèles Fay-Herrio
 de PG et de PV du lot 1 (`h_sd`). C'est la justification empirique de la
 composante CV(CHM) d'`indicateur_b2_structure()`. Voir aussi Cordonnier et al.
 (2018) et Bouvier et al. (2015), cités par l'article.
+
+### Prix du bois sur pied (P4, mission 118)
+- France Bois Forêt, Observatoire économique (2026). *Indicateur 2026 du prix de vente
+  des bois sur pied en forêt privée* (prix 2025).
+  <https://franceboisforet.fr/wp-content/uploads/2026/05/FBF_PRIX_PIED_2026_11_web.pdf>.
+  Réutilisation autorisée par France Bois Forêt (accord obtenu par Pascal Obstétar, 2026-11-29).
+- Généré B. (2025). Les ventes de bois des forêts publiques en 2024. *Revue forestière
+  française* 76(4), p. 380-389, annexe 1 (p. 388). CC BY 4.0.
+  <https://revueforestierefrancaise.agroparistech.fr/article/download/9868/51332>.
+
+Les chiffres sont annuels et provisoires. Ni le mélèze, ni les « autres » essences, ni les prix
+bord de route ne sont repris : aucune source libre ne les donne en prix sur pied par essence.

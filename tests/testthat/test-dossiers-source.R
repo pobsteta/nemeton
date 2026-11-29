@@ -834,3 +834,89 @@ test_that("migration : les run_z... du cache <projet>/cache vont dans reconfort_
   expect_true(file.exists(file.path(dirname(L), "reconfort_sen2cor", "reconfort", "sharkrf", "m.rds")))
   expect_false(any(j$action %in% c("echec", "conflit", "occupe", "lien")))
 })
+
+# --- Mission 117 : disposition du projet, doublons de bandes, fast_alert_mask ----
+
+test_that("s2_disposition_projet : par_source si le marqueur existe, sinon ancienne", {
+  actif()
+  L <- nouveau_projet()
+  touch(L, "fast", "zone_1", "fast_alert_a.tif")
+  expect_identical(s2_disposition_projet(L), "ancienne")
+  expect_identical(s2_disposition_projet(paste0(L, "/")), "ancienne")
+  s2_migrer_dossiers_source(L)
+  expect_true(file.exists(file.path(L, ".migration_source_s2.json")))
+  expect_identical(s2_disposition_projet(L), "par_source")
+  # le marqueur seul fait foi : un dossier suffixe sans marqueur reste ancienne
+  L2 <- nouveau_projet()
+  dir.create(file.path(L2, "fordead_sen2cor"))
+  expect_identical(s2_disposition_projet(L2), "ancienne")
+  expect_error(s2_disposition_projet(NA_character_))
+})
+
+# Projet avec une scene de bandes RECONFORT deja dans le cache commun.
+projet_bandes <- function(identiques, env = parent.frame()) {
+  L <- nouveau_projet(env)
+  rec <- file.path(L, "reconfort")
+  touch(rec, "zone_4", "r.tif")
+  ecrire_json(list(run_id = "a", s2_year = 2024, source_s2 = "sen2cor"),
+              file.path(chemin_final(rec, 4), "run_meta.json"))
+  f_old <- touch(rec, "s2_bands", "S_commune", "B04.tif")
+  f_new <- touch(L, "sentinel2_sen2cor", "S_commune", "B04.tif")
+  writeLines("contenu", f_old)
+  writeLines(if (identiques) "contenu" else "different", f_new)
+  L
+}
+
+test_that("migration : des bandes deja presentes et identiques sont un doublon, le marqueur est pose", {
+  actif()
+  L <- projet_bandes(TRUE)
+  j <- s2_migrer_dossiers_source(L)
+  d <- j[j$action == "doublon", ]
+  expect_equal(nrow(d), 1L)
+  expect_match(d$de, "S_commune", fixed = TRUE)
+  expect_false("conflit" %in% j$action)
+  expect_true(file.exists(file.path(L, "reconfort", "s2_bands", "S_commune", "B04.tif")))  # rien de supprime
+  expect_true(file.exists(file.path(L, "sentinel2_sen2cor", "S_commune", "B04.tif")))
+  expect_identical(s2_disposition_projet(L), "par_source")
+})
+
+test_that("migration : des bandes differentes restent un conflit, sans marqueur", {
+  actif()
+  L <- projet_bandes(FALSE)
+  j <- s2_migrer_dossiers_source(L)
+  expect_true("conflit" %in% j$action)
+  expect_false("doublon" %in% j$action)
+  expect_identical(s2_disposition_projet(L), "ancienne")
+})
+
+test_that("migration : fast_alert_mask devient fast_alert_mask_<source>, source_fast lue, sen2cor par defaut", {
+  actif()
+  L <- nouveau_projet()
+  touch(L, "fast_alert_mask", "zone_1", "fast_alert_a.tif")
+  j <- s2_migrer_dossiers_source(L, source_fast = "theia")
+  expect_true(file.exists(file.path(L, "fast_alert_mask_theia", "zone_1", "fast_alert_a.tif")))
+  expect_false(dir.exists(file.path(L, "fast_alert_mask")))
+  expect_true("renomme" %in% j$action)
+  expect_identical(s2_disposition_projet(L), "par_source")
+  L2 <- nouveau_projet()
+  touch(L2, "fast_alert_mask", "zone_1", "fast_alert_a.tif")
+  s2_migrer_dossiers_source(L2)
+  expect_true(dir.exists(file.path(L2, "fast_alert_mask_sen2cor", "zone_1")))
+  # memes protections : une cible existante avec le meme fichier est un conflit
+  L3 <- nouveau_projet()
+  touch(L3, "fast_alert_mask", "zone_1", "fast_alert_a.tif")
+  touch(L3, "fast_alert_mask_sen2cor", "zone_1", "fast_alert_a.tif")
+  j3 <- s2_migrer_dossiers_source(L3)
+  expect_true("conflit" %in% j3$action)
+  expect_identical(s2_disposition_projet(L3), "ancienne")
+})
+
+test_that("interrupteur eteint : la migration refuse sans force et ne change rien (117)", {
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  L <- projet_bandes(TRUE)
+  touch(L, "fast_alert_mask", "zone_1", "a.tif")
+  avant <- list.files(L, recursive = TRUE, all.files = TRUE)
+  expect_error(s2_migrer_dossiers_source(L), class = "nemeton_s2_dossiers_desactives")
+  expect_identical(list.files(L, recursive = TRUE, all.files = TRUE), avant)
+  expect_identical(s2_disposition_projet(L), "ancienne")
+})
