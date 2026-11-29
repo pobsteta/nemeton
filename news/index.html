@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.51.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,9 +118,10 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="2026.11.51.9000" id="nemeton-202611519000-development">nemeton 2026.11.51.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202611519000-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="2026.11.52" id="nemeton-20261152-2026-11-29">nemeton 2026.11.52 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261152-2026-11-29"></a></h2>
+<p>Resume : la disposition des dossiers par source Sentinel-2 (mission 108) arrive, <strong>eteinte par defaut</strong> (<code>nemeton.dossiers_par_source</code>), donc sans effet tant qu’on ne l’allume pas ; une migration des dossiers existants est fournie ; les zones d’identifiant 100000 ou plus sont de nouveau lues a la bonne place. Aucun changement cassant option eteinte.</p>
 <div class="section level3">
-<h3 id="nouvelle-disposition-a-activer-2026-11-51-9000">Nouvelle disposition, a activer<a class="anchor" aria-label="anchor" href="#nouvelle-disposition-a-activer-2026-11-51-9000"></a></h3>
+<h3 id="nouvelle-disposition-a-activer-2026-11-52">Nouvelle disposition, a activer<a class="anchor" aria-label="anchor" href="#nouvelle-disposition-a-activer-2026-11-52"></a></h3>
 <ul><li>
 <strong>Dossiers par source Sentinel-2 (mission 108), eteints par defaut.</strong> Une nouvelle disposition range chaque cache et chaque dossier de resultats du suivi sanitaire qui depend de la source dans <code>&lt;dossier&gt;_sen2cor</code> ou <code>&lt;dossier&gt;_theia</code>. Elle est <strong>eteinte par defaut</strong> : tant que l’option <code>nemeton.dossiers_par_source</code> n’est pas <code>TRUE</code> (<code>s2_dossiers_par_source(TRUE)</code>), tout se comporte exactement comme en 2026.11.51 (Sen2Cor dans le dossier tel quel, THEIA dans <code>&lt;dossier&gt;_theia</code>, RECONFORT et <code>fast*</code> inchanges, y compris quand <code>source_s2</code> est donne). Mettre a jour le coeur ne change donc rien pour l’application ni pour nemetonmcp tant que l’option reste eteinte.</li>
 <li>
@@ -134,12 +135,12 @@
 <li>Option allumee : les lecteurs RECONFORT (<code><a href="../reference/reconfort_cache_manifest.html">reconfort_cache_manifest()</a></code>, <code><a href="../reference/read_reconfort_alert_mask.html">read_reconfort_alert_mask()</a></code>, <code><a href="../reference/read_reconfort_pixel_series.html">read_reconfort_pixel_series()</a></code>, <code><a href="../reference/reconfort_resultat_existant.html">reconfort_resultat_existant()</a></code>) cherchent aussi dans <code>reconfort_&lt;source&gt;</code> quand le <code>cache_dir</code> d’origine n’existe plus (apres une migration uniforme, ou pour un run lance option allumee). Les lecteurs FORDEAD (<code><a href="../reference/read_fordead_dieback_mask.html">read_fordead_dieback_mask()</a></code>, <code><a href="../reference/read_fordead_layer.html">read_fordead_layer()</a></code>, <code><a href="../reference/read_fordead_pixel_series.html">read_fordead_pixel_series()</a></code>) et ICD (<code><a href="../reference/read_icd_raster.html">read_icd_raster()</a></code>, <code><a href="../reference/read_icd_pixel_series.html">read_icd_pixel_series()</a></code>) gagnent un dernier argument optionnel <code>source_s2 = NULL</code> (ajout compatible, sans effet option eteinte) : ils lisent le dossier de la source, ou celui du defaut de la methode, avec l’ancien emplacement en repli.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="correction-2026-11-51-9000">Correction<a class="anchor" aria-label="anchor" href="#correction-2026-11-51-9000"></a></h3>
+<h3 id="correction-2026-11-52">Correction<a class="anchor" aria-label="anchor" href="#correction-2026-11-52"></a></h3>
 <ul><li>
 <code><a href="../reference/reconfort_cache_manifest.html">reconfort_cache_manifest()</a></code>, <code><a href="../reference/read_reconfort_alert_mask.html">read_reconfort_alert_mask()</a></code> et <code><a href="../reference/read_reconfort_pixel_series.html">read_reconfort_pixel_series()</a></code> : un identifiant de zone de 100000 ou plus (<code>zone_100000</code>, et non <code>zone_1e+05</code>) est desormais lu a la bonne place. C’est un ecart voulu par rapport a 2026.11.49, qui ne retrouvait pas ces dossiers ; il vaut aussi option eteinte.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="nouveautes-2026-11-51-9000">Nouveautes<a class="anchor" aria-label="anchor" href="#nouveautes-2026-11-51-9000"></a></h3>
+<h3 id="nouveautes-2026-11-52">Nouveautes<a class="anchor" aria-label="anchor" href="#nouveautes-2026-11-52"></a></h3>
 <ul><li>
 <code>reconfort_resultat_existant(cache_dir, zone_id, s2_year, source_s2 = NULL)</code> : dernier run RECONFORT d’une zone et d’une annee (<code>run_id</code>, date, source) ou <code>NULL</code>, pour demander avant de relancer ; la classification seule se refait avec <code>skip_ingest = TRUE</code>.</li>
 </ul><p>Specification : <code>specs/073-dossiers-par-source/inventaire.md</code>. Les bandes RECONFORT gardees apres decoupage sur l’AOI sont reportees a la mission 110.</p>

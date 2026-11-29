@@ -13,6 +13,28 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.11.52\] - 2026-11-29
+
+### Added
+
+- Source-specific Sentinel-2 folders (mission 108):
+  [`s2_dossier_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossier_source.md),
+  [`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md),
+  [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md),
+  [`reconfort_resultat_existant()`](https://pobsteta.github.io/nemeton/reference/reconfort_resultat_existant.md);
+  optional `source_s2 = NULL` argument on the FORDEAD and ICD readers.
+  The layout is **off by default** (option
+  `nemeton.dossiers_par_source`), so behaviour is unchanged until it is
+  switched on.
+
+### Fixed
+
+- RECONFORT readers
+  ([`reconfort_cache_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_cache_manifest.md),
+  [`read_reconfort_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_alert_mask.md),
+  [`read_reconfort_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_pixel_series.md))
+  now find zone ids \>= 100000 (`zone_100000`, not `zone_1e+05`).
+
 ## \[2026.11.51\] - 2026-11-29
 
 ### Fixed

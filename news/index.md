@@ -1,6 +1,12 @@
 # Changelog
 
-## nemeton 2026.11.51.9000 (development)
+## nemeton 2026.11.52 (2026-11-29)
+
+Resume : la disposition des dossiers par source Sentinel-2 (mission 108)
+arrive, **eteinte par defaut** (`nemeton.dossiers_par_source`), donc
+sans effet tant qu’on ne l’allume pas ; une migration des dossiers
+existants est fournie ; les zones d’identifiant 100000 ou plus sont de
+nouveau lues a la bonne place. Aucun changement cassant option eteinte.
 
 ### Nouvelle disposition, a activer
 

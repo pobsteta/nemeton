@@ -232,6 +232,15 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-11-29 — Dossiers par source Sentinel-2 (mission 108), release `2026.11.52`
+
+- Release du cœur portant la PR \#724 (mission 108) : dossiers
+  `_sen2cor` / `_theia` par source, **interrupteur
+  `nemeton.dossiers_par_source` éteint par défaut**, migration
+  [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md),
+  correction des zones ≥ 100000. Aucun changement cassant option
+  éteinte. Prépare les missions 109 (app) et 111 (nemetonmcp).
+
 ### 2026-11-29 — FAST et ICD sur THEIA : date des scènes lue au bon champ, release `2026.11.51`
 
 - Signalé par Pascal : « quand je lance un calcul FAST sur THEIA, le
