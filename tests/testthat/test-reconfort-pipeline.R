@@ -1155,3 +1155,29 @@ test_that("RECONFORT : source_s2 explicite avertit et inscrit la source ; `deman
   expect_null(meta$validee)
   expect_false(is.null(meta$mention_source))
 })
+
+test_that("RECONFORT avec source_s2 : sorties sous reconfort_<source>, temoin ecrit ; sans : ancien chemin", {
+  skip_if_terra_write_broken()
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  res <- run_reconfort_dieback(con = con, zone_id = 7L, cache_dir = cache,
+    s2_year = 2024L, tiles = "T31UDP", quiet = TRUE, source_s2 = "theia",
+    keep_workdir = TRUE)
+  expect_true(startsWith(res$workdir, file.path(cache, "reconfort_theia", "reconfort")))
+  expect_gt(length(Sys.glob(file.path(cache, "reconfort_theia", "zone_7", "reconfort_run_*.json"))), 0L)
+  expect_false(dir.exists(file.path(cache, "zone_7")))
+  r <- reconfort_resultat_existant(cache, 7, 2024)
+  expect_identical(r$source, "theia")
+  expect_identical(reconfort_resultat_existant(cache, 7, 2024, "theia")$run_id, res$run_id)
+  expect_null(reconfort_resultat_existant(cache, 7, 2024, "sen2cor"))
+  expect_equal(nrow(reconfort_cache_manifest(cache, 7, source_s2 = "theia")) > 0, TRUE)
+
+  cache2 <- withr::local_tempdir()
+  res2 <- run_reconfort_dieback(con = con, zone_id = 7L, cache_dir = cache2,
+    s2_year = 2024L, tiles = "T31UDP", quiet = TRUE, keep_workdir = TRUE)
+  expect_true(startsWith(res2$workdir, file.path(cache2, "reconfort")))
+  expect_true(dir.exists(file.path(cache2, "zone_7")))
+  expect_false(dir.exists(file.path(cache2, "reconfort_theia")))
+})

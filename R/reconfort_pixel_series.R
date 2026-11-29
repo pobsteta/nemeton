@@ -14,31 +14,35 @@ NULL
 
 #' Locate a RECONFORT feature bundle directory
 #'
-#' Bundles live under `<cache_dir>/zone_<zone_id>/run_<run_id>/`
-#' (mirror of [.locate_fordead_model_bundle()], `run_` prefix). When
+#' Bundles live under `<cache_dir>/reconfort_<source>/zone_<zone_id>/run_<run_id>/`
+#' (mission 108; the legacy `<cache_dir>/zone_<zone_id>/run_<run_id>/` is read as
+#' a fallback, see `.reconfort_zone_dirs()`) (mirror of [.locate_fordead_model_bundle()], `run_` prefix). When
 #' `run_id` is `NULL` the most recent bundle (lexicographic, hence
 #' chronological on the `YYYYMMDDTHHMMSS` suffix) wins.
 #'
 #' @param cache_dir Character(1). Root of the RECONFORT cache.
 #' @param zone_id Integer. `monitoring_zone.id`.
 #' @param run_id Optional character/integer. Explicit run selector.
+#' @param source_s2 `NULL` (any source folder, newest first) or `"theia"` /
+#'   `"sen2cor"` (that source folder only, then the legacy layout).
 #' @return Character(1) bundle directory, or `NULL` when none exists.
 #' @keywords internal
 .locate_reconfort_features_bundle <- function(cache_dir, zone_id,
-                                              run_id = NULL) {
+                                              run_id = NULL, source_s2 = NULL) {
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }
-  zone_dir <- file.path(cache_dir, sprintf("zone_%d", as.integer(zone_id)))
-  if (!dir.exists(zone_dir)) return(NULL)
-  if (!is.null(run_id)) {
-    d <- file.path(zone_dir, sprintf("run_%s", as.character(run_id)))
-    return(if (dir.exists(d)) d else NULL)
+  for (zone_dir in .reconfort_zone_dirs(cache_dir, as.integer(zone_id), source_s2)) {
+    if (!is.null(run_id)) {
+      d <- file.path(zone_dir, sprintf("run_%s", as.character(run_id)))
+      if (dir.exists(d)) return(d)
+      next
+    }
+    dirs <- list.dirs(zone_dir, recursive = FALSE, full.names = TRUE)
+    dirs <- dirs[grepl("^run_", basename(dirs))]
+    if (length(dirs)) return(sort(dirs)[length(dirs)])
   }
-  dirs <- list.dirs(zone_dir, recursive = FALSE, full.names = TRUE)
-  dirs <- dirs[grepl("^run_", basename(dirs))]
-  if (!length(dirs)) return(NULL)
-  sort(dirs)[length(dirs)]
+  NULL
 }
 
 
@@ -62,6 +66,8 @@ NULL
 #'   recent bundle of the zone is used.
 #' @param cache_dir Character(1). Root of the RECONFORT cache,
 #'   typically `<project>/cache/layers/reconfort`. Required.
+#' @param source_s2 `NULL` (default: any source folder, newest first) or
+#'   `"theia"` / `"sen2cor"` (that source folder only, then the legacy layout).
 #'
 #' @return A `data.frame` ordered by `obs_date`, with columns:
 #'   \describe{
@@ -82,7 +88,8 @@ NULL
 #' @seealso [run_reconfort_dieback()], [read_fordead_pixel_series()].
 #' @export
 read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
-                                        run_id = NULL, cache_dir) {
+                                        run_id = NULL, cache_dir,
+                                        source_s2 = NULL) {
   if (length(zone_id) != 1L || is.na(zone_id) ||
       !is.finite(suppressWarnings(as.numeric(zone_id)))) {
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
@@ -99,7 +106,8 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
     stop("Packages `terra` and `sf` are required.", call. = FALSE)
   }
 
-  bundle <- .locate_reconfort_features_bundle(cache_dir, zid, run_id)
+  source_s2 <- .s2_source_valider(source_s2)
+  bundle <- .locate_reconfort_features_bundle(cache_dir, zid, run_id, source_s2)
   if (is.null(bundle)) return(NULL)
   crswir_fp <- file.path(bundle, "crswir_stack.tif")
   crre_fp   <- file.path(bundle, "crre_stack.tif")
@@ -164,8 +172,10 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
 #' `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
 #' validation plan reuses the same raster sampling machinery as FORDEAD.
 #'
-#' Looks up `<cache_dir>/zone_<zone_id>/reconfort_mask_<run_id>.tif`
-#' (written by the `persist` phase of [run_reconfort_dieback()]); when
+#' Looks up `reconfort_<source>/zone_<zone_id>/reconfort_mask_<run_id>.tif` (the source folder derives from `cache_dir`, see [run_reconfort_dieback()])
+#' (written by the `persist` phase of [run_reconfort_dieback()] when
+#' `source_s2` was given; legacy `<cache_dir>/zone_<zone_id>/` read as a
+#' fallback, mission 108); when
 #' `run_id` is `NULL` the most recent file (lexicographic, hence
 #' chronological on the `YYYYMMDDTHHMMSS` suffix) is returned.
 #'
@@ -179,6 +189,8 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
 #' @param apply_zone_mask Logical. Re-mask to the UGF zone AOI. Default
 #'   `TRUE`.
 #' @param mask_polygon Optional `sf`/`sfc` polygon overriding the AOI.
+#' @param source_s2 `NULL` (any source folder, newest first) or `"theia"` /
+#'   `"sen2cor"` (that source folder only, then the legacy layout).
 #'
 #' @return A single-band `terra::SpatRaster`, or `NULL` when no mask is
 #'   available.
@@ -193,7 +205,8 @@ read_reconfort_alert_mask <- function(con,
                                       run_id          = NULL,
                                       cache_dir       = NULL,
                                       apply_zone_mask = TRUE,
-                                      mask_polygon    = NULL) {
+                                      mask_polygon    = NULL,
+                                      source_s2       = NULL) {
   if (length(zone_id) != 1L || is.na(zone_id) ||
       !is.finite(suppressWarnings(as.numeric(zone_id)))) {
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
@@ -205,20 +218,21 @@ read_reconfort_alert_mask <- function(con,
   if (!requireNamespace("terra", quietly = TRUE)) {
     stop("Package `terra` required.", call. = FALSE)
   }
-  zone_dir <- file.path(cache_dir, sprintf("zone_%d", zid))
-  if (!dir.exists(zone_dir)) return(NULL)
-
-  out <- if (!is.null(run_id)) {
-    fp <- file.path(zone_dir, sprintf("reconfort_mask_%s.tif", as.character(run_id)))
-    if (!file.exists(fp)) return(NULL)
-    terra::rast(fp)
-  } else {
-    files <- list.files(zone_dir,
-                        pattern = "^reconfort_mask_[A-Za-z0-9._-]+\\.tif$",
-                        full.names = TRUE)
-    if (!length(files)) return(NULL)
-    terra::rast(sort(files)[length(files)])
+  source_s2 <- .s2_source_valider(source_s2)
+  fp <- NULL
+  for (zone_dir in .reconfort_zone_dirs(cache_dir, zid, source_s2)) {
+    if (!is.null(run_id)) {
+      f <- file.path(zone_dir, sprintf("reconfort_mask_%s.tif", as.character(run_id)))
+      if (file.exists(f)) { fp <- f; break }
+    } else {
+      files <- list.files(zone_dir,
+                          pattern = "^reconfort_mask_[A-Za-z0-9._-]+\\.tif$",
+                          full.names = TRUE)
+      if (length(files)) { fp <- sort(files)[length(files)]; break }
+    }
   }
+  if (is.null(fp)) return(NULL)
+  out <- terra::rast(fp)
 
   if (isTRUE(apply_zone_mask)) {
     poly <- mask_polygon %||%

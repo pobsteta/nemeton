@@ -162,6 +162,23 @@ s2_dossier_source <- function(dossier, source) {
   s2_dossier_source(dossier, source)
 }
 
+# Source lue dans le suffixe d'un dossier (`..._sen2cor` / `..._theia`), ou NULL.
+.s2_source_du_dossier <- function(dossier) {
+  if (is.null(dossier) || length(dossier) != 1L || is.na(dossier)) return(NULL)
+  base <- sub("/+$", "", dossier)
+  for (s in .S2_SOURCES) if (endsWith(base, .S2_SUFFIXES[[s]])) return(s)
+  NULL
+}
+
+# Dossier frere de `cache_dir` (meme parent), de nom `nom`, portant le suffixe de
+# source de `cache_dir` quand il en a un : `sentinel2_theia` -> `<nom>_theia`.
+# Sans suffixe (appel historique), `<nom>` tel quel (mission 108).
+.s2_dossier_frere <- function(cache_dir, nom) {
+  src <- .s2_source_du_dossier(cache_dir)
+  d <- file.path(dirname(sub("/+$", "", cache_dir)), nom)
+  if (is.null(src)) d else s2_dossier_source(d, src)
+}
+
 # Choisit la source EFFECTIVE d'un lancement qui va chercher des scenes (reseau).
 # `sonde` et `cles` sont injectables pour les tests. Rend
 # `list(demandee, effective, repli, cause)` ; `repli` vaut TRUE quand THEIA,

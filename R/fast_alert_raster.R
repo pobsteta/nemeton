@@ -124,7 +124,9 @@
 #'   trailing window is likewise anchored on the last real acquisition.
 #' @param result_cache_dir Character scalar or `NULL`. Root of the result
 #'   COG cache. When `NULL` (default) it is `file.path(dirname(cache_dir),
-#'   "fast_raster")`; COGs land under `<result_cache_dir>/zone_<id>/
+#'   "fast_raster")`, suffixed like `cache_dir` when it carries a source
+#'   suffix (`fast_raster_sen2cor` / `fast_raster_theia`, see
+#'   [s2_dossier_source()]); COGs land under `<result_cache_dir>/zone_<id>/
 #'   fast_<INDEX>_<MODE>_thr<threshold>_<from>_<to>_w<window>_<hash8>.tif`
 #'   (verbose, deterministic — same parameters yield the same name, so the
 #'   cache hit is preserved). At most
@@ -334,7 +336,7 @@ read_fast_alert_raster <- function(con, zone_id,
   # makes a revisit instant and self-invalidates when a new scene lands in
   # the cache or any parameter changes (the content IS the key).
   if (is.null(result_cache_dir)) {
-    result_cache_dir <- file.path(dirname(cache_dir), "fast_raster")
+    result_cache_dir <- .s2_dossier_frere(cache_dir, "fast_raster")
   }
   mask_wkt <- if (!is.null(poly))
     tryCatch(sf::st_as_text(sf::st_geometry(poly)[[1L]]),

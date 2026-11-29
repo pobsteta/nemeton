@@ -2,11 +2,33 @@
 
 ## Changements cassants
 
-- **Dossiers par source Sentinel-2 (mission 108, en cours).** `s2_dossier_source()` (nouvelle, exportee) donne `<dossier>_sen2cor` ou
-  `<dossier>_theia`. Quand `source_s2` est donne, les caches et resultats de FAST, FORDEAD et ICD vont desormais dans le dossier
-  suffixe de la source effective, **Sen2Cor compris** (avant : Sen2Cor dans le dossier tel quel, seul THEIA suffixe). Un projet
-  existant doit renommer ses dossiers (fonction de migration annoncee, pas encore livree dans cette passe). Specification :
-  `specs/073-dossiers-par-source/inventaire.md`.
+- **Dossiers par source Sentinel-2 (mission 108).** `s2_dossier_source()` (nouvelle, exportee) donne `<dossier>_sen2cor` ou
+  `<dossier>_theia`. Quand `source_s2` est donne, les caches et resultats vont desormais dans le dossier suffixe de la source
+  effective (apres un repli THEIA vers Sen2Cor : `_sen2cor`), **Sen2Cor compris** (avant : Sen2Cor dans le dossier tel quel, seul
+  THEIA suffixe) :
+  - bandes `sentinel2`, `fordead`, `icd` ;
+  - `fast_raster` et `fast`, suffixes d'apres le suffixe de `cache_dir` (`sentinel2_<source>` donne `fast_raster_<source>` et
+    `fast_<source>`) ;
+  - RECONFORT : le dossier de travail et les resultats persistes (`zone_<id>/` : copies `reconfort_mask_/score_/proba_<run_id>.tif`,
+    bundle `run_<run_id>/`) vont sous `reconfort_sen2cor` ou `reconfort_theia` (frere de `cache_dir` quand il s'appelle `reconfort`,
+    sinon `<cache_dir>/reconfort_<source>`), les resultats dans le dossier de la source effective. Un temoin
+    `reconfort_run_<run_id>.json` est ecrit a cote des copies.
+  **Sans `source_s2`, le chemin historique est conserve** (aucun changement). `reconfort_cache_manifest()`,
+  `read_reconfort_alert_mask()` et `read_reconfort_pixel_series()` lisent les dossiers de source avec l'ancien emplacement en repli
+  et gagnent un argument final optionnel `source_s2 = NULL` (ajout compatible).
+  **Migration** d'un projet existant : `s2_migrer_dossiers_source(<projet>/cache/layers)` renomme chaque dossier ancien d'apres la
+  source lue dans ses resultats (`run_meta.json`, `meta.json` de l'ICD, tag du COG FAST, argument `source_fast`), `_sen2cor` sans
+  source lisible, `reconfort/` sans source `reconfort_theia` ; elle ne recalcule rien, ne supprime rien, n'ecrase rien, fusionne
+  zone par zone sans collision, signale les conflits, rend un journal et ecrit `.migration_source_s2.json` (un second appel ne fait
+  rien).
+
+## Nouveautes
+
+- `reconfort_resultat_existant(cache_dir, zone_id, s2_year, source_s2 = NULL)` : dernier run RECONFORT d'une zone et d'une annee
+  (`run_id`, date, source) ou `NULL`, pour demander avant de relancer ; la classification seule se refait avec `skip_ingest = TRUE`.
+
+Specification : `specs/073-dossiers-par-source/inventaire.md`. Les bandes RECONFORT gardees apres decoupage sur l'AOI sont
+reportees a la mission 110.
 
 # nemeton 2026.11.49 (2026-11-28)
 

@@ -288,12 +288,67 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 }
 
 
+# Racine des sorties RECONFORT d'une source (mission 108) : `reconfort_<source>`,
+# frere de `cache_dir` quand celui-ci s'appelle deja `reconfort` (cas de l'app :
+# `<projet>/cache/layers/reconfort`), sinon `<cache_dir>/reconfort_<source>`.
+.reconfort_racine <- function(cache_dir, source) {
+  base <- sub("/+$", "", cache_dir)
+  if (!identical(basename(base), "reconfort")) base <- file.path(base, "reconfort")
+  s2_dossier_source(base, source)
+}
+
+# Racines `reconfort_<source>` de `cache_dir` : celle de la source demandee, ou
+# des deux (`source_s2 = NULL`). Les dossiers absents sont gardes.
+.reconfort_dossiers_source <- function(cache_dir, source_s2 = NULL) {
+  vapply(source_s2 %||% .S2_SOURCES, function(s) .reconfort_racine(cache_dir, s),
+         character(1), USE.NAMES = FALSE)
+}
+
+# Dossiers `zone_<id>` existants ou le run persiste ses copies : d'abord ceux des
+# dossiers de source (le plus recemment modifie en premier), puis, en repli,
+# l'ancien emplacement `<cache_dir>/zone_<id>` et `<cache_dir>/reconfort/zone_<id>`.
+.reconfort_zone_dirs <- function(cache_dir, zone_id, source_s2 = NULL) {
+  zname <- sprintf("zone_%s", zone_id)
+  nouveaux <- file.path(.reconfort_dossiers_source(cache_dir, source_s2), zname)
+  nouveaux <- nouveaux[dir.exists(nouveaux)]
+  if (length(nouveaux) > 1L) {
+    when <- vapply(nouveaux, function(d) {
+      f <- list.files(d, recursive = TRUE, full.names = TRUE)
+      if (length(f)) max(as.numeric(file.mtime(f)), na.rm = TRUE) else -Inf
+    }, numeric(1))
+    nouveaux <- nouveaux[order(when, decreasing = TRUE)]
+  }
+  anciens <- c(file.path(cache_dir, zname),
+               file.path(cache_dir, "reconfort", zname))
+  c(nouveaux, anciens[dir.exists(anciens)])
+}
+
 # Locate the persisting IOTA2 final/ output dir for a zone — where the
 # display rasters (Final_continuous_score_masked / Final_Classif_masked /
 # Final_Proba_map_masked) actually live and survive a project reload.
-.reconfort_locate_final_dir <- function(cache_dir, zone_id) {
+# Avec `source_s2`, le dossier de cette source d'abord, puis l'ancien emplacement.
+.reconfort_locate_final_dir <- function(cache_dir, zone_id, source_s2 = NULL) {
+  if (!is.null(source_s2)) {
+    f <- .reconfort_locate_final_dir_roots(
+      .reconfort_roots_source(cache_dir, source_s2), zone_id)
+    if (!is.null(f)) return(f)
+    return(.reconfort_locate_final_dir_roots(
+      c(cache_dir, file.path(cache_dir, "reconfort")), zone_id))
+  }
+  .reconfort_locate_final_dir_roots(
+    c(.reconfort_roots_source(cache_dir), cache_dir,
+      file.path(cache_dir, "reconfort")), zone_id)
+}
+
+# Racines de recherche des dossiers `final/` d'une source : la racine et son
+# sous-dossier `reconfort/` (dossier de travail des runs).
+.reconfort_roots_source <- function(cache_dir, source_s2 = NULL) {
+  r <- .reconfort_dossiers_source(cache_dir, source_s2)
+  c(r, file.path(r, "reconfort"))
+}
+
+.reconfort_locate_final_dir_roots <- function(roots, zone_id) {
   lab   <- sprintf("iota2_results_classif_labels-z%s-S2_*", zone_id)
-  roots <- c(cache_dir, file.path(cache_dir, "reconfort"))
   globs <- character(0)
   for (r in roots) {
     globs <- c(globs,
@@ -364,7 +419,8 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 #' from the `alert` table independently).
 #'
 #' @param cache_dir Project RECONFORT cache directory. The zone layers are
-#'   resolved at `<cache_dir>/zone_<zone_id>/` or, as a fallback,
+#'   resolved at `reconfort_<source>/zone_<zone_id>/` (mission 108)
+#'   or, as a fallback, `<cache_dir>/zone_<zone_id>/` then
 #'   `<cache_dir>/reconfort/zone_<zone_id>/`.
 #' @param zone_id Scalar monitoring-zone id.
 #' @param run_id Run timestamp, or `NULL` (default) to pick the most
@@ -373,6 +429,9 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 #'   rasters with the actual min/max of their displayed band
 #'   (`terra::minmax(compute = TRUE)`), see [reconfort_layer_manifest()].
 #'   Default `FALSE`.
+#' @param source_s2 `NULL` (default: both source folders are looked at, the most
+#'   recent run wins) or `"theia"` / `"sen2cor"` (that source folder first, then
+#'   the legacy layout).
 #'
 #' @return A `data.frame` with the same columns as
 #'   [reconfort_layer_manifest()] (one row per available display raster).
@@ -385,7 +444,7 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 #'   [run_reconfort_dieback()]
 #' @export
 reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
-                                     include_range = FALSE) {
+                                     include_range = FALSE, source_s2 = NULL) {
   if (missing(cache_dir) || !is.character(cache_dir) ||
       length(cache_dir) != 1L || is.na(cache_dir) || !nzchar(cache_dir)) {
     return(.reconfort_empty_manifest())
@@ -394,10 +453,11 @@ reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
     return(.reconfort_empty_manifest())
   }
   rid0 <- if (is.null(run_id)) NULL else as.character(run_id)
+  source_s2 <- .s2_source_valider(source_s2)
 
   # 1. Primary source: the IOTA2 final/ output dir, where the display
   #    rasters persist across reloads (all three layers of the latest run).
-  final <- .reconfort_locate_final_dir(cache_dir, zone_id)
+  final <- .reconfort_locate_final_dir(cache_dir, zone_id, source_s2)
   if (.reconfort_final_serves_run(final, rid0)) {
     classif <- .reconfort_pick_glob(final, "Final_Classif_masked_*.tif")
     if (is.na(classif)) classif <- .reconfort_pick_glob(final, "Classif_Seed_0.tif")
@@ -417,14 +477,14 @@ reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
   #    reconfort_score / reconfort_proba), e.g. when the workdir was cleaned
   #    or for an older run not held by final/. Resolve the run (newest
   #    unless run_id given).
-  zname <- sprintf("zone_%s", zone_id)
-  cand  <- c(file.path(cache_dir, zname),
-             file.path(cache_dir, "reconfort", zname))
-  zdir  <- cand[dir.exists(cand)]
-  if (!length(zdir)) return(.reconfort_empty_manifest())
-  zdir  <- zdir[[1L]]
-
-  rid <- .reconfort_resolve_cache_run(zdir, rid0)
+  zdirs <- .reconfort_zone_dirs(cache_dir, zone_id, source_s2)
+  if (!length(zdirs)) return(.reconfort_empty_manifest())
+  zdir <- zdirs[[1L]]
+  rid  <- NULL
+  for (zd in zdirs) {
+    rid <- .reconfort_resolve_cache_run(zd, rid0)
+    if (!is.null(rid)) { zdir <- zd; break }
+  }
   if (is.null(rid)) return(.reconfort_empty_manifest())
 
   pick_file <- function(name) {

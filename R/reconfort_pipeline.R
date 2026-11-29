@@ -601,7 +601,12 @@
 #'   strictly positive integer.
 #' @param cache_dir Project cache root. The per-run working directory is
 #'   created under `<cache_dir>/reconfort/` (same caller-supplied
-#'   convention as FORDEAD's `cache_dir`).
+#'   convention as FORDEAD's `cache_dir`). When `source_s2` is given (mission 108)
+#'   the run lives in the source folder `reconfort_sen2cor` or `reconfort_theia`
+#'   (the sibling of `cache_dir` when it is itself named `reconfort`, else
+#'   `<cache_dir>/reconfort_<source>`; see [s2_dossier_source()]): working
+#'   directory `<folder>/reconfort/run_z<id>_S2<year>`, results `<folder>/zone_<id>/`,
+#'   the latter in the folder of the EFFECTIVE source.
 #' @param s2_year Integer, the **last** year of the two-year Sentinel-2
 #'   series — the single temporal control of a run (the app exposes only
 #'   this, as a year picker). Default the current year. The download
@@ -659,7 +664,8 @@
 #'   PENDING : à revoir après alignement de la version d'iota2.
 #' @param nb_parallel_tasks IOTA2 parallel-task count. Default `1`.
 #' @param output_dir Explicit per-run working directory. Default
-#'   `<cache_dir>/reconfort/run_z<zone_id>_S2<s2_year>`. The directory is
+#'   `<cache_dir>/reconfort/run_z<zone_id>_S2<s2_year>` (under the
+#'   `reconfort_<source>` folder when `source_s2` is given). The directory is
 #'   locked (`.lock`, holding the PID) for the duration of the run; a second
 #'   run on a directory held by a live process aborts. A pre-existing
 #'   `output_dir` is never deleted, whatever `keep_workdir` says.
@@ -722,6 +728,7 @@
 #'   FAST / FORDEAD, `<project>/cache/layers/sentinel2`). Default: `<cache_dir>/layers/sentinel2`
 #'   when `cache_dir` is the project `cache` folder or already holds that folder,
 #'   otherwise `<cache_dir>/s2_bands` (a separate cache, not shared with FAST/FORDEAD).
+#'   When `source_s2` is given it takes the `_sen2cor` suffix (`sentinel2_sen2cor`).
 #'
 #' @section Sen2Cor route (indicative, not validated):
 #' `acquisition = "sen2cor"` skips conda, IOTA2, THEIA and GEODES: the
@@ -788,7 +795,12 @@
 #'   (class `nemeton_s2_source_non_calee`: RECONFORT is calibrated on MAJA) and
 #'   `run_meta.json` records `source_s2`, `source_s2_demandee`, `calee_sur`,
 #'   `repli_sen2cor` and `mention_source`. Without `source_s2` none of these keys
-#'   is written. See [s2_source_resoudre()].
+#'   is written. Since mission 108 a given `source_s2` also selects the
+#'   source folder: `reconfort_sen2cor` or `reconfort_theia` (working directory
+#'   and `zone_<id>/` results, the latter in the folder of the effective source
+#'   after a route fallback, see `cache_dir`); without it the legacy
+#'   `<cache_dir>/reconfort` and `<cache_dir>/zone_<id>` layout is kept. See [s2_source_resoudre()],
+#'   [s2_dossier_source()].
 #' @export
 run_reconfort_dieback <- function(con, zone_id, cache_dir,
                                   s2_year           = as.integer(format(Sys.Date(), "%Y")),
@@ -849,6 +861,16 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
   # Voie finalement empruntee (mission 089) : inscrite dans `run_meta.json` et
   # dans la progression pour que l'app puisse la dire.
   voie_retenue <- acquisition
+  # Dossier RECONFORT de la source (mission 108) : `reconfort_sen2cor` ou
+  # `reconfort_theia` quand `source_s2` est donne ; sans `source_s2`, l'ancien
+  # `reconfort` (rien ne change). La source PREVUE sert au dossier de travail ; la
+  # source EFFECTIVE (apres un repli de voie) sert aux resultats persistes.
+  # Racine des sorties du run : `cache_dir` lui-meme (historique) ou, avec
+  # `source_s2`, `reconfort_<source>` (voir `.reconfort_racine()`).
+  reconfort_racine <- function() {
+    if (is.null(source_s2)) return(cache_dir)
+    .reconfort_racine(cache_dir, if (voie_sen2cor) "sen2cor" else "theia")
+  }
 
   # --- argument validation ----------------------------------------
   if (!inherits(con, "DBIConnection")) {
@@ -895,7 +917,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
 
   label   <- paste0("z", zone_id)
   workdir <- output_dir %||%
-    file.path(cache_dir, "reconfort", sprintf("run_z%d_S2%d", zone_id, s2_year))
+    file.path(reconfort_racine(), "reconfort", sprintf("run_z%d_S2%d", zone_id, s2_year))
   run_id  <- format(Sys.time(), "%Y%m%dT%H%M%S")
 
   # Le run ne supprimera (keep_workdir = FALSE / erreur) que le workdir qu'il
@@ -1227,7 +1249,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       }
       begin("stage")
       modele_rf <- reconfort_sharkrf_lire(model_path,
-                                          cache_dir = file.path(cache_dir, "reconfort", "sharkrf"))
+                                          cache_dir = file.path(reconfort_racine(), "reconfort", "sharkrf"))
       begin("mapprod")
       cli::cli_alert_warning(.RECONFORT_SEN2COR_MENTION)
       rasters_sc <- .reconfort_carte_sen2cor(
@@ -1237,7 +1259,9 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
                               "final"),
         mask_path = if (do_mask) mask_path else NULL, tiles = tiles,
         v_model = v_model,
-        s2_cache_dir = s2_cache_dir %||% .reconfort_s2_cache_defaut(cache_dir),
+        s2_cache_dir = .s2_dossier_si_source(
+          s2_cache_dir %||% .reconfort_s2_cache_defaut(cache_dir),
+          if (is.null(source_s2)) NULL else "sen2cor"),
         work_dir = file.path(workdir, "sen2cor"),
         correction = correction_sen2cor, quiet = quiet)
     }
@@ -1302,7 +1326,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     # (source = "RECONFORT") — the RECONFORT mirror of FORDEAD's
     # dieback_mask. Best-effort.
     tryCatch({
-      zdir <- file.path(cache_dir, sprintf("zone_%s", zone_id))
+      zdir <- file.path(reconfort_racine(), sprintf("zone_%s", zone_id))
       if (!dir.exists(zdir)) dir.create(zdir, recursive = TRUE, showWarnings = FALSE)
       if (!is.na(classif_for_alerts) && file.exists(classif_for_alerts)) {
         file.copy(classif_for_alerts,
@@ -1334,7 +1358,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
         NA_character_
       } else {
         stacks <- .build_reconfort_feature_stacks(scenes)
-        bdir <- file.path(cache_dir, sprintf("zone_%s", zone_id),
+        bdir <- file.path(reconfort_racine(), sprintf("zone_%s", zone_id),
                           sprintf("run_%s", run_id))
         .write_reconfort_features_bundle(bdir, stacks, run_meta = list(
           zone_id = zone_id, run_id = run_id, species = info$species,
@@ -1387,6 +1411,19 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     }
     meta_path <- .reconfort_write_run_meta(
       file.path(rasters$final_dir, "run_meta.json"), meta)
+    # Temoin du run (mission 108), a cote des copies `zone_<id>/` : survit a la
+    # suppression du dossier de travail et dit a `reconfort_resultat_existant()`
+    # l'annee, la source et la date du run. Best-effort.
+    tryCatch({
+      zt <- file.path(reconfort_racine(), sprintf("zone_%s", zone_id))
+      dir.create(zt, recursive = TRUE, showWarnings = FALSE)
+      writeLines(jsonlite::toJSON(c(
+        list(run_id = run_id, zone_id = zone_id, s2_year = s2_year,
+             acquisition = voie_retenue,
+             generated_at = meta$generated_at),
+        if (!is.null(source_s2)) list(source_s2 = if (voie_sen2cor) "sen2cor" else "theia")),
+        auto_unbox = TRUE), file.path(zt, sprintf("reconfort_run_%s.json", run_id)))
+    }, error = function(e) NULL)
 
     if (!quiet) cli::cli_alert_success(
       "RECONFORT: zone {.val {zone_id}} done ({length(tiles)} tile{?s}, model {.val {v_model}}).")

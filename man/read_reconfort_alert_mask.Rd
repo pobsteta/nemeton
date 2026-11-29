@@ -10,7 +10,8 @@ read_reconfort_alert_mask(
   run_id = NULL,
   cache_dir = NULL,
   apply_zone_mask = TRUE,
-  mask_polygon = NULL
+  mask_polygon = NULL,
+  source_s2 = NULL
 )
 }
 \arguments{
@@ -27,6 +28,9 @@ typically `<project>/cache/layers/reconfort`. Required.}
 \item{apply_zone_mask}{Logical. Re-mask to the UGF zone AOI. Default `TRUE`.}
 
 \item{mask_polygon}{Optional `sf`/`sfc` polygon overriding the AOI.}
+
+\item{source_s2}{`NULL` (any source folder, newest first) or `"theia"` /
+`"sen2cor"` (that source folder only, then the legacy layout).}
 }
 \value{
 A single-band `terra::SpatRaster`, or `NULL` when no mask is available.
@@ -41,8 +45,10 @@ outside the broadleaf mask. The RECONFORT mirror of
 `classes = c(2, 3)`, `control_classes = c(1)`) so the broadleaf
 validation plan reuses the same raster sampling machinery as FORDEAD.
 
-Looks up `<cache_dir>/zone_<zone_id>/reconfort_mask_<run_id>.tif`
-(written by the `persist` phase of [run_reconfort_dieback()]); when
+Looks up `reconfort_<source>/zone_<zone_id>/reconfort_mask_<run_id>.tif` (the source folder derives from `cache_dir`, see [run_reconfort_dieback()])
+(written by the `persist` phase of [run_reconfort_dieback()] when
+`source_s2` was given; legacy `<cache_dir>/zone_<zone_id>/` read as a
+fallback, mission 108); when
 `run_id` is `NULL` the most recent file (lexicographic, hence
 chronological) is returned.
 }

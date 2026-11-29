@@ -4,11 +4,18 @@
 \alias{reconfort_cache_manifest}
 \title{Discover the persisted RECONFORT display layers from the cache (L6)}
 \usage{
-reconfort_cache_manifest(cache_dir, zone_id, run_id = NULL, include_range = FALSE)
+reconfort_cache_manifest(
+  cache_dir,
+  zone_id,
+  run_id = NULL,
+  include_range = FALSE,
+  source_s2 = NULL
+)
 }
 \arguments{
 \item{cache_dir}{Project RECONFORT cache directory. The zone layers are
-resolved at \code{<cache_dir>/zone_<zone_id>/} or, as a fallback,
+resolved at \code{reconfort_<source>/zone_<zone_id>/} (mission 108)
+or, as a fallback, \code{<cache_dir>/zone_<zone_id>/} then
 \code{<cache_dir>/reconfort/zone_<zone_id>/}.}
 
 \item{zone_id}{Scalar monitoring-zone id.}
@@ -20,6 +27,10 @@ recent run in the zone cache.}
 rasters with the actual min/max of their displayed band
 (\code{terra::minmax(compute = TRUE)}), see \code{\link[=reconfort_layer_manifest]{reconfort_layer_manifest()}}.
 Default \code{FALSE}.}
+
+\item{source_s2}{\code{NULL} (default: both source folders are looked at, the most
+recent run wins) or \code{"theia"} / \code{"sen2cor"} (that source folder first, then
+the legacy layout).}
 }
 \value{
 A \code{data.frame} with the same columns as
