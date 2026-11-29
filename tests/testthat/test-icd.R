@@ -741,7 +741,7 @@ test_that("ICD : THEIA en panne en cours de serie -> serie refaite sur Sen2Cor, 
   skip_if_not_installed("terra"); skip_if_not_installed("sf")
   tmp <- withr::local_tempdir()
   cache <- file.path(tmp, "cache"); dir.create(cache)
-  g <- fabriquer_cache(cache); zf <- zone_et_foret(g)
+  g <- fabriquer_cache(paste0(cache, "_sen2cor")); zf <- zone_et_foret(g)
   vus <- character(0)
   testthat::local_mocked_bindings(
     .reconfort_stac_sonde = function(...) list(etat = "ok", hote = "h", cause = NA_character_),
@@ -768,7 +768,7 @@ test_that("ICD : THEIA en panne en cours de serie -> serie refaite sur Sen2Cor, 
   expect_equal(res$source_s2, "sen2cor")
   expect_true(res$repli_sen2cor)
   expect_identical(normalizePath(dirname(res$zone_dir)),
-                   normalizePath(file.path(tmp, "icd")))
+                   normalizePath(file.path(tmp, "icd_sen2cor")))
   meta <- jsonlite::read_json(file.path(res$zone_dir, "meta.json"), simplifyVector = TRUE)
   expect_identical(meta$source_s2, "sen2cor")
   expect_identical(meta$source_s2_demandee, "theia")
