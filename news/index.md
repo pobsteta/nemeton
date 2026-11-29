@@ -1,5 +1,27 @@
 # Changelog
 
+## nemeton 2026.11.50 (2026-11-29)
+
+- **fix : RECONFORT ne meurt plus de `Too many open files` sur une
+  longue série S2.** Run réel du 2026-11-29 (zone 76, tuile T31TFN, 269
+  dates, 6 187 fichiers) : les 7 chunks de classification IOTA2
+  tombaient sur
+  `boost::filesystem::directory_iterator::construct: Too many open files [system:24]`
+  (OTB ouvre les bandes de toutes les dates à la fois), aucun chunk
+  écrit, `IOTA2 produced no Classif_Seed_0.tif`. Cause : l’app tournait
+  avec la limite douce par défaut de systemd utilisateur (1024
+  descripteurs, dure 1 048 576), et un `systemd-run --scope` hérite des
+  limites de son appelant (`--property=LimitNOFILE=` ne s’applique pas à
+  un scope). Les enfants plafonnés
+  ([`run_memory_capped()`](https://pobsteta.github.io/nemeton/reference/run_memory_capped.md)
+  et les scripts python RECONFORT) sont désormais lancés sous
+  `prlimit --nofile=<dure>:`, qui monte la limite douce à la dure sans
+  privilège ; le PID suivi reste celui du travail (`prlimit` et
+  `systemd-run --scope` s’exécutent en place). Sans `prlimit` (hors
+  Linux), ou quand la douce vaut déjà la dure, la commande est
+  inchangée. Vérifié de bout en bout : parent à 1024, enfant plafonné à
+  1 048 576. Signatures inchangées.
+
 ## nemeton 2026.11.49 (2026-11-28)
 
 Release du coeur qui permet a l’application de lancer l’arbitrage par le

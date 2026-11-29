@@ -7,8 +7,8 @@ CLAUDE.md ne duplique plus cette table (règle introduite le 2026-04-25).
 chantier en cours (cf. *Consignes de release* étape 8 dans CLAUDE.md).
 
 > **Version `nemetonshiny` publiée** (vérifiée sur GitHub à chaque
-> merge, `gh release list -R pobsteta/nemetonshiny`) : **v2026.11.4**
-> (release du 2026-11-23), relevée le 2026-11-23.
+> merge, `gh release list -R pobsteta/nemetonshiny`) : **v2026.11.6**
+> (release du 2026-11-23), relevée le 2026-11-29.
 
 > **Scope** : ce fichier ne suit que les chantiers du repo `nemeton`
 > (cœur métier). Les épaississements portés côté app (`nemetonshiny`)
@@ -208,6 +208,26 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 `return_cohorts` / `init_cohort`, éclaircie binomiale entre deux pas),
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
+
+### 2026-11-29 — RECONFORT : limite de descripteurs des enfants plafonnés, release `2026.11.50`
+
+- Run réel zone 76 / T31TFN (269 dates S2, 6 187 fichiers) en échec :
+  les 7 chunks `ClassificationUsingOTB` meurent de
+  `Too many open files [system:24]`, 0 chunk écrit. Pas d’OOM (journal
+  système muet). L’app avait une limite douce de 1024 (défaut systemd
+  utilisateur, dure 1 048 576) et le `systemd-run --scope` en hérite.
+- `R/reconfort_ingest.R` : `.nofile_limits()` (lit `/proc/self/limits`)
+  et `.raise_nofile()` (préfixe `prlimit --nofile=<dure>: --`), appliqué
+  dans `.reconfort_run_py()` et
+  [`run_memory_capped()`](https://pobsteta.github.io/nemeton/reference/run_memory_capped.md)
+  (`R/isolate.R`). Test `tests/testthat/test-nofile.R` (dont un enfant
+  réel sous douce 1024). Vérifié de bout en bout :
+  [`run_memory_capped()`](https://pobsteta.github.io/nemeton/reference/run_memory_capped.md)
+  depuis un R à 1024 → l’enfant voit 1 048 576.
+- Suite complète (avant rebase sur 2026.11.49) : 1 échec,
+  `test-corriger_finn.R:149`, stochastique, vert en isolé sur `main` et
+  sur la branche. Reste à faire : relancer le run RECONFORT zone 76
+  depuis l’app.
 
 ### 2026-11-27 — Mission 096 : une source Sentinel-2 choisie pour FAST, FORDEAD, RECONFORT et l’ICD, cycle dev `2026.11.46.9002`
 

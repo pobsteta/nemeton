@@ -13,6 +13,17 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.11.50\] - 2026-11-29
+
+### Fixed
+
+- Memory-capped children
+  ([`run_memory_capped()`](https://pobsteta.github.io/nemeton/reference/run_memory_capped.md),
+  RECONFORT python scripts) are started under
+  `prlimit --nofile=<hard>:`, so they no longer inherit the caller’s
+  1024 soft file-descriptor limit; an IOTA2 classification over 269
+  Sentinel-2 dates died of `Too many open files`.
+
 ## \[2026.11.45\] - 2026-11-24
 
 ### Changed

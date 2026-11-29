@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.49.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,6 +117,11 @@
       <small>Source: <a href="https://github.com/pobsteta/nemeton/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.11.50" id="nemeton-20261150-2026-11-29">nemeton 2026.11.50 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261150-2026-11-29"></a></h2>
+<ul><li>
+<strong>fix : RECONFORT ne meurt plus de <code>Too many open files</code> sur une longue série S2.</strong> Run réel du 2026-11-29 (zone 76, tuile T31TFN, 269 dates, 6 187 fichiers) : les 7 chunks de classification IOTA2 tombaient sur <code>boost::filesystem::directory_iterator::construct: Too many open files [system:24]</code> (OTB ouvre les bandes de toutes les dates à la fois), aucun chunk écrit, <code>IOTA2 produced no Classif_Seed_0.tif</code>. Cause : l’app tournait avec la limite douce par défaut de systemd utilisateur (1024 descripteurs, dure 1 048 576), et un <code>systemd-run --scope</code> hérite des limites de son appelant (<code>--property=LimitNOFILE=</code> ne s’applique pas à un scope). Les enfants plafonnés (<code><a href="../reference/run_memory_capped.html">run_memory_capped()</a></code> et les scripts python RECONFORT) sont désormais lancés sous <code>prlimit --nofile=&lt;dure&gt;:</code>, qui monte la limite douce à la dure sans privilège ; le PID suivi reste celui du travail (<code>prlimit</code> et <code>systemd-run --scope</code> s’exécutent en place). Sans <code>prlimit</code> (hors Linux), ou quand la douce vaut déjà la dure, la commande est inchangée. Vérifié de bout en bout : parent à 1024, enfant plafonné à 1 048 576. Signatures inchangées.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.11.49" id="nemeton-20261149-2026-11-28">nemeton 2026.11.49 (2026-11-28)<a class="anchor" aria-label="anchor" href="#nemeton-20261149-2026-11-28"></a></h2>
 <p>Release du coeur qui permet a l’application de lancer l’arbitrage par le LLM : etage 2 du plan d’actions P4 (actions candidates, options chiffrees, priorite, contexte structure pour le LLM). La matrice signal-action est provisoire (relecture par un forestier non faite).</p>
