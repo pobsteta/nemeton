@@ -661,7 +661,8 @@ p4_options <- function(ugf_p4, regles = NULL, ruine = NULL, axes = c("B", "N"),
 #' @param parametres P4 parameters, default [p4_parametres()].
 #' @param id_field,capital_field,surface_field Column names (default: row
 #'   position, `capital`, `surface_ha`; the area of an `sf` object is used when
-#'   `surface_field` is absent).
+#'   `surface_field` is absent). When `capital_field` is absent, the column
+#'   `p4_capital` of [indicateur_p4_rendement_net()] is used.
 #'
 #' @return A list: `ugf` (all units: `manque_a_gagner_eur_an`, `confiance_ndp`,
 #'   `priorite`, `rang`, `dominee`, `signal_seulement`, `concentrante`),
