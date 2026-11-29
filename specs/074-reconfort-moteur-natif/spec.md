@@ -4,8 +4,9 @@
 - **Statut :** proposée, à critiquer (rien n'est décidé ; Pascal tranche)
 - **Demandée par :** Pascal, le 2026-11-29 (« On ne peut pas redévelopper en Rust pour se
   passer de iota2 et conda ? »)
-- **Décision liée :** proposition d'ADR 0004 (`adr-0004-proposition.md`, à reporter dans
-  `nemetonplateforme/docs/adr/`) ; ADR 0003 (noyau Rust dans nemeton, repli R pur).
+- **Décision liée :** ADR 0004 de nemetonplateforme, à rédiger par Pascal côté
+  `nemetonplateforme/docs/adr/` (cette spec y renverra une fois l'ADR déposé) ; ADR 0003
+  (noyau Rust dans nemeton, repli R pur).
 - **Étend :** spec 021 (RECONFORT, § 3.2 « Frontière R / Python », § 4.5 « Dépendance
   IOTA²/conda ») ; reprend les études 091 et 093 de nemetonplateforme.
 - **Aucun code n'est écrit avant validation de cette spec et de l'ADR.**
