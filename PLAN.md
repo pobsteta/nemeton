@@ -113,6 +113,9 @@ un raccourci.
 Voie `acquisition = "sen2cor"` de `run_reconfort_dieback()` : modele v3 lu et applique en R (noyau Rust), pile de 134
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-11-29* (mission 115, cycle dev `2026.11.52.9000`, branche `travail-115`, non poussee) : `create_validation_sampling_plan()`
+accepte `source = "ICD"` (couche `niveau`, 0 a 4 en gravite croissante, classes `c(3, 4)` et temoin `0`), tests ajoutes ; retour en cycle dev.
+
 **Journal** — *2026-11-29* (mission 108, cycle dev `2026.11.49.9001`, branche `travail-108`, non poussee) : dossiers par source
 Sentinel-2. Fait : inventaire (`specs/073-dossiers-par-source/inventaire.md`) et regle unique `s2_dossier_source()` (exportee,
 remplace `.S2_SUFFIXE_CACHE_THEIA`) : `<dossier>_sen2cor` / `<dossier>_theia`, idempotente ; `fast_raster`/`fast` suffixes d'apres

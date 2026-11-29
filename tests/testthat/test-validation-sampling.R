@@ -478,3 +478,82 @@ test_that("le plan de validation est dans le CRS du raster d'alerte (doc, audit 
                                           n_control = 1L, seed = 1L)
   expect_equal(as.integer(sf::st_crs(plan)$epsg), 32631L)
 })
+
+
+# ---- ICD source (mission 115) -----------------------------------------
+
+# 20x20 "niveau" raster of the ICD: 0 normal (majority), 1 and 2 around, then
+# 3 and 4 in the centre.
+make_icd_niveau_raster_20x20 <- function(crs = "EPSG:2154") {
+  m <- matrix(0L, 20, 20)
+  m[7:12, 7:12] <- 1L
+  m[8:11, 8:11] <- 2L
+  m[9:10, 8:11] <- 3L
+  m[9:10, 9:10] <- 4L
+  r <- terra::rast(m, crs = crs)
+  names(r) <- "niveau"
+  terra::ext(r) <- terra::ext(0, 200, 0, 200)
+  r
+}
+
+test_that("create_validation_sampling_plan accepts source = 'ICD'", {
+  skip_if_not_installed("terra")
+  testthat::skip_if_not_installed("spsurvey")
+  r <- make_icd_niveau_raster_20x20()
+  zone <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(
+    c(xmin = 0, ymin = 0, xmax = 200, ymax = 200), crs = 2154)))
+
+  plan <- create_validation_sampling_plan(
+    zone, r, n_validation = 5L, n_control = 3L,
+    source = "ICD", seed = 11L)
+
+  expect_s3_class(plan, "sf")
+  expect_true(all(plan$source == "ICD"))
+  expect_true(all(plan$classes == "3,4"))
+  expect_true(all(plan$alert_class[plan$type == "Validation"] %in% c(3L, 4L)))
+  expect_true(all(plan$alert_class[plan$type == "Temoin"] == 0L))
+  expect_gt(sum(plan$type == "Temoin"), 0L)
+})
+
+test_that("ICD plan honours custom classes and control classes", {
+  skip_if_not_installed("terra")
+  testthat::skip_if_not_installed("spsurvey")
+  r <- make_icd_niveau_raster_20x20()
+  zone <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(
+    c(xmin = 0, ymin = 0, xmax = 200, ymax = 200), crs = 2154)))
+
+  plan <- create_validation_sampling_plan(
+    zone, r, n_validation = 5L, n_control = 3L,
+    classes = c(2L, 3L, 4L), control_classes = c(0L, 1L),
+    source = "ICD", seed = 11L)
+
+  expect_true(all(plan$alert_class[plan$type == "Validation"] %in% 2:4))
+  expect_true(all(plan$alert_class[plan$type == "Temoin"] %in% 0:1))
+})
+
+test_that("ICD tag survives a GeoPackage round trip", {
+  skip_if_not_installed("terra")
+  testthat::skip_if_not_installed("spsurvey")
+  r <- make_icd_niveau_raster_20x20()
+  zone <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(
+    c(xmin = 0, ymin = 0, xmax = 200, ymax = 200), crs = 2154)))
+  plan <- create_validation_sampling_plan(
+    zone, r, n_validation = 4L, n_control = 2L, source = "ICD", seed = 3L)
+
+  f <- tempfile(fileext = ".gpkg")
+  on.exit(unlink(f), add = TRUE)
+  suppressWarnings(sf::st_write(plan, f, quiet = TRUE))
+  back <- sf::st_read(f, quiet = TRUE)
+  expect_true(all(back$source == "ICD"))
+  expect_equal(nrow(back), nrow(plan))
+})
+
+test_that("source is a closed list that now includes ICD", {
+  skip_if_not_installed("terra")
+  r <- make_icd_niveau_raster_20x20()
+  zone <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(
+    c(xmin = 0, ymin = 0, xmax = 200, ymax = 200), crs = 2154)))
+  expect_error(create_validation_sampling_plan(
+    zone, r, n_validation = 4L, source = "AUTRE"), "should be one of")
+  expect_true("ICD" %in% eval(formals(create_validation_sampling_plan)$source))
+})

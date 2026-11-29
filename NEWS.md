@@ -1,3 +1,11 @@
+# nemeton 2026.11.52.9000 (development)
+
+- **Validation : l'ICD devient une source de plan** (mission 115). `create_validation_sampling_plan()` accepte `source = "ICD"`
+  (ajout d'une valeur, signature inchangee ; FORDEAD, FAST et RECONFORT sont inchanges). Le plan se tire sur la couche
+  `niveau` de `read_icd_raster()` (0 normal, 1 surveillance, 2 alerte, 3 alerte forte, 4 alerte repetee : gravite croissante,
+  comme FAST et FORDEAD), avec les classes par defaut `c(3, 4)` et le temoin `0`. Aucune couche continue de l'ICD n'est
+  proposee pour `weighting = "continuous"` : `icd_min` baisse avec la gravite, a l'inverse de ce qu'attend `weight_raster`.
+
 # nemeton 2026.11.52 (2026-11-29)
 
 Resume : la disposition des dossiers par source Sentinel-2 (mission 108) arrive, **eteinte par defaut** (`nemeton.dossiers_par_source`), donc sans effet tant qu'on ne l'allume pas ; une migration des dossiers existants est fournie ; les zones d'identifiant 100000 ou plus sont de nouveau lues a la bonne place. Aucun changement cassant option eteinte.

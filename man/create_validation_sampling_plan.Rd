@@ -12,7 +12,7 @@ create_validation_sampling_plan(
   classes = c(3L, 4L),
   control_classes = c(0L),
   buffer_m = 0,
-  source = c("FORDEAD", "FAST", "RECONFORT"),
+  source = c("FORDEAD", "FAST", "RECONFORT", "ICD"),
   weighting = c("uniform", "continuous"),
   weight_raster = NULL,
   seed = NULL
@@ -49,12 +49,19 @@ control plots. Default `c(0L)` (strictly healthy). Relax (e.g.
 cells before drawing (cf. [fordead_alert_mask()]). Default `0`.}
 
 \item{source}{Character. Tag stored on every row (`"FORDEAD"`,
-`"FAST"` or `"RECONFORT"`) so the field crew knows which pipeline
-raised the alert. Default `"FORDEAD"`. The function samples any
+`"FAST"`, `"RECONFORT"` or `"ICD"`) so the field crew knows which
+pipeline raised the alert. Default `"FORDEAD"`. The function samples any
 single-layer categorical `alert_raster` by `classes`; for
 `"RECONFORT"` the caller passes the broadleaf class raster (codes
 1 sain / 2 dépérissant / 3 très-dépérissant) with `classes = c(2, 3)`,
-`control_classes = c(1)`.}
+`control_classes = c(1)`. For `"ICD"` the caller passes the `"niveau"`
+layer of [read_icd_raster()]: levels 0 normal, 1 watch, 2 alert, 3 strong
+alert, 4 repeated alert, in increasing severity as for FAST and FORDEAD,
+so the defaults `classes = c(3L, 4L)` and `control_classes = c(0L)` apply
+unchanged. With `weighting = "continuous"`, no ICD layer is proposed:
+`icd_min` lowers with severity (the reverse of what `weight_raster`
+expects), so the caller must supply a severity raster oriented the right
+way.}
 
 \item{weighting}{One of `"uniform"` (default) or `"continuous"`.
 `"uniform"` keeps the historical per-class unequal-probability GRTS,
