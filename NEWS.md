@@ -1,4 +1,4 @@
-# nemeton 2026.11.52.9000 (development)
+# nemeton 2026.11.53.9000 (development)
 
 - **Prix de reference du bois sur pied pour P4** (mission 118). `p4_prix_reference(foret, categorie)` rend la table
   `inst/extdata/p4_prix_reference.csv` (36 prix, chacun avec source, page, licence et annee) : foret privee, France Bois Foret,
@@ -20,6 +20,25 @@
   `niveau` de `read_icd_raster()` (0 normal, 1 surveillance, 2 alerte, 3 alerte forte, 4 alerte repetee : gravite croissante,
   comme FAST et FORDEAD), avec les classes par defaut `c(3, 4)` et le temoin `0`. Aucune couche continue de l'ICD n'est
   proposee pour `weighting = "continuous"` : `icd_min` baisse avec la gravite, a l'inverse de ce qu'attend `weight_raster`.
+
+# nemeton 2026.11.53 (2026-11-29)
+
+- **feat : la source Sentinel-2 est gravée dans les rasters FAST.** Constat du
+  2026-11-29 (zone 76) : après un FAST sur THEIA, ni le COG continu ni le masque
+  0-4 ne disaient s'ils venaient de Sen2Cor ou de THEIA, parce que
+  `compute_fast_alert_mask()` n'avait pas d'argument `source_s2` et que l'app
+  l'appelait avec le seul dossier `sentinel2_theia`.
+  `compute_fast_alert_mask()` gagne `source_s2 = NULL`, transmis à
+  `read_fast_alert_raster()`. Le masque 0-4 porte le tag GeoTIFF `source_s2`
+  comme le COG continu, et la source entre dans son nom adressé par contenu : un
+  masque Sen2Cor et un masque THEIA ne partagent jamais un fichier.
+  `read_fast_alert_mask()` rend `attr(, "source_s2")` quand le fichier est tagué.
+  Un COG continu déjà en cache sans tag est retagué au premier appel qui donne
+  la source, sans recalcul ni changement de nom. Sans `source_s2`, comportement,
+  noms et fichiers inchangés. Brief de câblage de l'app :
+  `specs/073-dossiers-par-source/brief-nemetonshiny-fast-source.md` (dont le
+  plan de tirage de validation, qui peut aujourd'hui réutiliser un masque de
+  l'autre source).
 
 # nemeton 2026.11.52 (2026-11-29)
 

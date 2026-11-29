@@ -10,6 +10,11 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.53] - 2026-11-29
+
+### Added
+- `compute_fast_alert_mask()` gains `source_s2`: passed to `read_fast_alert_raster()`, the 0-4 mask carries the `source_s2` GeoTIFF tag and the source enters its content-addressed name; `read_fast_alert_mask()` returns `attr(, "source_s2")` for a tagged file; an untagged cached continuous COG is re-tagged when the source is given. Without `source_s2`, nothing changes.
+
 ## [2026.11.52] - 2026-11-29
 
 ### Added

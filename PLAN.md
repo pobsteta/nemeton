@@ -194,6 +194,12 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-11-29 — FAST : source Sentinel-2 gravée dans le COG et le masque, release `2026.11.53`
+
+- Question de Pascal : comment savoir si les pixels FAST viennent de THEIA ou de Sen2Cor ? Une carte ne mélange jamais les deux (un seul dossier de scènes par calcul), mais aucun raster ne portait le tag `source_s2` : l'app (2026.11.6.9032) appelle `compute_fast_alert_mask()` avec `cache_dir = sentinel2_theia`, sans source, et la fonction n'avait pas l'argument.
+- Cœur : `compute_fast_alert_mask(source_s2 = )` transmis à `read_fast_alert_raster()` ; tag `source_s2` sur le masque 0-4, source dans le hash de son nom (seulement si donnée) ; `read_fast_alert_mask()` rend `attr(, "source_s2")` ; COG en cache non tagué retagué au cache-hit. `.Rd` édités à la main. Test `tests/testthat/test-fast-source-tag.R` ; tests FAST, ICD, FORDEAD, RECONFORT, dossiers par source verts.
+- App : brief `specs/073-dossiers-par-source/brief-nemetonshiny-fast-source.md` (copie dans `briefs/vers-nemetonshiny/2026-11-29-fast-source-s2.md`) : passer la source effective dans `.compute_fast_mask()` et `.resolve_alert_raster()`, et ne plus réutiliser dans `fast_sampling/` un masque d'une autre source.
+
 ### 2026-11-29 — Dossiers par source Sentinel-2 (mission 108), release `2026.11.52`
 
 - Release du cœur portant la PR #724 (mission 108) : dossiers `_sen2cor` / `_theia` par source, **interrupteur `nemeton.dossiers_par_source` éteint par défaut**, migration `s2_migrer_dossiers_source()`, correction des zones ≥ 100000. Aucun changement cassant option éteinte. Prépare les missions 109 (app) et 111 (nemetonmcp).

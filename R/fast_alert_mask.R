@@ -84,6 +84,12 @@
 #'   monitoring zone polygon (the managed UGF perimeter) are set to `NA`.
 #' @param mask_polygon Optional `sf`/`sfc` polygon used as the zone mask
 #'   instead of the polygon stored for the zone in the database.
+#' @param source_s2 Sentinel-2 reflectance source, `NULL` (default),
+#'   `"sen2cor"` or `"theia"`. Passed through to [read_fast_alert_raster()]
+#'   (folder of that source, calibration warning, `source_s2` GeoTIFF tag on the
+#'   continuous COG). The persisted 0-4 mask carries the same `source_s2` tag,
+#'   and the source enters its content-addressed name, so a Sen2Cor and a THEIA
+#'   mask never share a file. `NULL`: behaviour, names and files unchanged.
 #' @return Invisibly, the absolute path to the persisted TIF, or
 #'   `NULL` if [read_fast_alert_raster()] returned `NULL` (no scene
 #'   in the window or empty cache).
@@ -114,8 +120,10 @@ compute_fast_alert_mask <- function(con, zone_id,
                                     mask_polygon    = NULL,
                                     cache_result     = TRUE,
                                     result_cache_dir = NULL,
-                                    parallel         = FALSE) {
+                                    parallel         = FALSE,
+                                    source_s2        = NULL) {
   mode  <- match.arg(mode)
+  source_s2 <- .s2_source_valider(source_s2)
   # Mode-dependent default index (mirror of read_fast_alert_raster):
   # NDVI for count/rolling, NDMI for trend. Explicit `index` wins.
   if (missing(index)) {
@@ -135,7 +143,11 @@ compute_fast_alert_mask <- function(con, zone_id,
   # Derive mask_cache_dir from cache_dir when not provided. Mirrors the
   # convention used by `run_fordead_dieback()` for `<...>/fordead/`.
   if (is.null(mask_cache_dir)) {
-    cache_dir <- .s2_dossier_lecture(cache_dir, NULL, "fast")
+    cache_dir <- if (is.null(source_s2)) {
+      .s2_dossier_lecture(cache_dir, NULL, "fast")
+    } else {
+      .s2_dossier_si_source(cache_dir, source_s2)
+    }
     mask_cache_dir <- .s2_dossier_frere(cache_dir, "fast")
   }
   if (!dir.exists(mask_cache_dir)) {
@@ -174,7 +186,8 @@ compute_fast_alert_mask <- function(con, zone_id,
     mask_polygon     = mask_polygon,
     cache_result     = cache_result,
     result_cache_dir = result_cache_dir,
-    parallel         = parallel
+    parallel         = parallel,
+    source_s2        = source_s2
   )
   if (is.null(cont)) {
     cli::cli_alert_info("No FAST alert raster to persist for zone {.val {zid}}.")
@@ -201,6 +214,12 @@ compute_fast_alert_mask <- function(con, zone_id,
   mask <- terra::classify(cont, rcl, include.lowest = TRUE, right = TRUE)
   mask <- terra::as.int(mask)
   names(mask) <- "fast_alert_class"
+  # La source voyage avec le masque (tag GeoTIFF `source_s2`, comme le COG
+  # continu) : sans elle, un masque Sen2Cor et un masque THEIA du meme dossier
+  # `fast*/zone_<id>/` sont indiscernables (constate le 2026-11-29).
+  if (!is.null(source_s2)) {
+    try(terra::metags(mask) <- c(source_s2 = source_s2), silent = TRUE)
+  }
 
   # v0.198.0 — nom adressé par le contenu (brief nemetonshiny 2026-09-23).
   # L'ancien horodatage à la seconde faisait tomber deux masques distincts
@@ -209,7 +228,8 @@ compute_fast_alert_mask <- function(con, zone_id,
   # adossé au disque. Le hash porte sur la grille, les valeurs discrétisées
   # et (index, mode) : deux appels identiques rendent le même fichier sans
   # le réécrire, deux appels différents ne peuvent plus se télescoper.
-  out_path <- file.path(zone_dir, .fast_alert_mask_filename(mask, index, mode))
+  out_path <- file.path(zone_dir, .fast_alert_mask_filename(mask, index, mode,
+                                                            source_s2 = source_s2))
   if (file.exists(out_path)) {
     # Même contenu déjà persisté : on ne réécrit pas (un SpatRaster ouvert
     # dessus reste valide) ; on rafraîchit seulement le mtime pour le LRU
@@ -248,15 +268,19 @@ compute_fast_alert_mask <- function(con, zone_id,
 # seuil, fenêtre, paramètres de tendance, bornes, polygone de masque)
 # sans avoir à en tenir la liste. `index` et `mode` sont repris en clair
 # pour la lisibilité et entrent aussi dans le hash.
-.fast_alert_mask_filename <- function(mask, index, mode) {
-  h <- rlang::hash(list(
+# `source_s2` n'entre dans le hash que s'il est donne : sans source, les noms
+# restent ceux d'avant (aucun masque existant ne change de nom).
+.fast_alert_mask_filename <- function(mask, index, mode, source_s2 = NULL) {
+  cle <- list(
     index  = index,
     mode   = mode,
     crs    = terra::crs(mask),
     ext    = as.vector(terra::ext(mask)),
     res    = terra::res(mask),
     values = terra::values(mask, mat = FALSE)
-  ))
+  )
+  if (!is.null(source_s2)) cle$source_s2 <- source_s2
+  h <- rlang::hash(cle)
   sprintf("fast_alert_%s_%s_%s.tif", toupper(index), tolower(mode),
           substr(h, 1L, 16L))
 }
@@ -328,7 +352,9 @@ compute_fast_alert_mask <- function(con, zone_id,
 #' @param mask_polygon Optional `sf`/`sfc` polygon used as the zone mask
 #'   instead of the polygon stored for the zone in the database.
 #' @return A `terra::SpatRaster` (single layer, categorical 0-4) or
-#'   `NULL`.
+#'   `NULL`. When the file carries a `source_s2` GeoTIFF tag (written by
+#'   [compute_fast_alert_mask()] called with `source_s2`), the raster has a
+#'   `source_s2` attribute (`"sen2cor"` or `"theia"`).
 #'
 #' @section Lifecycle:
 #' Experimental: may change in any release, without deprecation (spec 057).
@@ -382,11 +408,24 @@ read_fast_alert_mask <- function(con,
   # TIFs written by compute_fast_alert_mask() before v0.49.0 (which
   # were not masked at write). A re-mask on an already-masked raster
   # is a no-op (NAs stay NAs).
+  src <- .fast_tag_source(out)
   if (isTRUE(apply_zone_mask)) {
     poly <- mask_polygon %||%
       (if (!is.null(con)) tryCatch(.get_zone_aoi(con, zid),
                                    error = function(e) NULL) else NULL)
     out <- .apply_zone_mask(out, poly)
   }
+  if (!is.null(src)) attr(out, "source_s2") <- src
   out
+}
+
+# Source Sentinel-2 lue dans le tag GeoTIFF `source_s2` d'un raster FAST
+# (COG continu ou masque 0-4) : "sen2cor", "theia", ou NULL (tag absent :
+# fichier ecrit sans source, ou avant 2026.11.53).
+.fast_tag_source <- function(r) {
+  m <- tryCatch(terra::metags(r), error = function(e) NULL)
+  if (is.null(m) || !NROW(m)) return(NULL)
+  v <- if (is.data.frame(m)) m$value[m$name == "source_s2"] else m[["source_s2"]]
+  v <- as.character(v)
+  if (length(v) == 1L && v %in% c("sen2cor", "theia")) v else NULL
 }
