@@ -13,6 +13,24 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.11.56\] - 2026-11-30
+
+### Added
+
+- [`indicateur_p4_rendement_net()`](https://pobsteta.github.io/nemeton/reference/indicateur_p4_rendement_net.md)
+  outputs `p4_capital` (EUR/ha) and `p4_gain_valeur` (EUR/ha/yr), the
+  capital and gain actually used.
+
+### Fixed
+
+- [`p4_synthese_foret()`](https://pobsteta.github.io/nemeton/reference/p4_synthese_foret.md),
+  [`p4_ruine_foret()`](https://pobsteta.github.io/nemeton/reference/p4_ruine_foret.md)
+  and
+  [`p4_prioriser()`](https://pobsteta.github.io/nemeton/reference/p4_prioriser.md)
+  fall back on `p4_capital` when `capital_field` is absent;
+  [`p4_ruine_foret()`](https://pobsteta.github.io/nemeton/reference/p4_ruine_foret.md)
+  no longer fails with “differing number of rows”.
+
 ## \[2026.11.55\] - 2026-11-29
 
 ### Added

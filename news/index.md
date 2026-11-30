@@ -1,6 +1,10 @@
 # Changelog
 
-## nemeton 2026.11.55.9000 (development)
+## nemeton 2026.11.56 (2026-11-30)
+
+Resume : P4 expose le capital et le gain qu’il utilise ; la synthese et
+la ruine fonctionnent quand P4 est calcule depuis des prix. Aucun
+changement cassant : le calcul de P4 ne change pas.
 
 - **P4 : capital et gain exposes, synthese et ruine sans colonne
   `capital`** (mission 121).

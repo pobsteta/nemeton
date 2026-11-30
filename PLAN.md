@@ -269,6 +269,13 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-11-30 — Release `2026.11.56` : capital P4 expose
+
+- Contient la mission 121 (PR \#733) : `p4_capital` et `p4_gain_valeur`
+  en sortie de P4, synthese et ruine sans colonne `capital`. Prealable a
+  l’ecran des prix P4 de l’application (mission 119). Aucun changement
+  cassant.
+
 ### 2026-11-29 — Release `2026.11.55` : validation ICD, disposition par projet, prix de reference P4
 
 - Contient les missions 115, 117 et 118 (PR \#727) : l’ICD source du
