@@ -139,6 +139,18 @@ Voie `acquisition = "sen2cor"` de
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer
 (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-11-29* (mission 121, cycle dev `2026.11.55.9000`,
+branche `travail-121`, non poussee) : `p4_capital` et `p4_gain_valeur`
+exposes par
+[`indicateur_p4_rendement_net()`](https://pobsteta.github.io/nemeton/reference/indicateur_p4_rendement_net.md)
+;
+[`p4_synthese_foret()`](https://pobsteta.github.io/nemeton/reference/p4_synthese_foret.md),
+[`p4_ruine_foret()`](https://pobsteta.github.io/nemeton/reference/p4_ruine_foret.md)
+et
+[`p4_prioriser()`](https://pobsteta.github.io/nemeton/reference/p4_prioriser.md)
+s’y replient sans colonne `capital` (fin de « differing number of rows
+»). Tests : `test-indicator-p4-capital-gain.R`.
+
 **Journal** — *2026-11-29* (mission 118, cycle dev `2026.11.52.9000`,
 branche `travail-115`, non poussee) : table de reference des prix du
 bois sur pied (`inst/extdata/p4_prix_reference.csv`, 14 lignes foret

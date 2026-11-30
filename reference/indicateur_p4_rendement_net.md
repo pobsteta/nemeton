@@ -67,7 +67,10 @@ indicateur_p4_rendement_net(
 
 ## Value
 
-`units` with `P4`, `P4_norm`, `p4_rendement_brut`, `p4_perte_<alea>`,
+`units` with `P4`, `P4_norm`, `p4_rendement_brut`, `p4_capital` and
+`p4_gain_valeur` (EUR/ha and EUR/ha/yr actually used, supplied or
+computed from the prices; `NA` where P4 is `NA` for lack of a price;
+supplied columns are never modified), `p4_perte_<alea>`,
 `p4_pertes_attendues`, `p4_rendement_geometrique`, `p4_taux_exige`,
 `p4_ecart`, `p4_decision`, `p4_alea_dominant`, `p4_signal_seulement`,
 `p4_ndp` and `p4_status`.

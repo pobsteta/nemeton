@@ -30,7 +30,10 @@ p4_ruine_foret(
 
 - capital_field, surface_field:
 
-  Capital (EUR/ha) and area (ha) columns.
+  Capital (EUR/ha) and area (ha) columns. When `capital_field` is
+  absent, the column `p4_capital` of
+  [`indicateur_p4_rendement_net()`](https://pobsteta.github.io/nemeton/reference/indicateur_p4_rendement_net.md)
+  is used.
 
 - id_field:
 

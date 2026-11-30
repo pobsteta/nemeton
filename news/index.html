@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.55</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.55.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,6 +117,11 @@
       <small>Source: <a href="https://github.com/pobsteta/nemeton/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.11.55.9000" id="nemeton-202611559000-development">nemeton 2026.11.55.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202611559000-development"></a></h2>
+<ul><li>
+<strong>P4 : capital et gain exposes, synthese et ruine sans colonne <code>capital</code></strong> (mission 121). <code><a href="../reference/indicateur_p4_rendement_net.html">indicateur_p4_rendement_net()</a></code> ajoute <code>p4_capital</code> (EUR/ha) et <code>p4_gain_valeur</code> (EUR/ha/an) : le capital et le gain effectivement utilises, fournis ou calcules depuis P1, P2 et les prix ; NA la ou P4 est NA faute de prix ; les colonnes <code>capital</code> et <code>gain_valeur</code> fournies ne sont jamais modifiees. <code><a href="../reference/p4_synthese_foret.html">p4_synthese_foret()</a></code>, <code><a href="../reference/p4_ruine_foret.html">p4_ruine_foret()</a></code> et <code><a href="../reference/p4_prioriser.html">p4_prioriser()</a></code> se replient sur <code>p4_capital</code> quand <code>capital_field</code> est absent. Corrige l’erreur « differing number of rows » de <code><a href="../reference/p4_ruine_foret.html">p4_ruine_foret()</a></code> : sans colonne de capital, <code>k</code> etait un vecteur vide, donc <code><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">which.max()</a></code> rendait <code>integer(0)</code> et <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame()</a></code> recevait des colonnes de longueurs differentes ; une UGF sans capital est maintenant ecartee, et un tableau sans aucun capital ne leve plus d’erreur. Le calcul de P4 ne change pas.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.11.55" id="nemeton-20261155-2026-11-29">nemeton 2026.11.55 (2026-11-29)<a class="anchor" aria-label="anchor" href="#nemeton-20261155-2026-11-29"></a></h2>
 <p>Resume : le plan de validation accepte l’ICD comme source ; <code><a href="../reference/s2_disposition_projet.html">s2_disposition_projet()</a></code> (exportee) et une migration des dossiers Sentinel-2 plus complete ; la table de reference des prix du bois sur pied (France Bois Foret et ONF) pour P4. Aucun changement cassant : le calcul par defaut de P4 ne change pas, la disposition par source reste eteinte par defaut, <code><a href="../reference/create_validation_sampling_plan.html">create_validation_sampling_plan()</a></code> gagne une valeur sans changer de signature.</p>

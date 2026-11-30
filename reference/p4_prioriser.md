@@ -44,7 +44,10 @@ p4_prioriser(
 - id_field, capital_field, surface_field:
 
   Column names (default: row position, `capital`, `surface_ha`; the area
-  of an `sf` object is used when `surface_field` is absent).
+  of an `sf` object is used when `surface_field` is absent). When
+  `capital_field` is absent, the column `p4_capital` of
+  [`indicateur_p4_rendement_net()`](https://pobsteta.github.io/nemeton/reference/indicateur_p4_rendement_net.md)
+  is used.
 
 ## Value
 
