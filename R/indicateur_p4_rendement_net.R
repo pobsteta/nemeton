@@ -48,6 +48,14 @@
   as.data.frame(d)
 }
 
+# Colonne de capital (ou de gain) : celle demandee, sinon `repli` (p4_capital,
+# p4_gain_valeur) ; NA partout si aucune n'existe, jamais un vecteur vide.
+.p4_colonne_valeur <- function(units, champ, repli) {
+  if (champ %in% names(units)) return(as.numeric(units[[champ]]))
+  if (repli %in% names(units)) return(as.numeric(units[[repli]]))
+  rep(NA_real_, nrow(units))
+}
+
 .p4_surface <- function(units, surface_field) {
   if (surface_field %in% names(units)) return(as.numeric(units[[surface_field]]))
   if (inherits(units, "sf")) return(as.numeric(sf::st_area(units)) / 1e4)
@@ -107,7 +115,10 @@
 #'   a `ndp` column of `units` is also honoured. Unknown means signal only.
 #'
 #' @return `units` with `P4`, `P4_norm`, `p4_rendement_brut`,
-#'   `p4_perte_<alea>`, `p4_pertes_attendues`, `p4_rendement_geometrique`,
+#'   `p4_capital` and `p4_gain_valeur` (EUR/ha and EUR/ha/yr actually used,
+#'   supplied or computed from the prices; `NA` where P4 is `NA` for lack of a
+#'   price; supplied columns are never modified), `p4_perte_<alea>`,
+#'   `p4_pertes_attendues`, `p4_rendement_geometrique`,
 #'   `p4_taux_exige`, `p4_ecart`, `p4_decision`, `p4_alea_dominant`,
 #'   `p4_signal_seulement`, `p4_ndp` and `p4_status`.
 #'
@@ -227,6 +238,9 @@ indicateur_p4_rendement_net <- function(units,
   }
 
   units$P4 <- net
+  # Capital et gain effectivement utilises (fournis ou calcules), pour l'aval
+  units$p4_capital <- capital
+  units$p4_gain_valeur <- gain
   units$P4_norm <- .p4_norme(net, p$plafond_score)
   units$p4_rendement_brut <- brut
   for (a in .P4_ALEAS) units[[paste0("p4_perte_", a)]] <- unname(pm[, a])

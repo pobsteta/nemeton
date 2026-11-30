@@ -661,7 +661,8 @@ p4_options <- function(ugf_p4, regles = NULL, ruine = NULL, axes = c("B", "N"),
 #' @param parametres P4 parameters, default [p4_parametres()].
 #' @param id_field,capital_field,surface_field Column names (default: row
 #'   position, `capital`, `surface_ha`; the area of an `sf` object is used when
-#'   `surface_field` is absent).
+#'   `surface_field` is absent). When `capital_field` is absent, the column
+#'   `p4_capital` of [indicateur_p4_rendement_net()] is used.
 #'
 #' @return A list: `ugf` (all units: `manque_a_gagner_eur_an`, `confiance_ndp`,
 #'   `priorite`, `rang`, `dominee`, `signal_seulement`, `concentrante`),
@@ -676,12 +677,12 @@ p4_options <- function(ugf_p4, regles = NULL, ruine = NULL, axes = c("B", "N"),
 p4_prioriser <- function(ugf_p4, pareto = NULL, ruine = NULL, parametres = NULL,
                          id_field = NULL, capital_field = "capital", surface_field = "surface_ha") {
   p <- .p4_params(parametres)
-  .p4_exiger(ugf_p4, c("p4_ecart", "p4_decision", "p4_signal_seulement", "p4_ndp", capital_field))
+  .p4_exiger(ugf_p4, c("p4_ecart", "p4_decision", "p4_signal_seulement", "p4_ndp"))
   n <- nrow(ugf_p4)
   ids <- .p4_ids_ugf(ugf_p4, id_field)
   par <- .p4_statut_pareto(pareto, n)
   ha <- .p4_surface(ugf_p4, surface_field)
-  k <- as.numeric(ugf_p4[[capital_field]])
+  k <- .p4_colonne_valeur(ugf_p4, capital_field, "p4_capital")
   conc <- .p4_concentrantes(ruine)
   manque <- pmax(0, -ugf_p4$p4_ecart - p$seuil_decision) * k * ha
   conf <- .p4_confiance_ndp(ugf_p4$p4_ndp)

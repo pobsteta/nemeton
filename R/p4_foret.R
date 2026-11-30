@@ -6,7 +6,9 @@
 #'
 #' @param units Output of [indicateur_p4_rendement_net()].
 #' @param capital_field,surface_field Capital (EUR/ha) and area (ha) columns;
-#'   without `surface_field`, the area of an `sf` object is used.
+#'   without `surface_field`, the area of an `sf` object is used. When
+#'   `capital_field` is absent, the column `p4_capital` of
+#'   [indicateur_p4_rendement_net()] is used.
 #' @param parametres Parameter list; default [p4_parametres()].
 #'
 #' @return A list: `rendement_net_foret`, `part_capital_ecart_negatif`,
@@ -23,7 +25,7 @@ p4_synthese_foret <- function(units, capital_field = "capital",
                               surface_field = "surface_ha", parametres = NULL) {
   p <- .p4_params(parametres)
   ha <- .p4_surface(units, surface_field)
-  k <- as.numeric(units[[capital_field]])
+  k <- .p4_colonne_valeur(units, capital_field, "p4_capital")
   ok <- !is.na(units$P4) & !is.na(k) & !is.na(ha)
   if (any(!ok)) {
     cli::cli_warn("{sum(!ok)} unit(s) without P4 left out of the forest summary.",
@@ -61,6 +63,8 @@ p4_synthese_foret <- function(units, capital_field = "capital",
 #' @param units Output of [indicateur_p4_rendement_net()] (needs the `R*_norm`
 #'   columns).
 #' @param capital_field,surface_field Capital (EUR/ha) and area (ha) columns.
+#'   When `capital_field` is absent, the column `p4_capital` of
+#'   [indicateur_p4_rendement_net()] is used.
 #' @param id_field Optional unit identifier column (default: row position).
 #' @param parametres Parameter list; default [p4_parametres()].
 #'
@@ -80,7 +84,7 @@ p4_ruine_foret <- function(units, capital_field = "capital",
                            parametres = NULL) {
   p <- .p4_params(parametres)
   ha <- .p4_surface(units, surface_field)
-  k <- as.numeric(units[[capital_field]])
+  k <- .p4_colonne_valeur(units, capital_field, "p4_capital")
   ids <- if (is.null(id_field)) as.character(seq_len(nrow(units))) else as.character(units[[id_field]])
   dom <- .p4_dommages(units, p)
   w <- ha * k
@@ -95,7 +99,7 @@ p4_ruine_foret <- function(units, capital_field = "capital",
     sinistre <- if (x$portee == "systemique") sum(s, na.rm = TRUE) else max(s, na.rm = TRUE)
     tot <- sum(s, na.rm = TRUE)
     part <- s / tot
-    i1 <- which.max(s)
+    i1 <- if (any(ok)) which.max(s) else NA_integer_
     data.frame(
       alea = a, portee = x$portee,
       perte_sinistre_eur = sinistre,

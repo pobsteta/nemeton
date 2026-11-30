@@ -25,7 +25,8 @@ p4_prioriser(
 
 \item{id_field, capital_field, surface_field}{Column names (default: row
 position, \code{capital}, \code{surface_ha}; the area of an \code{sf} object is used when
-\code{surface_field} is absent).}
+\code{surface_field} is absent). When \code{capital_field} is absent, the column
+\code{p4_capital} of \code{\link[=indicateur_p4_rendement_net]{indicateur_p4_rendement_net()}} is used.}
 }
 \value{
 A list: \code{ugf} (all units: \code{manque_a_gagner_eur_an}, \code{confiance_ndp},

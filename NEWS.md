@@ -1,3 +1,13 @@
+# nemeton 2026.11.55.9000 (development)
+
+- **P4 : capital et gain exposes, synthese et ruine sans colonne `capital`** (mission 121). `indicateur_p4_rendement_net()` ajoute
+  `p4_capital` (EUR/ha) et `p4_gain_valeur` (EUR/ha/an) : le capital et le gain effectivement utilises, fournis ou calcules depuis
+  P1, P2 et les prix ; NA la ou P4 est NA faute de prix ; les colonnes `capital` et `gain_valeur` fournies ne sont jamais modifiees.
+  `p4_synthese_foret()`, `p4_ruine_foret()` et `p4_prioriser()` se replient sur `p4_capital` quand `capital_field` est absent.
+  Corrige l'erreur « differing number of rows » de `p4_ruine_foret()` : sans colonne de capital, `k` etait un vecteur vide, donc
+  `which.max()` rendait `integer(0)` et `data.frame()` recevait des colonnes de longueurs differentes ; une UGF sans capital est
+  maintenant ecartee, et un tableau sans aucun capital ne leve plus d'erreur. Le calcul de P4 ne change pas.
+
 # nemeton 2026.11.55 (2026-11-29)
 
 Resume : le plan de validation accepte l'ICD comme source ; `s2_disposition_projet()` (exportee) et une migration des dossiers Sentinel-2 plus complete ; la table de reference des prix du bois sur pied (France Bois Foret et ONF) pour P4. Aucun changement cassant : le calcul par defaut de P4 ne change pas, la disposition par source reste eteinte par defaut, `create_validation_sampling_plan()` gagne une valeur sans changer de signature.

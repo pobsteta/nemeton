@@ -16,7 +16,9 @@ p4_ruine_foret(
 \item{units}{Output of \code{\link[=indicateur_p4_rendement_net]{indicateur_p4_rendement_net()}} (needs the \verb{R*_norm}
 columns).}
 
-\item{capital_field, surface_field}{Capital (EUR/ha) and area (ha) columns.}
+\item{capital_field, surface_field}{Capital (EUR/ha) and area (ha) columns.
+When \code{capital_field} is absent, the column \code{p4_capital} of
+\code{\link[=indicateur_p4_rendement_net]{indicateur_p4_rendement_net()}} is used.}
 
 \item{id_field}{Optional unit identifier column (default: row position).}
 

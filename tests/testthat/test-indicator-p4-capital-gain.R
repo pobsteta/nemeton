@@ -95,3 +95,64 @@ test_that("the P4 source file has no non-ASCII character", {
   skip_if(!nzchar(f))
   expect_false(any(grepl("[^\x01-\x7F]", readLines(f, warn = FALSE), perl = TRUE)))
 })
+
+# --- Mission 121 : capital et gain exposes dans la sortie ------------------
+
+.u_prix <- function() {
+  data.frame(
+    vocation = c("production", "production", "production"),
+    species = c("QUPE", "FASY", "QUPE"),
+    surface_ha = c(10, 5, 8),
+    P1 = c(200, 150, 250), P2 = c(5, 4, 6),
+    R1_norm = 70, R2_norm = 40, R3_norm = 45, R4_norm = 80,
+    stringsAsFactors = FALSE
+  )
+}
+.p_prix <- function() {
+  pr <- p4_prix_par_essence("privee")
+  p4_parametres(surcharge = list(prix = list(par_essence = as.list(pr))))
+}
+
+test_that("computed capital and gain are exposed and feed the forest summary and ruin", {
+  u <- .u_prix()
+  p <- .p_prix()
+  r <- suppressMessages(indicateur_p4_rendement_net(u, parametres = p))
+  prix <- unname(unlist(p$prix$par_essence)[u$species])
+  expect_equal(r$p4_capital, u$P1 * prix)
+  expect_equal(r$p4_gain_valeur, u$P2 * prix)
+  expect_false("capital" %in% names(r))
+  s <- p4_synthese_foret(r, parametres = p)
+  expect_true(all(is.finite(unlist(s[c("rendement_net_foret", "capital_total_eur", "gain_net_eur_an")]))))
+  expect_equal(s$capital_total_eur, sum(u$surface_ha * u$P1 * prix))
+  expect_no_error(z <- p4_ruine_foret(r, parametres = p))
+  expect_true(all(is.finite(z$aleas$perte_sinistre_eur)))
+})
+
+test_that("supplied capital and gain are unchanged", {
+  r <- suppressMessages(indicateur_p4_rendement_net(.ref_p4()))
+  expect_equal(r$capital, .ref_p4()$capital)
+  expect_equal(r$gain_valeur, .ref_p4()$gain_valeur)
+  expect_equal(r$p4_capital, .ref_p4()$capital)
+  expect_equal(r$p4_gain_valeur, .ref_p4()$gain_valeur)
+})
+
+test_that("a unit without price has NA capital and is left out of the summary and ruin", {
+  u <- .u_prix()
+  u$species[2] <- "XXXX"
+  p <- .p_prix()
+  r <- suppressWarnings(suppressMessages(indicateur_p4_rendement_net(u, parametres = p)))
+  expect_true(is.na(r$P4[2]))
+  expect_true(is.na(r$p4_capital[2]))
+  expect_warning(s <- p4_synthese_foret(r, parametres = p), class = "nemeton_p4_ugf_exclue")
+  expect_true(is.finite(s$rendement_net_foret))
+  expect_equal(s$capital_total_eur, sum(u$surface_ha[-2] * r$p4_capital[-2]))
+  z <- p4_ruine_foret(r, parametres = p)
+  expect_true(all(is.finite(z$aleas$perte_sinistre_eur)))
+})
+
+test_that("the ruin table does not fail when no unit has a capital", {
+  u <- .u_prix()
+  u$species <- "XXXX"
+  r <- suppressWarnings(suppressMessages(indicateur_p4_rendement_net(u, parametres = .p_prix())))
+  expect_no_error(suppressWarnings(p4_ruine_foret(r, parametres = .p_prix())))
+})
