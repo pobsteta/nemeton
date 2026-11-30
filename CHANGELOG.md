@@ -10,6 +10,14 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.11.56] - 2026-11-30
+
+### Added
+- `indicateur_p4_rendement_net()` outputs `p4_capital` (EUR/ha) and `p4_gain_valeur` (EUR/ha/yr), the capital and gain actually used.
+
+### Fixed
+- `p4_synthese_foret()`, `p4_ruine_foret()` and `p4_prioriser()` fall back on `p4_capital` when `capital_field` is absent; `p4_ruine_foret()` no longer fails with "differing number of rows".
+
 ## [2026.11.55] - 2026-11-29
 
 ### Added
