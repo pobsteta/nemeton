@@ -18,7 +18,9 @@
     (anomalie du fichier ; regle retenue parce qu'elle previent des que la donnee n'est pas de la source declaree).
   - Chaque lecteur cherche son propre fichier : quand une source n'a qu'une partie d'un run, le masque FORDEAD et
     `first_anomaly` (ou la carte et la serie) **peuvent venir de deux sources differentes** ; l'attribut de chacun le dit.
-    Sans source donnee, et avec un run complet dans une source, carte et serie viennent de la meme source (teste).
+    Sans source donnee, et avec un run complet dans une source, carte et serie viennent de la meme source (teste). Les series
+    prennent le run **complet** le plus recent de chaque source (FORDEAD : `coeff_model.tif` et `crswir_stack.tif` ; RECONFORT :
+    `crswir_stack.tif` et `crre_stack.tif`) : un run recent incomplet ne masque pas un run complet plus ancien.
   - `reconfort_resultat_existant()` reste hors du repli : il decide s'il faut recalculer, et servir l'autre source ferait passer
     un resultat de l'autre source pour celui demande, donc empecherait le calcul demande.
   - `.locate_fordead_model_bundle()` et `.locate_reconfort_features_bundle()` ne changent pas : les series par pixel ne passent

@@ -412,3 +412,21 @@ test_that("FAST : le tag prime sur le dossier, et le repli compare l'etiquette a
   expect_identical(attr(m, "source_s2"), "theia")
   expect_true(attr(m, "source_s2_repli"))
 })
+
+test_that("serie FORDEAD : un run recent incomplet ne masque pas un run complet plus ancien de la meme source", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  skip_if_terra_write_broken()
+  L <- r124_projet()
+  ancien <- r124_bundle_fordead(L, "fordead_theia", run = "20260101T000000")
+  recent <- r124_bundle_fordead(L, "fordead_theia", run = "20260201T000000")
+  unlink(file.path(recent, "crswir_stack.tif"))
+  r124_bundle_fordead(L, "fordead_sen2cor", run = "20260301T000000")
+  s <- serie_fordead(L, source_s2 = "theia")
+  expect_s3_class(s, "data.frame")
+  expect_identical(attr(s, "source_s2"), "theia")          # pas de repli sur Sen2Cor
+  expect_false(attr(s, "source_s2_repli"))
+  # la carte vient de la meme source
+  expect_identical(attr(lire_masque(L, source_s2 = "theia"), "source_s2"), "theia")
+  # le run incomplet demande explicitement : aucune source ne l'a complet -> NULL
+  expect_null(serie_fordead(L, source_s2 = "theia", run_id = "20260201T000000"))
+})

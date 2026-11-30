@@ -234,11 +234,21 @@ read_fordead_pixel_series <- function(con, zone_id, xy, crs = 4326,
   # emplacement). Sinon `.locate_fordead_model_bundle()`, inchange.
   trouve <- NULL
   if (.s2_projet_par_source(cache_dir)) {
+    # Bundle complet (coeff_model + crswir_stack) : celui de `run_id`, sinon le
+    # plus recent des bundles COMPLETS de la source (un run recent incomplet ne
+    # masque pas un run complet plus ancien), comme RECONFORT.
+    complet <- function(b) dir.exists(b) &&
+      file.exists(file.path(b, "coeff_model.tif")) &&
+      file.exists(file.path(b, "crswir_stack.tif"))
     trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", function(d) {
-      b <- .fordead_bundle_du_dossier(d, zid, run_id)
-      ok <- !is.null(b) && file.exists(file.path(b, "coeff_model.tif")) &&
-        file.exists(file.path(b, "crswir_stack.tif"))
-      if (ok) b else NULL
+      zd <- file.path(d, sprintf("zone_%d", zid))
+      if (!is.null(run_id)) {
+        b <- file.path(zd, sprintf("model_%s", as.character(run_id)))
+        return(if (complet(b)) b else NULL)
+      }
+      dirs <- list.dirs(zd, recursive = FALSE, full.names = TRUE)
+      dirs <- sort(dirs[grepl("^model_", basename(dirs)) & vapply(dirs, complet, TRUE)])
+      if (length(dirs)) dirs[length(dirs)] else NULL
     })
     if (is.null(trouve)) return(NULL)
     model_dir <- trouve$valeur
