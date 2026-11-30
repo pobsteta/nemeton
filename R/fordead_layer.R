@@ -99,12 +99,17 @@ read_fordead_layer <- function(con,
     if (is.null(trouve)) return(NULL)
     fp <- trouve$valeur
   } else {
+    # Regle d'avant, a l'identique : le dossier resolu, puis
+    # `.locate_fordead_model_bundle()` qui le resout une seconde fois (sans
+    # source : dossier Sen2Cor s'il existe). Ancienne disposition inchangee.
     cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
     if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
       return(NULL)
     }
-    fp <- fichier(cache_dir)
-    if (is.null(fp)) return(NULL)
+    bundle <- .locate_fordead_model_bundle(cache_dir, zid, run_id = run_id)
+    if (is.null(bundle)) return(NULL)
+    fp <- file.path(bundle, sprintf("%s.tif", layer))
+    if (!file.exists(fp)) return(NULL)
   }
   if (!requireNamespace("terra", quietly = TRUE)) {
     stop("Package `terra` required.", call. = FALSE)

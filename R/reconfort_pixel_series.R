@@ -75,6 +75,15 @@ NULL
 #'   on ([s2_dossiers_par_source()]). `NULL` (default): the RECONFORT default
 #'   source folder, the legacy layout, then the other source folder;
 #'   `"theia"` / `"sen2cor"`: that source folder, then the legacy layout.
+#'   In a project in the per-source layout (option on and
+#'   [s2_disposition_projet()] is `"par_source"`), the declared source
+#'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
+#'   read first, then the OTHER source, then the unsuffixed folder (legacy
+#'   location, read before as well); the result then carries the attributes
+#'   `source_s2` (source actually read; at the legacy location, the source
+#'   recorded in the run's `run_meta.json` or `reconfort_run_<id>.json`
+#'   witness, else `NA`) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A `data.frame` ordered by `obs_date`, with columns:
 #'   \describe{
@@ -114,7 +123,17 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
   }
 
   source_s2 <- .s2_source_valider(source_s2)
-  bundle <- .locate_reconfort_features_bundle(cache_dir, zid, run_id, source_s2)
+  # Mission 124 : projet range par source -> meme regle que les cartes. Sinon
+  # `.locate_reconfort_features_bundle()`, inchange.
+  etiquette <- NULL
+  if (.s2_projet_par_source(cache_dir)) {
+    t <- .reconfort_bundle_par_source(cache_dir, zid, run_id, source_s2)
+    if (is.null(t)) return(NULL)
+    bundle <- t$bundle
+    etiquette <- t
+  } else {
+    bundle <- .locate_reconfort_features_bundle(cache_dir, zid, run_id, source_s2)
+  }
   if (is.null(bundle)) return(NULL)
   crswir_fp <- file.path(bundle, "crswir_stack.tif")
   crre_fp   <- file.path(bundle, "crre_stack.tif")
@@ -164,7 +183,40 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
   attr(df, "date_from")          <- or_default(meta$date_from, NA_character_)
   attr(df, "date_to")            <- or_default(meta$date_to,   NA_character_)
   attr(df, "dans_zone_validite") <- dans_zone_validite
+  if (!is.null(etiquette)) df <- .s2_etiqueter(df, etiquette$source, etiquette$repli)
   df
+}
+
+# Bundle `run_<id>/` (avec `crswir_stack.tif` et `crre_stack.tif`) d'un projet
+# range par source (mission 124) : racines de `.reconfort_racines_par_source()`
+# dans l'ordre, le run demande ou le plus recent de la premiere racine qui en a
+# un. Rend `list(bundle, source, repli)` ou NULL. A l'ancien emplacement, la
+# source est celle du temoin `reconfort_run_<id>.json`, sinon du `run_meta.json`
+# du bundle, sinon NA.
+.reconfort_bundle_par_source <- function(cache_dir, zid, run_id, source_s2) {
+  declaree <- .s2_source_declaree(cache_dir, source_s2, "reconfort")
+  rac <- .reconfort_racines_par_source(cache_dir, source_s2)
+  complet <- function(d) dir.exists(d) &&
+    file.exists(file.path(d, "crswir_stack.tif")) && file.exists(file.path(d, "crre_stack.tif"))
+  for (i in seq_along(rac)) {
+    nom <- names(rac)[i]
+    for (zd in .reconfort_zones_racine(rac[[i]], nom, cache_dir, zid)) {
+      b <- if (!is.null(run_id)) {
+        file.path(zd, sprintf("run_%s", as.character(run_id)))
+      } else {
+        dirs <- list.dirs(zd, recursive = FALSE, full.names = TRUE)
+        dirs <- sort(dirs[grepl("^run_", basename(dirs)) & vapply(dirs, complet, TRUE)])
+        if (length(dirs)) dirs[length(dirs)] else NA_character_
+      }
+      if (is.na(b) || !complet(b)) next
+      src <- if (nzchar(nom)) nom else {
+        s0 <- .reconfort_source_zone(zd, sub("^run_", "", basename(b)))
+        if (is.na(s0)) .migration_source_meta(.migration_lire_json(file.path(b, "run_meta.json"))) else s0
+      }
+      return(list(bundle = b, source = src, repli = .s2_est_repli(src, declaree)))
+    }
+  }
+  NULL
 }
 
 
@@ -205,7 +257,9 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
 #'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
 #'   read first, then the OTHER source, then the unsuffixed folder (legacy
 #'   location, read before as well); the result then carries the attributes
-#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2` (source actually read; at the legacy location, the source
+#'   recorded in the run's `run_meta.json` or `reconfort_run_<id>.json`
+#'   witness, else `NA`) and
 #'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A single-band `terra::SpatRaster`, or `NULL` when no mask is
@@ -252,7 +306,8 @@ read_reconfort_alert_mask <- function(con,
         if (!is.null(fp)) break
       }
       if (!is.null(fp)) {
-        src <- if (nzchar(nom)) nom else NA_character_
+        src <- if (nzchar(nom)) nom else .reconfort_source_zone(
+          dirname(fp), sub("^reconfort_mask_(.+)\\.tif$", "\\1", basename(fp)))
         etiquette <- list(source = src, repli = .s2_est_repli(src, declaree))
         break
       }

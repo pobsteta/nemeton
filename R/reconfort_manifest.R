@@ -524,7 +524,9 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 #'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
 #'   read first, then the OTHER source, then the unsuffixed folder (legacy
 #'   location, read before as well); the result then carries the attributes
-#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2` (source actually read; at the legacy location, the source
+#'   recorded in the run's `run_meta.json` or `reconfort_run_<id>.json`
+#'   witness, else `NA`) and
 #'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A `data.frame` with the same columns as
@@ -631,6 +633,14 @@ reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
   z[dir.exists(z)]
 }
 
+# Source d'un run a l'ancien emplacement (mission 124) : `source_s2` (ou
+# `acquisition = "sen2cor"`) du temoin `zone_<id>/reconfort_run_<rid>.json`,
+# sinon NA (source inconnue).
+.reconfort_source_zone <- function(zd, rid) {
+  .migration_source_meta(.migration_lire_json(
+    file.path(zd, sprintf("reconfort_run_%s.json", rid))))
+}
+
 # Manifeste d'un projet range par source (mission 124). Les racines sont lues
 # une a une, dans l'ordre de `.reconfort_racines_par_source()` ; dans chacune, le
 # `final/` (compatible avec la source de la racine, et qui sert `rid0`), puis les
@@ -657,7 +667,10 @@ reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
       rid <- .reconfort_resolve_cache_run(zd, rid0)
       if (is.null(rid)) next
       m <- .reconfort_manifest_zone(zd, rid, include_range)
-      if (nrow(m)) return(.s2_etiqueter(m, src_rac, .s2_est_repli(src_rac, declaree)))
+      if (nrow(m)) {
+        src <- if (nzchar(nom)) nom else .reconfort_source_zone(zd, rid)
+        return(.s2_etiqueter(m, src, .s2_est_repli(src, declaree)))
+      }
     }
   }
   .reconfort_empty_manifest()

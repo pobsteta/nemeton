@@ -1,16 +1,30 @@
 # nemeton 2026.11.56.9000 (development)
 
-- **Repli sur l'autre source Sentinel-2, etiquete** (mission 124, decision de Pascal du 2026-11-30 : « servir l'autre source,
-  etiquetee »). Dans un projet range par source (interrupteur `nemeton.dossiers_par_source` allume **et**
-  `s2_disposition_projet()` = `"par_source"`), `read_fordead_dieback_mask()`, `read_fordead_layer()`,
-  `reconfort_cache_manifest()`, `read_reconfort_alert_mask()` et `read_fast_alert_mask()` lisent la source declaree
-  (`source_s2`, sinon le suffixe du dossier, sinon le defaut de la methode), puis **l'autre source**, puis l'ancien emplacement
-  sans suffixe (deja lu par la regle d'avant, laisse en dernier). Le repli se fait au niveau du resultat (zone, run), pas
-  seulement du dossier. Le resultat porte `attr(, "source_s2")` (source reellement lue, `NA` pour l'ancien emplacement) et
-  `attr(, "source_s2_repli")` (`TRUE` quand l'autre source a ete servie). Cas type : projet declare THEIA dont FORDEAD s'est
-  replie sur Sen2Cor (`fordead_sen2cor`) : la carte n'est plus vide. `read_fast_alert_mask()` gagne l'argument `source_s2`
-  (en dernier, `NULL` par defaut). **Ancienne disposition ou interrupteur eteint : rien ne change**, aucun attribut nouveau.
-  Aucun changement cassant. Hors perimetre : series par pixel (FORDEAD, RECONFORT) et ICD.
+- **Repli sur l'autre source Sentinel-2, etiquete** (mission 124, decisions de Pascal du 2026-11-30 : « servir l'autre source,
+  etiquetee », et le repli s'applique aussi aux series par pixel). Dans un projet range par source (interrupteur
+  `nemeton.dossiers_par_source` allume **et** `s2_disposition_projet()` = `"par_source"`), `read_fordead_dieback_mask()`,
+  `read_fordead_layer()`, `read_fordead_pixel_series()`, `reconfort_cache_manifest()`, `read_reconfort_alert_mask()`,
+  `read_reconfort_pixel_series()` et `read_fast_alert_mask()` lisent la source declaree (`source_s2`, sinon le suffixe du
+  dossier, sinon le defaut de la methode), puis **l'autre source**, puis l'ancien emplacement sans suffixe (deja lu par la regle
+  d'avant, laisse en dernier). Le repli se decide au niveau du resultat (zone, run), pas seulement du dossier. Le resultat porte
+  `attr(, "source_s2")` (source reellement lue) et `attr(, "source_s2_repli")` (`TRUE` quand la source lue est connue et differe
+  de la source declaree). Cas type : projet declare THEIA dont FORDEAD s'est replie sur Sen2Cor (`fordead_sen2cor`) : la carte
+  n'est plus vide. `read_fast_alert_mask()` gagne l'argument `source_s2` (en dernier, `NULL` par defaut).
+  - Source a l'ancien emplacement : RECONFORT la lit dans le `run_meta.json` du `final/` ou dans le temoin
+    `reconfort_run_<id>.json` du run (a defaut le `run_meta.json` du bundle pour la serie), sinon `NA` ; FORDEAD et FAST : `NA`
+    (FAST : le tag du fichier s'il existe).
+  - FAST : le tag `source_s2` du fichier prime sur le dossier, et le repli compare cette etiquette a la source declaree ; un
+    fichier tague `theia` lu dans `fast_alert_mask_sen2cor` d'un projet declare Sen2Cor donne donc `source_s2_repli = TRUE`
+    (anomalie du fichier ; regle retenue parce qu'elle previent des que la donnee n'est pas de la source declaree).
+  - Chaque lecteur cherche son propre fichier : quand une source n'a qu'une partie d'un run, le masque FORDEAD et
+    `first_anomaly` (ou la carte et la serie) **peuvent venir de deux sources differentes** ; l'attribut de chacun le dit.
+    Sans source donnee, et avec un run complet dans une source, carte et serie viennent de la meme source (teste).
+  - `reconfort_resultat_existant()` reste hors du repli : il decide s'il faut recalculer, et servir l'autre source ferait passer
+    un resultat de l'autre source pour celui demande, donc empecherait le calcul demande.
+  - `.locate_fordead_model_bundle()` et `.locate_reconfort_features_bundle()` ne changent pas : les series par pixel ne passent
+    par la nouvelle regle que dans un projet range par source.
+  - **Ancienne disposition ou interrupteur eteint : rien ne change**, aucun attribut nouveau (verifie sur 4 320 appels compares
+    a 2026.11.56 : aucun ecart hors projet migre). Aucun changement cassant. Hors perimetre : lecteurs ICD.
 
 # nemeton 2026.11.56 (2026-11-30)
 

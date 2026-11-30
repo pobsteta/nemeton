@@ -44,7 +44,13 @@ that layout the declared source (\code{source_s2}, else the suffix of
 OTHER source, then the unsuffixed folder; the result carries the
 attributes \code{source_s2} (the \code{source_s2} tag of the file when present,
 else the source of the folder read, \code{NA} for the unsuffixed folder) and
-\code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.}
+\code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.
+The tag wins over the folder, and \code{source_s2_repli} compares the label
+(tag, else folder) with the declared source: a file tagged \code{"theia"}
+found in the \code{_sen2cor} folder of a Sen2Cor-declared project is labelled
+\code{"theia"} with \code{source_s2_repli = TRUE}. A tag that contradicts its folder
+is an anomaly of the file; the prudent reading is to trust the data and
+warn whenever it is not of the declared source.}
 }
 \value{
 A `terra::SpatRaster` (single layer, categorical 0-4) or

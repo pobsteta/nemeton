@@ -361,6 +361,12 @@ compute_fast_alert_mask <- function(con, zone_id,
 #'   attributes `source_s2` (the `source_s2` tag of the file when present,
 #'   else the source of the folder read, `NA` for the unsuffixed folder) and
 #'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
+#'   The tag wins over the folder, and `source_s2_repli` compares the label
+#'   (tag, else folder) with the declared source: a file tagged `"theia"`
+#'   found in the `_sen2cor` folder of a Sen2Cor-declared project is labelled
+#'   `"theia"` with `source_s2_repli = TRUE`. A tag that contradicts its folder
+#'   is an anomaly of the file; the prudent reading is to trust the data and
+#'   warn whenever it is not of the declared source.
 #' @return A `terra::SpatRaster` (single layer, categorical 0-4) or
 #'   `NULL`. When the file carries a `source_s2` GeoTIFF tag (written by
 #'   [compute_fast_alert_mask()] called with `source_s2`), the raster has a

@@ -42,7 +42,9 @@ In a project in the per-source layout (option on and
 (\code{source_s2}, else the suffix of \code{cache_dir}, else the method default) is
 read first, then the OTHER source, then the unsuffixed folder (legacy
 location, read before as well); the result then carries the attributes
-\code{source_s2} (source actually read, \code{NA} for the legacy location) and
+\code{source_s2} (source actually read; at the legacy location, the source
+recorded in the run's \code{run_meta.json} or \code{reconfort_run_<id>.json}
+witness, else \code{NA}) and
 \code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.}
 }
 \value{
