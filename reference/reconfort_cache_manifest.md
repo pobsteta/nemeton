@@ -84,7 +84,17 @@ reconfort_cache_manifest(
   retained run belongs to. `"theia"` / `"sen2cor"`: that source folder
   first, then the legacy layout. A `final/` folder whose `run_meta.json`
   records another source is ignored. With `run_id`, every candidate
-  folder is searched for that run.
+  folder is searched for that run. In a project in the per-source layout
+  (option on and
+  [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  is `"par_source"`), the declared source (`source_s2`, else the suffix
+  of `cache_dir`, else the method default) is read first, then the OTHER
+  source, then the unsuffixed folder (legacy location, read before as
+  well); the result then carries the attributes `source_s2` (source
+  actually read; at the legacy location, the source recorded in the
+  run's `run_meta.json` or `reconfort_run_<id>.json` witness, else `NA`)
+  and `source_s2_repli` (`TRUE` when the other source was served).
+  Mission 124.
 
 ## Value
 

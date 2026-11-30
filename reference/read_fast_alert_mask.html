@@ -142,7 +142,8 @@ written or reused one (by mtime, ties broken by filename). Pass
 <span>  run_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  apply_zone_mask <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  mask_polygon <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -180,6 +181,25 @@ monitoring zone polygon (the managed UGF perimeter) are set to <code>NA</code>.<
 <dt id="arg-mask-polygon">mask_polygon<a class="anchor" aria-label="anchor" href="#arg-mask-polygon"></a></dt>
 <dd><p>Optional <code>sf</code>/<code>sfc</code> polygon used as the zone mask
 instead of the polygon stored for the zone in the database.</p></dd>
+
+
+<dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>
+<dd><p><code>NULL</code> (default), <code>"sen2cor"</code> or <code>"theia"</code>. Used only for
+a project in the per-source layout (option <code>nemeton.dossiers_par_source</code>
+on, see <code><a href="s2_dossiers_par_source.html">s2_dossiers_par_source()</a></code>, and <code><a href="s2_disposition_projet.html">s2_disposition_projet()</a></code> is
+<code>"par_source"</code>); otherwise <code>cache_dir</code> is read as given, as before. In
+that layout the declared source (<code>source_s2</code>, else the suffix of
+<code>cache_dir</code>, else Sen2Cor, the FAST default) is read first, then the
+OTHER source, then the unsuffixed folder; the result carries the
+attributes <code>source_s2</code> (the <code>source_s2</code> tag of the file when present,
+else the source of the folder read, <code>NA</code> for the unsuffixed folder) and
+<code>source_s2_repli</code> (<code>TRUE</code> when the other source was served). Mission 124.
+The tag wins over the folder, and <code>source_s2_repli</code> compares the label
+(tag, else folder) with the declared source: a file tagged <code>"theia"</code>
+found in the <code>_sen2cor</code> folder of a Sen2Cor-declared project is labelled
+<code>"theia"</code> with <code>source_s2_repli = TRUE</code>. A tag that contradicts its folder
+is an anomaly of the file; the prudent reading is to trust the data and
+warn whenever it is not of the declared source.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -15,7 +15,8 @@ read_fast_alert_mask(
   run_id = NULL,
   cache_dir = NULL,
   apply_zone_mask = TRUE,
-  mask_polygon = NULL
+  mask_polygon = NULL,
+  source_s2 = NULL
 )
 ```
 
@@ -53,6 +54,28 @@ read_fast_alert_mask(
 
   Optional `sf`/`sfc` polygon used as the zone mask instead of the
   polygon stored for the zone in the database.
+
+- source_s2:
+
+  `NULL` (default), `"sen2cor"` or `"theia"`. Used only for a project in
+  the per-source layout (option `nemeton.dossiers_par_source` on, see
+  [`s2_dossiers_par_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossiers_par_source.md),
+  and
+  [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  is `"par_source"`); otherwise `cache_dir` is read as given, as before.
+  In that layout the declared source (`source_s2`, else the suffix of
+  `cache_dir`, else Sen2Cor, the FAST default) is read first, then the
+  OTHER source, then the unsuffixed folder; the result carries the
+  attributes `source_s2` (the `source_s2` tag of the file when present,
+  else the source of the folder read, `NA` for the unsuffixed folder)
+  and `source_s2_repli` (`TRUE` when the other source was served).
+  Mission 124. The tag wins over the folder, and `source_s2_repli`
+  compares the label (tag, else folder) with the declared source: a file
+  tagged `"theia"` found in the `_sen2cor` folder of a Sen2Cor-declared
+  project is labelled `"theia"` with `source_s2_repli = TRUE`. A tag
+  that contradicts its folder is an anomaly of the file; the prudent
+  reading is to trust the data and warn whenever it is not of the
+  declared source.
 
 ## Value
 

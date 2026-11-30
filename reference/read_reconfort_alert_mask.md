@@ -56,7 +56,17 @@ read_reconfort_alert_mask(
   Used only when the option \`nemeton.dossiers_par_source\` is on.
   \`NULL\`: the RECONFORT default source folder, the legacy layout, then
   the other source folder; \`"theia"\` / \`"sen2cor"\`: that source
-  folder, then the legacy layout.
+  folder, then the legacy layout. In a project in the per-source layout
+  (option on and
+  [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  is `"par_source"`), the declared source (`source_s2`, else the suffix
+  of `cache_dir`, else the method default) is read first, then the OTHER
+  source, then the unsuffixed folder (legacy location, read before as
+  well); the result then carries the attributes `source_s2` (source
+  actually read; at the legacy location, the source recorded in the
+  run's `run_meta.json` or `reconfort_run_<id>.json` witness, else `NA`)
+  and `source_s2_repli` (`TRUE` when the other source was served).
+  Mission 124.
 
 ## Value
 

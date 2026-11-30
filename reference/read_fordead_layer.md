@@ -63,7 +63,14 @@ read_fordead_layer(
   when it exists, else \`cache_dir\` as given; \`"theia"\` /
   \`"sen2cor"\`: that source folder, else \`cache_dir\` without suffix
   (the layout before the migration). With the option on, pass the source
-  of the run.
+  of the run. In a project in the per-source layout (option on and
+  [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  is `"par_source"`), the declared source (`source_s2`, else the suffix
+  of `cache_dir`, else the method default) is read first, then the OTHER
+  source, then the unsuffixed folder (legacy location, read before as
+  well); the result then carries the attributes `source_s2` (source
+  actually read, `NA` for the legacy location) and `source_s2_repli`
+  (`TRUE` when the other source was served). Mission 124.
 
 ## Value
 
