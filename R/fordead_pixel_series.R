@@ -34,6 +34,12 @@ NULL
                                          run_id = NULL, source_s2 = NULL) {
   source_s2 <- .s2_source_valider(source_s2)
   cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
+  .fordead_bundle_du_dossier(cache_dir, zone_id, run_id)
+}
+
+# Bundle `model_<run>` d'une zone dans `cache_dir` tel quel (aucune resolution de
+# dossier de source), ou NULL.
+.fordead_bundle_du_dossier <- function(cache_dir, zone_id, run_id = NULL) {
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }

@@ -200,6 +200,13 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
 #'   on. `NULL`: the RECONFORT default source folder, the legacy layout, then
 #'   the other source folder; `"theia"` / `"sen2cor"`: that source folder, then
 #'   the legacy layout.
+#'   In a project in the per-source layout (option on and
+#'   [s2_disposition_projet()] is `"par_source"`), the declared source
+#'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
+#'   read first, then the OTHER source, then the unsuffixed folder (legacy
+#'   location, read before as well); the result then carries the attributes
+#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A single-band `terra::SpatRaster`, or `NULL` when no mask is
 #'   available.
@@ -222,26 +229,48 @@ read_reconfort_alert_mask <- function(con,
   }
   zid <- as.integer(zone_id)
   source_s2 <- .s2_source_valider(source_s2)
-  if (!.reconfort_cache_present(cache_dir, source_s2)) {
-    return(NULL)
-  }
-  if (!requireNamespace("terra", quietly = TRUE)) {
-    stop("Package `terra` required.", call. = FALSE)
-  }
-  fp <- NULL
-  for (zone_dir in .reconfort_zone_dirs(cache_dir, zid, source_s2,
-                                        ancien_reconfort = .s2_dossiers_actifs())) {
+  masque_de <- function(zone_dir) {
     if (!is.null(run_id)) {
       f <- file.path(zone_dir, sprintf("reconfort_mask_%s.tif", as.character(run_id)))
-      if (file.exists(f)) { fp <- f; break }
-    } else {
-      files <- list.files(zone_dir,
-                          pattern = "^reconfort_mask_[A-Za-z0-9._-]+\\.tif$",
-                          full.names = TRUE)
-      if (length(files)) { fp <- sort(files)[length(files)]; break }
+      return(if (file.exists(f)) f else NULL)
+    }
+    files <- list.files(zone_dir,
+                        pattern = "^reconfort_mask_[A-Za-z0-9._-]+\\.tif$",
+                        full.names = TRUE)
+    if (length(files)) sort(files)[length(files)] else NULL
+  }
+  fp <- NULL
+  etiquette <- NULL
+  if (.s2_projet_par_source(cache_dir)) {
+    # Mission 124 : source declaree, l'autre source, puis l'ancien emplacement.
+    declaree <- .s2_source_declaree(cache_dir, source_s2, "reconfort")
+    rac <- .reconfort_racines_par_source(cache_dir, source_s2)
+    for (i in seq_along(rac)) {
+      nom <- names(rac)[i]
+      for (zd in .reconfort_zones_racine(rac[[i]], nom, cache_dir, zid)) {
+        fp <- masque_de(zd)
+        if (!is.null(fp)) break
+      }
+      if (!is.null(fp)) {
+        src <- if (nzchar(nom)) nom else NA_character_
+        etiquette <- list(source = src, repli = .s2_est_repli(src, declaree))
+        break
+      }
+    }
+  } else {
+    if (!.reconfort_cache_present(cache_dir, source_s2)) {
+      return(NULL)
+    }
+    for (zone_dir in .reconfort_zone_dirs(cache_dir, zid, source_s2,
+                                          ancien_reconfort = .s2_dossiers_actifs())) {
+      fp <- masque_de(zone_dir)
+      if (!is.null(fp)) break
     }
   }
   if (is.null(fp)) return(NULL)
+  if (!requireNamespace("terra", quietly = TRUE)) {
+    stop("Package `terra` required.", call. = FALSE)
+  }
   out <- terra::rast(fp)
 
   if (isTRUE(apply_zone_mask)) {
@@ -250,5 +279,6 @@ read_reconfort_alert_mask <- function(con,
                                    error = function(e) NULL) else NULL)
     out <- .apply_zone_mask(out, poly)
   }
+  if (!is.null(etiquette)) out <- .s2_etiqueter(out, etiquette$source, etiquette$repli)
   out
 }

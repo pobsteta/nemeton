@@ -343,6 +343,20 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
   c(rac(defaut), ancien, rac(setdiff(.S2_SOURCES, defaut)))
 }
 
+# Racines de lecture d'un projet range par source (mission 124), nommees comme
+# celles de `.reconfort_racines_lecture()` : la source declaree (`source_s2`,
+# sinon le suffixe de `cache_dir`, sinon THEIA, defaut de RECONFORT), l'autre
+# source, puis l'ancien emplacement `cache_dir` (nom vide), que la regle d'avant
+# lisait deja avec ou sans source.
+.reconfort_racines_par_source <- function(cache_dir, source_s2 = NULL) {
+  declaree <- .s2_source_declaree(cache_dir, source_s2, "reconfort")
+  autre <- setdiff(.S2_SOURCES, declaree)
+  rac <- c(stats::setNames(.reconfort_racine(cache_dir, declaree), declaree),
+           stats::setNames(.reconfort_racine(cache_dir, autre), autre))
+  if (.s2_sans_barre(cache_dir) %in% rac) return(rac)
+  c(rac, stats::setNames(cache_dir, ""))
+}
+
 # Racines `reconfort_<source>` de `cache_dir` : celle de la source demandee, ou
 # des deux (`source_s2 = NULL`). Les dossiers absents sont gardes. Vide quand
 # l'interrupteur est eteint.
@@ -505,6 +519,13 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 #'   folder first, then the legacy layout. A `final/` folder whose
 #'   `run_meta.json` records another source is ignored. With `run_id`, every
 #'   candidate folder is searched for that run.
+#'   In a project in the per-source layout (option on and
+#'   [s2_disposition_projet()] is `"par_source"`), the declared source
+#'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
+#'   read first, then the OTHER source, then the unsuffixed folder (legacy
+#'   location, read before as well); the result then carries the attributes
+#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A `data.frame` with the same columns as
 #'   [reconfort_layer_manifest()] (one row per available display raster).
@@ -530,24 +551,17 @@ reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
 
   # 1. Primary source: the IOTA2 final/ output dir, where the display
   #    rasters persist across reloads (all three layers of the latest run).
+  # Mission 124 : projet range par source -> source declaree, l'autre source,
+  # puis l'ancien emplacement ; resultat etiquete (source_s2, source_s2_repli).
+  if (.s2_projet_par_source(cache_dir)) {
+    return(.reconfort_manifest_par_source(cache_dir, zone_id, rid0,
+                                          include_range, source_s2))
+  }
+
   final <- .reconfort_locate_final_dir(cache_dir, zone_id, source_s2, rid0)
   if (.reconfort_final_serves_run(final, rid0)) {
-    classif <- .reconfort_pick_glob(final, "Final_Classif_masked_*.tif")
-    if (is.na(classif)) classif <- .reconfort_pick_glob(final, "Classif_Seed_0.tif")
-    proba <- .reconfort_pick_glob(final, "Final_Proba_map_masked*.tif")
-    if (is.na(proba)) proba <- .reconfort_pick_glob(final, "ProbabilityMap_seed_0.tif")
-    m <- .reconfort_build_manifest(
-      paths = list(
-        score          = .reconfort_pick_glob(final, "Final_continuous_score_masked*.tif"),
-        classification = classif,
-        probability    = proba),
-      n_alerts      = 0L,
-      include_range = include_range)
-    if (nrow(m)) {
-      src <- .migration_source_meta(.migration_lire_json(file.path(final, "run_meta.json")))
-      if (is.na(src)) src <- .reconfort_source_du_chemin(final)
-      return(.reconfort_marquer_source(m, src))
-    }
+    m <- .reconfort_manifest_final(final, include_range)
+    if (nrow(m)) return(.reconfort_marquer_source(m, .reconfort_source_final(final)))
   }
 
   # 2. Fallback: run-scoped copies under zone_<id>/ (reconfort_mask /
@@ -565,18 +579,88 @@ reconfort_cache_manifest <- function(cache_dir, zone_id, run_id = NULL,
   }
   if (is.null(rid)) return(.reconfort_empty_manifest())
 
+  m <- .reconfort_manifest_zone(zdir, rid, include_range)
+  .reconfort_marquer_source(m, .reconfort_source_du_chemin(zdir))
+}
+
+# Manifeste des rasters d'affichage d'un dossier IOTA2 `final/`.
+.reconfort_manifest_final <- function(final, include_range = FALSE) {
+  classif <- .reconfort_pick_glob(final, "Final_Classif_masked_*.tif")
+  if (is.na(classif)) classif <- .reconfort_pick_glob(final, "Classif_Seed_0.tif")
+  proba <- .reconfort_pick_glob(final, "Final_Proba_map_masked*.tif")
+  if (is.na(proba)) proba <- .reconfort_pick_glob(final, "ProbabilityMap_seed_0.tif")
+  .reconfort_build_manifest(
+    paths = list(
+      score          = .reconfort_pick_glob(final, "Final_continuous_score_masked*.tif"),
+      classification = classif,
+      probability    = proba),
+    n_alerts      = 0L,
+    include_range = include_range)
+}
+
+# Manifeste des copies par run `zone_<id>/reconfort_{score,mask,proba}_<rid>.tif`.
+.reconfort_manifest_zone <- function(zdir, rid, include_range = FALSE) {
   pick_file <- function(name) {
     fp <- file.path(zdir, sprintf(name, rid))
     if (file.exists(fp)) fp else NA_character_
   }
-  m <- .reconfort_build_manifest(
+  .reconfort_build_manifest(
     paths = list(
       score          = pick_file("reconfort_score_%s.tif"),
       classification = pick_file("reconfort_mask_%s.tif"),
       probability    = pick_file("reconfort_proba_%s.tif")),
     n_alerts      = 0L,
     include_range = include_range)
-  .reconfort_marquer_source(m, .reconfort_source_du_chemin(zdir))
+}
+
+# Source d'un `final/` : `run_meta.json`, sinon le chemin (`reconfort_<source>`),
+# sinon NA.
+.reconfort_source_final <- function(final) {
+  src <- .migration_source_meta(.migration_lire_json(file.path(final, "run_meta.json")))
+  if (is.na(src)) src <- .reconfort_source_du_chemin(final)
+  src
+}
+
+# Dossiers `zone_<id>` d'une racine de `.reconfort_racines_par_source()` : sous la
+# racine d'une source ; pour l'ancien emplacement (nom vide), `<cache_dir>/zone_<id>`
+# puis `<cache_dir>/reconfort/zone_<id>`. Seuls les dossiers existants.
+.reconfort_zones_racine <- function(racine, nom, cache_dir, zone_id) {
+  zname <- sprintf("zone_%d", as.integer(zone_id))
+  z <- if (nzchar(nom)) file.path(racine, zname) else
+    c(file.path(cache_dir, zname), file.path(cache_dir, "reconfort", zname))
+  z[dir.exists(z)]
+}
+
+# Manifeste d'un projet range par source (mission 124). Les racines sont lues
+# une a une, dans l'ordre de `.reconfort_racines_par_source()` ; dans chacune, le
+# `final/` (compatible avec la source de la racine, et qui sert `rid0`), puis les
+# copies par run de `zone_<id>/`. La premiere racine qui donne un manifeste non
+# vide l'emporte : une source declaree presente n'est jamais doublee par l'autre.
+.reconfort_manifest_par_source <- function(cache_dir, zone_id, rid0,
+                                           include_range, source_s2) {
+  declaree <- .s2_source_declaree(cache_dir, source_s2, "reconfort")
+  rac <- .reconfort_racines_par_source(cache_dir, source_s2)
+  for (i in seq_along(rac)) {
+    nom <- names(rac)[i]
+    src_rac <- if (nzchar(nom)) nom else NA_character_
+    roots <- c(rac[[i]], file.path(rac[[i]], "reconfort"))
+    for (f in .reconfort_finals_candidats(roots, zone_id)) {
+      if (!.reconfort_final_compatible(f, if (nzchar(nom)) nom else NULL)) next
+      if (!.reconfort_final_serves_run(f, rid0)) next
+      m <- .reconfort_manifest_final(f, include_range)
+      if (nrow(m)) {
+        src <- .reconfort_source_final(f)
+        return(.s2_etiqueter(m, src, .s2_est_repli(src, declaree)))
+      }
+    }
+    for (zd in .reconfort_zones_racine(rac[[i]], nom, cache_dir, zone_id)) {
+      rid <- .reconfort_resolve_cache_run(zd, rid0)
+      if (is.null(rid)) next
+      m <- .reconfort_manifest_zone(zd, rid, include_range)
+      if (nrow(m)) return(.s2_etiqueter(m, src_rac, .s2_est_repli(src_rac, declaree)))
+    }
+  }
+  .reconfort_empty_manifest()
 }
 
 # Pose `attr(m, "source_s2")` (source du run retenu) quand l'interrupteur est

@@ -36,7 +36,14 @@ then the other source folder; \code{attr(, "source_s2")} of the result tells whi
 source the retained run belongs to. \code{"theia"} / \code{"sen2cor"}: that source
 folder first, then the legacy layout. A \code{final/} folder whose
 \code{run_meta.json} records another source is ignored. With \code{run_id}, every
-candidate folder is searched for that run.}
+candidate folder is searched for that run.
+In a project in the per-source layout (option on and
+\code{\link[=s2_disposition_projet]{s2_disposition_projet()}} is \code{"par_source"}), the declared source
+(\code{source_s2}, else the suffix of \code{cache_dir}, else the method default) is
+read first, then the OTHER source, then the unsuffixed folder (legacy
+location, read before as well); the result then carries the attributes
+\code{source_s2} (source actually read, \code{NA} for the legacy location) and
+\code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.}
 }
 \value{
 A \code{data.frame} with the same columns as

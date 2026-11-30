@@ -652,8 +652,12 @@ test_that("les lecteurs RECONFORT cherchent dans reconfort_<source> quand layers
                                             apply_zone_mask = FALSE), "SpatRaster")
   expect_s4_class(read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec, source_s2 = "theia",
                                             apply_zone_mask = FALSE), "SpatRaster")
-  expect_null(read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec, source_s2 = "sen2cor",
-                                        apply_zone_mask = FALSE))
+  # projet migre (marqueur) : la source demandee manque, l'autre est servie,
+  # etiquetee (mission 124)
+  m_repli <- read_reconfort_alert_mask(NULL, 1, cache_dir = p$rec, source_s2 = "sen2cor",
+                                       apply_zone_mask = FALSE)
+  expect_identical(attr(m_repli, "source_s2"), "theia")
+  expect_true(attr(m_repli, "source_s2_repli"))
   expect_match(.locate_reconfort_features_bundle(p$rec, 1), "reconfort_theia", fixed = TRUE)
   r <- reconfort_resultat_existant(p$rec, 1, 2025)
   expect_identical(r$run_id, "20250101T000000")
@@ -708,8 +712,11 @@ test_that("lecteurs FORDEAD : source_s2, source par defaut, ancien en repli, dos
   expect_s4_class(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE), "SpatRaster")
   expect_s4_class(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE,
                                             source_s2 = "sen2cor"), "SpatRaster")
-  expect_null(read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE,
-                                        source_s2 = "theia"))
+  # projet migre (marqueur) : THEIA manque, Sen2Cor est servi, etiquete (mission 124)
+  m_repli <- read_fordead_dieback_mask(NULL, 1L, cache_dir = d, apply_zone_mask = FALSE,
+                                       source_s2 = "theia")
+  expect_identical(attr(m_repli, "source_s2"), "sen2cor")
+  expect_true(attr(m_repli, "source_s2_repli"))
   expect_match(.locate_fordead_model_bundle(d, 1L), "fordead_sen2cor", fixed = TRUE)
   expect_match(.locate_fordead_model_bundle(d, 1L, source_s2 = "sen2cor"), "fordead_sen2cor", fixed = TRUE)
   expect_null(.locate_fordead_model_bundle(d, 1L, source_s2 = "theia"))

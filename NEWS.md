@@ -1,3 +1,17 @@
+# nemeton 2026.11.56.9000 (development)
+
+- **Repli sur l'autre source Sentinel-2, etiquete** (mission 124, decision de Pascal du 2026-11-30 : « servir l'autre source,
+  etiquetee »). Dans un projet range par source (interrupteur `nemeton.dossiers_par_source` allume **et**
+  `s2_disposition_projet()` = `"par_source"`), `read_fordead_dieback_mask()`, `read_fordead_layer()`,
+  `reconfort_cache_manifest()`, `read_reconfort_alert_mask()` et `read_fast_alert_mask()` lisent la source declaree
+  (`source_s2`, sinon le suffixe du dossier, sinon le defaut de la methode), puis **l'autre source**, puis l'ancien emplacement
+  sans suffixe (deja lu par la regle d'avant, laisse en dernier). Le repli se fait au niveau du resultat (zone, run), pas
+  seulement du dossier. Le resultat porte `attr(, "source_s2")` (source reellement lue, `NA` pour l'ancien emplacement) et
+  `attr(, "source_s2_repli")` (`TRUE` quand l'autre source a ete servie). Cas type : projet declare THEIA dont FORDEAD s'est
+  replie sur Sen2Cor (`fordead_sen2cor`) : la carte n'est plus vide. `read_fast_alert_mask()` gagne l'argument `source_s2`
+  (en dernier, `NULL` par defaut). **Ancienne disposition ou interrupteur eteint : rien ne change**, aucun attribut nouveau.
+  Aucun changement cassant. Hors perimetre : series par pixel (FORDEAD, RECONFORT) et ICD.
+
 # nemeton 2026.11.56 (2026-11-30)
 
 Resume : P4 expose le capital et le gain qu'il utilise ; la synthese et la ruine fonctionnent quand P4 est calcule depuis des prix. Aucun changement cassant : le calcul de P4 ne change pas.

@@ -351,6 +351,16 @@ compute_fast_alert_mask <- function(con, zone_id,
 #'   monitoring zone polygon (the managed UGF perimeter) are set to `NA`.
 #' @param mask_polygon Optional `sf`/`sfc` polygon used as the zone mask
 #'   instead of the polygon stored for the zone in the database.
+#' @param source_s2 `NULL` (default), `"sen2cor"` or `"theia"`. Used only for
+#'   a project in the per-source layout (option `nemeton.dossiers_par_source`
+#'   on, see [s2_dossiers_par_source()], and [s2_disposition_projet()] is
+#'   `"par_source"`); otherwise `cache_dir` is read as given, as before. In
+#'   that layout the declared source (`source_s2`, else the suffix of
+#'   `cache_dir`, else Sen2Cor, the FAST default) is read first, then the
+#'   OTHER source, then the unsuffixed folder; the result carries the
+#'   attributes `source_s2` (the `source_s2` tag of the file when present,
+#'   else the source of the folder read, `NA` for the unsuffixed folder) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #' @return A `terra::SpatRaster` (single layer, categorical 0-4) or
 #'   `NULL`. When the file carries a `source_s2` GeoTIFF tag (written by
 #'   [compute_fast_alert_mask()] called with `source_s2`), the raster has a
@@ -369,40 +379,35 @@ read_fast_alert_mask <- function(con,
                                  run_id    = NULL,
                                  cache_dir = NULL,
                                  apply_zone_mask = TRUE,
-                                 mask_polygon    = NULL) {
+                                 mask_polygon    = NULL,
+                                 source_s2       = NULL) {
   if (length(zone_id) != 1L || is.na(zone_id) ||
       !is.finite(suppressWarnings(as.numeric(zone_id)))) {
     cli::cli_abort("{.arg zone_id} must be a single non-NA integer.")
   }
   zid <- as.integer(zone_id)
+  source_s2 <- .s2_source_valider(source_s2)
 
-  if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
-    return(NULL)
+  # Mission 124 : projet range par source -> source declaree, puis l'autre.
+  # Ancienne disposition : le dossier donne, tel quel (source_s2 sans effet).
+  trouve <- NULL
+  if (.s2_projet_par_source(cache_dir)) {
+    trouve <- .s2_lire_par_source(cache_dir, source_s2, "fast", function(d) {
+      .fast_fichier_masque(d, zid, run_id)
+    })
+    if (is.null(trouve)) return(NULL)
+    fp <- trouve$valeur
+  } else {
+    if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
+      return(NULL)
+    }
+    fp <- .fast_fichier_masque(cache_dir, zid, run_id)
+    if (is.null(fp)) return(NULL)
   }
   if (!requireNamespace("terra", quietly = TRUE)) {
     cli::cli_abort("Package {.pkg terra} required.")
   }
-
-  zone_dir <- file.path(cache_dir, sprintf("zone_%d", zid))
-  if (!dir.exists(zone_dir)) return(NULL)
-
-  out <- if (!is.null(run_id)) {
-    rid <- as.character(run_id)
-    fp  <- file.path(zone_dir, sprintf("fast_alert_%s.tif", rid))
-    if (!file.exists(fp)) return(NULL)
-    terra::rast(fp)
-  } else {
-    files <- list.files(zone_dir,
-                        pattern    = "^fast_alert_[A-Za-z0-9._-]+\\.tif$",
-                        full.names = TRUE)
-    if (!length(files)) return(NULL)
-    # v0.198.0 — le plus récent par mtime (les noms adressés par contenu ne
-    # sont plus chronologiques ; une réutilisation rafraîchit le mtime),
-    # départage par nom (anciens noms horodatés écrits dans la même seconde).
-    mt    <- file.info(files)$mtime
-    files <- files[order(mt, basename(files))]
-    terra::rast(files[length(files)])
-  }
+  out <- terra::rast(fp)
 
   # spec 016 (v0.49.0) — re-mask at read time for back-compat with
   # TIFs written by compute_fast_alert_mask() before v0.49.0 (which
@@ -415,8 +420,32 @@ read_fast_alert_mask <- function(con,
                                    error = function(e) NULL) else NULL)
     out <- .apply_zone_mask(out, poly)
   }
+  if (!is.null(trouve)) {
+    # La source du fichier (tag) prime sur celle du dossier quand elle est lue.
+    lue <- src %||% trouve$source
+    return(.s2_etiqueter(out, lue, .s2_est_repli(lue, trouve$declaree)))
+  }
   if (!is.null(src)) attr(out, "source_s2") <- src
   out
+}
+
+# Masque `fast_alert_<run>.tif` d'une zone dans `cache_dir` tel quel : celui de
+# `run_id`, sinon le plus recent par mtime (les noms adresses par contenu ne sont
+# plus chronologiques, v0.198.0), departage par nom ; NULL si absent.
+.fast_fichier_masque <- function(cache_dir, zid, run_id = NULL) {
+  zone_dir <- file.path(cache_dir, sprintf("zone_%d", zid))
+  if (!dir.exists(zone_dir)) return(NULL)
+  if (!is.null(run_id)) {
+    fp <- file.path(zone_dir, sprintf("fast_alert_%s.tif", as.character(run_id)))
+    return(if (file.exists(fp)) fp else NULL)
+  }
+  files <- list.files(zone_dir,
+                      pattern    = "^fast_alert_[A-Za-z0-9._-]+\\.tif$",
+                      full.names = TRUE)
+  if (!length(files)) return(NULL)
+  mt    <- file.info(files)$mtime
+  files <- files[order(mt, basename(files))]
+  files[length(files)]
 }
 
 # Source Sentinel-2 lue dans le tag GeoTIFF `source_s2` d'un raster FAST
