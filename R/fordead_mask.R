@@ -48,6 +48,13 @@
 #'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
 #'   folder, else `cache_dir` without suffix (the layout before the migration).
 #'   With the option on, pass the source of the run.
+#'   In a project in the per-source layout (option on and
+#'   [s2_disposition_projet()] is `"par_source"`), the declared source
+#'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
+#'   read first, then the OTHER source, then the unsuffixed folder (legacy
+#'   location, read before as well); the result then carries the attributes
+#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #' @return A `terra::SpatRaster` with a single integer band, or
 #'   `NULL` when no mask is available (no `cache_dir` provided, the
 #'   directory doesn't exist, or no file matches).
@@ -83,32 +90,26 @@ read_fordead_dieback_mask <- function(con,
   zid <- as.integer(zone_id)
 
   source_s2 <- .s2_source_valider(source_s2)
-  cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
-  if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
-    return(NULL)
+  # Mission 124 : projet range par source -> source declaree, puis l'autre.
+  trouve <- NULL
+  if (.s2_projet_par_source(cache_dir)) {
+    trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", function(d) {
+      .fordead_fichier_masque(d, zid, run_id)
+    })
+    if (is.null(trouve)) return(NULL)
+    fp <- trouve$valeur
+  } else {
+    cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
+    if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
+      return(NULL)
+    }
+    fp <- .fordead_fichier_masque(cache_dir, zid, run_id)
+    if (is.null(fp)) return(NULL)
   }
   if (!requireNamespace("terra", quietly = TRUE)) {
     stop("Package `terra` required.", call. = FALSE)
   }
-
-  zone_dir <- file.path(cache_dir, sprintf("zone_%d", zid))
-  if (!dir.exists(zone_dir)) return(NULL)
-
-  out <- if (!is.null(run_id)) {
-    rid <- as.character(run_id)
-    fp  <- file.path(zone_dir, sprintf("dieback_mask_%s.tif", rid))
-    if (!file.exists(fp)) return(NULL)
-    terra::rast(fp)
-  } else {
-    files <- list.files(zone_dir,
-                        pattern = "^dieback_mask_[A-Za-z0-9._-]+\\.tif$",
-                        full.names = TRUE)
-    if (!length(files)) return(NULL)
-    # Filename order on YYYYMMDDTHHMMSS is chronological. Fall back to
-    # mtime if the suffix doesn't sort cleanly (e.g. mixed conventions).
-    files <- sort(files)
-    terra::rast(files[length(files)])
-  }
+  out <- terra::rast(fp)
 
   # spec 016 (v0.49.0) — apply UGF zone mask by default. FORDEAD's
   # output is filtered through the national BD Forêt v2 mask (Python
@@ -120,5 +121,23 @@ read_fordead_dieback_mask <- function(con,
                                    error = function(e) NULL) else NULL)
     out <- .apply_zone_mask(out, poly)
   }
+  if (!is.null(trouve)) out <- .s2_etiqueter(out, trouve$source, trouve$repli)
   out
+}
+
+# Fichier `dieback_mask_<run>.tif` d'une zone dans `cache_dir` tel quel : celui
+# de `run_id`, sinon le plus recent (ordre des noms YYYYMMDDTHHMMSS, qui est
+# aussi l'ordre chronologique) ; NULL si absent.
+.fordead_fichier_masque <- function(cache_dir, zid, run_id = NULL) {
+  zone_dir <- file.path(cache_dir, sprintf("zone_%d", zid))
+  if (!dir.exists(zone_dir)) return(NULL)
+  if (!is.null(run_id)) {
+    fp <- file.path(zone_dir, sprintf("dieback_mask_%s.tif", as.character(run_id)))
+    return(if (file.exists(fp)) fp else NULL)
+  }
+  files <- list.files(zone_dir,
+                      pattern = "^dieback_mask_[A-Za-z0-9._-]+\\.tif$",
+                      full.names = TRUE)
+  if (!length(files)) return(NULL)
+  sort(files)[length(files)]
 }

@@ -34,6 +34,12 @@ NULL
                                          run_id = NULL, source_s2 = NULL) {
   source_s2 <- .s2_source_valider(source_s2)
   cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
+  .fordead_bundle_du_dossier(cache_dir, zone_id, run_id)
+}
+
+# Bundle `model_<run>` d'une zone dans `cache_dir` tel quel (aucune resolution de
+# dossier de source), ou NULL.
+.fordead_bundle_du_dossier <- function(cache_dir, zone_id, run_id = NULL) {
   if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
     return(NULL)
   }
@@ -155,6 +161,13 @@ NULL
 #'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
 #'   folder, else `cache_dir` without suffix (the layout before the migration).
 #'   With the option on, pass the source of the run.
+#'   In a project in the per-source layout (option on and
+#'   [s2_disposition_projet()] is `"par_source"`), the declared source
+#'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
+#'   read first, then the OTHER source, then the unsuffixed folder (legacy
+#'   location, read before as well); the result then carries the attributes
+#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A `data.frame` ordered by `obs_date`, with columns:
 #'   \describe{
@@ -216,7 +229,32 @@ read_fordead_pixel_series <- function(con, zone_id, xy, crs = 4326,
   }
 
   source_s2 <- .s2_source_valider(source_s2)
-  model_dir <- .locate_fordead_model_bundle(cache_dir, zid, run_id, source_s2)
+  # Mission 124 (decision de Pascal du 2026-11-30) : projet range par source ->
+  # meme regle que les cartes (source declaree, l'autre source, puis l'ancien
+  # emplacement). Sinon `.locate_fordead_model_bundle()`, inchange.
+  trouve <- NULL
+  if (.s2_projet_par_source(cache_dir)) {
+    # Bundle complet (coeff_model + crswir_stack) : celui de `run_id`, sinon le
+    # plus recent des bundles COMPLETS de la source (un run recent incomplet ne
+    # masque pas un run complet plus ancien), comme RECONFORT.
+    complet <- function(b) dir.exists(b) &&
+      file.exists(file.path(b, "coeff_model.tif")) &&
+      file.exists(file.path(b, "crswir_stack.tif"))
+    trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", function(d) {
+      zd <- file.path(d, sprintf("zone_%d", zid))
+      if (!is.null(run_id)) {
+        b <- file.path(zd, sprintf("model_%s", as.character(run_id)))
+        return(if (complet(b)) b else NULL)
+      }
+      dirs <- list.dirs(zd, recursive = FALSE, full.names = TRUE)
+      dirs <- sort(dirs[grepl("^model_", basename(dirs)) & vapply(dirs, complet, TRUE)])
+      if (length(dirs)) dirs[length(dirs)] else NULL
+    })
+    if (is.null(trouve)) return(NULL)
+    model_dir <- trouve$valeur
+  } else {
+    model_dir <- .locate_fordead_model_bundle(cache_dir, zid, run_id, source_s2)
+  }
   if (is.null(model_dir)) return(NULL)
 
   coeff_fp  <- file.path(model_dir, "coeff_model.tif")
@@ -297,5 +335,6 @@ read_fordead_pixel_series <- function(con, zone_id, xy, crs = 4326,
   attr(df, "premiere_detection") <- premiere_detection
   attr(df, "dans_zone_validite") <- dans_zone_validite
   attr(df, "vegetation_index")   <- vegetation_index
+  if (!is.null(trouve)) df <- .s2_etiqueter(df, trouve$source, trouve$repli)
   df
 }

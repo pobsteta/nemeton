@@ -273,6 +273,88 @@ s2_dossier_source <- function(dossier, source) {
   if (dir.exists(cand)) cand else dossier
 }
 
+# --- Repli sur l'autre source (mission 124) ------------------------------------
+#
+# Decision de Pascal (2026-11-30, relecture 2 de la mission 111, constat M2) :
+# dans un projet range par source, quand la source declaree n'a pas de resultat
+# pour une methode, on sert l'autre source, etiquetee. Cas type : projet declare
+# THEIA dont FORDEAD s'est replie sur Sen2Cor (resultat dans `fordead_sen2cor`).
+#
+# Ne vaut que pour les lecteurs de cartes (masque FORDEAD, couches FORDEAD,
+# manifeste et masque RECONFORT, masque FAST) et seulement quand :
+#   * l'interrupteur `nemeton.dossiers_par_source` est allume, ET
+#   * le projet porte le marqueur de migration (`s2_disposition_projet()` vaut
+#     "par_source").
+# Sinon (ancienne disposition, interrupteur eteint) les lecteurs gardent leur
+# regle d'avant, sans attribut nouveau.
+
+# Le projet du dossier lu est-il range par source ? Le marqueur est cherche dans
+# le dossier des couches : le parent du dossier sans suffixe (`<L>/fordead` ->
+# `<L>`), ou `<dossier>/layers` (RECONFORT lance avec `cache_dir = <projet>/cache`).
+.s2_projet_par_source <- function(dossier) {
+  if (!.s2_dossiers_actifs() || is.null(dossier) || length(dossier) != 1L ||
+      is.na(dossier) || !nzchar(dossier)) {
+    return(FALSE)
+  }
+  base <- .s2_sans_suffixe(dossier)
+  couches <- c(dirname(base), file.path(base, "layers"))
+  any(vapply(couches, function(L) identical(s2_disposition_projet(L), "par_source"),
+             logical(1)))
+}
+
+# Source declaree d'une lecture : `source` donnee, sinon le suffixe du dossier,
+# sinon la source par defaut de la methode.
+.s2_source_declaree <- function(dossier, source, methode) {
+  source %||% .s2_source_du_dossier(dossier) %||% unname(.S2_CALEE_SUR[[methode]])
+}
+
+# Dossiers a lire, dans l'ordre, pour un projet range par source : la source
+# declaree, puis l'autre source, puis l'ancien emplacement (dossier sans suffixe)
+# la ou la regle d'avant le lisait deja (`.s2_dossier_lecture()` : avec une
+# source, ou sans source quand le dossier donne n'a pas de suffixe). Chaque
+# element : `list(dossier, source)` ; `source` vaut NA pour l'ancien emplacement
+# (on ne sait pas quelle source il contient).
+.s2_dossiers_candidats <- function(dossier, source, methode) {
+  declaree <- .s2_source_declaree(dossier, source, methode)
+  autre <- setdiff(.S2_SOURCES, declaree)
+  base <- .s2_sans_suffixe(dossier)
+  out <- list(list(dossier = s2_dossier_source(base, declaree), source = declaree),
+              list(dossier = s2_dossier_source(base, autre), source = autre))
+  if (!is.null(source) || is.null(.s2_source_du_dossier(dossier))) {
+    out <- c(out, list(list(dossier = base, source = NA_character_)))
+  }
+  out
+}
+
+# Parcourt les dossiers candidats et rend le premier resultat non NULL de
+# `lire(dossier)` : `list(valeur, dossier, source, declaree, repli)`, ou NULL.
+.s2_lire_par_source <- function(dossier, source, methode, lire) {
+  declaree <- .s2_source_declaree(dossier, source, methode)
+  for (cand in .s2_dossiers_candidats(dossier, source, methode)) {
+    if (!dir.exists(cand$dossier)) next
+    v <- lire(cand$dossier)
+    if (!is.null(v)) {
+      return(list(valeur = v, dossier = cand$dossier, source = cand$source,
+                  declaree = declaree,
+                  repli = .s2_est_repli(cand$source, declaree)))
+    }
+  }
+  NULL
+}
+
+# Repli : la source lue est connue et differe de la source declaree.
+.s2_est_repli <- function(source, declaree) {
+  !is.null(source) && !is.na(source) && !identical(source, declaree)
+}
+
+# Pose les attributs `source_s2` (source reellement lue, NA si inconnue) et
+# `source_s2_repli` (TRUE quand la lecture a bascule sur l'autre source).
+.s2_etiqueter <- function(x, source, repli) {
+  attr(x, "source_s2") <- if (is.null(source)) NA_character_ else source
+  attr(x, "source_s2_repli") <- isTRUE(repli)
+  x
+}
+
 # Dossier frere de `cache_dir` (meme parent), de nom `nom`.
 #   * Interrupteur eteint : `file.path(dirname(cache_dir), nom)`, comme en 2026.11.49.
 #   * Allume : il porte le suffixe de source de `cache_dir` quand il en a un :

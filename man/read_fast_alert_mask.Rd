@@ -10,7 +10,8 @@ read_fast_alert_mask(
   run_id = NULL,
   cache_dir = NULL,
   apply_zone_mask = TRUE,
-  mask_polygon = NULL
+  mask_polygon = NULL,
+  source_s2 = NULL
 )
 }
 \arguments{
@@ -33,6 +34,23 @@ monitoring zone polygon (the managed UGF perimeter) are set to \code{NA}.}
 
 \item{mask_polygon}{Optional \code{sf}/\code{sfc} polygon used as the zone mask
 instead of the polygon stored for the zone in the database.}
+
+\item{source_s2}{\code{NULL} (default), \code{"sen2cor"} or \code{"theia"}. Used only for
+a project in the per-source layout (option \code{nemeton.dossiers_par_source}
+on, see \code{\link[=s2_dossiers_par_source]{s2_dossiers_par_source()}}, and \code{\link[=s2_disposition_projet]{s2_disposition_projet()}} is
+\code{"par_source"}); otherwise \code{cache_dir} is read as given, as before. In
+that layout the declared source (\code{source_s2}, else the suffix of
+\code{cache_dir}, else Sen2Cor, the FAST default) is read first, then the
+OTHER source, then the unsuffixed folder; the result carries the
+attributes \code{source_s2} (the \code{source_s2} tag of the file when present,
+else the source of the folder read, \code{NA} for the unsuffixed folder) and
+\code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.
+The tag wins over the folder, and \code{source_s2_repli} compares the label
+(tag, else folder) with the declared source: a file tagged \code{"theia"}
+found in the \code{_sen2cor} folder of a Sen2Cor-declared project is labelled
+\code{"theia"} with \code{source_s2_repli = TRUE}. A tag that contradicts its folder
+is an anomaly of the file; the prudent reading is to trust the data and
+warn whenever it is not of the declared source.}
 }
 \value{
 A `terra::SpatRaster` (single layer, categorical 0-4) or

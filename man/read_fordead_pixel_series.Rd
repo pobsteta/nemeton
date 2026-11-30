@@ -35,7 +35,14 @@ on ([s2_dossiers_par_source()]); ignored otherwise. `NULL` (default): the
 folder of the FORDEAD default source (`<cache_dir>_sen2cor`) when it
 exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
 folder, else `cache_dir` without suffix (the layout before the migration).
-With the option on, pass the source of the run.}
+With the option on, pass the source of the run.
+In a project in the per-source layout (option on and
+\code{\link[=s2_disposition_projet]{s2_disposition_projet()}} is \code{"par_source"}), the declared source
+(\code{source_s2}, else the suffix of \code{cache_dir}, else the method default) is
+read first, then the OTHER source, then the unsuffixed folder (legacy
+location, read before as well); the result then carries the attributes
+\code{source_s2} (source actually read, \code{NA} for the legacy location) and
+\code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.}
 }
 \value{
 A `data.frame` ordered by `obs_date`, with columns:

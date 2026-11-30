@@ -33,7 +33,16 @@ typically `<project>/cache/layers/reconfort`. Required.}
 \item{source_s2}{Used only when the option `nemeton.dossiers_par_source` is
 on ([s2_dossiers_par_source()]). `NULL` (default): the RECONFORT default
 source folder, the legacy layout, then the other source folder;
-`"theia"` / `"sen2cor"`: that source folder, then the legacy layout.}
+`"theia"` / `"sen2cor"`: that source folder, then the legacy layout.
+In a project in the per-source layout (option on and
+\code{\link[=s2_disposition_projet]{s2_disposition_projet()}} is \code{"par_source"}), the declared source
+(\code{source_s2}, else the suffix of \code{cache_dir}, else the method default) is
+read first, then the OTHER source, then the unsuffixed folder (legacy
+location, read before as well); the result then carries the attributes
+\code{source_s2} (source actually read; at the legacy location, the source
+recorded in the run's \code{run_meta.json} or \code{reconfort_run_<id>.json}
+witness, else \code{NA}) and
+\code{source_s2_repli} (\code{TRUE} when the other source was served). Mission 124.}
 }
 \value{
 A `data.frame` ordered by `obs_date`, with columns `obs_date`

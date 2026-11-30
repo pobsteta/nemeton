@@ -54,3 +54,57 @@ par source, `fast_raster` et `fast` d'apres `cache_dir`), point 5 (`s2_migrer_do
 dossier de la source par defaut de la methode, avec l'ancien emplacement en repli.
 
 **Mission 117.** `s2_disposition_projet()` : `par_source` si le marqueur `.migration_source_s2.json` existe, sinon `ancienne` (regle unique, app 109 et nemetonmcp 111). Les bandes `reconfort/s2_bands*` deja presentes a l'identique dans `sentinel2_sen2cor` sont un `doublon` (ne bloque pas le marqueur) ; differentes, un `conflit`.
+
+## 5. Amendement n. 4 : repli sur l'autre source (mission 124)
+
+Decision de Pascal du 2026-11-30 (relecture n. 2 de la mission 111, constat M2) : quand un projet range par source n'a une
+methode que dans l'autre source, on **sert l'autre source, etiquetee**. Cas type : projet declare THEIA dont FORDEAD s'est
+replie sur Sen2Cor (resultat dans `fordead_sen2cor`) ; avant cet amendement, les lecteurs rendaient une carte vide.
+
+**Quand.** Projet range par source = interrupteur `nemeton.dossiers_par_source` allume **et** marqueur de migration present
+(`s2_disposition_projet()` = `"par_source"`, cherche dans le dossier des couches : parent du dossier lu, ou `<cache_dir>/layers`
+pour RECONFORT lance sur `<projet>/cache`). Regle : `.s2_projet_par_source()` (`R/source_s2.R`).
+
+**Ordre de lecture** (`.s2_dossiers_candidats()`, `.reconfort_racines_par_source()`) :
+
+1. la source declaree : `source_s2`, sinon le suffixe du dossier donne, sinon la source par defaut de la methode ;
+2. l'autre source ;
+3. l'ancien emplacement (dossier sans suffixe), **garde en dernier** parce que la regle d'avant (`.s2_dossier_lecture()`,
+   `.reconfort_racines_lecture()`) le lisait deja : avec une source, et sans source quand le dossier donne n'a pas de suffixe
+   (un dossier donne deja suffixe, sans source, n'avait pas d'ancien emplacement : il n'en a toujours pas). Dans un projet migre,
+   il ne contient que des restes (`inconnu`).
+
+Le repli se decide **au niveau du resultat** : un dossier de la source declaree qui existe mais n'a pas la zone, ou pas le run
+demande, ne bloque pas la lecture de l'autre source. Pour RECONFORT, chaque racine est lue entierement (`final/`, puis copies
+`zone_<id>/`) avant de passer a la suivante : une source declaree presente n'est jamais doublee par l'autre.
+
+**Etiquette.** Le resultat porte `attr(, "source_s2")` (la source reellement lue ; pour l'ancien emplacement, voir plus
+bas ; pour FAST, le tag `source_s2` du fichier prime) et `attr(, "source_s2_repli")` (`TRUE` si la source lue
+est connue et differe de la source declaree).
+
+**Lecteurs touches** : `read_fordead_dieback_mask()`, `read_fordead_layer()`, `read_fordead_pixel_series()`,
+`reconfort_cache_manifest()`, `read_reconfort_alert_mask()`, `read_reconfort_pixel_series()`, `read_fast_alert_mask()` (qui gagne
+`source_s2 = NULL`, en dernier argument). Series par pixel : decision de Pascal du 2026-11-30 (relecture n. 1 de la mission
+124, M1) ; `.locate_fordead_model_bundle()` et `.locate_reconfort_features_bundle()` restent inchanges (ancienne regle).
+
+**Source a l'ancien emplacement** : RECONFORT la lit dans le `run_meta.json` du `final/` ou dans le temoin
+`reconfort_run_<id>.json` (serie : a defaut le `run_meta.json` du bundle), sinon `NA` ; FORDEAD : `NA` ; FAST : le tag du
+fichier, sinon `NA`.
+
+**FAST, tag contre dossier** : le tag prime pour l'etiquette, et le repli compare l'etiquette a la source declaree. Un fichier
+tague `theia` dans `fast_alert_mask_sen2cor` (projet declare Sen2Cor) donne `source_s2_repli = TRUE` : anomalie du fichier ;
+regle retenue comme la plus prudente, parce qu'elle previent des que la donnee servie n'est pas de la source declaree.
+
+**Deux sources pour un meme run** : chaque lecteur cherche son propre fichier ; si une source n'a qu'une partie d'un run, le
+masque et `first_anomaly` (ou la carte et la serie) peuvent venir de deux sources, chacun etiquete. Avec un run complet, carte
+et serie d'un appelant sans source viennent de la meme source (teste pour FORDEAD et RECONFORT).
+
+**Ancienne disposition** (pas de marqueur) **ou interrupteur eteint** : regles de 2026.11.49 et de la mission 108 inchangees,
+aucun attribut nouveau (seuls restent les attributs d'avant : tag FAST, `source_s2` du manifeste RECONFORT interrupteur allume).
+
+Hors perimetre : lecteurs ICD, et `reconfort_resultat_existant()`, qui decide d'un recalcul : y servir l'autre source ferait
+passer un resultat de l'autre source pour celui demande, donc empecherait le calcul demande.
+
+**Non-regression** : le script de relecture compare 4 320 appels (trois lecteurs de cartes et RECONFORT, toutes combinaisons de
+dossiers, d'interrupteur et de marqueur) entre `ef1e40fc2` et la mission : aucun ecart hors projet migre. Suite : release du coeur (accord de Pascal), puis l'app
+(mission 109 : bandeau « repli : Sen2Cor ») et nemetonmcp (meme ordre dans la fonction unique des chemins).

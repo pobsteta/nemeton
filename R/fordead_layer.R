@@ -53,6 +53,13 @@
 #'   exists, else `cache_dir` as given; `"theia"` / `"sen2cor"`: that source
 #'   folder, else `cache_dir` without suffix (the layout before the migration).
 #'   With the option on, pass the source of the run.
+#'   In a project in the per-source layout (option on and
+#'   [s2_disposition_projet()] is `"par_source"`), the declared source
+#'   (`source_s2`, else the suffix of `cache_dir`, else the method default) is
+#'   read first, then the OTHER source, then the unsuffixed folder (legacy
+#'   location, read before as well); the result then carries the attributes
+#'   `source_s2` (source actually read, `NA` for the legacy location) and
+#'   `source_s2_repli` (`TRUE` when the other source was served). Mission 124.
 #'
 #' @return A `terra::SpatRaster` (single band) or `NULL`.
 #' @section Lifecycle:
@@ -78,19 +85,35 @@ read_fordead_layer <- function(con,
     stop("`zone_id` must be a single non-NA integer.", call. = FALSE)
   }
   source_s2 <- .s2_source_valider(source_s2)
-  cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
-  if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
-    return(NULL)
+  zid <- as.integer(zone_id)
+  fichier <- function(d) {
+    bundle <- .fordead_bundle_du_dossier(d, zid, run_id)
+    if (is.null(bundle)) return(NULL)
+    fp <- file.path(bundle, sprintf("%s.tif", layer))
+    if (file.exists(fp)) fp else NULL
+  }
+  # Mission 124 : projet range par source -> source declaree, puis l'autre.
+  trouve <- NULL
+  if (.s2_projet_par_source(cache_dir)) {
+    trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", fichier)
+    if (is.null(trouve)) return(NULL)
+    fp <- trouve$valeur
+  } else {
+    # Regle d'avant, a l'identique : le dossier resolu, puis
+    # `.locate_fordead_model_bundle()` qui le resout une seconde fois (sans
+    # source : dossier Sen2Cor s'il existe). Ancienne disposition inchangee.
+    cache_dir <- .s2_dossier_lecture(cache_dir, source_s2, "fordead")
+    if (is.null(cache_dir) || !nzchar(cache_dir) || !dir.exists(cache_dir)) {
+      return(NULL)
+    }
+    bundle <- .locate_fordead_model_bundle(cache_dir, zid, run_id = run_id)
+    if (is.null(bundle)) return(NULL)
+    fp <- file.path(bundle, sprintf("%s.tif", layer))
+    if (!file.exists(fp)) return(NULL)
   }
   if (!requireNamespace("terra", quietly = TRUE)) {
     stop("Package `terra` required.", call. = FALSE)
   }
-  zid <- as.integer(zone_id)
-
-  bundle <- .locate_fordead_model_bundle(cache_dir, zid, run_id = run_id)
-  if (is.null(bundle)) return(NULL)
-  fp <- file.path(bundle, sprintf("%s.tif", layer))
-  if (!file.exists(fp)) return(NULL)
 
   out <- tryCatch(terra::rast(fp), error = function(e) NULL)
   if (is.null(out)) return(NULL)
@@ -104,5 +127,6 @@ read_fordead_layer <- function(con,
                                    error = function(e) NULL) else NULL)
     out <- .apply_zone_mask(out, poly)
   }
+  if (!is.null(trouve)) out <- .s2_etiqueter(out, trouve$source, trouve$repli)
   out
 }
