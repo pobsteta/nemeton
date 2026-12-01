@@ -1,6 +1,12 @@
 # Changelog
 
-## nemeton 2026.11.56.9000 (development)
+## nemeton 2026.12.1 (2026-12-01)
+
+Resume : dans un projet range par source, les cartes et les series du
+suivi sanitaire se replient sur l’autre source Sentinel-2 quand la
+source declaree manque, et le disent (attributs `source_s2` et
+`source_s2_repli`). Aucun changement cassant : la disposition ancienne
+ne change pas.
 
 - **Repli sur l’autre source Sentinel-2, etiquete** (mission 124,
   decisions de Pascal du 2026-11-30 : « servir l’autre source, etiquetee

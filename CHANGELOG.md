@@ -13,6 +13,25 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.12.1\] - 2026-12-01
+
+### Added
+
+- In a project stored by source,
+  [`read_fordead_dieback_mask()`](https://pobsteta.github.io/nemeton/reference/read_fordead_dieback_mask.md),
+  [`read_fordead_layer()`](https://pobsteta.github.io/nemeton/reference/read_fordead_layer.md),
+  [`read_fordead_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_fordead_pixel_series.md),
+  [`reconfort_cache_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_cache_manifest.md),
+  [`read_reconfort_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_alert_mask.md),
+  [`read_reconfort_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_pixel_series.md)
+  and
+  [`read_fast_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_fast_alert_mask.md)
+  fall back on the other Sentinel-2 source when the declared one is
+  missing, and label the result with the `source_s2` and
+  `source_s2_repli` attributes.
+- [`read_fast_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_fast_alert_mask.md)
+  gains a final `source_s2 = NULL` argument.
+
 ## \[2026.11.56\] - 2026-11-30
 
 ### Added

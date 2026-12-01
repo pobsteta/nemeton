@@ -269,6 +269,15 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-12-01 — Release `2026.12.1` : repli etiquete sur l’autre source Sentinel-2
+
+- Contient la mission 124 (PR \#736) : dans un projet range par source,
+  les lecteurs FORDEAD, RECONFORT et FAST (cartes et series par pixel)
+  servent l’autre source quand la source declaree manque, etiquetee
+  (`source_s2`, `source_s2_repli`). Prealable a la migration de
+  l’application (mission 109) et au suivi de nemetonmcp. Aucun
+  changement cassant.
+
 ### 2026-11-30 — Release `2026.11.56` : capital P4 expose
 
 - Contient la mission 121 (PR \#733) : `p4_capital` et `p4_gain_valeur`

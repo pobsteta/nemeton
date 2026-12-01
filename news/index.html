@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.11.56.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,7 +118,8 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="2026.11.56.9000" id="nemeton-202611569000-development">nemeton 2026.11.56.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202611569000-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="2026.12.1" id="nemeton-2026121-2026-12-01">nemeton 2026.12.1 (2026-12-01)<a class="anchor" aria-label="anchor" href="#nemeton-2026121-2026-12-01"></a></h2>
+<p>Resume : dans un projet range par source, les cartes et les series du suivi sanitaire se replient sur l’autre source Sentinel-2 quand la source declaree manque, et le disent (attributs <code>source_s2</code> et <code>source_s2_repli</code>). Aucun changement cassant : la disposition ancienne ne change pas.</p>
 <ul><li>
 <strong>Repli sur l’autre source Sentinel-2, etiquete</strong> (mission 124, decisions de Pascal du 2026-11-30 : « servir l’autre source, etiquetee », et le repli s’applique aussi aux series par pixel). Dans un projet range par source (interrupteur <code>nemeton.dossiers_par_source</code> allume <strong>et</strong> <code><a href="../reference/s2_disposition_projet.html">s2_disposition_projet()</a></code> = <code>"par_source"</code>), <code><a href="../reference/read_fordead_dieback_mask.html">read_fordead_dieback_mask()</a></code>, <code><a href="../reference/read_fordead_layer.html">read_fordead_layer()</a></code>, <code><a href="../reference/read_fordead_pixel_series.html">read_fordead_pixel_series()</a></code>, <code><a href="../reference/reconfort_cache_manifest.html">reconfort_cache_manifest()</a></code>, <code><a href="../reference/read_reconfort_alert_mask.html">read_reconfort_alert_mask()</a></code>, <code><a href="../reference/read_reconfort_pixel_series.html">read_reconfort_pixel_series()</a></code> et <code><a href="../reference/read_fast_alert_mask.html">read_fast_alert_mask()</a></code> lisent la source declaree (<code>source_s2</code>, sinon le suffixe du dossier, sinon le defaut de la methode), puis <strong>l’autre source</strong>, puis l’ancien emplacement sans suffixe (deja lu par la regle d’avant, laisse en dernier). Le repli se decide au niveau du resultat (zone, run), pas seulement du dossier. Le resultat porte <code>attr(, "source_s2")</code> (source reellement lue) et <code>attr(, "source_s2_repli")</code> (<code>TRUE</code> quand la source lue est connue et differe de la source declaree). Cas type : projet declare THEIA dont FORDEAD s’est replie sur Sen2Cor (<code>fordead_sen2cor</code>) : la carte n’est plus vide. <code><a href="../reference/read_fast_alert_mask.html">read_fast_alert_mask()</a></code> gagne l’argument <code>source_s2</code> (en dernier, <code>NULL</code> par defaut).
 <ul><li>Source a l’ancien emplacement : RECONFORT la lit dans le <code>run_meta.json</code> du <code>final/</code> ou dans le temoin <code>reconfort_run_&lt;id&gt;.json</code> du run (a defaut le <code>run_meta.json</code> du bundle pour la serie), sinon <code>NA</code> ; FORDEAD et FAST : <code>NA</code> (FAST : le tag du fichier s’il existe).</li>
