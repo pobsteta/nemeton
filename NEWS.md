@@ -1,3 +1,11 @@
+# nemeton 2026.12.1.9000 (development)
+
+- **FAST : le masque prechauffe suit la source Sentinel-2 effective** (mission 131). Dans `ingest_sentinel2_timeseries()`, avec
+  `source_s2` donne et `prewarm_alerts = TRUE`, `prewarm_mask_cache_dir` est resolu sur la source **effective** comme `cache_dir`
+  (`.s2_dossier_si_source()`). Apres un repli de THEIA sur Sen2Cor, le masque va dans `fast_alert_sen2cor`, la ou
+  `read_fast_alert_mask()` le cherche, et non dans `fast_alert_theia`. Sans `source_s2`, le chemin est inchange. Aucun changement
+  cassant. Tests : `test-source-s2.R` (repli, sans repli, sans `source_s2`).
+
 # nemeton 2026.12.1 (2026-12-01)
 
 Resume : dans un projet range par source, les cartes et les series du suivi sanitaire se replient sur l'autre source Sentinel-2 quand la source declaree manque, et le disent (attributs `source_s2` et `source_s2_repli`). Aucun changement cassant : la disposition ancienne ne change pas.

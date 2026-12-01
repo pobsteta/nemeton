@@ -331,7 +331,8 @@ ingest_sentinel2_timeseries <- function(con, zone_id,
     .ingest_sentinel2_timeseries_src(
       con, zone_id, start, end, bands, max_cloud, skip_cached,
       .s2_dossier_si_source(cache_dir, src), progress_callback, cancel_path,
-      prewarm_alerts, prewarm_mask_cache_dir, source_effective = src)
+      prewarm_alerts, .s2_dossier_si_source(prewarm_mask_cache_dir, src),
+      source_effective = src)
   })
   out <- r$valeur
   out$source_s2 <- r$source
