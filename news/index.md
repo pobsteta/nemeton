@@ -1,6 +1,13 @@
 # Changelog
 
-## nemeton 2026.12.1.9000 (development)
+## nemeton 2026.12.2 (2026-12-01)
+
+Resume :
+[`reconfort_reprise_possible()`](https://pobsteta.github.io/nemeton/reference/reconfort_reprise_possible.md)
+(experimentale) dit si une reprise RECONFORT peut sauter l’ingestion ;
+la garde `skip_ingest` refuse un dernier run d’une autre annee ; apres
+un repli FAST, le masque prechauffe suit la source effective. Aucun
+changement cassant.
 
 - **`reconfort_reprise_possible(output_dir, s2_year, source_s2 = NULL, tiles = NULL)`**
   (mission 132, brief de nemetonplateforme du 2026-12-01). Dit si

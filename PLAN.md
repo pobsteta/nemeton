@@ -269,6 +269,16 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-12-01 — Release `2026.12.2` : reprise RECONFORT dite par le coeur, prechauffage FAST sur la source effective
+
+- Contient les missions 131 et 132 (PR \#739) :
+  [`reconfort_reprise_possible()`](https://pobsteta.github.io/nemeton/reference/reconfort_reprise_possible.md)
+  (experimentale), garde `skip_ingest` qui refuse un dernier run d’une
+  autre annee (comportement plus strict, NEWS), masque FAST prechauffe
+  sous la source effective en disposition par source. Prealable a la
+  mission 133 de nemetonshiny (« Relancer » demande au coeur). Aucun
+  changement cassant.
+
 ### 2026-12-01 — Mission 132 : `reconfort_reprise_possible()`, cycle dev `2026.12.1.9000`
 
 - Nouvelle fonction exportee (`R/reconfort_resultat.R`) : dit si une

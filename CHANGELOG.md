@@ -13,6 +13,30 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.12.2\] - 2026-12-01
+
+### Added
+
+- `reconfort_reprise_possible(output_dir, s2_year, source_s2 = NULL, tiles = NULL)`
+  (experimental): tells whether
+  `run_reconfort_dieback(skip_ingest = TRUE)` can resume a RECONFORT
+  working directory; `FALSE` carries `attr(, "reason")`.
+
+### Changed
+
+- `run_reconfort_dieback(skip_ingest = TRUE)` now refuses a working
+  directory whose last run is from another year (parent condition class
+  `nemeton_reconfort_reprise_autre_annee`); a directory with no
+  `run_meta.json` still passes.
+
+### Fixed
+
+- In a project stored by source,
+  [`ingest_sentinel2_timeseries()`](https://pobsteta.github.io/nemeton/reference/ingest_sentinel2_timeseries.md)
+  writes the prewarmed FAST raster under the effective source
+  (`fast_alert_<source>`) after a fallback; the legacy layout is
+  unchanged.
+
 ## \[2026.12.1\] - 2026-12-01
 
 ### Added
