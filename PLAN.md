@@ -203,6 +203,13 @@ Reste l'étape 3 (calibration sur placettes IFN, D-7).
   appel inchange. Trois tests dans `test-source-s2.R`, ceux du repli et du cas sans repli echouent sans la correction. Pas de
   release dans cette mission.
 
+### 2026-12-01 — Mission 132 : `reconfort_reprise_possible()`, cycle dev `2026.12.1.9000`
+
+- Nouvelle fonction exportee (`R/reconfort_resultat.R`) : dit si une reprise RECONFORT peut sauter l'ingestion. Regle des scenes
+  partagee avec la garde `skip_ingest` du pipeline via `.reconfort_tuiles_sans_scene()` ; en plus, dernier `run_meta.json` de la meme
+  annee (et de la meme source si `source_s2`). Tests dans `test-reconfort-reprise.R` et `test-reconfort-pipeline.R`. Cote app : mission
+  133 (retirer `.reconfort_peut_reprendre`, relever le plancher), apres la release qui porte la fonction. Pas de release ici.
+
 ### 2026-12-01 — Release `2026.12.1` : repli etiquete sur l'autre source Sentinel-2
 
 - Contient la mission 124 (PR #736) : dans un projet range par source, les lecteurs FORDEAD, RECONFORT et FAST (cartes et series par pixel) servent l'autre source quand la source declaree manque, etiquetee (`source_s2`, `source_s2_repli`). Prealable a la migration de l'application (mission 109) et au suivi de nemetonmcp. Aucun changement cassant.

@@ -680,6 +680,44 @@ test_that("skip_ingest = TRUE refuse des dossiers extraits absents ou vides", {
   expect_null(calls$cfg)
 })
 
+test_that("reconfort_reprise_possible() : coherence avec la garde du pipeline : un FALSE de scenes est refuse en skip_ingest", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  wd <- file.path(cache, "wd")
+  dir.create(file.path(wd, "s2_download", "extracted", "T31UDP"), recursive = TRUE)
+  lance <- function() run_reconfort_dieback(
+    con = con, zone_id = 1L, cache_dir = cache, s2_year = 2024L, tiles = "T31UDP",
+    quiet = TRUE, skip_ingest = TRUE, output_dir = wd)
+
+  # Tuile vide : la fonction dit FALSE et le pipeline refuse.
+  expect_false(as.logical(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP")))
+  expect_error(lance(), "skip_ingest")
+  expect_null(calls$cfg)
+
+  # Tuile absente : meme verdict des deux cotes.
+  unlink(file.path(wd, "s2_download", "extracted", "T31UDP"), recursive = TRUE)
+  expect_false(as.logical(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP")))
+  expect_error(lance(), "skip_ingest")
+
+  # Scene presente (et run de 2024 simule) : la fonction dit TRUE, le pipeline
+  # franchit la garde (aucune erreur "skip_ingest").
+  d <- file.path(wd, "s2_download", "extracted", "T31UDP")
+  dir.create(d, recursive = TRUE); file.create(file.path(d, "scene.tif"))
+  f <- file.path(wd, "results", "iota2_results_classif_labels-z1-S2_2024", "final")
+  dir.create(f, recursive = TRUE)
+  jsonlite::write_json(list(run_id = "20240701T000000", s2_year = 2024L),
+                       file.path(f, "run_meta.json"), auto_unbox = TRUE)
+  expect_true(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP"))
+  res <- tryCatch(lance(), error = function(e) e)
+  if (inherits(res, "error")) {
+    expect_false(grepl("skip_ingest", conditionMessage(res)))
+  } else {
+    expect_false(identical(res$status, "failed_guard"))
+  }
+})
+
 test_that("les defauts #9 / #10 de l'env iota2 sont sondes et signales", {
   skip_on_os("windows")
   d <- withr::local_tempdir()

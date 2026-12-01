@@ -447,6 +447,15 @@
 }
 
 
+# Tuiles dont le dossier extrait est absent ou vide. Regle UNIQUE de la reprise
+# `skip_ingest = TRUE` : la garde du pipeline et `reconfort_reprise_possible()`
+# l'appellent toutes deux, pour ne jamais diverger.
+.reconfort_tuiles_sans_scene <- function(extracted_root, tiles) {
+  dirs <- file.path(extracted_root, tiles)
+  tiles[!dir.exists(dirs) | lengths(lapply(dirs, list.files)) == 0L]
+}
+
+
 # Collect the IOTA2 final rasters from the results dir. Missing files
 # come back as NA (the masked/score files only exist when masking ran).
 .reconfort_collect_outputs <- function(workdir, label, s2_year) {
@@ -1079,8 +1088,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       extracted <- file.path(s2_dl_root, "extracted", tiles)
       # Reprise : chaque tuile doit avoir des scenes extraites, sinon IOTA2
       # tournerait des heures sur une serie vide (audit 1.0).
-      vides <- tiles[!dir.exists(extracted) |
-                       lengths(lapply(extracted, list.files)) == 0L]
+      vides <- .reconfort_tuiles_sans_scene(file.path(s2_dl_root, "extracted"), tiles)
       if (length(vides)) {
         cli::cli_abort(c(
           "{.arg skip_ingest} = TRUE but no extracted scene for tile{?s} {.val {vides}}.",

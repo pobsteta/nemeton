@@ -1,5 +1,14 @@
 # nemeton 2026.12.1.9000 (development)
 
+- **`reconfort_reprise_possible(output_dir, s2_year, source_s2 = NULL, tiles = NULL)`** (mission 132, brief de nemetonplateforme du
+  2026-12-01). Dit si `run_reconfort_dieback(skip_ingest = TRUE)` peut reprendre un dossier de travail RECONFORT, sans que
+  l'appelant lise la disposition interne du dossier (`nemetonshiny` recopiait cette regle dans `.reconfort_peut_reprendre`).
+  Rend `TRUE`, ou `FALSE` avec `attr(, "reason")` (`no_workdir`, `bad_year`, `no_scene`, `empty_tile`, `no_run_meta`, `other_year`,
+  `other_source`). La regle des scenes extraites est **celle de la garde du pipeline** : toutes deux appellent
+  `.reconfort_tuiles_sans_scene()` (comportement du pipeline inchange). S'y ajoute, parce que les scenes extraites ne portent pas
+  d'annee, le controle du dernier `run_meta.json` (plus grand `run_id`) : meme `s2_year` et, si `source_s2` est donne, meme source.
+  Voie Sen2Cor : aucune scene extraite exigee. Aucun changement cassant. Tests : `test-reconfort-reprise.R`, et la coherence avec
+  la garde du pipeline dans `test-reconfort-pipeline.R`.
 - **FAST : le masque prechauffe suit la source Sentinel-2 effective** (mission 131). Dans `ingest_sentinel2_timeseries()`, avec
   `source_s2` donne et `prewarm_alerts = TRUE`, `prewarm_mask_cache_dir` est resolu sur la source **effective** comme `cache_dir`
   (`.s2_dossier_si_source()`). Apres un repli de THEIA sur Sen2Cor, le masque va dans `fast_alert_sen2cor`, la ou
