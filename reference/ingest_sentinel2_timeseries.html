@@ -369,8 +369,11 @@ starts the pre-warm.</p></dd>
 forwarded to [read_fast_alert_raster()] as `result_cache_dir`;
 COGs land under `&lt;dir&gt;/zone_&lt;id&gt;/fast_&lt;INDEX&gt;_&lt;MODE&gt;_thr&lt;threshold&gt;_
 &lt;from&gt;_&lt;to&gt;_w&lt;window&gt;_&lt;hash8&gt;.tif`.
-Point it at `&lt;project&gt;/cache/layers/fast_alert`. Ignored when
-`prewarm_alerts = FALSE`.</p></dd>
+Point it at `&lt;project&gt;/cache/layers/fast_alert`. When `source_s2` is
+given and the per-source layout is on ([s2_dossiers_par_source()]), the
+folder is resolved on the effective source like `cache_dir` (e.g.
+`fast_alert_sen2cor` after a THEIA fallback); the old layout and a `NULL`
+`source_s2` leave it unchanged. Ignored when `prewarm_alerts = FALSE`.</p></dd>
 
 
 <dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>

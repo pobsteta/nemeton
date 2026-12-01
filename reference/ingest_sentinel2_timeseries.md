@@ -247,8 +247,12 @@ ingest_sentinel2_timeseries(
   \[read_fast_alert_raster()\] as \`result_cache_dir\`; COGs land under
   \`\<dir\>/zone\_\<id\>/fast\_\<INDEX\>\_\<MODE\>\_thr\<threshold\>\_
   \<from\>\_\<to\>\_w\<window\>\_\<hash8\>.tif\`. Point it at
-  \`\<project\>/cache/layers/fast_alert\`. Ignored when \`prewarm_alerts
-  = FALSE\`.
+  \`\<project\>/cache/layers/fast_alert\`. When \`source_s2\` is given
+  and the per-source layout is on (\[s2_dossiers_par_source()\]), the
+  folder is resolved on the effective source like \`cache_dir\` (e.g.
+  \`fast_alert_sen2cor\` after a THEIA fallback); the old layout and a
+  \`NULL\` \`source_s2\` leave it unchanged. Ignored when
+  \`prewarm_alerts = FALSE\`.
 
 - source_s2:
 

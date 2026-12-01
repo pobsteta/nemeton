@@ -269,6 +269,34 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-12-01 — Mission 132 : `reconfort_reprise_possible()`, cycle dev `2026.12.1.9000`
+
+- Nouvelle fonction exportee (`R/reconfort_resultat.R`) : dit si une
+  reprise RECONFORT peut sauter l’ingestion. Regle des scenes partagee
+  avec la garde `skip_ingest` du pipeline via
+  `.reconfort_tuiles_sans_scene()` ; en plus, dernier `run_meta.json` de
+  la meme annee (et de la meme source si `source_s2`). Tests dans
+  `test-reconfort-reprise.R` et `test-reconfort-pipeline.R`. Cote app :
+  mission 133 (retirer `.reconfort_peut_reprendre`, relever le
+  plancher), apres la release qui porte la fonction. Pas de release ici.
+- **Changement de comportement du pipeline** : avec
+  `skip_ingest = TRUE`,
+  [`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)
+  refuse desormais un dernier run (`final/run_meta.json`) d’une autre
+  annee que `s2_year` (classe `nemeton_reconfort_reprise_autre_annee`,
+  portee par l’erreur parente) ; sans `run_meta.json` il laisse passer ;
+  voie Sen2Cor inchangee. Decision de Pascal du 2026-12-01.
+
+### 2026-12-01 — Mission 131 : le masque FAST prechauffe suit la source effective, cycle dev `2026.12.1.9000`
+
+- [`ingest_sentinel2_timeseries()`](https://pobsteta.github.io/nemeton/reference/ingest_sentinel2_timeseries.md)
+  (`R/monitoring.R`) passe `prewarm_mask_cache_dir` par
+  `.s2_dossier_si_source()` avec la source effective, comme `cache_dir`
+  : apres un repli THEIA vers Sen2Cor, le masque atterrit dans
+  `fast_alert_sen2cor`. Sans `source_s2`, appel inchange. Trois tests
+  dans `test-source-s2.R`, ceux du repli et du cas sans repli echouent
+  sans la correction. Pas de release dans cette mission.
+
 ### 2026-12-01 — Release `2026.12.1` : repli etiquete sur l’autre source Sentinel-2
 
 - Contient la mission 124 (PR \#736) : dans un projet range par source,

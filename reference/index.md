@@ -699,6 +699,8 @@ Ingestion des scenes, series par pixel, zones et caches de suivi
   : Migrate existing health-monitoring folders to the per-source layout
 - [`reconfort_resultat_existant()`](https://pobsteta.github.io/nemeton/reference/reconfort_resultat_existant.md)
   : Latest existing RECONFORT result of a zone and year
+- [`reconfort_reprise_possible()`](https://pobsteta.github.io/nemeton/reference/reconfort_reprise_possible.md)
+  : Can a RECONFORT run resume without re-ingesting Sentinel-2?
 - [`build_ndvi_season_composite()`](https://pobsteta.github.io/nemeton/reference/build_ndvi_season_composite.md)
   : Season NDVI composite from cached Sentinel-2 scenes
 - [`build_index_stack()`](https://pobsteta.github.io/nemeton/reference/build_index_stack.md)

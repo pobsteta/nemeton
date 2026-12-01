@@ -179,7 +179,12 @@ run_reconfort_dieback(
 
   Reuse an already-ingested S2 layout under the working dir instead of
   downloading. Default \`FALSE\`. Aborts before staging when a tile has
-  no extracted scene.
+  no extracted scene, or when the latest run of the working dir
+  (\`final/run_meta.json\`, greatest \`run_id\`) is of another year than
+  \`s2_year\` (error class \`nemeton_reconfort_reprise_autre_annee\`,
+  carried by the parent error: test it with \`rlang::cnd_inherits()\`).
+  A working dir with no \`run_meta.json\` passes. Ignored on the Sen2Cor
+  route. See \[reconfort_reprise_possible()\].
 
 - keep_workdir:
 
