@@ -10,6 +10,12 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-01
+
+### Added
+- In a project stored by source, `read_fordead_dieback_mask()`, `read_fordead_layer()`, `read_fordead_pixel_series()`, `reconfort_cache_manifest()`, `read_reconfort_alert_mask()`, `read_reconfort_pixel_series()` and `read_fast_alert_mask()` fall back on the other Sentinel-2 source when the declared one is missing, and label the result with the `source_s2` and `source_s2_repli` attributes.
+- `read_fast_alert_mask()` gains a final `source_s2 = NULL` argument.
+
 ## [2026.11.56] - 2026-11-30
 
 ### Added
