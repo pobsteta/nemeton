@@ -447,6 +447,31 @@
 }
 
 
+# Dernier run termine d'un dossier de travail : le `final/run_meta.json` au plus
+# grand `run_id` (liste), ou NULL s'il n'y en a aucun. Partage par la garde
+# `skip_ingest` du pipeline et par `reconfort_reprise_possible()`.
+.reconfort_dernier_run <- function(workdir) {
+  metas <- Sys.glob(file.path(workdir, "results", "*", "final", "run_meta.json"))
+  lus <- Filter(Negate(is.null), lapply(metas, .migration_lire_json))
+  ids <- vapply(lus, function(m) as.character(m$run_id %||% ""), character(1))
+  lus <- lus[nzchar(ids)]
+  ids <- ids[nzchar(ids)]
+  if (!length(lus)) return(NULL)
+  lus[[which(ids == max(ids))[1L]]]
+}
+
+# Annee du dernier run (entier, NA si non enregistree).
+.reconfort_annee_run <- function(run) {
+  suppressWarnings(as.integer(run$s2_year %||% NA))
+}
+
+# TRUE quand le dernier run du dossier est d'une autre annee que `s2_year` (les
+# scenes extraites ne portent pas d'annee). Sans run (`NULL`), FALSE : rien ne
+# dit l'annee des scenes, voir la garde du pipeline.
+.reconfort_autre_annee <- function(run, s2_year) {
+  !is.null(run) && !identical(.reconfort_annee_run(run), as.integer(s2_year))
+}
+
 # Tuiles dont le dossier extrait est absent ou vide. Regle UNIQUE de la reprise
 # `skip_ingest = TRUE` : la garde du pipeline et `reconfort_reprise_possible()`
 # l'appellent toutes deux, pour ne jamais diverger.
@@ -1094,6 +1119,17 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
           "{.arg skip_ingest} = TRUE but no extracted scene for tile{?s} {.val {vides}}.",
           i = "Expected under {.path {file.path(s2_dl_root, 'extracted')}}; re-run with {.code skip_ingest = FALSE}."
         ))
+      }
+      # Les scenes extraites ne portent pas d'annee : un dossier dont le dernier
+      # run est d'une autre annee les a ecrasees. Sans aucun run termine, on ne
+      # peut rien dire : on laisse passer (reprise d'un run interrompu).
+      dernier_run <- .reconfort_dernier_run(workdir)
+      if (.reconfort_autre_annee(dernier_run, s2_year)) {
+        annee_trouvee <- .reconfort_annee_run(dernier_run)
+        cli::cli_abort(c(
+          "{.arg skip_ingest} = TRUE but the last run of the working directory is for year {.val {annee_trouvee}}, not {.val {s2_year}}.",
+          i = "Its extracted scenes are not those of {.val {s2_year}}; re-run with {.code skip_ingest = FALSE}."
+        ), class = "nemeton_reconfort_reprise_autre_annee")
       }
     } else {
       acq <- acquisition

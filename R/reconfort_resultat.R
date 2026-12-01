@@ -114,6 +114,15 @@ reconfort_resultat_existant <- function(cache_dir, zone_id, s2_year,
 #' there when a run fails before writing its `run_meta.json`; the year check
 #' only sees the latest completed run.
 #'
+#' The year rule is shared with the `skip_ingest` guard of
+#' [run_reconfort_dieback()], which refuses a working directory whose latest
+#' run is of another year (class `nemeton_reconfort_reprise_autre_annee`). The
+#' guard lets a directory with no `run_meta.json` pass (an interrupted run can
+#' be resumed); this function is stricter and returns `FALSE` (`"no_run_meta"`).
+#'
+#' @section Lifecycle:
+#' Experimental: may change in any release, without deprecation (spec 057).
+#'
 #' `output_dir` is the working directory itself (the `output_dir` given to
 #' [run_reconfort_dieback()], or `workdir` in its result), whatever the
 #' `reconfort_<source>` layout of the cache.
@@ -141,12 +150,7 @@ reconfort_reprise_possible <- function(output_dir, s2_year, source_s2 = NULL,
   }
   s2_year <- suppressWarnings(as.integer(s2_year))
   if (length(s2_year) != 1L || is.na(s2_year)) return(non("bad_year"))
-  metas <- Sys.glob(file.path(output_dir, "results", "*", "final", "run_meta.json"))
-  lus <- Filter(Negate(is.null), lapply(metas, .migration_lire_json))
-  ids <- vapply(lus, function(m) as.character(m$run_id %||% ""), character(1))
-  lus <- lus[nzchar(ids)]
-  ids <- ids[nzchar(ids)]
-  dernier <- if (length(lus)) lus[[which(ids == max(ids))[1L]]] else NULL
+  dernier <- .reconfort_dernier_run(output_dir)
   if (!identical(source_s2, "sen2cor")) {
     ext <- file.path(output_dir, "s2_download", "extracted")
     if (is.null(tiles)) {
@@ -164,9 +168,7 @@ reconfort_reprise_possible <- function(output_dir, s2_year, source_s2 = NULL,
     if (length(vides)) return(non("empty_tile", tiles = vides))
   }
   if (is.null(dernier)) return(non("no_run_meta"))
-  if (!identical(suppressWarnings(as.integer(dernier$s2_year %||% NA)), s2_year)) {
-    return(non("other_year"))
-  }
+  if (.reconfort_autre_annee(dernier, s2_year)) return(non("other_year"))
   if (!is.null(source_s2)) {
     src <- .migration_source_meta(dernier)
     if (is.na(src)) src <- "theia"
