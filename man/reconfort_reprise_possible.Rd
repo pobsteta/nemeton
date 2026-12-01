@@ -53,17 +53,21 @@ only sees the latest completed run.
 
 The year rule is shared with the `skip_ingest` guard of
 [run_reconfort_dieback()], which refuses a working directory whose latest
-run is of another year (class `nemeton_reconfort_reprise_autre_annee`). The
+run is of another year. That error's class,
+`nemeton_reconfort_reprise_autre_annee`, is carried by the parent error:
+the general handler of the run re-raises it as "RECONFORT dieback run
+failed" with `parent = e`, so test it with `rlang::cnd_inherits()` (a plain
+`tryCatch(nemeton_reconfort_reprise_autre_annee = )` does not catch it). The
 guard lets a directory with no `run_meta.json` pass (an interrupted run can
 be resumed); this function is stricter and returns `FALSE` (`"no_run_meta"`).
-}
-\section{Lifecycle}{
-
-Experimental: may change in any release, without deprecation (spec 057).
 
 `output_dir` is the working directory itself (the `output_dir` given to
 [run_reconfort_dieback()], or `workdir` in its result), whatever the
 `reconfort_<source>` layout of the cache.
+}
+\section{Lifecycle}{
+
+Experimental: may change in any release, without deprecation (spec 057).
 }
 
 \examples{

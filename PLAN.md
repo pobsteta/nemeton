@@ -202,6 +202,7 @@ Reste l'étape 3 (calibration sur placettes IFN, D-7).
   partagee avec la garde `skip_ingest` du pipeline via `.reconfort_tuiles_sans_scene()` ; en plus, dernier `run_meta.json` de la meme
   annee (et de la meme source si `source_s2`). Tests dans `test-reconfort-reprise.R` et `test-reconfort-pipeline.R`. Cote app : mission
   133 (retirer `.reconfort_peut_reprendre`, relever le plancher), apres la release qui porte la fonction. Pas de release ici.
+- **Changement de comportement du pipeline** : avec `skip_ingest = TRUE`, `run_reconfort_dieback()` refuse desormais un dernier run (`final/run_meta.json`) d'une autre annee que `s2_year` (classe `nemeton_reconfort_reprise_autre_annee`, portee par l'erreur parente) ; sans `run_meta.json` il laisse passer ; voie Sen2Cor inchangee. Decision de Pascal du 2026-12-01.
 
 ### 2026-12-01 — Mission 131 : le masque FAST prechauffe suit la source effective, cycle dev `2026.12.1.9000`
 

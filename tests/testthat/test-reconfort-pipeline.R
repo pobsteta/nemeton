@@ -746,12 +746,16 @@ test_that("skip_ingest = TRUE : le dernier run d'une autre annee est refuse, mem
   expect_match(msg, "2023"); expect_match(msg, "2024")
   # Un run plus recent de 2024 : la garde est franchie.
   ecrit_run(2024L, "20240701T000000")
+  calls$cfg <- NULL
   res <- tryCatch(lance(), error = function(e) e)
-  expect_false(inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(rlang::cnd_inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(is.null(calls$cfg))   # garde franchie : IOTA2 a ete prepare
   # Sans aucun run_meta : on laisse passer (reprise d'un run interrompu).
   unlink(file.path(wd, "results"), recursive = TRUE)
+  calls$cfg <- NULL
   res <- tryCatch(lance(), error = function(e) e)
-  expect_false(inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(rlang::cnd_inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(is.null(calls$cfg))
   if (inherits(res, "error")) expect_false(grepl("skip_ingest", conditionMessage(res)))
 })
 
@@ -770,7 +774,7 @@ test_that("skip_ingest = TRUE sur la voie Sen2Cor : le pipeline n'applique pas l
                           tiles = "T31UDP", quiet = TRUE, skip_ingest = TRUE,
                           output_dir = wd, source_s2 = "sen2cor"),
     error = function(e) e)
-  expect_false(inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(rlang::cnd_inherits(res, "nemeton_reconfort_reprise_autre_annee"))
 })
 
 test_that("les defauts #9 / #10 de l'env iota2 sont sondes et signales", {

@@ -8,7 +8,7 @@
   `.reconfort_tuiles_sans_scene()`. S'y ajoute, parce que les scenes extraites ne portent pas
   d'annee, le controle du dernier `run_meta.json` (plus grand `run_id`) : meme `s2_year` et, si `source_s2` est donne, meme source.
   Sans `tiles`, les tuiles verifiees sont celles du dernier `run_meta.json` (a defaut, les dossiers presents). Voie Sen2Cor : aucune scene extraite exigee, et le pipeline y ignore `skip_ingest` (`TRUE` n'y economise aucune ingestion). Limite connue : `extracted/` n'est jamais purge, des scenes de deux annees peuvent s'y meler si un run echoue avant d'ecrire `run_meta.json`. Aucun changement cassant. Tests : `test-reconfort-reprise.R`, et la coherence avec
-  la garde du pipeline dans `test-reconfort-pipeline.R`.
+  la garde du pipeline dans `test-reconfort-pipeline.R`. Marquee experimentale (spec 057).
 - **FAST : le masque prechauffe suit la source Sentinel-2 effective** (mission 131). Dans `ingest_sentinel2_timeseries()`, avec
   `source_s2` donne, `prewarm_alerts = TRUE` et les dossiers par source actifs, `prewarm_mask_cache_dir` est resolu sur la source
   **effective** comme `cache_dir` (`.s2_dossier_si_source()`). Apres un repli de THEIA sur Sen2Cor, le raster continu D6 prechauffe
@@ -20,10 +20,9 @@
 
 - **`skip_ingest` et annee** (mission 132). `run_reconfort_dieback(skip_ingest = TRUE)` refuse desormais un dossier de travail
   dont le dernier run (`final/run_meta.json` au plus grand `run_id`) est d'une autre annee que `s2_year` : les scenes extraites ne
-  portent pas d'annee et ont pu etre ecrasees. Erreur de classe `nemeton_reconfort_reprise_autre_annee`, qui dit l'annee trouvee,
+  portent pas d'annee et ont pu etre ecrasees. Erreur dont la classe `nemeton_reconfort_reprise_autre_annee` est portee par l'erreur **parente** (le gestionnaire general relance « RECONFORT dieback run failed » avec `parent = e`) : a tester avec `rlang::cnd_inherits()`, un `tryCatch(classe = )` ordinaire ne l'attrape pas. Elle dit l'annee trouvee,
   l'annee demandee et le remede (`skip_ingest = FALSE`). Meme regle que `reconfort_reprise_possible()` (helper commun). Un dossier
   **sans aucun `run_meta.json`** passe toujours (reprise d'un run interrompu). Voie Sen2Cor inchangee (`skip_ingest` y est ignore).
-  `reconfort_reprise_possible()` est marquee experimentale (spec 057).
 
 # nemeton 2026.12.1 (2026-12-01)
 
