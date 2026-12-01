@@ -10,10 +10,11 @@
   Voie Sen2Cor : aucune scene extraite exigee. Aucun changement cassant. Tests : `test-reconfort-reprise.R`, et la coherence avec
   la garde du pipeline dans `test-reconfort-pipeline.R`.
 - **FAST : le masque prechauffe suit la source Sentinel-2 effective** (mission 131). Dans `ingest_sentinel2_timeseries()`, avec
-  `source_s2` donne et `prewarm_alerts = TRUE`, `prewarm_mask_cache_dir` est resolu sur la source **effective** comme `cache_dir`
-  (`.s2_dossier_si_source()`). Apres un repli de THEIA sur Sen2Cor, le masque va dans `fast_alert_sen2cor`, la ou
-  `read_fast_alert_mask()` le cherche, et non dans `fast_alert_theia`. Sans `source_s2`, le chemin est inchange. Aucun changement
-  cassant. Tests : `test-source-s2.R` (repli, sans repli, sans `source_s2`).
+  `source_s2` donne, `prewarm_alerts = TRUE` et les dossiers par source actifs, `prewarm_mask_cache_dir` est resolu sur la source
+  **effective** comme `cache_dir` (`.s2_dossier_si_source()`). Apres un repli de THEIA sur Sen2Cor, le raster continu D6 prechauffe
+  va dans `fast_alert_sen2cor`, la ou `read_fast_alert_raster()` le lit via `compute_fast_alert_mask(result_cache_dir=)`, et non
+  dans `fast_alert_theia`. Sans `source_s2`, ou en disposition ancienne (interrupteur `nemeton.dossiers_par_source` eteint), le
+  chemin est inchange. Aucun changement cassant. Tests : `test-source-s2.R`.
 
 # nemeton 2026.12.1 (2026-12-01)
 

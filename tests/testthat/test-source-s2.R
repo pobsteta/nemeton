@@ -507,3 +507,14 @@ test_that("prewarm : sans source_s2, le chemin du masque est rendu tel quel", {
     expect_null(vu$appels[[1]]$src)
   }
 })
+
+test_that("prewarm : disposition ancienne (interrupteur eteint) + theia, masque inchange", {
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  vu <- prewarm_131("theia")
+  base <- file.path(tempdir(), "cache", "layers")
+  suppressWarnings(ingest_sentinel2_timeseries(
+    make_con(), 1L, "2020-01-01", "2020-12-31", cache_dir = file.path(base, "s2"),
+    prewarm_alerts = TRUE, prewarm_mask_cache_dir = file.path(base, "fast_alert"),
+    source_s2 = "theia"))
+  expect_equal(vu$appels[[1]]$masque, file.path(base, "fast_alert"))
+})
