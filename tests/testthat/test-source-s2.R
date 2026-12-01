@@ -437,3 +437,84 @@ test_that("sans source_s2, le COG FAST n'a pas de tag source", {
   noms <- if (is.data.frame(mt)) mt$name else names(mt)
   expect_false("source_s2" %in% tolower(noms))
 })
+
+# Mission 131 : le masque prechauffe suit la source EFFECTIVE, comme `cache_dir`.
+# `.ingest_sentinel2_timeseries_src` est remplace : on lit les dossiers recus.
+prewarm_131 <- function(source_s2, theia_panne = FALSE, env = parent.frame()) {
+  vu <- new.env()
+  vu$appels <- list()
+  testthat::local_mocked_bindings(
+    .ingest_sentinel2_timeseries_src = function(con, zone_id, start, end, bands,
+        max_cloud, skip_cached, cache_dir, progress_callback, cancel_path,
+        prewarm_alerts, prewarm_mask_cache_dir, source_effective = NULL) {
+      vu$appels[[length(vu$appels) + 1L]] <- list(
+        cache = cache_dir, masque = prewarm_mask_cache_dir, src = source_effective)
+      if (theia_panne && identical(source_effective, "theia")) {
+        rlang::abort("THEIA down", class = "nemeton_s2_theia_panne")
+      }
+      .ingest_summary(1L, 0L, 1L, "NDVI", "success")
+    },
+    .s2_choisir_source = function(methode, source_s2 = NULL, ...) {
+      list(demandee = source_s2, effective = source_s2, repli = FALSE,
+           cause = NA_character_)
+    },
+    .package = "nemeton", .env = env)
+  vu
+}
+
+test_that("prewarm : repli THEIA vers Sen2Cor, le masque va dans fast_alert_sen2cor", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
+  vu <- prewarm_131("theia", theia_panne = TRUE)
+  base <- file.path(tempdir(), "cache", "layers")
+  expect_warning(
+    r <- ingest_sentinel2_timeseries(
+      make_con(), 1L, "2020-01-01", "2020-12-31", cache_dir = file.path(base, "s2"),
+      prewarm_alerts = TRUE, prewarm_mask_cache_dir = file.path(base, "fast_alert"),
+      source_s2 = "theia"),
+    class = "nemeton_s2_repli_sen2cor")
+  expect_equal(r$source_s2, "sen2cor")
+  dernier <- vu$appels[[length(vu$appels)]]
+  expect_equal(dernier$src, "sen2cor")
+  expect_equal(dernier$cache, file.path(base, "s2_sen2cor"))
+  expect_equal(dernier$masque, file.path(base, "fast_alert_sen2cor"))
+})
+
+test_that("prewarm : sans repli, le masque va dans le dossier de la source demandee", {
+  withr::local_options(nemeton.dossiers_par_source = TRUE)
+  base <- file.path(tempdir(), "cache", "layers")
+  for (src in c("theia", "sen2cor")) {
+    vu <- prewarm_131(src)
+    suppressWarnings(ingest_sentinel2_timeseries(
+      make_con(), 1L, "2020-01-01", "2020-12-31", cache_dir = file.path(base, "s2"),
+      prewarm_alerts = TRUE, prewarm_mask_cache_dir = file.path(base, "fast_alert"),
+      source_s2 = src))
+    expect_length(vu$appels, 1L)
+    expect_equal(vu$appels[[1]]$masque, file.path(base, paste0("fast_alert_", src)))
+    expect_equal(vu$appels[[1]]$cache, file.path(base, paste0("s2_", src)))
+  }
+})
+
+test_that("prewarm : sans source_s2, le chemin du masque est rendu tel quel", {
+  for (par_source in c(TRUE, FALSE)) {
+    withr::local_options(nemeton.dossiers_par_source = par_source)
+    vu <- prewarm_131(NULL)
+    base <- file.path(tempdir(), "cache", "layers")
+    ingest_sentinel2_timeseries(
+      make_con(), 1L, "2020-01-01", "2020-12-31", cache_dir = file.path(base, "s2"),
+      prewarm_alerts = TRUE, prewarm_mask_cache_dir = file.path(base, "fast_alert"))
+    expect_equal(vu$appels[[1]]$masque, file.path(base, "fast_alert"))
+    expect_equal(vu$appels[[1]]$cache, file.path(base, "s2"))
+    expect_null(vu$appels[[1]]$src)
+  }
+})
+
+test_that("prewarm : disposition ancienne (interrupteur eteint) + theia, masque inchange", {
+  withr::local_options(nemeton.dossiers_par_source = FALSE)
+  vu <- prewarm_131("theia")
+  base <- file.path(tempdir(), "cache", "layers")
+  suppressWarnings(ingest_sentinel2_timeseries(
+    make_con(), 1L, "2020-01-01", "2020-12-31", cache_dir = file.path(base, "s2"),
+    prewarm_alerts = TRUE, prewarm_mask_cache_dir = file.path(base, "fast_alert"),
+    source_s2 = "theia"))
+  expect_equal(vu$appels[[1]]$masque, file.path(base, "fast_alert"))
+})

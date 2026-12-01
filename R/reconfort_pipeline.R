@@ -447,6 +447,40 @@
 }
 
 
+# Dernier run termine d'un dossier de travail : le `final/run_meta.json` au plus
+# grand `run_id` (liste), ou NULL s'il n'y en a aucun. Partage par la garde
+# `skip_ingest` du pipeline et par `reconfort_reprise_possible()`.
+.reconfort_dernier_run <- function(workdir) {
+  metas <- Sys.glob(file.path(workdir, "results", "*", "final", "run_meta.json"))
+  lus <- Filter(Negate(is.null), lapply(metas, .migration_lire_json))
+  ids <- vapply(lus, function(m) as.character(m$run_id %||% ""), character(1))
+  lus <- lus[nzchar(ids)]
+  ids <- ids[nzchar(ids)]
+  if (!length(lus)) return(NULL)
+  lus[[which(ids == max(ids))[1L]]]
+}
+
+# Annee du dernier run (entier, NA si non enregistree).
+.reconfort_annee_run <- function(run) {
+  suppressWarnings(as.integer(run$s2_year %||% NA))
+}
+
+# TRUE quand le dernier run du dossier est d'une autre annee que `s2_year` (les
+# scenes extraites ne portent pas d'annee). Sans run (`NULL`), FALSE : rien ne
+# dit l'annee des scenes, voir la garde du pipeline.
+.reconfort_autre_annee <- function(run, s2_year) {
+  !is.null(run) && !identical(.reconfort_annee_run(run), as.integer(s2_year))
+}
+
+# Tuiles dont le dossier extrait est absent ou vide. Regle UNIQUE de la reprise
+# `skip_ingest = TRUE` : la garde du pipeline et `reconfort_reprise_possible()`
+# l'appellent toutes deux, pour ne jamais diverger.
+.reconfort_tuiles_sans_scene <- function(extracted_root, tiles) {
+  dirs <- file.path(extracted_root, tiles)
+  tiles[!dir.exists(dirs) | lengths(lapply(dirs, list.files)) == 0L]
+}
+
+
 # Collect the IOTA2 final rasters from the results dir. Missing files
 # come back as NA (the masked/score files only exist when masking ran).
 .reconfort_collect_outputs <- function(workdir, label, s2_year) {
@@ -679,7 +713,13 @@
 #'   when `NULL`.
 #' @param skip_ingest Reuse an already-ingested S2 layout under the
 #'   working dir instead of downloading. Default `FALSE`. Aborts before
-#'   staging when a tile has no extracted scene.
+#'   staging when a tile has no extracted scene, or when the latest run of
+#'   the working dir (`final/run_meta.json`, greatest `run_id`) is of
+#'   another year than `s2_year` (error class
+#'   `nemeton_reconfort_reprise_autre_annee`, carried by the parent error:
+#'   test it with `rlang::cnd_inherits()`). A working dir with no
+#'   `run_meta.json` passes. Ignored on the Sen2Cor route. See
+#'   [reconfort_reprise_possible()].
 #' @param keep_workdir Keep the staged working directory after the run.
 #'   Default `TRUE` (the rasters live there). With `FALSE`, only a
 #'   directory created (or, for the default path, owned) by nemeton is
@@ -1079,13 +1119,23 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       extracted <- file.path(s2_dl_root, "extracted", tiles)
       # Reprise : chaque tuile doit avoir des scenes extraites, sinon IOTA2
       # tournerait des heures sur une serie vide (audit 1.0).
-      vides <- tiles[!dir.exists(extracted) |
-                       lengths(lapply(extracted, list.files)) == 0L]
+      vides <- .reconfort_tuiles_sans_scene(file.path(s2_dl_root, "extracted"), tiles)
       if (length(vides)) {
         cli::cli_abort(c(
           "{.arg skip_ingest} = TRUE but no extracted scene for tile{?s} {.val {vides}}.",
           i = "Expected under {.path {file.path(s2_dl_root, 'extracted')}}; re-run with {.code skip_ingest = FALSE}."
         ))
+      }
+      # Les scenes extraites ne portent pas d'annee : un dossier dont le dernier
+      # run est d'une autre annee les a ecrasees. Sans aucun run termine, on ne
+      # peut rien dire : on laisse passer (reprise d'un run interrompu).
+      dernier_run <- .reconfort_dernier_run(workdir)
+      if (.reconfort_autre_annee(dernier_run, s2_year)) {
+        annee_trouvee <- .reconfort_annee_run(dernier_run)
+        cli::cli_abort(c(
+          "{.arg skip_ingest} = TRUE but the last run of the working directory is for year {.val {annee_trouvee}}, not {.val {s2_year}}.",
+          i = "Its extracted scenes are not those of {.val {s2_year}}; re-run with {.code skip_ingest = FALSE}."
+        ), class = "nemeton_reconfort_reprise_autre_annee")
       }
     } else {
       acq <- acquisition

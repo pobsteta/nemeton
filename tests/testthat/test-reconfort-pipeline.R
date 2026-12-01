@@ -680,6 +680,103 @@ test_that("skip_ingest = TRUE refuse des dossiers extraits absents ou vides", {
   expect_null(calls$cfg)
 })
 
+test_that("reconfort_reprise_possible() : coherence avec la garde du pipeline : un FALSE de scenes est refuse en skip_ingest", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  wd <- file.path(cache, "wd")
+  dir.create(file.path(wd, "s2_download", "extracted", "T31UDP"), recursive = TRUE)
+  # Run de 2024 present : seules les scenes decident du verdict.
+  f <- file.path(wd, "results", "iota2_results_classif_labels-z1-S2_2024", "final")
+  dir.create(f, recursive = TRUE)
+  jsonlite::write_json(list(run_id = "20240701T000000", s2_year = 2024L),
+                       file.path(f, "run_meta.json"), auto_unbox = TRUE)
+  lance <- function() run_reconfort_dieback(
+    con = con, zone_id = 1L, cache_dir = cache, s2_year = 2024L, tiles = "T31UDP",
+    quiet = TRUE, skip_ingest = TRUE, output_dir = wd)
+
+  # Tuile vide : la fonction dit FALSE et le pipeline refuse.
+  expect_false(as.logical(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP")))
+  expect_error(lance(), "skip_ingest")
+  expect_null(calls$cfg)
+
+  # Tuile absente : meme verdict des deux cotes.
+  unlink(file.path(wd, "s2_download", "extracted", "T31UDP"), recursive = TRUE)
+  expect_false(as.logical(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP")))
+  expect_error(lance(), "skip_ingest")
+
+  # Scene presente : la fonction dit TRUE, le pipeline
+  # franchit la garde (aucune erreur "skip_ingest").
+  d <- file.path(wd, "s2_download", "extracted", "T31UDP")
+  dir.create(d, recursive = TRUE); file.create(file.path(d, "scene.tif"))
+  expect_true(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP"))
+  res <- tryCatch(lance(), error = function(e) e)
+  if (inherits(res, "error")) {
+    expect_false(grepl("skip_ingest", conditionMessage(res)))
+  } else {
+    expect_false(identical(res$status, "failed_guard"))
+  }
+})
+
+test_that("skip_ingest = TRUE : le dernier run d'une autre annee est refuse, meme annee et sans run_meta acceptes", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  wd <- file.path(cache, "wd")
+  d <- file.path(wd, "s2_download", "extracted", "T31UDP")
+  dir.create(d, recursive = TRUE); file.create(file.path(d, "scene.tif"))
+  lance <- function(...) run_reconfort_dieback(
+    con = con, zone_id = 1L, cache_dir = cache, s2_year = 2024L, tiles = "T31UDP",
+    quiet = TRUE, skip_ingest = TRUE, output_dir = wd, ...)
+  ecrit_run <- function(annee, rid) {
+    f <- file.path(wd, "results", sprintf("iota2_results_classif_labels-z1-S2_%d", annee), "final")
+    dir.create(f, recursive = TRUE)
+    jsonlite::write_json(list(run_id = rid, s2_year = annee),
+                         file.path(f, "run_meta.json"), auto_unbox = TRUE)
+  }
+  # Un run de 2023 : refus, par la meme regle que la fonction.
+  ecrit_run(2023L, "20230701T000000")
+  expect_false(as.logical(reconfort_reprise_possible(wd, 2024, tiles = "T31UDP")))
+  expect_error(lance(), class = "nemeton_reconfort_reprise_autre_annee")
+  expect_null(calls$cfg)   # IOTA2 jamais lance
+  # Le refus nomme les deux annees.
+  msg <- tryCatch(lance(), error = conditionMessage)
+  expect_match(msg, "2023"); expect_match(msg, "2024")
+  # Un run plus recent de 2024 : la garde est franchie.
+  ecrit_run(2024L, "20240701T000000")
+  calls$cfg <- NULL
+  res <- tryCatch(lance(), error = function(e) e)
+  expect_false(rlang::cnd_inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(is.null(calls$cfg))   # garde franchie : IOTA2 a ete prepare
+  # Sans aucun run_meta : on laisse passer (reprise d'un run interrompu).
+  unlink(file.path(wd, "results"), recursive = TRUE)
+  calls$cfg <- NULL
+  res <- tryCatch(lance(), error = function(e) e)
+  expect_false(rlang::cnd_inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+  expect_false(is.null(calls$cfg))
+  if (inherits(res, "error")) expect_false(grepl("skip_ingest", conditionMessage(res)))
+})
+
+test_that("skip_ingest = TRUE sur la voie Sen2Cor : le pipeline n'applique pas le controle d'annee", {
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  wd <- file.path(cache, "wd")
+  f <- file.path(wd, "results", "iota2_results_classif_labels-z1-S2_2023", "final")
+  dir.create(f, recursive = TRUE)
+  jsonlite::write_json(list(run_id = "20230701T000000", s2_year = 2023L),
+                       file.path(f, "run_meta.json"), auto_unbox = TRUE)
+  res <- tryCatch(
+    run_reconfort_dieback(con = con, zone_id = 1L, cache_dir = cache, s2_year = 2024L,
+                          tiles = "T31UDP", quiet = TRUE, skip_ingest = TRUE,
+                          output_dir = wd, source_s2 = "sen2cor"),
+    error = function(e) e)
+  expect_false(rlang::cnd_inherits(res, "nemeton_reconfort_reprise_autre_annee"))
+})
+
 test_that("les defauts #9 / #10 de l'env iota2 sont sondes et signales", {
   skip_on_os("windows")
   d <- withr::local_tempdir()

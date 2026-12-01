@@ -1,3 +1,29 @@
+# nemeton 2026.12.1.9000 (development)
+
+- **`reconfort_reprise_possible(output_dir, s2_year, source_s2 = NULL, tiles = NULL)`** (mission 132, brief de nemetonplateforme du
+  2026-12-01). Dit si `run_reconfort_dieback(skip_ingest = TRUE)` peut reprendre un dossier de travail RECONFORT, sans que
+  l'appelant lise la disposition interne du dossier (`nemetonshiny` recopiait cette regle dans `.reconfort_peut_reprendre`).
+  Rend `TRUE`, ou `FALSE` avec `attr(, "reason")` (`no_workdir`, `bad_year`, `no_scene`, `empty_tile`, `no_run_meta`, `other_year`,
+  `other_source`). La regle des scenes extraites est **celle de la garde du pipeline** : toutes deux appellent
+  `.reconfort_tuiles_sans_scene()`. S'y ajoute, parce que les scenes extraites ne portent pas
+  d'annee, le controle du dernier `run_meta.json` (plus grand `run_id`) : meme `s2_year` et, si `source_s2` est donne, meme source.
+  Sans `tiles`, les tuiles verifiees sont celles du dernier `run_meta.json` (a defaut, les dossiers presents). Voie Sen2Cor : aucune scene extraite exigee, et le pipeline y ignore `skip_ingest` (`TRUE` n'y economise aucune ingestion). Limite connue : `extracted/` n'est jamais purge, des scenes de deux annees peuvent s'y meler si un run echoue avant d'ecrire `run_meta.json`. Aucun changement cassant. Tests : `test-reconfort-reprise.R`, et la coherence avec
+  la garde du pipeline dans `test-reconfort-pipeline.R`. Marquee experimentale (spec 057).
+- **FAST : le masque prechauffe suit la source Sentinel-2 effective** (mission 131). Dans `ingest_sentinel2_timeseries()`, avec
+  `source_s2` donne, `prewarm_alerts = TRUE` et les dossiers par source actifs, `prewarm_mask_cache_dir` est resolu sur la source
+  **effective** comme `cache_dir` (`.s2_dossier_si_source()`). Apres un repli de THEIA sur Sen2Cor, le raster continu D6 prechauffe
+  va dans `fast_alert_sen2cor`, la ou `read_fast_alert_raster()` le lit via `compute_fast_alert_mask(result_cache_dir=)`, et non
+  dans `fast_alert_theia`. Sans `source_s2`, ou en disposition ancienne (interrupteur `nemeton.dossiers_par_source` eteint), le
+  chemin est inchange. Aucun changement cassant. Tests : `test-source-s2.R`.
+
+## Comportements plus stricts
+
+- **`skip_ingest` et annee** (mission 132). `run_reconfort_dieback(skip_ingest = TRUE)` refuse desormais un dossier de travail
+  dont le dernier run (`final/run_meta.json` au plus grand `run_id`) est d'une autre annee que `s2_year` : les scenes extraites ne
+  portent pas d'annee et ont pu etre ecrasees. Erreur dont la classe `nemeton_reconfort_reprise_autre_annee` est portee par l'erreur **parente** (le gestionnaire general relance « RECONFORT dieback run failed » avec `parent = e`) : a tester avec `rlang::cnd_inherits()`, un `tryCatch(classe = )` ordinaire ne l'attrape pas. Elle dit l'annee trouvee,
+  l'annee demandee et le remede (`skip_ingest = FALSE`). Meme regle que `reconfort_reprise_possible()` (helper commun). Un dossier
+  **sans aucun `run_meta.json`** passe toujours (reprise d'un run interrompu). Voie Sen2Cor inchangee (`skip_ingest` y est ignore).
+
 # nemeton 2026.12.1 (2026-12-01)
 
 Resume : dans un projet range par source, les cartes et les series du suivi sanitaire se replient sur l'autre source Sentinel-2 quand la source declaree manque, et le disent (attributs `source_s2` et `source_s2_repli`). Aucun changement cassant : la disposition ancienne ne change pas.

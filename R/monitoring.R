@@ -260,8 +260,11 @@ register_monitoring_zone <- function(con, zone_name, zone_polygon,
 #'   forwarded to [read_fast_alert_raster()] as `result_cache_dir`;
 #'   COGs land under `<dir>/zone_<id>/fast_<INDEX>_<MODE>_thr<threshold>_
 #'   <from>_<to>_w<window>_<hash8>.tif`.
-#'   Point it at `<project>/cache/layers/fast_alert`. Ignored when
-#'   `prewarm_alerts = FALSE`.
+#'   Point it at `<project>/cache/layers/fast_alert`. When `source_s2` is
+#'   given and the per-source layout is on ([s2_dossiers_par_source()]), the
+#'   folder is resolved on the effective source like `cache_dir` (e.g.
+#'   `fast_alert_sen2cor` after a THEIA fallback); the old layout and a `NULL`
+#'   `source_s2` leave it unchanged. Ignored when `prewarm_alerts = FALSE`.
 #'
 #' @return A one-row `data.frame` summarising the ingestion: number of
 #'   scenes considered (`n_scenes`), scenes skipped thanks to the COG
@@ -331,7 +334,12 @@ ingest_sentinel2_timeseries <- function(con, zone_id,
     .ingest_sentinel2_timeseries_src(
       con, zone_id, start, end, bands, max_cloud, skip_cached,
       .s2_dossier_si_source(cache_dir, src), progress_callback, cancel_path,
-      prewarm_alerts, prewarm_mask_cache_dir, source_effective = src)
+      prewarm_alerts,
+      # Disposition par source seulement : l'ancienne disposition ne suffixe
+      # jamais le dossier du masque (aucun lecteur ne le lirait).
+      if (.s2_dossiers_actifs()) .s2_dossier_si_source(prewarm_mask_cache_dir, src)
+      else prewarm_mask_cache_dir,
+      source_effective = src)
   })
   out <- r$valeur
   out$source_s2 <- r$source
