@@ -566,6 +566,7 @@ reference:
     - s2_dossiers_par_source
     - s2_migrer_dossiers_source
     - reconfort_resultat_existant
+    - reconfort_reprise_possible
     - build_ndvi_season_composite
     - build_index_stack
     - read_s2_band_raster

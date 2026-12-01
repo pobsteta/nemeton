@@ -95,7 +95,9 @@ reconfort_resultat_existant <- function(cache_dir, zone_id, s2_year,
 #' The rule is the one [run_reconfort_dieback()] applies itself (a shared
 #' internal helper): every tile must have a non-empty
 #' `<output_dir>/s2_download/extracted/<tile>/` folder. With `tiles = NULL`
-#' the tiles are those found under `extracted/`, and at least one is required.
+#' the tiles are those of the latest run (`tiles` of its `run_meta.json`), or,
+#' when it records none, those found under `extracted/` (at least one is
+#' required).
 #' On top of it, because the extracted scenes carry no year, the function
 #' refuses a working directory whose latest completed run is not of `s2_year`:
 #' a `results/*/final/run_meta.json` carrying a `run_id` must exist, and the one
@@ -104,6 +106,13 @@ reconfort_resultat_existant <- function(cache_dir, zone_id, s2_year,
 #' The Sen2Cor route reads no extracted scene (it uses its durable band cache),
 #' so with `source_s2 = "sen2cor"` the scene check is skipped and only the run
 #' check applies.
+#'
+#' On the Sen2Cor route the pipeline ignores `skip_ingest`: there, `TRUE` saves
+#' no ingestion (the run only tells that a completed run of that year exists).
+#'
+#' Known limit: `extracted/` is never purged, so scenes of two years can mix
+#' there when a run fails before writing its `run_meta.json`; the year check
+#' only sees the latest completed run.
 #'
 #' `output_dir` is the working directory itself (the `output_dir` given to
 #' [run_reconfort_dieback()], or `workdir` in its result), whatever the
@@ -132,10 +141,21 @@ reconfort_reprise_possible <- function(output_dir, s2_year, source_s2 = NULL,
   }
   s2_year <- suppressWarnings(as.integer(s2_year))
   if (length(s2_year) != 1L || is.na(s2_year)) return(non("bad_year"))
+  metas <- Sys.glob(file.path(output_dir, "results", "*", "final", "run_meta.json"))
+  lus <- Filter(Negate(is.null), lapply(metas, .migration_lire_json))
+  ids <- vapply(lus, function(m) as.character(m$run_id %||% ""), character(1))
+  lus <- lus[nzchar(ids)]
+  ids <- ids[nzchar(ids)]
+  dernier <- if (length(lus)) lus[[which(ids == max(ids))[1L]]] else NULL
   if (!identical(source_s2, "sen2cor")) {
     ext <- file.path(output_dir, "s2_download", "extracted")
     if (is.null(tiles)) {
-      tiles <- if (dir.exists(ext)) basename(list.dirs(ext, recursive = FALSE)) else character()
+      # Les tuiles du dernier run (ecrites par le pipeline), comme la garde
+      # du pipeline qui verifie celles de l'AOI ; a defaut, les dossiers presents.
+      tiles <- as.character(unlist(dernier$tiles))
+      if (!length(tiles) || anyNA(tiles) || !all(grepl("^T?[0-9]{2}[A-Z]{3}$", tiles))) {
+        tiles <- if (dir.exists(ext)) basename(list.dirs(ext, recursive = FALSE)) else character()
+      }
       if (!length(tiles)) return(non("no_scene"))
     } else {
       .reconfort_check_tiles(tiles)
@@ -143,13 +163,7 @@ reconfort_reprise_possible <- function(output_dir, s2_year, source_s2 = NULL,
     vides <- .reconfort_tuiles_sans_scene(ext, tiles)
     if (length(vides)) return(non("empty_tile", tiles = vides))
   }
-  metas <- Sys.glob(file.path(output_dir, "results", "*", "final", "run_meta.json"))
-  lus <- Filter(Negate(is.null), lapply(metas, .migration_lire_json))
-  ids <- vapply(lus, function(m) as.character(m$run_id %||% ""), character(1))
-  lus <- lus[nzchar(ids)]
-  ids <- ids[nzchar(ids)]
-  if (!length(lus)) return(non("no_run_meta"))
-  dernier <- lus[[which(ids == max(ids))[1L]]]
+  if (is.null(dernier)) return(non("no_run_meta"))
   if (!identical(suppressWarnings(as.integer(dernier$s2_year %||% NA)), s2_year)) {
     return(non("other_year"))
   }

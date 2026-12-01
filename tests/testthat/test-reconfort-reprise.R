@@ -92,3 +92,19 @@ test_that("source_s2 : la source du dernier run est comparee, THEIA par defaut",
                    "no_scene")
   expect_error(reconfort_reprise_possible(wd, 2025, source_s2 = "autre"))
 })
+
+test_that("tiles = NULL : les tuiles du dernier run comptent, pas seulement les dossiers presents", {
+  wd <- fabrique_workdir("T31UDP", run = list(run_id = "20251001T000000", s2_year = 2025L,
+                                              tiles = list("T31UDP", "T31TGM")))
+  r <- reconfort_reprise_possible(wd, 2025)
+  expect_false(as.logical(r))
+  expect_identical(raison(r), "empty_tile")
+  expect_identical(attr(r, "tiles"), "T31TGM")
+  # Toutes les tuiles du run presentes : TRUE.
+  d <- file.path(wd, "s2_download", "extracted", "T31TGM")
+  dir.create(d); file.create(file.path(d, "s.tif"))
+  expect_true(reconfort_reprise_possible(wd, 2025))
+  # Un run_meta sans tuiles retombe sur les dossiers presents.
+  wd2 <- fabrique_workdir("T31UDP", run = list(run_id = "20251001T000000", s2_year = 2025L))
+  expect_true(reconfort_reprise_possible(wd2, 2025))
+})

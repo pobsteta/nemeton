@@ -7,7 +7,7 @@
   `other_source`). La regle des scenes extraites est **celle de la garde du pipeline** : toutes deux appellent
   `.reconfort_tuiles_sans_scene()` (comportement du pipeline inchange). S'y ajoute, parce que les scenes extraites ne portent pas
   d'annee, le controle du dernier `run_meta.json` (plus grand `run_id`) : meme `s2_year` et, si `source_s2` est donne, meme source.
-  Voie Sen2Cor : aucune scene extraite exigee. Aucun changement cassant. Tests : `test-reconfort-reprise.R`, et la coherence avec
+  Sans `tiles`, les tuiles verifiees sont celles du dernier `run_meta.json` (a defaut, les dossiers presents). Voie Sen2Cor : aucune scene extraite exigee, et le pipeline y ignore `skip_ingest` (`TRUE` n'y economise aucune ingestion). Limite connue : `extracted/` n'est jamais purge, des scenes de deux annees peuvent s'y meler si un run echoue avant d'ecrire `run_meta.json`. Aucun changement cassant. Tests : `test-reconfort-reprise.R`, et la coherence avec
   la garde du pipeline dans `test-reconfort-pipeline.R`.
 - **FAST : le masque prechauffe suit la source Sentinel-2 effective** (mission 131). Dans `ingest_sentinel2_timeseries()`, avec
   `source_s2` donne, `prewarm_alerts = TRUE` et les dossiers par source actifs, `prewarm_mask_cache_dir` est resolu sur la source

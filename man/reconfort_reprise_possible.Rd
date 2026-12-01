@@ -32,7 +32,9 @@ layout of the working directory.
 The rule is the one [run_reconfort_dieback()] applies itself (a shared
 internal helper): every tile must have a non-empty
 `<output_dir>/s2_download/extracted/<tile>/` folder. With `tiles = NULL`
-the tiles are those found under `extracted/`, and at least one is required.
+the tiles are those of the latest run (`tiles` of its `run_meta.json`), or,
+when it records none, those found under `extracted/` (at least one is
+required).
 On top of it, because the extracted scenes carry no year, the function
 refuses a working directory whose latest completed run is not of `s2_year`:
 a `results/*/final/run_meta.json` carrying a `run_id` must exist, and the one
@@ -41,6 +43,13 @@ given, that source; a run without a recorded source counts as `"theia"`).
 The Sen2Cor route reads no extracted scene (it uses its durable band cache),
 so with `source_s2 = "sen2cor"` the scene check is skipped and only the run
 check applies.
+
+On the Sen2Cor route the pipeline ignores `skip_ingest`: there, `TRUE` saves
+no ingestion (the run only tells that a completed run of that year exists).
+
+Known limit: `extracted/` is never purged, so scenes of two years can mix
+there when a run fails before writing its `run_meta.json`; the year check
+only sees the latest completed run.
 
 `output_dir` is the working directory itself (the `output_dir` given to
 [run_reconfort_dieback()], or `workdir` in its result), whatever the
