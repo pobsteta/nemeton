@@ -1,7 +1,9 @@
 # Spec 074 — RECONFORT sans IOTA² : moteur natif (R + Rust)
 
 - **Date :** 2026-11-29
-- **Statut :** proposée, à critiquer (rien n'est décidé ; Pascal tranche)
+- **Statut :** proposée ; seuils d'équivalence (§ 6) tranchés par Pascal le 2026-12-02 ;
+  ADR 0004 en relecture (projet déposé le 2026-12-02 dans
+  `briefs/vers-nemetonplateforme/2026-12-02-adr-0004-reconfort-moteur-natif.md`)
 - **Demandée par :** Pascal, le 2026-11-29 (« On ne peut pas redévelopper en Rust pour se
   passer de iota2 et conda ? »)
 - **Décision liée :** ADR 0004 de nemetonplateforme, à rédiger par Pascal côté
@@ -117,7 +119,7 @@ Le repli R donne des votes identiques (test sur un échantillon), seulement plus
 - La voie Sen2Cor indicative et le spike de ré-entraînement (spec 070).
 - La voie `moteur = "iota2"`, gardée tant que le critère du § 6 n'est pas atteint.
 
-## 6. Critère d'équivalence (à fixer par Pascal)
+## 6. Critère d'équivalence (tranché par Pascal le 2026-12-02)
 
 Référence : la sortie IOTA² déjà sur disque de la **zone 63** (Couchey, v3, 2025) :
 `cache/layers/reconfort/output_zone_63/results/.../final/ProbabilityMap_seed_0.tif` et
@@ -125,9 +127,10 @@ Référence : la sortie IOTA² déjà sur disque de la **zone 63** (Couchey, v3,
 Comparaison sur **tous** les pixels du masque OSO (520 591), pas un échantillon. Puis la
 zone 76 (2026) dès qu'un run IOTA² y aboutit, pour une seconde tuile-année.
 
-Seuils proposés (Pascal tranche) :
+Seuils retenus tels que proposés (Pascal, 2026-12-02 : « je retiens les quatre seuils tels
+quels ») :
 
-| Mesure | Prototype 093 | Seuil proposé |
+| Mesure | Prototype 093 | Seuil retenu |
 |---|---|---|
 | Classe identique à IOTA² | 80,4 % | **≥ 99 %** |
 | Écart absolu moyen des votes (sur 1000) | 64,9 | **≤ 5** |
