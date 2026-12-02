@@ -269,6 +269,17 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-12-02 — Release nemetonshiny `2026.12.1` : dossiers par source, reprise RECONFORT demandee au coeur
+
+- `nemetonshiny@5181090` (tag `v2026.12.1`, PR nemetonshiny \#365),
+  apres le cycle dev `2026.11.6.9001` a `.9038`. Contient la mission 109
+  (#363, **changement cassant** : tout projet range par source
+  Sentinel-2, migration a l’ouverture) et la mission 133 (#364, «
+  Relancer » appelle
+  [`reconfort_reprise_possible()`](https://pobsteta.github.io/nemeton/reference/reconfort_reprise_possible.md)).
+  Demande `nemeton (>= 2026.12.2)`. Retour en cycle dev `2026.12.1.9000`
+  (#366).
+
 ### 2026-12-01 — Release `2026.12.2` : reprise RECONFORT dite par le coeur, prechauffage FAST sur la source effective
 
 - Contient les missions 131 et 132 (PR \#739) :
