@@ -122,11 +122,22 @@ Le repli R donne des votes identiques (test sur un échantillon), seulement plus
 
 ## 6. Critère d'équivalence (tranché par Pascal le 2026-12-02)
 
-Référence : la sortie IOTA² déjà sur disque de la **zone 63** (Couchey, v3, 2025) :
+**Amendement du 2026-12-02 (décision de Pascal, mission 140).** La sortie IOTA² de la zone 63
+(Couchey, 2025) n'est plus sur la machine. La **zone 76** (tuile T31TFN, v3, 2026) devient la
+**première référence** : run IOTA² terminé, copie figée en lecture seule
+(`reference-reconfort/zone76-2026-run20261202T184943/` : 263 masques `*_BINARY_MASK.tif`,
+`final/Classif_Seed_0.tif`, `final/Final_Proba_map_masked2026.tif`, scènes d'entrée). La zone 63
+passe en **seconde tuile-année**, si elle est retrouvée ou relancée. Le texte d'origine reste
+ci-dessous, la zone 63 y étant lue comme seconde référence.
+
+Référence (d'origine) : la sortie IOTA² déjà sur disque de la **zone 63** (Couchey, v3, 2025) :
 `cache/layers/reconfort/output_zone_63/results/.../final/ProbabilityMap_seed_0.tif` et
 `Classif_Seed_0.tif`, avec ses 203 scènes d'entrée et `Sentinel2_T31TFN_reference.tif`.
-Comparaison sur **tous** les pixels du masque OSO (520 591), pas un échantillon. Puis la
-zone 76 (2026) dès qu'un run IOTA² y aboutit, pour une seconde tuile-année.
+Comparaison sur **tous** les pixels du masque OSO (520 591 pour la zone 63), pas un échantillon.
+Puis la seconde tuile-année (zone 63, ou zone 76 si la première référence est la 63).
+
+**État** : étape 1 (masque par date) mesurée sur la zone 76, seuil tenu (100 % des pixels sur
+263 dates) ; voir `equivalence.md`.
 
 Seuils retenus tels que proposés (Pascal, 2026-12-02 : « je retiens les quatre seuils tels
 quels ») :
