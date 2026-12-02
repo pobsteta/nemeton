@@ -670,9 +670,9 @@ normalize_indicator <- function(indicator, values, statut = NULL) {
     # courant (30-150 ans -> 15-75) au lieu de l'ecraser. Sens conserve : plus
     # vieux = mieux, pas d'inversion.
     "indicateur_t1_anciennete" = 200,
-    # B6 : surface (ha) de taches fraiches. Borne PROVISOIRE de 10 ha (aucune
-    # convention publiee ; a fixer avec un forestier). Plus grand = mieux.
-    "indicateur_b6_refuge_microclimatique" = 10,
+    # B6 : part (0-1) de la surface de l'unite en refuges. Plus grand = mieux,
+    # score = part x 100 (decision de Pascal, 2026-12-02).
+    "indicateur_b6_refuge_microclimatique" = 1,
     "indicateur_p1_volume" = 800,
     # P2 en m3/ha/an (modes historique et IFN) : 15 est le maximum de
     # productivity_tables.csv (3,2 a 15). En mode CHM, P2 est un indice de

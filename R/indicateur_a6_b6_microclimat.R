@@ -101,9 +101,9 @@ indicateur_a6_pouvoir_tampon <- function(units, layers = NULL, pente = NULL,
 
 #' B6: Microclimatic refuge, area of cool patches of a minimal size
 #'
-#' Area (ha) of each unit lying in continuous patches of the class
-#' \emph{plus frais} of [microclimat_pente()] whose total area reaches a
-#' minimum. **Larger is better** (see [normalize_indicator()]). Patches are
+#' Share (0-1) of the valid surface of each unit lying in continuous patches
+#' of the class \emph{plus frais} of [microclimat_pente()] whose total area
+#' reaches a minimum. The area in ha is kept in `b6_surface_ha`. **Larger is better** (see [normalize_indicator()]). Patches are
 #' found on the whole raster supplied, so a patch crossing the limit between
 #' two units is one patch; each unit counts the part of it inside the unit.
 #' Source-conditional: without the raster, B6 is `NA` with its status.
@@ -119,21 +119,20 @@ indicateur_a6_pouvoir_tampon <- function(units, layers = NULL, pente = NULL,
 #'
 #' @return `units` with
 #'   \describe{
-#'     \item{B6}{area (ha) of the unit inside refuge patches (rounded to 4
-#'       decimals); 0 when the unit has valid cells but no refuge.}
+#'     \item{B6}{share (0-1) of the valid surface of the unit inside refuge
+#'       patches (rounded to 4 decimals); 0 when the unit has valid cells but
+#'       no refuge. Normalised as share x 100.}
+#'     \item{b6_surface_ha}{area (ha) of the unit inside refuge patches.}
 #'     \item{b6_status}{`calculated`, `skipped_no_pente` or
 #'       `skipped_no_coverage`.}
-#'     \item{b6_part}{share (0-1) of the valid surface of the unit in refuge
-#'       patches.}
 #'     \item{b6_surface_min_ha, b6_directions}{the parameters used.}
 #'     \item{b6_jeu}{name of the coefficient set (traceability); also the
 #'       attribute `microclimat_jeu`.}
 #'   }
 #'
 #' @section Lifecycle:
-#' Experimental. The area is an absolute value: units of very different
-#' sizes are not comparable without `b6_part`. The upper bound of the
-#' normalisation (10 ha) is provisional.
+#' Experimental. B6 is a share, so units of different sizes are comparable;
+#' `b6_surface_ha` gives the absolute area.
 #'
 #' @seealso [microclimat_pente()], [indicateur_a6_pouvoir_tampon()]
 #' @export
@@ -158,10 +157,10 @@ indicateur_b6_refuge_microclimatique <- function(units, layers = NULL,
   }
   if (!directions %in% c(4, 8)) cli::cli_abort("{.arg directions} must be 4 or 8.")
   n <- nrow(units)
-  sortie <- function(valeur, statut, part = rep(NA_real_, n)) {
+  sortie <- function(valeur, statut, ha = rep(NA_real_, n)) {
     units$B6 <- as.numeric(valeur)
     units$b6_status <- rep_len(as.character(statut), n)
-    units$b6_part <- as.numeric(part)
+    units$b6_surface_ha <- as.numeric(ha)
     units$b6_surface_min_ha <- rep_len(surface_min_ha, n)
     units$b6_directions <- rep_len(as.integer(directions), n)
     units$b6_jeu <- rep_len(coefs$jeu, n)
@@ -202,9 +201,9 @@ indicateur_b6_refuge_microclimatique <- function(units, layers = NULL,
     })
   res <- as.data.frame(res)
   ok <- !is.na(res$ha)
-  sortie(ifelse(ok, round(res$ha, 4), NA_real_),
+  sortie(ifelse(ok, round(res$part, 4), NA_real_),
          ifelse(ok, "calculated", "skipped_no_coverage"),
-         part = ifelse(ok, res$part, NA_real_))
+         ha = ifelse(ok, round(res$ha, 4), NA_real_))
 }
 
 # Couches log_pente et classe (codes 1, 2, 3) depuis l'entree `pente` :

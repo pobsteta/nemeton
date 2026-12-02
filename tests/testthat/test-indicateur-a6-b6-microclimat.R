@@ -79,7 +79,7 @@ test_that("A6 et B6 : un point de la foret tombe au bon endroit (CRS different)"
   u <- sf::st_sf(id = 1, geometry = sf::st_buffer(sf::st_transform(centre, 2154), 8))
   u <- sf::st_transform(u, 4326)
   expect_equal(indicateur_a6_pouvoir_tampon(u, pente = r)$A6, -0.2)
-  expect_equal(indicateur_b6_refuge_microclimatique(u, pente = r, surface_min_ha = 0)$b6_part, 1)
+  expect_equal(indicateur_b6_refuge_microclimatique(u, pente = r, surface_min_ha = 0)$B6, 1)
 })
 
 test_that("A6 et B6 : sans raster, NA avec le statut, jamais d'erreur", {
@@ -127,10 +127,10 @@ test_that("traçabilité : le jeu de coefficients est dans chaque resultat", {
   expect_equal(a3$a6_jeu, "local_essai")
 })
 
-test_that("B6 : surface des taches fraiches, taille minimale respectee", {
-  # 10 x 10 cellules de 10 m (0.01 ha chacune). Plus frais : bloc 3 x 3 (lignes
-  # 2-4, colonnes 2-4, 0.09 ha), une cellule isolee (ligne 8, colonne 8, 0.01
-  # ha), une cellule en diagonale du bloc (ligne 5, colonne 5).
+test_that("B6 : part de surface en refuge, taille minimale respectee", {
+  # 10 x 10 cellules de 10 m (0.01 ha, 1 ha au total). Plus frais : bloc 3 x 3
+  # (lignes 2-4, colonnes 2-4, 0.09 ha), une cellule isolee (ligne 8, colonne
+  # 8), une cellule en diagonale du bloc (ligne 5, colonne 5).
   lp <- matrix(0.2, 10, 10)
   lp[2:4, 2:4] <- -0.2
   lp[8, 8] <- -0.2
@@ -138,19 +138,32 @@ test_that("B6 : surface des taches fraiches, taille minimale respectee", {
   u <- .unites(.rect(0, 0, 100, 100))
   pente <- .pente_main(lp)
   f <- function(...) indicateur_b6_refuge_microclimatique(u, pente = pente, ...)
-  # aucune taille minimale : toutes les cellules fraiches (9 + 1 + 1)
+  # aucune taille minimale : 11 cellules sur 100
   expect_equal(f(surface_min_ha = 0)$B6, 0.11)
-  # 0.05 ha : seule la tache bloc + diagonale (8 directions : 10 cellules)
+  expect_equal(f(surface_min_ha = 0)$b6_surface_ha, 0.11)
+  # 0.05 ha : bloc + diagonale (8 directions : 10 cellules)
   expect_equal(f(surface_min_ha = 0.05)$B6, 0.10)
-  # 4 directions : le bloc seul (0.09 ha) ; la diagonale et l'isolee tombent
+  expect_equal(f(surface_min_ha = 0.05)$b6_surface_ha, 0.10)
+  # 4 directions : le bloc seul (9 cellules)
   expect_equal(f(surface_min_ha = 0.05, directions = 4)$B6, 0.09)
   # seuil inclus : 0.10 ha atteint avec 8 directions
   expect_equal(f(surface_min_ha = 0.10)$B6, 0.10)
   # seuil au-dessus de toute tache : 0, calcule (pas NA)
   r <- f(surface_min_ha = 0.5)
-  expect_equal(r$B6, 0); expect_equal(r$b6_status, "calculated")
-  expect_equal(f(surface_min_ha = 0.05)$b6_part, 0.10)
+  expect_equal(r$B6, 0); expect_equal(r$b6_surface_ha, 0)
+  expect_equal(r$b6_status, "calculated")
   expect_equal(f(surface_min_ha = 0.05)$b6_surface_min_ha, 0.05)
+})
+
+test_that("B6 : une part, donc comparable entre unites de tailles differentes", {
+  # meme motif frais (3 x 3 cellules) dans une petite et une grande unite
+  lp <- matrix(0.2, 10, 10)
+  lp[1:3, 1:3] <- -0.2          # coin nord-ouest, x 0-30, y 70-100
+  u <- .unites(.rect(0, 70, 30, 100), .rect(0, 0, 100, 100))
+  res <- indicateur_b6_refuge_microclimatique(u, pente = .pente_main(lp),
+                                              surface_min_ha = 0.05)
+  expect_equal(res$B6, c(1, 0.09))
+  expect_equal(res$b6_surface_ha, c(0.09, 0.09))
 })
 
 test_that("B6 : une tache a cheval sur deux unites compte pour sa taille entiere", {
@@ -160,14 +173,14 @@ test_that("B6 : une tache a cheval sur deux unites compte pour sa taille entiere
   u <- .unites(.rect(0, 0, 50, 100), .rect(50, 0, 100, 100))
   res <- indicateur_b6_refuge_microclimatique(u, pente = .pente_main(lp),
                                               surface_min_ha = 0.05)
-  expect_equal(res$B6, c(0.06, 0.03))
-  expect_equal(res$b6_part, c(0.06 / 0.5, 0.03 / 0.5))
+  expect_equal(res$b6_surface_ha, c(0.06, 0.03))
+  expect_equal(res$B6, c(0.06 / 0.5, 0.03 / 0.5))
 })
 
-test_that("B6 : sens croissant, plus de refuge = meilleur score", {
-  expect_equal(normalize_indicator("indicateur_b6_refuge_microclimatique", c(0, 5, 10, 20)),
-               c(0, 50, 100, 100))
-  expect_equal(normalize_indicator("B6", 5), 50)
+test_that("B6 : sens croissant, score = part x 100", {
+  expect_equal(normalize_indicator("indicateur_b6_refuge_microclimatique", c(0, 0.05, 0.5, 1)),
+               c(0, 5, 50, 100))
+  expect_equal(normalize_indicator("B6", 0.25), 25)
 })
 
 test_that("A6 et B6 sont des indicateurs conditionnels des familles A et B", {
@@ -212,5 +225,5 @@ test_that("nemeton_compute() calcule A6 et B6 depuis une couche microclimat_pent
   expect_equal(res$indicateur_a6_pouvoir_tampon, c(-0.2, 0.1), tolerance = 1e-6)
   expect_equal(res$a6_status, c("calculated", "calculated"))
   expect_equal(res$b6_status, c("calculated", "calculated"))
-  expect_equal(res$indicateur_b6_refuge_microclimatique, c(0.08, 0), tolerance = 1e-6)
+  expect_equal(res$indicateur_b6_refuge_microclimatique, c(1, 0), tolerance = 1e-6)
 })

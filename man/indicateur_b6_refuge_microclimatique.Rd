@@ -45,30 +45,29 @@ patch) or \code{4} (edges only). Provisional, same remark.}
 \value{
 \code{units} with
 \describe{
-\item{B6}{area (ha) of the unit inside refuge patches (rounded to 4
-decimals); 0 when the unit has valid cells but no refuge.}
+\item{B6}{share (0-1) of the valid surface of the unit inside refuge
+patches (rounded to 4 decimals); 0 when the unit has valid cells but
+no refuge. Normalised as share x 100.}
+\item{b6_surface_ha}{area (ha) of the unit inside refuge patches.}
 \item{b6_status}{\code{calculated}, \code{skipped_no_pente} or
 \code{skipped_no_coverage}.}
-\item{b6_part}{share (0-1) of the valid surface of the unit in refuge
-patches.}
 \item{b6_surface_min_ha, b6_directions}{the parameters used.}
 \item{b6_jeu}{name of the coefficient set (traceability); also the
 attribute \code{microclimat_jeu}.}
 }
 }
 \description{
-Area (ha) of each unit lying in continuous patches of the class
-\emph{plus frais} of \code{\link[=microclimat_pente]{microclimat_pente()}} whose total area reaches a
-minimum. \strong{Larger is better} (see \code{\link[=normalize_indicator]{normalize_indicator()}}). Patches are
+Share (0-1) of the valid surface of each unit lying in continuous patches
+of the class \emph{plus frais} of \code{\link[=microclimat_pente]{microclimat_pente()}} whose total area
+reaches a minimum. The area in ha is kept in \code{b6_surface_ha}. \strong{Larger is better} (see \code{\link[=normalize_indicator]{normalize_indicator()}}). Patches are
 found on the whole raster supplied, so a patch crossing the limit between
 two units is one patch; each unit counts the part of it inside the unit.
 Source-conditional: without the raster, B6 is \code{NA} with its status.
 }
 \section{Lifecycle}{
 
-Experimental. The area is an absolute value: units of very different
-sizes are not comparable without \code{b6_part}. The upper bound of the
-normalisation (10 ha) is provisional.
+Experimental. B6 is a share, so units of different sizes are comparable;
+\code{b6_surface_ha} gives the absolute area.
 }
 
 \examples{
