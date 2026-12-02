@@ -1,3 +1,16 @@
+# nemeton 2026.12.3.9000 (development)
+
+- **Microclimat sous couvert : modele de pente de Gril et al. (2023)** (mission 142, brief `brief-nemeton-microclimat-lidar.md`
+  sections 3, 4.2, 4.6). Trois fonctions exportees, experimentales, sans aucune donnee meteo : `microclimat_coefs(jeu = "blois_2023")`
+  (coefficients du modele complet Hmax/PAI/VCI et du modele Hmax seul, R2, ecart-type residuel, plage de calibration, seuil de
+  classes 0,069, plancher de Hmax, citation), `microclimat_pente(metrics, coefs)` (raster `terra` Hmax/PAI/VCI -> `log_pente` et
+  `classe` « plus frais » / « couple » / « plus chaud » ; avertissement de classe `nemeton_microclimat_hors_plage` hors de la
+  plage de calibration) et `microclimat_scenario(metrics, zone, hmax, pai, vci)` (metriques remplacees dans la zone, raster
+  recalcule, tableau avant / apres). Les coefficients sont un argument, jamais codes en dur dans le calcul. Ils sont propres a la
+  foret de Blois. Licence du depot Figshare non verifiee (page illisible depuis l'environnement de la mission) : seuls les
+  coefficients, cites, sont embarques, aucune donnee. `A4` et les autres indicateurs ne changent pas ; `metrics_microclimat()`,
+  les indicateurs, le NDP et `microclimat_calibrer()` viendront apres. `microclimat_pente()` (et le scenario) avertit en plus (classe `nemeton_microclimat_extrapolation`, avec le nombre de pixels) quand log(pente) predit sort de la plage observee du jeu (Blois : -0,38 a +0,36, lue dans `plage$log_pente`) ; le plancher de Hmax (1 m) est provisoire. Tests : `test-microclimat-modele.R`. Aucun changement cassant.
+
 # nemeton 2026.12.3 (2026-12-02)
 
 Resume : `plan_calibration_lidar()` (experimentale) tire le plan d'une campagne de calibration du LiDAR par strate « type de peuplement x classe de hauteur » ; l'import de l'inventaire video lit le schema 1.8.0 de Groma (placettes de calibration, perches a part, placettes non closes ou coupees signalees) ; cas communs `deperis-v1` recopies de Ramulus (delai vide, seuil de 30 m retenu). Aucun changement cassant.
