@@ -1,8 +1,9 @@
 # Spec 074 — RECONFORT sans IOTA² : moteur natif (R + Rust)
 
 - **Date :** 2026-11-29
-- **Statut :** proposée ; seuils d'équivalence (§ 6) tranchés par Pascal le 2026-12-02 ;
-  ADR 0004 en relecture (projet déposé le 2026-12-02 dans
+- **Statut :** validée par Pascal le 2026-12-02 (option B de l'ADR 0004 : moteur natif, IOTA²
+  gardé jusqu'à l'équivalence) ; seuils d'équivalence (§ 6) tranchés le même jour ; ADR 0004
+  à déposer côté nemetonplateforme (projet déposé le 2026-12-02 dans
   `briefs/vers-nemetonplateforme/2026-12-02-adr-0004-reconfort-moteur-natif.md`)
 - **Demandée par :** Pascal, le 2026-11-29 (« On ne peut pas redévelopper en Rust pour se
   passer de iota2 et conda ? »)
@@ -11,7 +12,7 @@
   (noyau Rust dans nemeton, repli R pur).
 - **Étend :** spec 021 (RECONFORT, § 3.2 « Frontière R / Python », § 4.5 « Dépendance
   IOTA²/conda ») ; reprend les études 091 et 093 de nemetonplateforme.
-- **Aucun code n'est écrit avant validation de cette spec et de l'ADR.**
+- **Code autorisé depuis le 2026-12-02** (validation de Pascal), en commençant par l'étape 1 (§ 8).
 
 ## 1. Le problème en une phrase
 
