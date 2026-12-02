@@ -1789,7 +1789,7 @@ test_that("tout indicateur du radar est monotone croissant une fois normalisé",
   expect_true(all(sens %in% c("croissant", "decroissant")),
               info = paste(names(sens)[!sens %in% c("croissant", "decroissant")],
                            collapse = ", "))
-  # Les neuf inversés, et eux seuls.
+  # Les inversés, et eux seuls.
   attendu <- c("indicateur_r1_feu", "indicateur_r2_tempete",
                "indicateur_r3_secheresse", "indicateur_r4_abroutissement",
                "indicateur_r5_deperissement", "indicateur_t3_coupes_rases",
@@ -1798,7 +1798,9 @@ test_that("tout indicateur du radar est monotone croissant une fois normalisé",
                # l'avait pas attrapé parce qu'il comparait le sens NORMALISÉ au
                # sens DÉCLARÉ en roxygen, et le roxygen de L1 n'en déclare
                # aucun (réserve du §8 de cette spec).
-               "indicateur_l1_effet_lisiere")
+               "indicateur_l1_effet_lisiere",
+               # A6 (mission 144) : log(pente) moyen, brut « plus bas = mieux ».
+               "indicateur_a6_pouvoir_tampon")
   expect_setequal(names(sens)[sens == "decroissant"], attendu)
 })
 

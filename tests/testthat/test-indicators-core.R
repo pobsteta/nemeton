@@ -8,12 +8,12 @@
 # list_indicators() — return_type = "names" (default)
 # ══════════════════════════════════════════════════════════════════
 
-test_that("list_indicators returns all 45 indicator names by default", {
+test_that("list_indicators returns all 47 indicator names by default", {
   skip_if_not_installed("terra")
   indicators <- list_indicators()
 
   expect_type(indicators, "character")
-  expect_length(indicators, 45)
+  expect_length(indicators, 47)
   # Meme liste et meme ordre que la table des familles (source unique)
   expect_identical(indicators, indicator_labels()$column_name)
 
@@ -56,7 +56,7 @@ test_that("list_indicators returns details data.frame when requested", {
   details <- list_indicators(return_type = "details")
 
   expect_s3_class(details, "data.frame")
-  expect_equal(nrow(details), 45)
+  expect_equal(nrow(details), 47)
   expect_true(all(c("name", "code", "family", "category", "description",
                     "conditionnel", "source_conditionnelle") %in% names(details)))
   expect_type(details$conditionnel, "logical")
@@ -86,11 +86,11 @@ test_that("list_indicators details contain correct family codes", {
   expect_equal(naturalness_row$family, "N")
 })
 
-test_that("list_indicators flags the fourteen source-conditional indicators", {
+test_that("list_indicators flags the sixteen source-conditional indicators", {
   details <- list_indicators(return_type = "details")
   cond <- details$code[details$conditionnel]
   expect_setequal(cond, c("B4", "B5", "L3", "W4", "A3", "A4", "A5",
-                          "R5", "R6", "R7", "T3", "T4", "N5", "P4"))
+                          "R5", "R6", "R7", "T3", "T4", "N5", "P4", "A6", "B6"))
   expect_true(all(!is.na(details$source_conditionnelle[details$conditionnel])))
   expect_true(all(is.na(details$source_conditionnelle[!details$conditionnel])))
 
@@ -400,7 +400,7 @@ test_that("nemeton_compute expands 'all' to full indicator list", {
     )
   )
 
-  # indicators = "all" should attempt all 45 indicators of list_indicators()
+  # indicators = "all" should attempt all 47 indicators of list_indicators()
   # Many will fail with mock data, producing expected "Indicator X calculation failed" warnings
   result <- suppressWarnings(
     nemeton_compute(units, layers, indicators = "all", preprocess = FALSE)
