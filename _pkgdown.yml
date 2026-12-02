@@ -536,6 +536,7 @@ reference:
     - create_sampling_plan
     - create_trend_sanitary_plan
     - create_validation_sampling_plan
+    - plan_calibration_lidar
     - compute_sample_size
     - cv_typology
     - cv_lookup

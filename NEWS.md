@@ -1,5 +1,14 @@
 # nemeton 2026.12.2.9000 (development)
 
+- **`plan_calibration_lidar()` : plan des placettes de calibration du LiDAR** (mission 140, brief de Groma du 2026-11-30, point 7).
+  Fonction exportee, experimentale : tire `n_par_strate` placettes de `rayon_m` (15 m) dans chaque strate « type de peuplement x classe
+  de hauteur » de deux rasters fournis (`raster_type` categoriel, `raster_hauteur`), `raster_h_pot` optionnel lu au centre pour `h_pot_m`.
+  Reutilise `create_sampling_plan()` (un appel par strate, region de la strate comme zone) ; sortie sf avec `plot_id`, `type_peuplement`,
+  `classe_hauteur`, `strate`, `objet = "calibration_lidar"`, `h_pot_m`, `ip`, `wgt`. Une strate trop petite est signalee (strate, placettes
+  tirees sur demandees, candidats), jamais remplie. **Defauts provisoires** (a trancher) : `bornes_hauteur_m = 15` (seul seuil publie, GSM
+  Alpes du Nord, sur la hauteur potentielle) et `n_par_strate = 10` (aucune source) ; attribut `defauts_provisoires`. Tests :
+  `test-plan-calibration-lidar.R`. Aucun changement cassant.
+
 - **Cas communs `deperis-v1` recopies de Ramulus : delai de contre-notation vide, seuil de 30 m retenu** (mission 138, brief de
   Ramulus du 2026-12-01, Ramulus `main` a54c0f4). `tests/testthat/fixtures/deperis-v1/` : les 44 paquets `.gpkg`/`.zip`, leurs
   44 `*.instantane.json` (`"delai_contre_notation_jours": null` au lieu de 15) et `S2-centre-eloigne/attendu.json` (« 30 m,
