@@ -22,8 +22,9 @@
 }
 
 # Grille de reference : `grille` (SpatRaster ou chemin, par ex.
-# `Sentinel2_<tuile>_reference.tif`) ; a defaut la grille du CLM_R1 de la scene
-# (meme grille 10 m EPSG:2154 que la B2 de la premiere date).
+# `Sentinel2_<tuile>_reference.tif`, ou B2 de la premiere date comme IOTA2).
+# ATTENTION : a defaut, c'est la grille du CLM_R1 de la scene, PAS la B2 de la
+# premiere date ; elle ne lui est egale que pour une tuile deja en 2154 a 10 m.
 .reconfort_natif_grille <- function(grille, fichier_defaut) {
   if (is.null(grille)) grille <- fichier_defaut
   if (is.character(grille)) grille <- terra::rast(grille)
@@ -36,12 +37,18 @@
 #' sum `CLM_R1 + SAT_R1 + EDG_R1` of a MAJA L2A scene is computed, any non-zero
 #' value masks the pixel, and each mask is brought to the reference grid with
 #' nearest-neighbour resampling. Rows are read by windows, never the whole
-#' tile at once. Cells of the grid outside the extent of a mask are masked.
+#' tile at once. A mask in another CRS is reprojected to the grid (nearest
+#' neighbour). Cells of the grid outside the extent of a mask get 0 (usable):
+#' IOTA2 calls OTB `Superimpose` with `interpolator = nn` and no `fv`, whose
+#' default fill value is 0 (`iota2/sensors/sentinel2.py`, binary-mask step;
+#' `share/otb/description/Superimpose.txt`, parameter `fv`).
 #'
 #' @param scene_dir Directory of a THEIA/MAJA L2A scene (searched recursively
 #'   for `*_CLM_R1.tif`, `*_SAT_R1.tif`, `*_EDG_R1.tif`).
 #' @param grille Reference grid: a `SpatRaster`, a file path, or `NULL` to use
-#'   the grid of the scene's `CLM_R1` (EPSG:2154, 10 m).
+#'   the grid of the scene's `CLM_R1`. This default is NOT the B2 of the first
+#'   date (IOTA2 reference): pass the real grid whenever the scene is not
+#'   already EPSG:2154 at 10 m.
 #' @param fichier Output GeoTIFF path, or `NULL` for a temporary file.
 #' @param lignes Number of grid rows read per window.
 #' @return A single-layer `SpatRaster` on the reference grid: 1 = masked,
@@ -82,20 +89,19 @@
 }
 
 # Valeurs brutes d'un masque sur une fenetre `bloc`, plus proche voisin.
-# NA interne (valeur de remplissage declaree par le fichier) = 0 ; cellule dont
-# le centre est hors emprise du masque = 1 (masquee).
+# Comme Superimpose d'IOTA2 (`interpolator = nn`, `fv` non donne donc 0 par
+# defaut) : un CRS different est reprojete sur la grille, et toute cellule hors
+# emprise du masque (ou NA) vaut 0.
 .reconfort_natif_lire_nn <- function(src, bloc) {
-  e <- terra::ext(src)
-  xc <- terra::xFromCol(bloc, seq_len(terra::ncol(bloc)))
-  yc <- terra::yFromRow(bloc, seq_len(terra::nrow(bloc)))
-  dedans <- as.vector(t(outer(yc >= e$ymin & yc <= e$ymax,
-                              xc >= e$xmin & xc <= e$xmax, "&")))
-  v <- rep(1, terra::ncell(bloc))
-  if (any(dedans)) {
-    fen <- terra::crop(src, terra::ext(bloc), snap = "out")
-    w <- terra::values(terra::resample(fen, bloc, method = "near"), mat = FALSE)
-    w[is.na(w)] <- 0
-    v <- ifelse(dedans, w, 1)
+  v <- if (terra::same.crs(src, bloc)) {
+    fen <- tryCatch(terra::crop(src, terra::ext(bloc), snap = "out"),
+                    error = function(e) NULL)
+    if (is.null(fen)) NULL else terra::resample(fen, bloc, method = "near")
+  } else {
+    terra::project(src, bloc, method = "near")
   }
-  v
+  if (is.null(v)) return(numeric(terra::ncell(bloc)))
+  w <- terra::values(v, mat = FALSE)
+  w[is.na(w)] <- 0
+  w
 }

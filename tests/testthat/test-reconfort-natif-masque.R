@@ -58,14 +58,31 @@ test_that("grille de reference plus fine : plus proche voisin, sans valeur inter
   expect_equal(sum(terra::values(m, mat = FALSE)), 8)  # 2 cellules x 4 sous-cellules
 })
 
-test_that("cellule hors emprise masquee ; scene sans masques : erreur", {
+test_that("cellule hors emprise = 0 (fv par defaut de Superimpose) ; scene sans masques : erreur", {
   z <- nm_raster(rep(0, 48))
   sc <- nm_scene(z, z, z)
   large <- terra::rast(nrows = 6, ncols = 10, xmin = 840000, xmax = 840100,
                        ymin = 6689940, ymax = 6690000, crs = "EPSG:2154")
   m <- .reconfort_natif_masque_scene(sc, grille = large)
   v <- matrix(terra::values(m, mat = FALSE), nrow = 6, byrow = TRUE)
-  expect_true(all(v[, 9:10] == 1))
+  expect_true(all(v[, 9:10] == 0))
   expect_true(all(v[, 1:8] == 0))
   expect_error(.reconfort_natif_masque_scene(withr::local_tempdir()))
+})
+
+test_that("scene en UTM 31N, grille en 2154 : reprojection plus proche voisin, pas 100 % masque", {
+  g <- terra::rast(nrows = 40, ncols = 40, xmin = 840000, xmax = 840400,
+                   ymin = 6689600, ymax = 6690000, crs = "EPSG:2154")
+  cl <- g
+  terra::values(cl) <- 0
+  cl[15:17, 20:22] <- 3
+  utm <- terra::project(cl, "EPSG:32631", method = "near", res = 10)
+  zero <- utm
+  terra::values(zero) <- 0
+  sc <- nm_scene(utm, zero, zero)
+  m <- .reconfort_natif_masque_scene(sc, grille = g, lignes = 7L)
+  v <- terra::values(m, mat = FALSE)
+  expect_gt(sum(v), 0)
+  expect_lt(sum(v), 40)  # le nuage, pas la tuile entiere
+  expect_gt(mean(v[terra::values(cl, mat = FALSE) == 3]), 0.7)
 })

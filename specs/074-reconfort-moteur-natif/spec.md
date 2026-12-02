@@ -136,9 +136,6 @@ Référence (d'origine) : la sortie IOTA² déjà sur disque de la **zone 63** (
 Comparaison sur **tous** les pixels du masque OSO (520 591 pour la zone 63), pas un échantillon.
 Puis la seconde tuile-année (zone 63, ou zone 76 si la première référence est la 63).
 
-**État** : étape 1 (masque par date) mesurée sur la zone 76, seuil tenu (100 % des pixels sur
-263 dates) ; voir `equivalence.md`.
-
 Seuils retenus tels que proposés (Pascal, 2026-12-02 : « je retiens les quatre seuils tels
 quels ») :
 

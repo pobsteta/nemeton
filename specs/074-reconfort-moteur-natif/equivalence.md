@@ -29,9 +29,18 @@ sur **100 % des pixels, pour chacune des 263 dates** (0 pixel different au total
 | Dates sous 99,9 % | 0 |
 | Pixels differents (toutes dates) | 0 |
 
-**Limites.** (1) Les 263 dates partagent la grille de reference de leur tuile : le plus proche
-voisin n'a donc rien a reechantillonner ici (R1 est deja a 10 m sur la grille) ; le cas d'une grille
-differente n'est couvert que par les tests synthetiques. (2) Une seule tuile-annee ; la zone 63
+**Regles alignees sur le code d'IOTA2 (lecture seule, sans copie).** Le masque est reprojete sur
+la grille de reference par OTB `Superimpose` avec `interpolator = nn` et sans `fv`
+(`iota2/sensors/sentinel2.py`, etape du masque binaire) ; le defaut de `fv` est 0
+(`share/otb/description/Superimpose.txt`). Donc une cellule de la grille hors emprise du masque
+vaut 0 (utilisable), et un masque dans un autre CRS est reprojete en plus proche voisin :
+la fonction fait de meme (un test couvre une scene UTM 31N sur une grille 2154).
+
+**Limites.** (1) La mesure ne depart les regles que sur **83 dates** (66 partielles, 17 entierement
+claires) : les 180 dates entierement masquees le sont par SAT/EDG avec CLM nul, ce qui ne distingue
+pas la somme brute d'un masque CLM seul. Les 263 dates partagent aussi la grille de leur tuile :
+le plus proche voisin n'a rien a reechantillonner ici ; le cas d'une autre grille ou d'un autre
+CRS (UTM) n'est couvert que par les tests synthetiques. (2) Une seule tuile-annee ; la zone 63
 reste a mesurer si elle est retrouvee ou relancee. (3) Seul le masque binaire est mesure : les bandes
 reprojetees (etape 2) et les votes (etapes 3 a 5) ne le sont pas.
 
