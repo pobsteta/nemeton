@@ -139,6 +139,17 @@ Voie `acquisition = "sen2cor"` de
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer
 (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-12-02* (mission 142, cycle dev `2026.12.3.9000`,
+branche `claude/intelligent-clarke-z0ja2p`) :
+[`microclimat_coefs()`](https://pobsteta.github.io/nemeton/reference/microclimat_coefs.md),
+[`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md)
+et
+[`microclimat_scenario()`](https://pobsteta.github.io/nemeton/reference/microclimat_scenario.md)
+exportees (experimentales) : modele de pente de Gril et al. (2023), jeu
+`blois_2023` en argument, sans donnee meteo ; avertissement hors plage
+de calibration. Licence Figshare non lue (page inaccessible) :
+coefficients cites seuls. Tests : `test-microclimat-modele.R`.
+
 **Journal** — *2026-12-02* (mission 140, cycle dev `2026.12.2.9000`,
 branche `claude/intelligent-clarke-z0ja2p`) :
 [`plan_calibration_lidar()`](https://pobsteta.github.io/nemeton/reference/plan_calibration_lidar.md)

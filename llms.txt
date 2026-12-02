@@ -1422,6 +1422,15 @@ niveaux 0 a 4, serie d’un pixel, comparaison avec FAST.
   : Detect the average / heatwave reference years for R6 (spec 027
   §6bis)
 
+- [`microclimat_coefs()`](https://pobsteta.github.io/nemeton/reference/microclimat_coefs.md)
+  : Coefficient set of the forest microclimate slope model
+
+- [`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md)
+  : Slope of the forest microclimate model, and its class
+
+- [`microclimat_scenario()`](https://pobsteta.github.io/nemeton/reference/microclimat_scenario.md)
+  : What-if scenario on the microclimate metrics (cut, thinning)
+
 ### Climat estival E-OBS et grille meteoland (spec 034, 036)
 
 - [`eobs_summer_series()`](https://pobsteta.github.io/nemeton/reference/eobs_summer_series.md)
