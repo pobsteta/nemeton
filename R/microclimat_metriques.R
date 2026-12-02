@@ -14,22 +14,31 @@
 # Metriques d'un pixel, depuis les hauteurs normalisees de ses retours.
 # Retourne list(Hmax, PAI, VCI). Aucun retour : NA. Retours mais aucun a
 # z0 ou au-dessus : PAI = 0, VCI = 0, Hmax = plancher (pas de valeur en dur).
+# LADinf : nombre de tranches ou LAD() n'est pas fini (ecartees de la somme).
 .microclimat_pixel <- function(z, k, plancher, z0 = 1.5, zmax = 40.5, dz = 1) {
   z <- z[is.finite(z) & z >= 0]
-  if (!length(z)) return(list(Hmax = NA_real_, PAI = NA_real_, VCI = NA_real_))
-  if (!any(z >= z0)) return(list(Hmax = plancher, PAI = 0, VCI = 0))
+  if (!length(z)) return(list(Hmax = NA_real_, PAI = NA_real_, VCI = NA_real_, LADinf = NA_integer_))
+  if (!any(z >= z0)) return(list(Hmax = plancher, PAI = 0, VCI = 0, LADinf = 0L))
   zp <- z[z <= zmax]
   pai <- vci <- NA_real_
+  n_inf <- 0L
   if (length(zp) > 1L) {
     pai <- tryCatch({
       lad <- lidR::LAD(zp, dz = dz, k = k, z0 = z0)
-      s <- sum(lad$lad[is.finite(lad$lad)])
-      if (is.finite(s)) s else NA_real_
+      ok <- is.finite(lad$lad)
+      n_inf <- sum(!ok)
+      sum(lad$lad[ok])
     }, error = function(e) NA_real_)
-    vci <- tryCatch(as.numeric(lidR::VCI(zp, zmax = zmax, by = dz)),
-                    error = function(e) NA_real_)
+    if (!is.finite(pai)) pai <- NA_real_
+    # VCI sur les memes tranches que le PAI : retours sous z0 exclus, hauteurs
+    # comptees depuis z0 (tranches de dz de z0 a zmax).
+    zv <- zp[zp >= z0] - z0
+    vci <- if (length(zv) > 1L) {
+      tryCatch(as.numeric(lidR::VCI(zv, zmax = zmax - z0, by = dz)),
+               error = function(e) NA_real_)
+    } else NA_real_
   }
-  list(Hmax = max(z), PAI = pai, VCI = vci)
+  list(Hmax = max(z), PAI = pai, VCI = vci, LADinf = n_inf)
 }
 
 # Emprise (sf, SpatVector, SpatRaster, SpatExtent ou bbox numerique) ->
@@ -93,17 +102,21 @@
 #'   \item \code{PAI}: sum of the vertical profile of leaf area density,
 #'     \code{lidR::LAD()} in 1 m slices from 1.5 m (\code{z0}) to 40.5 m
 #'     above ground, with the extinction coefficient \code{k};
-#'   \item \code{VCI}: \code{lidR::VCI()} with the same vertical step (1 m)
-#'     and an upper bound of 40.5 m;
+#'   \item \code{VCI}: \code{lidR::VCI()} on the same slices as the PAI
+#'     (1 m, from 1.5 m to 40.5 m): returns below 1.5 m (ground included) are
+#'     left out of the VCI profile and heights are counted from 1.5 m;
 #'   \item a pixel with returns but none at 1.5 m or above has \code{PAI = 0},
 #'     \code{VCI = 0} and \code{Hmax} set to \code{coefs$hmax_plancher}
 #'     (the floor of the coefficient set, provisional there too); a pixel with
 #'     no return at all is \code{NA}.
 #' }
 #' Points above 40.5 m are left out of the profile and of the VCI, not of
-#' \code{Hmax}. The slices and the use of every return up to 40.5 m (ground
-#' returns included, as in the usual \pkg{lidR} calls) are the reading of the
-#' brief; the authors published the metrics, not their \pkg{lidR} code.
+#' \code{Hmax}. Slices where \code{lidR::LAD()} is not finite (Inf or NaN) are
+#' left out of the PAI sum, with a warning of class
+#' \code{nemeton_microclimat_lad_inf}; the number of pixels concerned is in the
+#' attribute \code{n_pixels_lad_inf}. The slices are the reading of the brief
+#' (decided by the project owner on 2026-12-02); the authors published the
+#' metrics, not their \pkg{lidR} code.
 #'
 #' \strong{Provisional:} \code{k} is the \pkg{lidR} default (0.5). The authors
 #' did not publish the value they used and the PAI depends on it directly;
@@ -142,7 +155,8 @@
 #'   a catalog (default 30).
 #'
 #' @return A \code{SpatRaster} with three layers named \code{Hmax}, \code{PAI}
-#'   and \code{VCI}, readable as is by \code{\link{microclimat_pente}}. When
+#'   and \code{VCI}, readable as is by \code{\link{microclimat_pente}}, with
+#'   the attribute \code{n_pixels_lad_inf}. When
 #'   \code{sortie} is given, the path and the format written are in the
 #'   attributes \code{sortie} and \code{format_sortie}.
 #'
@@ -251,6 +265,17 @@ metrics_microclimat <- function(las_dir, emprise, res = 10, k = 0.5,
   # Grille calee sur des multiples de res : la mise a la grille est exacte.
   r <- terra::resample(brut[[c("Hmax", "PAI", "VCI")]], modele, method = "near")
   names(r) <- c("Hmax", "PAI", "VCI")
+  n_inf_pix <- 0L
+  if ("LADinf" %in% names(brut)) {
+    n_inf_pix <- as.integer(terra::global(brut[["LADinf"]] > 0, "sum",
+                                          na.rm = TRUE)[[1]])
+  }
+  if (n_inf_pix > 0L) {
+    cli::cli_warn(c(
+      "{n_inf_pix} pixel{?s} with slices where {.fn lidR::LAD} is not finite: those slices are left out of the PAI.",
+      "i" = "Usually the top slices of a thin canopy; the PAI of these pixels is a lower bound."),
+      class = "nemeton_microclimat_lad_inf")
+  }
 
   if (!is.null(sortie)) {
     ec <- .microclimat_ecrire(r, sortie)
@@ -259,5 +284,6 @@ metrics_microclimat <- function(las_dir, emprise, res = 10, k = 0.5,
     attr(r, "sortie") <- ec$chemin
     attr(r, "format_sortie") <- ec$format
   }
+  attr(r, "n_pixels_lad_inf") <- n_inf_pix
   r
 }

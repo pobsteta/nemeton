@@ -182,3 +182,52 @@ test_that("un dossier de dalles est lu par LAScatalog et rend la meme grille", {
   expect_error(metrics_microclimat(withr::local_tempdir(), emprise_synthetique),
                class = "nemeton_microclimat_entree")
 })
+
+test_that("des retours sous 1,5 m ne changent plus le VCI", {
+  skip_if_not_installed("lidR")
+  set.seed(7)
+  haut <- c(30, stats::runif(400, 1.5, 30))
+  bas <- stats::runif(300, 0, 1.49)
+  a <- .microclimat_pixel(haut, k = 0.5, plancher = 1)
+  b <- .microclimat_pixel(c(haut, bas), k = 0.5, plancher = 1)
+  expect_false(is.na(a$VCI))
+  expect_equal(b$VCI, a$VCI)
+  expect_gte(a$VCI, 0); expect_lte(a$VCI, 1)
+})
+
+test_that("les tranches ou LAD() n'est pas fini sont signalees", {
+  skip_if_not_installed("lidR")
+  local_mocked_bindings(
+    .microclimat_pixel = function(z, k, plancher, ...) {
+      list(Hmax = max(z), PAI = 1, VCI = 0.5, LADinf = 2L)
+    })
+  las <- lidR::LAS(nuage_synthetique(), crs = sf::st_crs(2154))
+  expect_warning(
+    m <- metrics_microclimat(las, emprise_synthetique, normaliser = FALSE),
+    class = "nemeton_microclimat_lad_inf")
+  expect_gt(attr(m, "n_pixels_lad_inf"), 0)
+  expect_identical(names(m), c("Hmax", "PAI", "VCI"))
+})
+
+test_that("dossier de dalles avec normalisation et tampon", {
+  skip_if_not_installed("lidR")
+  d <- nuage_synthetique()
+  sol <- data.frame(X = 900000 + stats::runif(4000, 0, 20),
+                    Y = 6500000 + stats::runif(4000, 0, 20),
+                    Z = 0, Classification = 2L)
+  d <- rbind(d, sol); d$Z <- d$Z + 120
+  dossier <- withr::local_tempdir()
+  for (i in 1:2) {
+    sel <- if (i == 1) d$X < 900010 else d$X >= 900010
+    lidR::writeLAS(lidR::LAS(d[sel, ], crs = sf::st_crs(2154)),
+                   file.path(dossier, sprintf("dalle_%d.laz", i)))
+  }
+  m <- suppressWarnings(metrics_microclimat(dossier, emprise_synthetique,
+                                            normaliser = TRUE, buffer = 10))
+  expect_identical(names(m), c("Hmax", "PAI", "VCI"))
+  expect_equal(terra::extract(m[["Hmax"]], cbind(900005, 6500005))[[1]], 30,
+               tolerance = 0.5)
+  expect_equal(terra::extract(m[["Hmax"]], cbind(900015, 6500005))[[1]], 15,
+               tolerance = 0.5)
+  expect_false(anyNA(terra::extract(m, cbind(900005, 6500005))))
+})

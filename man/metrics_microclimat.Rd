@@ -53,7 +53,8 @@ a catalog (default 30).}
 }
 \value{
 A \code{SpatRaster} with three layers named \code{Hmax}, \code{PAI}
-  and \code{VCI}, readable as is by \code{\link{microclimat_pente}}. When
+  and \code{VCI}, readable as is by \code{\link{microclimat_pente}}, with
+  the attribute \code{n_pixels_lad_inf}. When
   \code{sortie} is given, the path and the format written are in the
   attributes \code{sortie} and \code{format_sortie}.
 }
@@ -72,17 +73,21 @@ Per pixel, on heights above ground (points of negative height dropped):
   \item \code{PAI}: sum of the vertical profile of leaf area density,
     \code{lidR::LAD()} in 1 m slices from 1.5 m (\code{z0}) to 40.5 m
     above ground, with the extinction coefficient \code{k};
-  \item \code{VCI}: \code{lidR::VCI()} with the same vertical step (1 m)
-    and an upper bound of 40.5 m;
+  \item \code{VCI}: \code{lidR::VCI()} on the same slices as the PAI
+    (1 m, from 1.5 m to 40.5 m): returns below 1.5 m (ground included) are
+    left out of the VCI profile and heights are counted from 1.5 m;
   \item a pixel with returns but none at 1.5 m or above has \code{PAI = 0},
     \code{VCI = 0} and \code{Hmax} set to \code{coefs$hmax_plancher}
     (the floor of the coefficient set, provisional there too); a pixel with
     no return at all is \code{NA}.
 }
 Points above 40.5 m are left out of the profile and of the VCI, not of
-\code{Hmax}. The slices and the use of every return up to 40.5 m (ground
-returns included, as in the usual \pkg{lidR} calls) are the reading of the
-brief; the authors published the metrics, not their \pkg{lidR} code.
+\code{Hmax}. Slices where \code{lidR::LAD()} is not finite (Inf or NaN) are
+left out of the PAI sum, with a warning of class
+\code{nemeton_microclimat_lad_inf}; the number of pixels concerned is in the
+attribute \code{n_pixels_lad_inf}. The slices are the reading of the brief
+(decided by the project owner on 2026-12-02); the authors published the
+metrics, not their \pkg{lidR} code.
 
 \strong{Provisional:} \code{k} is the \pkg{lidR} default (0.5). The authors
 did not publish the value they used and the PAI depends on it directly;
