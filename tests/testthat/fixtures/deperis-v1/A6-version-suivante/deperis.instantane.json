@@ -185,7 +185,7 @@
      "nature": "premiere",
      "prepare_le": "2027-06-15T08:00:00.000Z",
      "version_nemeton": "exemple",
-     "delai_contre_notation_jours": 15,
+     "delai_contre_notation_jours": null,
      "operateur": null,
      "version_ramulus": null,
      "champ_futur": "valeur d'une version future"

@@ -227,7 +227,7 @@ dp_t <- function(x) as.POSIXct(x, tz = "UTC")
 test_that("creer_tournee_deperis redonne la tournee de depart A1 (instantane identique)", {
   dp_deps()
   out <- creer_tournee_deperis(dp_plan(), "EXEMPLE-2027-01", saison = "ETE", dossier = withr::local_tempdir(),
-                               prepare_le = dp_t("2027-06-15 08:00:00"), delai_contre_notation_jours = 15L, version_nemeton = "exemple")
+                               prepare_le = dp_t("2027-06-15 08:00:00"), version_nemeton = "exemple") # delai vide (defaut), brief Ramulus du 2026-12-01
   ref <- jsonlite::read_json(dp_fix("A1-tournee-depart", "deperis.instantane.json"), simplifyVector = FALSE)
   expect_true(nemeton:::.dp_egal(nemeton:::.dp_instantane(out), ref))
   expect_identical(attr(out, "contre_notation"), "P002")
@@ -248,7 +248,7 @@ test_that("creer_tournee_deperis ecrit la contre-notation A2 depuis l'import de 
   imp <- importer_deperis(file.path(dp_fix("A3-rendu"), "EXEMPLE-2027-01.zip"), dp_fix("A1-tournee-depart", "deperis.gpkg"))
   out <- creer_tournee_deperis(dp_plan(), "EXEMPLE-2027-01-CN", "contre_notation", dossier = withr::local_tempdir(),
                                contre_notation = imp, prepare_le = dp_t("2027-07-08 08:00:00"),
-                               delai_contre_notation_jours = 15L, version_nemeton = "exemple")
+                               version_nemeton = "exemple")
   ref <- jsonlite::read_json(dp_fix("A2-tournee-contre-notation", "deperis.instantane.json"), simplifyVector = FALSE)
   inst <- nemeton:::.dp_instantane(out)
   expect_true(nemeton:::.dp_egal(inst, ref))

@@ -1,3 +1,12 @@
+# nemeton 2026.12.2.9000 (development)
+
+- **Cas communs `deperis-v1` recopies de Ramulus : delai de contre-notation vide, seuil de 30 m retenu** (mission 138, brief de
+  Ramulus du 2026-12-01, Ramulus `main` a54c0f4). `tests/testthat/fixtures/deperis-v1/` : les 44 paquets `.gpkg`/`.zip`, leurs
+  44 `*.instantane.json` (`"delai_contre_notation_jours": null` au lieu de 15) et `S2-centre-eloigne/attendu.json` (« 30 m,
+  retenu »), recopies tels quels, jamais regeneres. `inst/schemas/deperis-v1.schema.json` : deux `description` changent, aucun type
+  ni aucune contrainte. Les empreintes des deux `README.md` suivent ; aucun verdict ne change. Les tests de `creer_tournee_deperis()`
+  n'imposent plus un delai de 15 jours. Aucun changement cassant.
+
 # nemeton 2026.12.2 (2026-12-01)
 
 Resume : `reconfort_reprise_possible()` (experimentale) dit si une reprise RECONFORT peut sauter l'ingestion ; la garde `skip_ingest` refuse un dernier run d'une autre annee ; apres un repli FAST, le masque prechauffe suit la source effective. Aucun changement cassant.
