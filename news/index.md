@@ -2,6 +2,36 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **[`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md)
+  : Hmax, PAI et VCI a 10 m depuis un nuage LiDAR classe** (mission 143,
+  brief `brief-nemeton-microclimat-lidar.md` sections 4.1, 4.2, 4.7, 6).
+  Fonction exportee, experimentale. Hauteurs normalisees (TIN du sol,
+  points negatifs ecartes), tranches de 1 m de 1,5 m a 40,5 m, Hmax =
+  hauteur maximale du pixel, PAI = somme du profil
+  [`lidR::LAD()`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html), VCI =
+  [`lidR::VCI()`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html) sur les
+  memes tranches que le PAI (retours sous 1,5 m exclus du profil du VCI,
+  hauteurs comptees depuis 1,5 m ; decision de Pascal du 2026-12-02) ;
+  pixel sans vegetation au-dessus de 1,5 m : PAI = 0, VCI = 0, Hmax =
+  `coefs$hmax_plancher` ; pixel sans retour : NA. Sortie `SpatRaster`
+  `Hmax`/`PAI`/`VCI`, lisible par
+  [`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md).
+  Traitement par dalles (`LAScatalog`, lecture avec tampon, chaque
+  cellule rattachee a la dalle qui contient son centre ; les cellules
+  sont agregees sans
+  [`lidR::pixel_metrics()`](https://rdrr.io/pkg/lidR/man/aggregate.html),
+  qui depend de
+  [`terra::init()`](https://rspatial.github.io/terra/reference/init.html)
+  et casse selon les versions de terra) ; `sortie =` ecrit un GeoTIFF
+  optimise pour le cloud (COG, ou GeoTIFF tuile si le pilote manque).
+  **Provisoire** : `k = 0.5` (defaut de lidR, argument ; les auteurs ne
+  l’ont pas publie). lidR reste en `Suggests`. Les tranches ou `LAD()`
+  n’est pas fini sont ecartees de la somme, avec un avertissement de
+  classe `nemeton_microclimat_lad_inf` et l’attribut `n_pixels_lad_inf`.
+  Reutilise `.b5_lidr_ok()` et `.b5_normaliser()` de B5. Tests :
+  `test-microclimat-metriques.R` (ceux qui appellent lidR sautent s’il
+  manque). Aucun changement cassant.
+
 - **Microclimat sous couvert : modele de pente de Gril et al. (2023)**
   (mission 142, brief `brief-nemeton-microclimat-lidar.md` sections 3,
   4.2, 4.6). Trois fonctions exportees, experimentales, sans aucune
@@ -18,8 +48,9 @@
   sont propres a la foret de Blois. Licence du depot Figshare non
   verifiee (page illisible depuis l’environnement de la mission) : seuls
   les coefficients, cites, sont embarques, aucune donnee. `A4` et les
-  autres indicateurs ne changent pas ; `metrics_microclimat()`, les
-  indicateurs, le NDP et `microclimat_calibrer()` viendront apres.
+  autres indicateurs ne changent pas ;
+  [`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md),
+  les indicateurs, le NDP et `microclimat_calibrer()` viendront apres.
   [`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md)
   (et le scenario) avertit en plus (classe
   `nemeton_microclimat_extrapolation`, avec le nombre de pixels) quand

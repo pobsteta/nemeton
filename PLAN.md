@@ -150,6 +150,17 @@ exportees (experimentales) : modele de pente de Gril et al. (2023), jeu
 de calibration. Licence Figshare non lue (page inaccessible) :
 coefficients cites seuls. Tests : `test-microclimat-modele.R`.
 
+**Journal** — *2026-12-02* (mission 143, cycle dev `2026.12.3.9000`,
+branche `claude/intelligent-clarke-z0ja2p`) :
+[`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md)
+exportee (experimentale) : Hmax, PAI
+([`lidR::LAD()`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html),
+`k = 0.5` provisoire) et VCI a 10 m depuis un nuage classe, par dalles
+(`LAScatalog`), COG en option, sortie lue telle quelle par
+[`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md).
+Reutilise `.b5_lidr_ok()` / `.b5_normaliser()`. Tests :
+`test-microclimat-metriques.R`.
+
 **Journal** — *2026-12-02* (mission 140, cycle dev `2026.12.2.9000`,
 branche `claude/intelligent-clarke-z0ja2p`) :
 [`plan_calibration_lidar()`](https://pobsteta.github.io/nemeton/reference/plan_calibration_lidar.md)

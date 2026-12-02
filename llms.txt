@@ -1422,6 +1422,9 @@ niveaux 0 a 4, serie d’un pixel, comparaison avec FAST.
   : Detect the average / heatwave reference years for R6 (spec 027
   §6bis)
 
+- [`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md)
+  : Structure metrics (Hmax, PAI, VCI) for the forest microclimate model
+
 - [`microclimat_coefs()`](https://pobsteta.github.io/nemeton/reference/microclimat_coefs.md)
   : Coefficient set of the forest microclimate slope model
 
