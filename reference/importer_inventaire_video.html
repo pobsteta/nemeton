@@ -218,8 +218,15 @@ when inside it.</p></dd>
   <code>agregats</code>), <code>alertes</code> (<code>plot_id</code>, <code>uuid</code>,
   <code>motif</code>, <code>dbh_provisoire</code>, <code>dbh_definitif</code>,
   <code>detail</code>: reconciliation, field data and phone centres) and
-  <code>numeros_modifies</code> (reconciliation) and <code>field_data_gpkg</code>
-  (path or <code>NULL</code>).</p>
+  <code>numeros_modifies</code> (reconciliation), <code>field_data_gpkg</code>
+  (path or <code>NULL</code>), <code>perches</code> (trees with
+  <code>sous_placette = "perches"</code>, schema 1.8.0: kept out of
+  <code>arbres</code>, of the reconciliation and of the aggregates) and
+  <code>calibration_exclues</code> (<code>plot_id</code>, <code>motif</code>: the
+  <code>calibration_lidar</code> plots not closed
+  (<code>calibration_non_close</code>) or with <code>coupe_recente = "oui"</code>
+  (<code>calibration_coupe_recente</code>); each also raises an alert of the
+  same <code>motif</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

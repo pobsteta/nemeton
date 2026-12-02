@@ -84,8 +84,14 @@ output), `validation`, `a_completer` and `a_verifier` (subsets of
 classical inventory stayed in the main layers), `ndp` (integer, NDP
 level of `agregats`), `alertes` (`plot_id`, `uuid`, `motif`,
 `dbh_provisoire`, `dbh_definitif`, `detail`: reconciliation, field data
-and phone centres) and `numeros_modifies` (reconciliation) and
-`field_data_gpkg` (path or `NULL`).
+and phone centres) and `numeros_modifies` (reconciliation),
+`field_data_gpkg` (path or `NULL`), `perches` (trees with
+`sous_placette = "perches"`, schema 1.8.0: kept out of `arbres`, of the
+reconciliation and of the aggregates) and `calibration_exclues`
+(`plot_id`, `motif`: the `calibration_lidar` plots not closed
+(`calibration_non_close`) or with `coupe_recente = "oui"`
+(`calibration_coupe_recente`); each also raises an alert of the same
+`motif`).
 
 ## Details
 

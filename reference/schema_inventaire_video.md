@@ -44,7 +44,8 @@ vapply(arbres, `[[`, character(1), "name")
 #>  [5] "h_m"            "statut"         "qualite"        "photos"        
 #>  [9] "notes"          "uuid"           "num_provisoire" "azimut"        
 #> [13] "distance_m"     "essence_arbre"  "h_source"       "dbh_source"    
-#> [17] "houppier_id"    "etat_detection" "methode"       
+#> [17] "houppier_id"    "etat_detection" "methode"        "origine"       
+#> [21] "cepee_id"       "sous_placette" 
 attr(arbres, "index_spatial")  # FALSE
 #> [1] FALSE
 ```

@@ -32,7 +32,9 @@ creer_projet_inventaire_video(
   lang = "fr",
   overwrite = TRUE,
   n_workers = .iv_workers_defaut(),
-  progress_callback = NULL
+  progress_callback = NULL,
+  objet = NULL,
+  h_pot_m = NULL
 )
 ```
 
@@ -178,6 +180,20 @@ creer_projet_inventaire_video(
   `"placettes"`, `"dalles_mnt"` and `"houppiers"` occur only with
   `avec_lidar` (the last two also need a DTM, respectively a CHM);
   `"cvat"` only with `cvat_path`.
+
+- objet:
+
+  `NULL` (default: nothing written, the plots stay `inventaire` for
+  Groma) or one of `"inventaire"`, `"calibration_lidar"` (schema 1.8.0,
+  strict domain): the purpose of every plot of the project. A
+  `calibration_lidar` plot is closed in Groma only once its checks pass.
+
+- h_pot_m:
+
+  `NULL` (default: left empty) or the potential height (m, 0 to 80) at
+  the pixel of each plot centre (schema 1.8.0, from typopeuplement): one
+  value, one per plot, or a vector named by `plot_id`. Groma then shows
+  the strata bounds itself.
 
 ## Value
 
