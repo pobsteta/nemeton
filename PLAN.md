@@ -202,6 +202,10 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-12-02 — A6 et B6 : pouvoir tampon thermique et refuge microclimatique (mission 144)
+
+Deux indicateurs conditionnels de plus (47 au catalogue, 31 de base inchanges), lus dans le raster de `microclimat_pente()` : A6 (log(pente) moyen, plus bas = mieux, parts des trois classes) et B6 (part de la surface en taches « plus frais » d'au moins `surface_min_ha`, plus grand = mieux). Codes verifies libres dans `indicator-config.R`, `list_indicators()`, specs, README, PLAN. Jeu de coefficients trace dans `a6_jeu` / `b6_jeu`. Provisoires : taille minimale 0,5 ha (analogie FAO, aucune convention de refuge trouvee), 8 directions. Reste : R8, S4, NDP, calibration ; comptes de CLAUDE.md du coeur (« 45 indicateurs ») a passer a 47 par Pascal.
+
 ### 2026-12-02 — Release `2026.12.3` : plan de calibration du LiDAR, inventaire video 1.8.0, cas DEPERIS recopies
 
 - Contient les missions 138 et 139 (PR #743) et 140 (PR #744) : `plan_calibration_lidar()` (experimentale, defauts 15 m et 10 par strate provisoires), lecture du schema 1.8.0 de Groma, cas `deperis-v1` de Ramulus. Prealable a la mission 141 de nemetonshiny (campagne de calibration dans « Inventaire video »). Aucun changement cassant.

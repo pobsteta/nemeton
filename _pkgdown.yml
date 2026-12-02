@@ -465,6 +465,8 @@ reference:
     - indicateur_a3_microclimat
     - indicateur_a4_tamponnement
     - indicateur_a5_rafraichissement
+    - indicateur_a6_pouvoir_tampon
+    - indicateur_b6_refuge_microclimatique
     - indicateur_r6_sensibilite
     - indicateur_r7_gel
     - indicateur_w4_vpd
