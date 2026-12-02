@@ -1,4 +1,6 @@
-# nemeton 2026.12.2.9000 (development)
+# nemeton 2026.12.3 (2026-12-02)
+
+Resume : `plan_calibration_lidar()` (experimentale) tire le plan d'une campagne de calibration du LiDAR par strate « type de peuplement x classe de hauteur » ; l'import de l'inventaire video lit le schema 1.8.0 de Groma (placettes de calibration, perches a part, placettes non closes ou coupees signalees) ; cas communs `deperis-v1` recopies de Ramulus (delai vide, seuil de 30 m retenu). Aucun changement cassant.
 
 - **`plan_calibration_lidar()` : plan des placettes de calibration du LiDAR** (mission 140, brief de Groma du 2026-11-30, point 7).
   Fonction exportee, experimentale : tire `n_par_strate` placettes de `rayon_m` (15 m) dans chaque strate « type de peuplement x classe

@@ -198,6 +198,10 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-12-02 — Release `2026.12.3` : plan de calibration du LiDAR, inventaire video 1.8.0, cas DEPERIS recopies
+
+- Contient les missions 138 et 139 (PR #743) et 140 (PR #744) : `plan_calibration_lidar()` (experimentale, defauts 15 m et 10 par strate provisoires), lecture du schema 1.8.0 de Groma, cas `deperis-v1` de Ramulus. Prealable a la mission 141 de nemetonshiny (campagne de calibration dans « Inventaire video »). Aucun changement cassant.
+
 ### 2026-12-02 — Mission 138 : cas communs `deperis-v1` recopies de Ramulus (delai vide, seuil de 30 m), cycle dev `2026.12.2.9000`
 
 - Recopie, sans regeneration, des 89 fichiers changes de `fixtures/echange/` (Ramulus `main` a54c0f4) dans `tests/testthat/fixtures/deperis-v1/` et du schema dans `inst/schemas/` (deux `description`). Les 91 empreintes du brief concordent ; les tables d'empreintes des `README.md` de nemeton suivent. Nemeton compare sa copie **par empreinte de chaque fichier** (test `test-deperis.R`), et en plus par instantane lu. Verdicts inchanges ; deux tests qui passaient `delai = 15L` sont alignes sur le delai vide. Pas de release ici.
