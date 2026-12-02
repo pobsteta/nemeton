@@ -455,7 +455,7 @@
      "nature": "premiere",
      "prepare_le": "2027-06-15T08:00:00.000Z",
      "version_nemeton": "exemple",
-     "delai_contre_notation_jours": 15,
+     "delai_contre_notation_jours": null,
      "operateur": "operateur-A",
      "version_ramulus": "exemple"
     }

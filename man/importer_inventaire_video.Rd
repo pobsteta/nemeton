@@ -53,8 +53,15 @@ A list with \code{placettes}, \code{arbres} (video inventory after
   \code{agregats}), \code{alertes} (\code{plot_id}, \code{uuid},
   \code{motif}, \code{dbh_provisoire}, \code{dbh_definitif},
   \code{detail}: reconciliation, field data and phone centres) and
-  \code{numeros_modifies} (reconciliation) and \code{field_data_gpkg}
-  (path or \code{NULL}).
+  \code{numeros_modifies} (reconciliation), \code{field_data_gpkg}
+  (path or \code{NULL}), \code{perches} (trees with
+  \code{sous_placette = "perches"}, schema 1.8.0: kept out of
+  \code{arbres}, of the reconciliation and of the aggregates) and
+  \code{calibration_exclues} (\code{plot_id}, \code{motif}: the
+  \code{calibration_lidar} plots not closed
+  (\code{calibration_non_close}) or with \code{coupe_recente = "oui"}
+  (\code{calibration_coupe_recente}); each also raises an alert of the
+  same \code{motif}).
 }
 \description{
 The \dQuote{Integrate} step: reads \code{inventaire_video.gpkg}

@@ -4,8 +4,8 @@ Copie **non éditable à la main** de `docs/formats/deperis-v1.schema.json` du d
 [pobsteta/ramulus](https://github.com/pobsteta/ramulus), source unique du format d'échange `deperis.gpkg`
 (ADR 0003 de Ramulus, § 7 ; mission 061 de nemetonplateforme).
 
-- Copié depuis `origin/main` de Ramulus au commit `fb5739a99eac7bd3329fd6929509e7d1fd72ba1e` ; dernier commit de
-  Ramulus qui touche le schéma ou les cas communs : `91f6d94573622eb2dfefea6df494e5fe9c8a1ff0` (2026-10-29).
+- Copié depuis `origin/main` de Ramulus au commit `a54c0f47ba0b2a79a0af87ae37758f5fae6d47d7` ; dernier commit de
+  Ramulus qui touche le schéma ou les cas communs : `da2bd675069a9dbe63808391d9e1310271977d95` (2026-12-02).
 - Mise à jour : à chaque version du format, par une session nemeton, **sur brief de Ramulus**. On recopie le fichier
   tel quel, on change l'empreinte ci-dessous et le commit d'origine ; jamais d'édition à la main.
 - Le test `tests/testthat/test-deperis.R` recalcule l'empreinte SHA-256 et échoue si elle diffère.
@@ -14,4 +14,4 @@ Copie **non éditable à la main** de `docs/formats/deperis-v1.schema.json` du d
 
 | fichier | sha256 |
 |---|---|
-| `deperis-v1.schema.json` | `ac3f778d023008ed59ab1f05a1a70a260107c664cdc204e3b9593ad3081c8827` |
+| `deperis-v1.schema.json` | `7d0511628b4e0e6306ddd845469042940b685241c03a59fd1a4ef480e2ba235b` |

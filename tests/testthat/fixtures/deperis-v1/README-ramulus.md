@@ -43,8 +43,8 @@ Chaque dossier contient :
   JPEG de 8 × 8 pixels.
 - Opérateurs `operateur-A`, `operateur-B` (première notation) et `operateur-C` (contre-notation) : identifiants
   d'exemple, sans nom d'agent.
-- `delai_contre_notation_jours` = 15 : **valeur provisoire** dans les exemples (Pascal, 2026-10-28) ; le délai réel
-  reste à fixer avant la publication du format.
+- `delai_contre_notation_jours` vide : aucun délai de contre-notation (Pascal, 2026-11-25, confirmé le 2026-12-01),
+  comme l'écrit Nemeton. Un fichier qui en renseigne un (entier ≥ 1) reste lu.
 
 ## Les cas
 

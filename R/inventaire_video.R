@@ -459,7 +459,65 @@ affecter_hauteur_houppier <- function(arbres, houppiers, h_min = 1, h_max = 70) 
   statut <- as.character(.iv_col(df, "statut", NA_character_))
   # un diametre au ruban (schema 1.4.0) est une saisie de terrain
   ruban <- as.character(.iv_col(df, "dbh_source", NA_character_)) %in% "mesure"
-  saisi | (!.iv_vide(statut) & statut != "vivant") | ruban
+  # origine et cepee_id (schema 1.8.0) sont donnes par l'operateur : jamais perdus
+  origine <- as.character(.iv_col(df, "origine", NA_character_))
+  cepee <- as.character(.iv_col(df, "cepee_id", NA_character_))
+  saisi | (!.iv_vide(statut) & statut != "vivant") | ruban |
+    (!.iv_vide(origine) & origine != "inconnue") | !.iv_vide(cepee)
+}
+
+# Schema 1.8.0 : valeurs par defaut a la lecture. Un GeoPackage 1.7.0 n'a pas
+# les colonnes ; une tige a origine vide est `inconnue`, jamais rejetee.
+.iv_normaliser_arbres <- function(arbres) {
+  if (is.null(arbres)) return(arbres)
+  o <- as.character(.iv_col(arbres, "origine", NA_character_))
+  o[.iv_vide(o)] <- "inconnue"
+  arbres$origine <- o
+  arbres$cepee_id <- as.character(.iv_col(arbres, "cepee_id", NA_character_))
+  sp <- as.character(.iv_col(arbres, "sous_placette", NA_character_))
+  sp[.iv_vide(sp)] <- NA_character_
+  arbres$sous_placette <- sp
+  arbres
+}
+
+# Schema 1.8.0 : `objet` vide = inventaire, `coupe_recente` vide = inconnu.
+.iv_normaliser_placettes <- function(placettes) {
+  o <- as.character(.iv_col(placettes, "objet", NA_character_))
+  o[.iv_vide(o)] <- "inventaire"
+  placettes$objet <- o
+  cr <- as.character(.iv_col(placettes, "coupe_recente", NA_character_))
+  cr[.iv_vide(cr)] <- "inconnu"
+  placettes$coupe_recente <- cr
+  for (k in c("couvert_strate_1", "couvert_strate_2", "couvert_strate_3", "couvert_strate_4",
+              "perches_relevees")) {
+    if (!k %in% names(placettes)) placettes[[k]] <- NA_integer_
+  }
+  for (k in c("h_pot_m", "rayon_perches_m", "seuil_perches_cm")) {
+    if (!k %in% names(placettes)) placettes[[k]] <- NA_real_
+  }
+  for (k in c("strate_bornes_m", "cloturee_le")) {
+    if (!k %in% names(placettes)) placettes[[k]] <- NA_character_
+  }
+  placettes
+}
+
+# Placettes `calibration_lidar` a exclure de la calibration (schema 1.8.0) :
+# non closes (`cloturee_le` vide), ou coupees depuis le vol LiDAR
+# (`coupe_recente = "oui"`). Une placette peut cumuler les deux motifs.
+.iv_calibration_exclues <- function(placettes) {
+  vide <- data.frame(plot_id = character(0), motif = character(0), stringsAsFactors = FALSE)
+  if (is.null(placettes) || !nrow(placettes)) return(vide)
+  df <- sf::st_drop_geometry(placettes)
+  cal <- as.character(.iv_col(df, "objet", NA_character_)) %in% "calibration_lidar"
+  non_close <- cal & .iv_vide(.iv_col(df, "cloturee_le", NA))
+  coupee <- cal & as.character(.iv_col(df, "coupe_recente", NA_character_)) %in% "oui"
+  pid <- as.character(df$plot_id)
+  out <- rbind(
+    data.frame(plot_id = pid[non_close], motif = rep("calibration_non_close", sum(non_close)),
+               stringsAsFactors = FALSE),
+    data.frame(plot_id = pid[coupee], motif = rep("calibration_coupe_recente", sum(coupee)),
+               stringsAsFactors = FALSE))
+  out
 }
 
 # Table en x/y : un sf POINT perd sa géométrie au profit de colonnes x, y.
@@ -852,7 +910,8 @@ valider_inventaire_video <- function(gpkg, plan = NULL, region = "BFC") {
     }
     domaines <- list(etat_detection = dom$etat_detection, h_source = dom$h_source,
                      methode = dom$methode, essence_arbre = .iv_essences()$code,
-                     dbh_source = dom$dbh_source)
+                     dbh_source = dom$dbh_source, origine = dom$origine_tige,
+                     sous_placette = dom$sous_placette)
     for (col in names(domaines)) {
       val <- as.character(.iv_col(df, col, NA_character_))
       bad <- which(!.iv_vide(val) & !val %in% domaines[[col]])
@@ -1423,6 +1482,15 @@ valider_inventaire_video <- function(gpkg, plan = NULL, region = "BFC") {
 #'   \code{255} declared, Int16, float outside \eqn{[0, 1]}) is an error of
 #'   class \code{nemeton_erreur_cvat_codage}, raised before anything is
 #'   written.
+#' @param objet \code{NULL} (default: nothing written, the plots stay
+#'   \code{inventaire} for Groma) or one of \code{"inventaire"},
+#'   \code{"calibration_lidar"} (schema 1.8.0, strict domain): the purpose
+#'   of every plot of the project. A \code{calibration_lidar} plot is closed
+#'   in Groma only once its checks pass.
+#' @param h_pot_m \code{NULL} (default: left empty) or the potential height
+#'   (m, 0 to 80) at the pixel of each plot centre (schema 1.8.0, from
+#'   typopeuplement): one value, one per plot, or a vector named by
+#'   \code{plot_id}. Groma then shows the strata bounds itself.
 #' @param output_dir Destination directory.
 #' @param project_name File name of the \code{.qgz} (\code{^[A-Za-z0-9_-]+$}).
 #'   Default \code{"inventaire_video"}.
@@ -1511,8 +1579,11 @@ creer_projet_inventaire_video <- function(placettes, plot_ids = NULL,
                                           cvat_path = NULL, output_dir, project_name = "inventaire_video",
                                           region = "BFC", lang = "fr", overwrite = TRUE,
                                           n_workers = .iv_workers_defaut(),
-                                          progress_callback = NULL) {
+                                          progress_callback = NULL,
+                                          objet = NULL, h_pot_m = NULL) {
   unite_azimut <- match.arg(unite_azimut)
+  objet <- .iv_verifier_objet(objet)
+  h_pot_m <- .iv_verifier_h_pot(h_pot_m)
   if (!is.numeric(n_workers) || length(n_workers) != 1L || is.na(n_workers) || n_workers < 1) {
     cli::cli_abort("{.arg n_workers} must be a single number >= 1.")
   }
@@ -1571,6 +1642,16 @@ creer_projet_inventaire_video <- function(placettes, plot_ids = NULL,
   placettes$declinaison_deg <- if (is.null(declinaison_deg)) NA_real_ else declinaison_deg
   placettes$convergence_deg <- .convergence_lambert93(placettes)
   placettes$etat_traitement <- "a_faire"
+  # Schema 1.8.0 : objet et hauteur potentielle, ecrits seulement quand donnes.
+  if (!is.null(objet)) placettes$objet <- objet
+  if (!is.null(h_pot_m)) {
+    if (!is.null(names(h_pot_m))) {
+      h_pot_m <- unname(h_pot_m[match(as.character(placettes$plot_id), names(h_pot_m))])
+    } else if (length(h_pot_m) > 1L && length(h_pot_m) != nrow(placettes)) {
+      cli::cli_abort("{.arg h_pot_m} must be one value, a named vector by {.field plot_id}, or one value per plot.")
+    }
+    placettes$h_pot_m <- rep_len(h_pot_m, nrow(placettes))
+  }
 
   # Tables de la carte et de la liste des projets de Groma (schéma 1.2.0) :
   # lues avant le LiDAR, car l'emprise de la forêt en dépend.
@@ -1647,6 +1728,30 @@ creer_projet_inventaire_video <- function(placettes, plot_ids = NULL,
   invisible(qgz_path)
 }
 
+
+# Domaine strict de `objet` (schema 1.8.0) ; NULL = rien d'ecrit.
+.iv_verifier_objet <- function(objet) {
+  if (is.null(objet)) return(NULL)
+  dom <- unlist(.iv_schema_brut()$domaines$objet_placette)
+  if (!is.character(objet) || length(objet) != 1L || is.na(objet) || !objet %in% dom) {
+    cli::cli_abort(c("{.arg objet} must be one of {.val {dom}}.",
+                     "x" = "Got {.val {objet}}."))
+  }
+  objet
+}
+
+# h_pot_m : metres, de 0 a 80 (schema 1.8.0) ; NA = non connu. Un vecteur
+# nomme est range par plot_id.
+.iv_verifier_h_pot <- function(h_pot_m) {
+  if (is.null(h_pot_m)) return(NULL)
+  if (!is.numeric(h_pot_m) || !length(h_pot_m)) {
+    cli::cli_abort("{.arg h_pot_m} must be a numeric vector (metres).")
+  }
+  if (any(h_pot_m < 0 | h_pot_m > 80, na.rm = TRUE)) {
+    cli::cli_abort("{.arg h_pot_m} must be between 0 and 80 m.")
+  }
+  h_pot_m
+}
 
 # ---- Données de toute la forêt (schéma 1.7.0) -------------------------
 
@@ -2191,7 +2296,12 @@ creer_projet_inventaire_video <- function(placettes, plot_ids = NULL,
   con <- DBI::dbConnect(RSQLite::SQLite(), gpkg)
   on.exit(DBI::dbDisconnect(con), add = TRUE)
   for (couche in brut$couches) {
-    for (cols in couche$index_btree) {
+    # `index_btree` (listes de colonnes, schemas <= 1.7.0) ou `index`
+    # (objets nom/colonnes, schema 1.8.0) ; le nom de l'index reste celui
+    # derive des colonnes, comme avant.
+    liste <- c(couche[["index_btree"]],
+               lapply(couche[["index"]], function(i) i[["colonnes"]]))
+    for (cols in liste) {
       cols <- unlist(cols)
       DBI::dbExecute(con, sprintf(
         'CREATE INDEX IF NOT EXISTS "idx_%s_%s" ON "%s" (%s)', couche$nom,
@@ -2448,8 +2558,15 @@ creer_projet_inventaire_video <- function(placettes, plot_ids = NULL,
 #'   \code{agregats}), \code{alertes} (\code{plot_id}, \code{uuid},
 #'   \code{motif}, \code{dbh_provisoire}, \code{dbh_definitif},
 #'   \code{detail}: reconciliation, field data and phone centres) and
-#'   \code{numeros_modifies} (reconciliation) and \code{field_data_gpkg}
-#'   (path or \code{NULL}).
+#'   \code{numeros_modifies} (reconciliation), \code{field_data_gpkg}
+#'   (path or \code{NULL}), \code{perches} (trees with
+#'   \code{sous_placette = "perches"}, schema 1.8.0: kept out of
+#'   \code{arbres}, of the reconciliation and of the aggregates) and
+#'   \code{calibration_exclues} (\code{plot_id}, \code{motif}: the
+#'   \code{calibration_lidar} plots not closed
+#'   (\code{calibration_non_close}) or with \code{coupe_recente = "oui"}
+#'   (\code{calibration_coupe_recente}); each also raises an alert of the
+#'   same \code{motif}).
 #'
 #' @section Lifecycle:
 #' Experimental (spec 061).
@@ -2480,10 +2597,15 @@ importer_inventaire_video <- function(gpkg = NULL, resultats = NULL, field_data_
   if (is.null(g$placettes) || !nrow(g$placettes)) {
     cli::cli_abort("No plot to import.")
   }
-  placettes <- sf::st_transform(g$placettes, 2154)
+  placettes <- .iv_normaliser_placettes(sf::st_transform(g$placettes, 2154))
   arbres <- g$arbres
   if (is.null(arbres)) arbres <- .iv_conformer(NULL, schema_inventaire_video("arbres"), "POINT")
-  arbres <- sf::st_transform(arbres, 2154)
+  arbres <- .iv_normaliser_arbres(sf::st_transform(arbres, 2154))
+  # Perches (schema 1.8.0) : ni numerotees ni rapprochees ni comptees avec
+  # l'inventaire (leur diametre est sous seuil_diam_cm) ; gardees a part.
+  est_perche <- !is.na(arbres$sous_placette) & arbres$sous_placette == "perches"
+  perches <- arbres[est_perche, ]
+  arbres <- arbres[!est_perche, ]
   alertes <- list()
   modifies <- list()
 
@@ -2529,7 +2651,8 @@ importer_inventaire_video <- function(gpkg = NULL, resultats = NULL, field_data_
     arbres <- arbres[is.na(arbres$etat_detection) | arbres$etat_detection != "faux_positif", ]
   }
 
-  validation <- valider_inventaire_video(list(placettes = placettes, arbres = arbres,
+  validation <- valider_inventaire_video(list(placettes = placettes,
+                                              arbres = arbres,
                                               centres_mesures = g$centres_mesures,
                                               cibles = g$cibles),
                                          plan = plan, region = region)
@@ -2559,9 +2682,16 @@ importer_inventaire_video <- function(gpkg = NULL, resultats = NULL, field_data_
   # Centres au GNSS du telephone (schema 1.6.0) et saisies du terrain
   tel <- .iv_centres_telephone(g$centres_mesures)
   tel <- tel[tel$plot_id %in% placettes$plot_id, , drop = FALSE]
+  # Placettes de calibration a exclure (schema 1.8.0)
+  excl <- .iv_calibration_exclues(placettes)
+  detail_excl <- c(calibration_non_close = "calibration_lidar plot not closed in Groma (cloturee_le empty): excluded from the calibration",
+                   calibration_coupe_recente = "calibration_lidar plot with a recent cut (coupe_recente = oui): excluded from the calibration")
   autres <- list(alertes_terrain, if (nrow(tel)) data.frame(
     plot_id = tel$plot_id, uuid = NA_character_, motif = "centre_telephone",
-    detail = sprintf("precision_h_m = %s", tel$precision_h_m), stringsAsFactors = FALSE))
+    detail = sprintf("precision_h_m = %s", tel$precision_h_m), stringsAsFactors = FALSE),
+    if (nrow(excl)) data.frame(
+      plot_id = excl$plot_id, uuid = NA_character_, motif = excl$motif,
+      detail = unname(detail_excl[excl$motif]), stringsAsFactors = FALSE))
   for (a in Filter(function(x) !is.null(x) && nrow(x), autres)) {
     a$dbh_provisoire <- NA_real_
     a$dbh_definitif <- NA_real_
@@ -2575,6 +2705,8 @@ importer_inventaire_video <- function(gpkg = NULL, resultats = NULL, field_data_
                               ancien = character(0), nouveau = character(0))
   list(placettes = placettes, arbres = arbres, agregats = agregats,
        validation = validation,
+       perches = perches,
+       calibration_exclues = excl,
        a_completer = arbres[!is.na(etat) & etat == "a_completer", ],
        a_verifier = arbres[!is.na(etat) & etat == "a_verifier", ],
        classique_conserve = classique_conserve,
@@ -2661,6 +2793,8 @@ renvoyer_inventaire_video <- function(import, gpkg = NULL, rasters = NULL,
   plot_ids <- sort(unique(as.character(arbres$plot_id[cibles])))
   placettes <- sf::st_transform(import$placettes, 2154)
   placettes <- placettes[placettes$plot_id %in% plot_ids, ]
+  # Les perches des memes placettes repartent avec elles (jamais perdues).
+  arbres <- rbind_perches(arbres, import$perches)
   arbres <- arbres[arbres$plot_id %in% plot_ids, ]
 
   dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
@@ -2721,6 +2855,12 @@ renvoyer_inventaire_video <- function(import, gpkg = NULL, rasters = NULL,
   attr(qgz_path, "plot_ids") <- plot_ids
   attr(qgz_path, "n_arbres") <- sum(cibles)
   invisible(qgz_path)
+}
+
+# Arbres d'inventaire puis perches (colonnes communes ; NULL ou vide ignore).
+rbind_perches <- function(arbres, perches) {
+  if (is.null(perches) || !nrow(perches)) return(arbres)
+  .iv_empiler(arbres, perches)
 }
 
 # Empile deux sf aux colonnes différentes (colonnes manquantes à NA).

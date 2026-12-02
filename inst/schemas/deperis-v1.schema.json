@@ -167,7 +167,7 @@
     },
     "centre_eloigne": {
       "statut": "signale",
-      "description": "Centre relevé à plus de 30 m du point prévu (ADR 0004 ; seuil provisoire, non tranché par Pascal)."
+      "description": "Centre relevé à plus de 30 m du point prévu (ADR 0004 ; seuil de 30 m retenu par Pascal, 2026-11-25, confirmé le 2026-12-01)."
     }
   },
   "$defs": {
@@ -321,7 +321,7 @@
               "prepare_le": {"$ref": "#/$defs/horodatage"},
               "version_nemeton": {"$ref": "#/$defs/texte"},
               "delai_contre_notation_jours": {
-                "description": "Délai maximal entre les deux passages, en jours. Valeur provisoire : non fixée par Pascal.",
+                "description": "Délai maximal entre les deux passages, en jours. Vide par décision de Pascal (aucun délai ; 2026-11-25, confirmé le 2026-12-01) ; une valeur renseignée reste lue.",
                 "type": ["integer", "null"],
                 "minimum": 1
               },

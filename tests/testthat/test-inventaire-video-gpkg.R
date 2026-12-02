@@ -27,7 +27,7 @@ test_that("schema_inventaire_video lit le schéma partagé", {
   s <- schema_inventaire_video()
   expect_setequal(names(s), c("placettes", "centres_mesures", "cibles", "arbres",
                               "detections", "houppiers", "parcelles", "ugf", "projet"))
-  expect_equal(attr(s, "version"), "1.7.0")
+  expect_equal(attr(s, "version"), "1.8.0")
   for (couche in c("parcelles", "ugf", "projet")) {
     expect_true(attr(s[[couche]], "lecture_seule"))
   }

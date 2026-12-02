@@ -216,7 +216,7 @@
      "nature": "contre_notation",
      "prepare_le": "2027-07-08T08:00:00.000Z",
      "version_nemeton": "exemple",
-     "delai_contre_notation_jours": 15,
+     "delai_contre_notation_jours": null,
      "operateur": "operateur-C",
      "version_ramulus": "exemple"
     }

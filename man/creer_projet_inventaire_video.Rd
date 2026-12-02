@@ -23,7 +23,9 @@ creer_projet_inventaire_video(
   lang = "fr",
   overwrite = TRUE,
   n_workers = .iv_workers_defaut(),
-  progress_callback = NULL
+  progress_callback = NULL,
+  objet = NULL,
+  h_pot_m = NULL
 )
 }
 \arguments{
@@ -140,19 +142,30 @@ restarts from 0, \code{"cvat"}
 folder; \code{n = 1}). \code{"placettes"}, \code{"dalles_mnt"} and
 \code{"houppiers"} occur only with \code{avec_lidar} (the last two also
 need a DTM, respectively a CHM); \code{"cvat"} only with \code{cvat_path}.}
+
+\item{objet}{\code{NULL} (default: nothing written, the plots stay
+\code{inventaire} for Groma) or one of \code{"inventaire"},
+\code{"calibration_lidar"} (schema 1.8.0, strict domain): the purpose
+of every plot of the project. A \code{calibration_lidar} plot is closed
+in Groma only once its checks pass.}
+
+\item{h_pot_m}{\code{NULL} (default: left empty) or the potential height
+(m, 0 to 80) at the pixel of each plot centre (schema 1.8.0, from
+typopeuplement): one value, one per plot, or a vector named by
+\code{plot_id}. Groma then shows the strata bounds itself.}
 }
 \value{
 Absolute path to the \code{.qgz} (invisibly). The Groma QField
-project plugin is written next to it as \code{<project_name>.qml}
-(copy of \code{inst/inventaire_video/inventaire_video.qml}, not inside the
-archive): ship both files to the phone. A folder \code{<project_name>/}
-is also written next to the \code{.qgz}, holding the same project ready
-to open (\code{<project_name>.qgs}, \code{inventaire_video.gpkg},
-\code{rasters/}, \code{<project_name>.qml}): QGIS resolves the
-\code{./} paths of the project from the folder of the \code{.qgz}, so a
-\code{.qgz} opened alone finds none of its layers. The folder is
-replaced like the \code{.qgz} (\code{overwrite}), edits made in it
-included.
+  project plugin is written next to it as \code{<project_name>.qml}
+  (copy of \code{inst/inventaire_video/inventaire_video.qml}, not inside the
+  archive): ship both files to the phone. A folder \code{<project_name>/}
+  is also written next to the \code{.qgz}, holding the same project ready
+  to open (\code{<project_name>.qgs}, \code{inventaire_video.gpkg},
+  \code{rasters/}, \code{<project_name>.qml}): QGIS resolves the
+  \code{./} paths of the project from the folder of the \code{.qgz}, so a
+  \code{.qgz} opened alone finds none of its layers. The folder is
+  replaced like the \code{.qgz} (\code{overwrite}), edits made in it
+  included.
 }
 \description{
 Builds \code{inventaire_video.gpkg} (layers \code{placettes},
