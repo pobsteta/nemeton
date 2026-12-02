@@ -820,6 +820,9 @@ reference:
     - pai_depuis_nuage
     - lai_max_depuis_pai
     - microclimate_detect_years
+    - microclimat_coefs
+    - microclimat_pente
+    - microclimat_scenario
 
   - subtitle: "Climat estival E-OBS et grille meteoland (spec 034, 036)"
     contents:
