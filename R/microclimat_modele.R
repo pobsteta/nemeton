@@ -34,9 +34,12 @@
 #'   \code{coefficients} (\code{constante}, \code{log_hmax}, and for the full
 #'   model \code{pai}, \code{vci}), \code{r2} and \code{sigma} (residual
 #'   standard deviation on log(slope)); \code{seuil_classe} (0.069);
-#'   \code{plage} (calibration range of \code{hmax}, \code{pai}, \code{vci}
-#'   and \code{pente}); \code{hmax_plancher} (metres, lower bound of Hmax
-#'   before the logarithm); \code{classes}; \code{provenance};
+#'   \code{plage} (calibration range of \code{hmax}, \code{pai}, \code{vci},
+#'   \code{pente} and \code{log_pente}, the latter being the range observed
+#'   by the authors, -0.38 to +0.36); \code{hmax_plancher} (metres, lower
+#'   bound of Hmax before the logarithm; \strong{provisional}, 1 m is a
+#'   choice of this package, flagged by \code{hmax_plancher_provisoire});
+#'   \code{classes}; \code{provenance};
 #'   \code{citation}; \code{licence}.
 #'
 #' @section Lifecycle:
@@ -82,8 +85,9 @@ microclimat_coefs <- function(jeu = "blois_2023") {
     ),
     seuil_classe = 0.069,
     plage = list(hmax = c(2.6, 38), pai = c(0.04, 7.9), vci = c(0, 0.93),
-                 pente = c(0.68, 1.44)),
+                 pente = c(0.68, 1.44), log_pente = c(-0.38, 0.36)),
     hmax_plancher = 1,
+    hmax_plancher_provisoire = TRUE,
     classes = .MICROCLIMAT_CLASSES,
     provenance = paste(
       "Blois forest (France), 53 plots, summer 2021, sensors at 1 m,",
@@ -144,7 +148,11 @@ microclimat_coefs <- function(jeu = "blois_2023") {
 #' \code{NA} stays \code{NA}.
 #'
 #' A warning of class \code{nemeton_microclimat_hors_plage} is raised when a
-#' metric leaves the calibration range of the set (extrapolation).
+#' metric leaves the calibration range of the set (extrapolation). A second
+#' warning, of class \code{nemeton_microclimat_extrapolation}, is raised when
+#' predicted \code{log(slope)} falls outside the range observed by the
+#' authors (\code{coefs$plage$log_pente}); it gives the number of pixels
+#' concerned. The Hmax floor of the coefficient set is provisional.
 #'
 #' @param metrics \code{SpatRaster} with layers Hmax (m), PAI, VCI.
 #' @param coefs Coefficient set, as returned by
@@ -195,6 +203,16 @@ microclimat_pente <- function(metrics, coefs = microclimat_coefs()) {
   if (complet) lp <- lp + b[["pai"]] * co$pai + b[["vci"]] * co$vci
   names(lp) <- "log_pente"
 
+  rl <- coefs$plage$log_pente
+  if (!is.null(rl)) {
+    n_ext <- terra::global(lp < rl[1] | lp > rl[2], "sum", na.rm = TRUE)[[1]]
+    if (is.finite(n_ext) && n_ext > 0) {
+      cli::cli_warn(c(
+        "{n_ext} pixel{?s} with predicted log(slope) outside the observed range [{rl[1]}, {rl[2]}]: extrapolation."
+      ), class = "nemeton_microclimat_extrapolation")
+    }
+  }
+
   s <- coefs$seuil_classe
   cl <- terra::ifel(lp < -s, 1L, terra::ifel(lp > s, 3L, 2L))
   levels(cl) <- data.frame(id = 1:3, classe = coefs$classes)
@@ -226,6 +244,15 @@ microclimat_pente <- function(metrics, coefs = microclimat_coefs()) {
 #' Experimental.
 #'
 #' @seealso \code{\link{microclimat_coefs}}, \code{\link{microclimat_pente}}
+#' @examples
+#' r <- terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 20, ymin = 0,
+#'                  ymax = 20, crs = "EPSG:2154")
+#' m <- c(r, r, r)
+#' names(m) <- c("Hmax", "PAI", "VCI")
+#' terra::values(m) <- cbind(rep(30, 4), rep(5, 4), rep(0.85, 4))
+#' zone <- sf::st_sf(geometry = sf::st_sfc(sf::st_polygon(list(rbind(
+#'   c(0, 0), c(10, 0), c(10, 20), c(0, 20), c(0, 0)))), crs = 2154))
+#' microclimat_scenario(m, zone, hmax = 3, pai = 0.5, vci = 0.1)$tableau
 #' @export
 microclimat_scenario <- function(metrics, zone, hmax = NULL, pai = NULL,
                                  vci = NULL, coefs = microclimat_coefs()) {

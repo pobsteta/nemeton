@@ -9,7 +9,7 @@
   recalcule, tableau avant / apres). Les coefficients sont un argument, jamais codes en dur dans le calcul. Ils sont propres a la
   foret de Blois. Licence du depot Figshare non verifiee (page illisible depuis l'environnement de la mission) : seuls les
   coefficients, cites, sont embarques, aucune donnee. `A4` et les autres indicateurs ne changent pas ; `metrics_microclimat()`,
-  les indicateurs, le NDP et `microclimat_calibrer()` viendront apres. Tests : `test-microclimat-modele.R`. Aucun changement cassant.
+  les indicateurs, le NDP et `microclimat_calibrer()` viendront apres. `microclimat_pente()` (et le scenario) avertit en plus (classe `nemeton_microclimat_extrapolation`, avec le nombre de pixels) quand log(pente) predit sort de la plage observee du jeu (Blois : -0,38 a +0,36, lue dans `plage$log_pente`) ; le plancher de Hmax (1 m) est provisoire. Tests : `test-microclimat-modele.R`. Aucun changement cassant.
 
 # nemeton 2026.12.3 (2026-12-02)
 

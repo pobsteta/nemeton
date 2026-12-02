@@ -42,6 +42,16 @@ changes outside the zone. A metric left \code{NULL} keeps its value.
 Experimental.
 }
 
+\examples{
+r <- terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 20, ymin = 0,
+                 ymax = 20, crs = "EPSG:2154")
+m <- c(r, r, r)
+names(m) <- c("Hmax", "PAI", "VCI")
+terra::values(m) <- cbind(rep(30, 4), rep(5, 4), rep(0.85, 4))
+zone <- sf::st_sf(geometry = sf::st_sfc(sf::st_polygon(list(rbind(
+  c(0, 0), c(10, 0), c(10, 20), c(0, 20), c(0, 0)))), crs = 2154))
+microclimat_scenario(m, zone, hmax = 3, pai = 0.5, vci = 0.1)$tableau
+}
 \seealso{
 \code{\link{microclimat_coefs}}, \code{\link{microclimat_pente}}
 }

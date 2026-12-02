@@ -34,7 +34,11 @@ three layers are Hmax, PAI, VCI in that order. Hmax is raised to
 \code{NA} stays \code{NA}.
 
 A warning of class \code{nemeton_microclimat_hors_plage} is raised when a
-metric leaves the calibration range of the set (extrapolation).
+metric leaves the calibration range of the set (extrapolation). A second
+warning, of class \code{nemeton_microclimat_extrapolation}, is raised when
+predicted \code{log(slope)} falls outside the range observed by the
+authors (\code{coefs$plage$log_pente}); it gives the number of pixels
+concerned. The Hmax floor of the coefficient set is provisional.
 }
 \section{Lifecycle}{
 

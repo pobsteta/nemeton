@@ -15,9 +15,12 @@ A named list: \code{jeu}; \code{modeles}, with \code{complet}
   \code{coefficients} (\code{constante}, \code{log_hmax}, and for the full
   model \code{pai}, \code{vci}), \code{r2} and \code{sigma} (residual
   standard deviation on log(slope)); \code{seuil_classe} (0.069);
-  \code{plage} (calibration range of \code{hmax}, \code{pai}, \code{vci}
-  and \code{pente}); \code{hmax_plancher} (metres, lower bound of Hmax
-  before the logarithm); \code{classes}; \code{provenance};
+  \code{plage} (calibration range of \code{hmax}, \code{pai}, \code{vci},
+  \code{pente} and \code{log_pente}, the latter being the range observed
+  by the authors, -0.38 to +0.36); \code{hmax_plancher} (metres, lower
+  bound of Hmax before the logarithm; \strong{provisional}, 1 m is a
+  choice of this package, flagged by \code{hmax_plancher_provisoire});
+  \code{classes}; \code{provenance};
   \code{citation}; \code{licence}.
 }
 \description{

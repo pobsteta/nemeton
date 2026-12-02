@@ -66,7 +66,7 @@ test_that("avertissement hors plage de calibration, sans toucher au calcul", {
 
 test_that("Hmax seul utilise le modele univarie ; plancher avant le logarithme", {
   h <- metriques(c(30, 0), c(5, 0), c(0.85, 0))[["Hmax"]]
-  expect_warning(r <- microclimat_pente(h), class = "nemeton_microclimat_hors_plage")
+  r <- suppressWarnings(microclimat_pente(h))
   lp <- terra::values(r[["log_pente"]])[, 1]
   expect_equal(lp[1], 0.43690 - 0.19924 * log(30), tolerance = 1e-6)
   expect_true(is.finite(lp[2]))   # Hmax = 0 : logarithme defini
@@ -110,4 +110,23 @@ test_that("scenario : zone hors raster et entrees invalides sont refusees", {
                class = "nemeton_microclimat_zone")
   expect_error(microclimat_scenario(m, loin, hmax = c(1, 2)),
                class = "nemeton_microclimat_entree")
+})
+
+test_that("extrapolation de log(pente) : avertit avec le nombre de pixels, pas dans la plage", {
+  # Hmax = 1 (plancher), PAI 0, VCI 0 : 0,393 > 0,36 ; 2 pixels sur 3
+  m <- metriques(c(1, 1, 30), c(0, 0, 5), c(0, 0, 0.85))
+  w <- tryCatch(
+    withCallingHandlers(microclimat_pente(m),
+      nemeton_microclimat_hors_plage = function(c) invokeRestart("muffleWarning")),
+    nemeton_microclimat_extrapolation = function(w) w)
+  expect_s3_class(w, "nemeton_microclimat_extrapolation")
+  expect_match(conditionMessage(w), "2")
+  # plage lue dans le jeu : elargie, plus d'avertissement d'extrapolation
+  cf <- microclimat_coefs()
+  cf$plage$log_pente <- c(-1, 1)
+  expect_no_warning(suppressWarnings(microclimat_pente(m, cf)),
+                    class = "nemeton_microclimat_extrapolation")
+  # cas dans la plage : aucun avertissement
+  expect_no_warning(microclimat_pente(metriques(30, 5, 0.85)))
+  expect_true(microclimat_coefs()$hmax_plancher_provisoire)
 })
