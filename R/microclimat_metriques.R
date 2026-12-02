@@ -41,6 +41,26 @@
   list(Hmax = max(z), PAI = pai, VCI = vci, LADinf = n_inf)
 }
 
+# Retours (data.frame X, Y, Z deja normalises et filtres) -> metriques par
+# cellule de la grille `modele`, sans lidR::pixel_metrics() (qui depend de
+# terra::init() et casse selon la version de terra). `garde` : cellules
+# retenues (NULL = toutes). Rend list(cell, val) : numeros de cellule et
+# matrice n x 4 (Hmax, PAI, VCI, LADinf).
+.microclimat_cellules <- function(d, modele, k, plancher, garde = NULL) {
+  vide <- list(cell = integer(0), val = matrix(NA_real_, 0L, 4L))
+  if (is.null(d) || !nrow(d)) return(vide)
+  cell <- terra::cellFromXY(modele, cbind(d$X, d$Y))
+  ok <- !is.na(cell) & is.finite(d$Z)
+  if (!is.null(garde)) ok <- ok & cell %in% garde
+  if (!any(ok)) return(vide)
+  par_cell <- split(d$Z[ok], cell[ok])
+  val <- t(vapply(par_cell, function(z) {
+    r <- .microclimat_pixel(z, k, plancher)
+    c(r$Hmax, r$PAI, r$VCI, r$LADinf)
+  }, numeric(4)))
+  list(cell = as.integer(names(par_cell)), val = val)
+}
+
 # Emprise (sf, SpatVector, SpatRaster, SpatExtent ou bbox numerique) ->
 # SpatRaster modele a la resolution voulue, calee sur des multiples de res.
 .microclimat_modele_grille <- function(emprise, res, epsg) {
@@ -213,14 +233,20 @@ metrics_microclimat <- function(las_dir, emprise, res = 10, k = 0.5,
       class = "nemeton_microclimat_lidr")
   }
 
-  # Une fois l'entree normalisee et filtree, un seul calcul pixel par pixel.
-  # lidR evalue la formule dans ses donnees : les valeurs sont inserees.
-  fonction <- eval(bquote(~.microclimat_pixel(Z, .(k), .(plancher))))
-  brut <- if (inherits(las_dir, "LAS")) {
-    las <- las_dir
+  mat <- matrix(NA_real_, terra::ncell(modele), 4L)
+  ajouter <- function(res_c) {
+    if (length(res_c$cell)) mat[res_c$cell, ] <<- res_c$val
+  }
+  # Une fois les retours normalises et filtres, un seul calcul par cellule.
+  preparer <- function(las) {
     if (isTRUE(normaliser)) las <- .b5_normaliser(las)
     las <- lidR::filter_poi(las, Classification %in% classes, Z >= 0)
-    lidR::pixel_metrics(las, fonction, res = res)
+    if (lidR::is.empty(las)) return(NULL)
+    as.data.frame(las@data[, c("X", "Y", "Z")])
+  }
+
+  if (inherits(las_dir, "LAS")) {
+    ajouter(.microclimat_cellules(preparer(las_dir), modele, k, plancher))
   } else {
     ctg <- if (inherits(las_dir, "LAScatalog")) las_dir else {
       if (!is.character(las_dir) || length(las_dir) != 1L || !dir.exists(las_dir)) {
@@ -233,38 +259,41 @@ metrics_microclimat <- function(las_dir, emprise, res = 10, k = 0.5,
       }
       lidR::readLAScatalog(las_dir, progress = FALSE)
     }
-    e <- as.list(unname(as.vector(terra::ext(modele))))
-    e <- list(xmin = e[[1]], xmax = e[[2]], ymin = e[[3]], ymax = e[[4]])
-    ctg <- lidR::catalog_intersect(
-      ctg, sf::st_as_sfc(sf::st_bbox(c(xmin = e$xmin - buffer, ymin = e$ymin - buffer,
-                                       xmax = e$xmax + buffer, ymax = e$ymax + buffer),
-                                     crs = sf::st_crs(ctg))))
-    if (!nrow(ctg@data)) {
+    lidR::opt_select(ctg) <- "xyzc"
+    lidR::opt_progress(ctg) <- FALSE
+    lidR::opt_filter(ctg) <- paste("-keep_class", paste(classes, collapse = " "))
+    # Dalle par dalle : chaque cellule appartient a la dalle qui contient son
+    # centre (intervalle semi-ouvert, pas de double compte). La lecture
+    # deborde de `buffer` pour que la normalisation soit juste au bord.
+    centres <- terra::xyFromCell(modele, seq_len(terra::ncell(modele)))
+    td <- as.data.frame(ctg@data)
+    touche <- 0L
+    for (i in seq_len(nrow(td))) {
+      b <- sf::st_bbox(td$geometry[[i]])
+      propre <- which(centres[, 1] >= b[["xmin"]] & centres[, 1] < b[["xmax"]] &
+                      centres[, 2] >= b[["ymin"]] & centres[, 2] < b[["ymax"]])
+      if (!length(propre)) next
+      touche <- touche + 1L
+      xs <- range(centres[propre, 1]) + c(-1, 1) * res / 2
+      ys <- range(centres[propre, 2]) + c(-1, 1) * res / 2
+      las <- lidR::clip_rectangle(ctg, xs[1] - buffer, ys[1] - buffer,
+                                  xs[2] + buffer, ys[2] + buffer)
+      if (is.null(las) || lidR::is.empty(las)) next
+      d <- preparer(las)
+      if (is.null(d)) next
+      d <- d[d$X >= xs[1] & d$X < xs[2] & d$Y >= ys[1] & d$Y < ys[2], , drop = FALSE]
+      ajouter(.microclimat_cellules(d, modele, k, plancher, garde = propre))
+    }
+    if (!touche) {
       cli::cli_abort("No tile of {.arg las_dir} intersects {.arg emprise}.",
                      class = "nemeton_microclimat_entree")
     }
-    filtre <- paste("-keep_class", paste(classes, collapse = " "))
-    lidR::opt_select(ctg) <- "xyzc"
-    lidR::opt_progress(ctg) <- FALSE
-    if (isTRUE(normaliser)) {
-      tmp <- tempfile("microclimat_norm_"); dir.create(tmp)
-      on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
-      lidR::opt_filter(ctg) <- filtre
-      lidR::opt_chunk_buffer(ctg) <- buffer
-      lidR::opt_output_files(ctg) <- file.path(tmp, "{*}_norm")
-      ctg <- lidR::normalize_height(ctg, lidR::tin())
-    }
-    lidR::opt_filter(ctg) <- paste(filtre, "-drop_z_below 0")
-    lidR::opt_chunk_buffer(ctg) <- 0
-    lidR::opt_output_files(ctg) <- ""
-    lidR::pixel_metrics(ctg, fonction, res = res)
   }
 
-  if (!inherits(brut, "SpatRaster")) brut <- terra::rast(brut)
-  if (terra::crs(brut) == "") terra::crs(brut) <- terra::crs(modele)
-  # Grille calee sur des multiples de res : la mise a la grille est exacte.
-  r <- terra::resample(brut[[c("Hmax", "PAI", "VCI")]], modele, method = "near")
-  names(r) <- c("Hmax", "PAI", "VCI")
+  brut <- terra::rast(modele, nlyrs = 4L)
+  terra::values(brut) <- mat
+  names(brut) <- c("Hmax", "PAI", "VCI", "LADinf")
+  r <- brut[[c("Hmax", "PAI", "VCI")]]
   n_inf_pix <- 0L
   if ("LADinf" %in% names(brut)) {
     n_inf_pix <- as.integer(terra::global(brut[["LADinf"]] > 0, "sum",
