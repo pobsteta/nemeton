@@ -13,6 +13,27 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.12.3\] - 2026-12-02
+
+### Added
+
+- `plan_calibration_lidar(zone, raster_type, raster_hauteur, bornes_hauteur_m = 15, n_par_strate = 10L, rayon_m = 15, raster_h_pot = NULL, seed = 42L)`
+  (experimental): draws LiDAR calibration plots per stratum (stand type
+  x height class) from two supplied rasters; defaults are provisional
+  (attribute `defauts_provisoires`).
+- Video inventory schema 1.8.0 (Groma):
+  [`importer_inventaire_video()`](https://pobsteta.github.io/nemeton/reference/importer_inventaire_video.md)
+  reads `origine`, `cepee_id`, `sous_placette` and the twelve new plot
+  columns, returns `$perches` and `$calibration_exclues`;
+  [`creer_projet_inventaire_video()`](https://pobsteta.github.io/nemeton/reference/creer_projet_inventaire_video.md)
+  gains `objet` and `h_pot_m` (trailing, `NULL` by default). A 1.7.0
+  GeoPackage still reads.
+
+### Changed
+
+- Shared `deperis-v1` cases re-copied from Ramulus: empty counter-rating
+  delay, 30 m threshold retained; two schema descriptions only.
+
 ## \[2026.12.2\] - 2026-12-01
 
 ### Added

@@ -642,6 +642,9 @@ Inventaire derive du CHM, densite maximale, derive de croissance
 - [`create_validation_sampling_plan()`](https://pobsteta.github.io/nemeton/reference/create_validation_sampling_plan.md)
   : Create a validation sampling plan over an alert raster (spec 014 A3)
 
+- [`plan_calibration_lidar()`](https://pobsteta.github.io/nemeton/reference/plan_calibration_lidar.md)
+  : Draw the plan of a LiDAR calibration campaign
+
 - [`compute_sample_size()`](https://pobsteta.github.io/nemeton/reference/compute_sample_size.md)
   : Sample size for a target relative error and a given CV
 

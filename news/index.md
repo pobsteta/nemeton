@@ -1,6 +1,33 @@
 # Changelog
 
-## nemeton 2026.12.2.9000 (development)
+## nemeton 2026.12.3 (2026-12-02)
+
+Resume :
+[`plan_calibration_lidar()`](https://pobsteta.github.io/nemeton/reference/plan_calibration_lidar.md)
+(experimentale) tire le plan d’une campagne de calibration du LiDAR par
+strate « type de peuplement x classe de hauteur » ; l’import de
+l’inventaire video lit le schema 1.8.0 de Groma (placettes de
+calibration, perches a part, placettes non closes ou coupees signalees)
+; cas communs `deperis-v1` recopies de Ramulus (delai vide, seuil de 30
+m retenu). Aucun changement cassant.
+
+- **[`plan_calibration_lidar()`](https://pobsteta.github.io/nemeton/reference/plan_calibration_lidar.md)
+  : plan des placettes de calibration du LiDAR** (mission 140, brief de
+  Groma du 2026-11-30, point 7). Fonction exportee, experimentale : tire
+  `n_par_strate` placettes de `rayon_m` (15 m) dans chaque strate « type
+  de peuplement x classe de hauteur » de deux rasters fournis
+  (`raster_type` categoriel, `raster_hauteur`), `raster_h_pot` optionnel
+  lu au centre pour `h_pot_m`. Reutilise
+  [`create_sampling_plan()`](https://pobsteta.github.io/nemeton/reference/create_sampling_plan.md)
+  (un appel par strate, region de la strate comme zone) ; sortie sf avec
+  `plot_id`, `type_peuplement`, `classe_hauteur`, `strate`,
+  `objet = "calibration_lidar"`, `h_pot_m`, `ip`, `wgt`. Une strate trop
+  petite est signalee (strate, placettes tirees sur demandees,
+  candidats), jamais remplie. **Defauts provisoires** (a trancher) :
+  `bornes_hauteur_m = 15` (seul seuil publie, GSM Alpes du Nord, sur la
+  hauteur potentielle) et `n_par_strate = 10` (aucune source) ; attribut
+  `defauts_provisoires`. Tests : `test-plan-calibration-lidar.R`. Aucun
+  changement cassant.
 
 - **Cas communs `deperis-v1` recopies de Ramulus : delai de
   contre-notation vide, seuil de 30 m retenu** (mission 138, brief de
@@ -14,6 +41,7 @@
   suivent ; aucun verdict ne change. Les tests de
   [`creer_tournee_deperis()`](https://pobsteta.github.io/nemeton/reference/creer_tournee_deperis.md)
   n’imposent plus un delai de 15 jours. Aucun changement cassant.
+
 - **Inventaire video : schema 1.8.0 de Groma, placettes de calibration
   du LiDAR** (mission 139, brief de Groma du 2026-12-01, Groma `main`
   f709d7d). `inst/inventaire_video/inventaire_video.schema.json` recopie
