@@ -200,7 +200,8 @@ metrics_microclimat <- function(las_dir, emprise, res = 10, k = 0.5,
   }
 
   # Une fois l'entree normalisee et filtree, un seul calcul pixel par pixel.
-  fonction <- ~.microclimat_pixel(Z, k, plancher)
+  # lidR evalue la formule dans ses donnees : les valeurs sont inserees.
+  fonction <- eval(bquote(~.microclimat_pixel(Z, .(k), .(plancher))))
   brut <- if (inherits(las_dir, "LAS")) {
     las <- las_dir
     if (isTRUE(normaliser)) las <- .b5_normaliser(las)
@@ -218,11 +219,12 @@ metrics_microclimat <- function(las_dir, emprise, res = 10, k = 0.5,
       }
       lidR::readLAScatalog(las_dir, progress = FALSE)
     }
-    e <- terra::ext(modele)
+    e <- as.list(unname(as.vector(terra::ext(modele))))
+    e <- list(xmin = e[[1]], xmax = e[[2]], ymin = e[[3]], ymax = e[[4]])
     ctg <- lidR::catalog_intersect(
       ctg, sf::st_as_sfc(sf::st_bbox(c(xmin = e$xmin - buffer, ymin = e$ymin - buffer,
                                        xmax = e$xmax + buffer, ymax = e$ymax + buffer),
-                                     crs = sf::st_crs(epsg))))
+                                     crs = sf::st_crs(ctg))))
     if (!nrow(ctg@data)) {
       cli::cli_abort("No tile of {.arg las_dir} intersects {.arg emprise}.",
                      class = "nemeton_microclimat_entree")
