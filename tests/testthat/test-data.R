@@ -18,10 +18,12 @@ test_that("massif_demo_units carries the 44 indicators and their _norm", {
 
   data("massif_demo_units", package = "nemeton")
   codes <- indicator_labels()$code
-  expect_length(codes, 45)
+  expect_length(codes, 47)
   # P4 (spec 072) est posterieur au jeu : le jeu reste STRICTEMENT inchange
-  # (non-regression), il porte les 44 autres indicateurs.
-  codes <- setdiff(codes, "P4")
+  # (non-regression), il porte les 44 autres indicateurs. A6 et B6 (mission
+  # 144) sont posterieurs au jeu eux aussi.
+  codes <- setdiff(codes, c("P4", "A6", "B6"))
+  expect_length(codes, 44)
 
   expect_length(setdiff(codes, names(massif_demo_units)), 0)
   expect_length(setdiff(paste0(codes, "_norm"), names(massif_demo_units)), 0)
@@ -52,8 +54,9 @@ test_that("massif_demo_units _norm columns follow normalize_indicator()", {
   skip_if_not_installed("sf")
 
   data("massif_demo_units", package = "nemeton")
-  # P4 (spec 072) est posterieur au jeu, qui reste inchange
-  for (ind in setdiff(indicator_labels()$code, "P4")) {
+  # P4 (spec 072) et A6, B6 (mission 144, posterieurs au jeu) : le jeu reste
+  # inchange, ils n'y figurent pas.
+  for (ind in setdiff(indicator_labels()$code, c("P4", "A6", "B6"))) {
     st_col <- paste0(tolower(ind), "_status")
     st <- if (st_col %in% names(massif_demo_units)) massif_demo_units[[st_col]]
     expect_equal(
