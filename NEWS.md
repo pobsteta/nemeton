@@ -1,5 +1,7 @@
 # nemeton 2026.12.3.9000 (development)
 
+- **`metrics_microclimat()` : Hmax, PAI et VCI a 10 m depuis un nuage LiDAR classe** (mission 143, brief `brief-nemeton-microclimat-lidar.md` sections 4.1, 4.2, 4.7, 6). Fonction exportee, experimentale. Hauteurs normalisees (TIN du sol, points negatifs ecartes), tranches de 1 m de 1,5 m a 40,5 m, Hmax = hauteur maximale du pixel, PAI = somme du profil `lidR::LAD()`, VCI = `lidR::VCI()` au meme pas ; pixel sans vegetation au-dessus de 1,5 m : PAI = 0, VCI = 0, Hmax = `coefs$hmax_plancher` ; pixel sans retour : NA. Sortie `SpatRaster` `Hmax`/`PAI`/`VCI`, lisible par `microclimat_pente()`. Traitement par dalles (`LAScatalog` avec tampon) ; `sortie =` ecrit un GeoTIFF optimise pour le cloud (COG, ou GeoTIFF tuile si le pilote manque). **Provisoire** : `k = 0.5` (defaut de lidR, argument ; les auteurs ne l'ont pas publie). lidR reste en `Suggests`. Reutilise `.b5_lidr_ok()` et `.b5_normaliser()` de B5. Tests : `test-microclimat-metriques.R` (ceux qui appellent lidR sautent s'il manque). Aucun changement cassant.
+
 - **Microclimat sous couvert : modele de pente de Gril et al. (2023)** (mission 142, brief `brief-nemeton-microclimat-lidar.md`
   sections 3, 4.2, 4.6). Trois fonctions exportees, experimentales, sans aucune donnee meteo : `microclimat_coefs(jeu = "blois_2023")`
   (coefficients du modele complet Hmax/PAI/VCI et du modele Hmax seul, R2, ecart-type residuel, plage de calibration, seuil de

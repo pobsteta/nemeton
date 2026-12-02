@@ -820,6 +820,7 @@ reference:
     - pai_depuis_nuage
     - lai_max_depuis_pai
     - microclimate_detect_years
+    - metrics_microclimat
     - microclimat_coefs
     - microclimat_pente
     - microclimat_scenario
