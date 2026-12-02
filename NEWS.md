@@ -6,6 +6,21 @@
   retenu »), recopies tels quels, jamais regeneres. `inst/schemas/deperis-v1.schema.json` : deux `description` changent, aucun type
   ni aucune contrainte. Les empreintes des deux `README.md` suivent ; aucun verdict ne change. Les tests de `creer_tournee_deperis()`
   n'imposent plus un delai de 15 jours. Aucun changement cassant.
+- **Inventaire video : schema 1.8.0 de Groma, placettes de calibration du LiDAR** (mission 139, brief de Groma du 2026-12-01, Groma
+  `main` f709d7d). `inst/inventaire_video/inventaire_video.schema.json` recopie en 1.8.0 (le `schema_inventaire_video()` rend `"1.8.0"`).
+  `importer_inventaire_video()` lit les trois colonnes de `arbres` (`origine`, `cepee_id`, `sous_placette`) et les douze de `placettes`
+  (`objet`, `couvert_strate_1` a `4`, `h_pot_m`, `strate_bornes_m`, `perches_relevees`, `rayon_perches_m`, `seuil_perches_cm`,
+  `coupe_recente`, `cloturee_le`) ; un GeoPackage 1.7.0 reste lisible (`origine` vide = `inconnue`, `objet` vide = `inventaire`,
+  `coupe_recente` vide = `inconnu`). Les perches (`sous_placette = "perches"`) sortent de `arbres`, du rapprochement et des agregats : elles
+  sont rendues a part (`$perches`) et repartent au terrain avec leur placette par `renvoyer_inventaire_video()`. Une placette
+  `calibration_lidar` non close (`cloturee_le` vide) ou avec `coupe_recente = "oui"` est signalee (`$calibration_exclues`, et une alerte de
+  motif `calibration_non_close` ou `calibration_coupe_recente`) ; ses arbres restent dans l'inventaire. `creer_projet_inventaire_video()` :
+  deux arguments ajoutes en fin de liste, `objet` (domaine strict `inventaire` / `calibration_lidar`) et `h_pot_m` (0 a 80 m, une valeur,
+  une par placette ou un vecteur nomme par `plot_id`), rien d'ecrit quand ils sont `NULL`. L'index B-tree des sommets de houppiers se lit
+  dans `index_btree` (<= 1.7.0) ou `index` (1.8.0), meme nom d'index. Un arbre porteur d'une `origine` donnee ou d'un `cepee_id` compte
+  comme saisie de terrain dans le rapprochement (jamais abandonne). Pas recode : le rapport de qualite video moins compas et les regles de
+  cloture (restent dans Groma). Aucun changement cassant. Tests : `test-inventaire-video-calibration.R`.
+
 
 # nemeton 2026.12.2 (2026-12-01)
 

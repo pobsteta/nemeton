@@ -200,6 +200,10 @@ Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
 - Recopie, sans regeneration, des 89 fichiers changes de `fixtures/echange/` (Ramulus `main` a54c0f4) dans `tests/testthat/fixtures/deperis-v1/` et du schema dans `inst/schemas/` (deux `description`). Les 91 empreintes du brief concordent ; les tables d'empreintes des `README.md` de nemeton suivent. Nemeton compare sa copie **par empreinte de chaque fichier** (test `test-deperis.R`), et en plus par instantane lu. Verdicts inchanges ; deux tests qui passaient `delai = 15L` sont alignes sur le delai vide. Pas de release ici.
 
+### 2026-12-02 — Mission 139 : inventaire video, schema 1.8.0 de Groma (placettes de calibration du LiDAR), cycle dev `2026.12.2.9000`
+
+- Schema 1.8.0 recopie (Groma `main` f709d7d). `importer_inventaire_video()` lit `origine`, `cepee_id`, `sous_placette` et les douze colonnes de `placettes` ; un GeoPackage 1.7.0 reste lisible. Perches a part (`$perches`), placettes `calibration_lidar` non closes ou coupees signalees (`$calibration_exclues`, alertes), `creer_projet_inventaire_video(objet, h_pot_m)` retrocompatible. Index B-tree : lecture de `index` en plus de `index_btree` (le schema 1.8.0 a change de forme). Rapport de qualite video moins compas et regles de cloture : non recodes (Groma). Section 5 du brief (nemetonshiny, plan de calibration) en attente de la decision de Pascal. Pas de release ici.
+
 ### 2026-12-02 — Release nemetonshiny `2026.12.1` : dossiers par source, reprise RECONFORT demandee au coeur
 
 - `nemetonshiny@5181090` (tag `v2026.12.1`, PR nemetonshiny #365), apres le cycle dev `2026.11.6.9001` a `.9038`. Contient la mission 109 (#363, **changement cassant** : tout projet range par source Sentinel-2, migration a l'ouverture) et la mission 133 (#364, « Relancer » appelle `reconfort_reprise_possible()`). Demande `nemeton (>= 2026.12.2)`. Retour en cycle dev `2026.12.1.9000` (#366).
