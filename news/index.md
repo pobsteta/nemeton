@@ -2,6 +2,25 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif RECONFORT, etape 4 : predicteur Rust du modele v3**
+  (mission 143, spec 074 section 8). `rust_sharkrf_votes` dans le crate
+  (modele lu par
+  [`reconfort_sharkrf_lire()`](https://pobsteta.github.io/nemeton/reference/reconfort_sharkrf_lire.md),
+  134 variables, votes sur 1000) ;
+  [`reconfort_sharkrf_predire()`](https://pobsteta.github.io/nemeton/reference/reconfort_sharkrf_predire.md)
+  l’utilise si le noyau est compile, sinon le repli R, inchange, aux
+  votes identiques (test d’egalite exacte, foret fabriquee et vrai v3
+  via `NEMETON_TEST_V3_MODELE`). Mesure sur le vrai v3, donnees
+  synthetiques : 163 s et 3,8 Go pour 1 M de pixels en Rust ; 14,4 s
+  (Rust) contre 88,3 s (R) pour 100 000 pixels, soit 6,1 fois. Voir
+  `equivalence.md`, section Etape 4. Au passage (documentation et tests
+  seulement) : chiffres du defaut « aucune » presentes avant ceux de la
+  troncature (NEWS, `equivalence.md`), test du faux cache `sharkrf_v2_`
+  avec un vrai objet altere, test du defaut de conversion deplace dans
+  `test-reconfort-natif-gapfilling.R`, `spec.md` § 4 reformule, tests du
+  vrai v3 lus par `NEMETON_TEST_V3_MODELE` et test des classes du 1er
+  arbre qui departage l’ancien lecteur. Aucun changement cassant.
+
 - **fix: le lecteur SharkRF donnait a chaque feuille la classe de sa
   voisine** (mission 142, reprise 1).
   [`reconfort_sharkrf_lire()`](https://pobsteta.github.io/nemeton/reference/reconfort_sharkrf_lire.md)
@@ -24,8 +43,10 @@
   `.reconfort_natif_gapfill()` (noyau Rust `rust_gapfill_lineaire` si
   compile, repli R aux resultats identiques, `NEMETON_NO_RUST=1`) et
   `.reconfort_natif_caracteristiques()` (134 variables v3). **Seuils du
-  section 6 tenus** sur 1000 pixels OSO de la zone 76 (graine 93) :
-  classe identique a IOTA2 99,7 % (seuil 99 %), ecart des votes 1,17
+  section 6 tenus** sur 1000 pixels OSO de la zone 76 (graine 93).
+  Defaut retenu (« aucune » conversion entiere) : classe identique a
+  IOTA2 100 %, ecart des votes 0, repartition 0 point. En troncature
+  (variante mesuree, non retenue) : 99,7 % (seuil 99 %), ecart 1,17
   (seuil 5), repartition 0,2 point (seuil 0,5), depuis les entrees
   d’IOTA2 comme de bout en bout. Le bicubique pese 9 points, le masque
   0,1 ; sans conversion entiere le resultat est identique a IOTA2 (100

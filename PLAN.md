@@ -139,6 +139,19 @@ Voie `acquisition = "sen2cor"` de
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer
 (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-12-03* (mission 143 de nemetonplateforme, etape 4 de
+la spec 074, cycle dev `2026.12.3.9000`, branche `mission/143`) :
+predicteur Rust du modele v3 (`rust_sharkrf_votes`, sous-blocs de 512
+pixels, arbre en boucle externe) branche dans
+[`reconfort_sharkrf_predire()`](https://pobsteta.github.io/nemeton/reference/reconfort_sharkrf_predire.md)
+avec repli R inchange ; votes identiques (tests d’egalite exacte, foret
+fabriquee et vrai v3 via `NEMETON_TEST_V3_MODELE`). Mesure sur le vrai
+v3 (donnees synthetiques) : 163 s / 3,8 Go pour 1 M de pixels en Rust,
+6,1 fois plus rapide que R a 100 000 pixels (14,4 s contre 88,3 s) ; R
+sur 1 M non lance. Choix : OTB n’a pas pu lire le modele ici,
+comparaison Rust/OTB a rejouer par l’orchestrateur ; mineurs M1 a M4 de
+la 142 traites. Etape suivante : etape 5.
+
 **Journal** — *2026-12-03* (mission 142 de nemetonplateforme, etape 3 de
 la spec 074, cycle dev `2026.12.3.9000`, branche `mission/142`,
 reprise 1) : gap-filling lineaire a la regle d’OTB,
