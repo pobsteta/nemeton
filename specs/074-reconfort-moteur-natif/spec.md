@@ -68,7 +68,7 @@ l'interpolation aux bords, le rééchantillonnage 20 m → 10 m, la définition 
 | Bords de fenêtre | pas de valeur valide avant : valeur suivante ; pas de valeur valide après : valeur précédente | `include/OTB-10.0/otbTemporalGapFilling.h:329-334` | prolongation constante (même règle) |
 | Pixel sans aucune date valide | **0** sur toutes les dates de sortie (`invalid_pixel_return_value`) | `otbTemporalGapFilling.h:242, 295` | NA |
 | Date d'entrée égale à une date de sortie | l'entrée est rangée avant la sortie ; la sortie prend la valeur de l'entrée ou l'interpolation si l'entrée est masquée | `otbTemporalGapFilling.h:153` | non traité spécialement |
-| Type du résultat interpolé | **`int16`** : réflectances ×10000 arrondies avant le calcul des indices | `sentinel2.py:906` | double précision |
+| Type du résultat interpolé | l'interpolation est en **flottant (float32) en mémoire** : les indices sont calculés sur les valeurs non arrondies ; `int16` n'est que le type d'écriture (`write_outputs` à False, `sentinel2.py:895-907`, `common/raster_utils.py:1544`, `ExportImage` en float32). La reprojection des bandes (étape 2) est, elle, tronquée vers 0 en `int16` (FRE_STACK) | `sentinel2.py:895-907` | double précision |
 
 Trois écarts au moins expliquent un désaccord systématique : le **bicubique** au lieu du plus
 proche voisin, l'**arrondi int16** de la série interpolée, et le **masque** (R1 seul, en
@@ -95,7 +95,7 @@ voie indicative actuelle.
 2. **Préparation par date** : bandes B4, B5, B6, B8A, B11, B12 (FRE) reprojetées sur la grille
    en **bicubique** ; masque `CLM_R1 + SAT_R1 + EDG_R1 != 0` en plus proche voisin. Lecture
    **par fenêtre de lignes** (jamais toute la tuile en mémoire).
-3. **Gap-filling** : règle OTB exacte (§ 4), sortie arrondie en `int16`, pixel sans date
+3. **Gap-filling** : règle OTB exacte (§ 4), interpolation en flottant (pas de conversion entière avant les indices), pixel sans date
    valide à 0.
 4. **Caractéristiques** : CRswir_1..67 puis CRre_1..67, sur les bandes interpolées.
 5. **Prédiction** : 1000 arbres, votes sur 1000, classe = argmax.

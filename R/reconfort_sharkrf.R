@@ -71,7 +71,7 @@ reconfort_sharkrf_lire <- function(path, cache_dir = NULL) {
   rds <- NULL
   if (!is.null(cache_dir)) {
     dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-    rds <- file.path(cache_dir, sprintf("sharkrf_v2_%s.rds",
+    rds <- file.path(cache_dir, sprintf("sharkrf_v3_%s.rds",
                                         .reconfort_sharkrf_empreinte(info)))
     if (file.exists(rds)) {
       m <- tryCatch(readRDS(rds), error = function(e) NULL)

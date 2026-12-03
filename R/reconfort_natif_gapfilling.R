@@ -11,10 +11,12 @@
 # - aucune date valide : 0 sur toutes les dates de sortie ;
 # - date d'entree egale a une date de sortie : l'entree est rangee avant (elle
 #   sert de precedente si elle est valide, sinon on interpole autour) ;
-# - conversion en entier AVANT les indices : "trunc" (vers 0, comme la
-#   conversion flottant -> int16 d'OTB), "round" (floor(x + 0.5)) ou "aucune".
+# - conversion en entier : par defaut "aucune" (IOTA2 calcule les indices en float32
+#   en memoire ; l int16 n est que le type d ecriture, sensors/sentinel2.py:895-907) ;
+#   "trunc" (vers 0, comme la conversion flottant -> int16 d OTB) et "round"
+#   (floor(x + 0.5)) restent disponibles.
 .reconfort_natif_gapfill_r <- function(valeurs, valide, dates_obs, dates_sortie,
-                                       conversion = c("trunc", "round", "aucune")) {
+                                       conversion = c("aucune", "trunc", "round")) {
   conversion <- match.arg(conversion)
   valeurs <- as.matrix(valeurs)
   n <- nrow(valeurs)
@@ -78,14 +80,14 @@
 #' @param valeurs Numeric matrix, pixels x input dates (one band).
 #' @param valide Logical matrix of the same shape: `TRUE` when usable (mask 0).
 #' @param dates_obs,dates_sortie `Date` vectors of the input and output dates.
-#' @param conversion `"trunc"` (toward zero, OTB int16 conversion), `"round"`
-#'   or `"aucune"`.
+#' @param conversion `"aucune"` (default: IOTA2 interpolates in float32 in memory), `"trunc"` (toward zero, OTB int16 conversion), `"round"`
+#'   (floor(x + 0.5)).
 #' @return Numeric matrix, pixels x output dates; a pixel without any valid date
 #'   is 0 everywhere.
 #' @keywords internal
 #' @noRd
 .reconfort_natif_gapfill <- function(valeurs, valide, dates_obs, dates_sortie,
-                                     conversion = c("trunc", "round", "aucune")) {
+                                     conversion = c("aucune", "trunc", "round")) {
   conversion <- match.arg(conversion)
   if (!nemeton_rust_disponible() ||
       is.null(.rust_routine("rust_gapfill_lineaire"))) {
@@ -118,7 +120,7 @@
 #' @keywords internal
 #' @noRd
 .reconfort_natif_caracteristiques <- function(obs, valide, dates_obs, dates_sortie,
-                                              conversion = "trunc") {
+                                              conversion = "aucune") {
   g <- lapply(obs[c("B4", "B5", "B6", "B8A", "B11", "B12")], function(m) {
     .reconfort_natif_gapfill(m, valide, dates_obs, dates_sortie, conversion)
   })

@@ -56,7 +56,7 @@ test_that("lecteur SharkRF : cache memoire et cache disque", {
   f <- ecrire_modele_synth()
   d <- withr::local_tempdir()
   m1 <- reconfort_sharkrf_lire(f, cache_dir = d)
-  expect_length(list.files(d, pattern = "^sharkrf_v2_.*\\.rds$"), 1L)
+  expect_length(list.files(d, pattern = "^sharkrf_v3_.*\\.rds$"), 1L)
   expect_identical(reconfort_sharkrf_lire(f), m1)
   # relecture depuis le disque apres vidage de la memoire
   rm(list = ls(.reconfort_sharkrf_cache), envir = .reconfort_sharkrf_cache)
@@ -164,4 +164,28 @@ test_that("predicteur R = otbcli_ImageClassifier sur une petite pile (v3 et OTB 
   v <- reconfort_sharkrf_predire(m, terra::values(r))
   expect_equal(as.vector(terra::values(terra::rast(f_out))[, 1L]),
                as.numeric(max.col(v, "first")))
+})
+
+test_that("lecteur SharkRF : un ancien cache sharkrf_v2_*.rds (mal lu) est ignore", {
+  f <- ecrire_modele_synth()
+  d <- withr::local_tempdir()
+  m1 <- reconfort_sharkrf_lire(f, cache_dir = d)
+  rds <- list.files(d, pattern = "^sharkrf_v3_.*\\.rds$", full.names = TRUE)
+  expect_length(rds, 1L)
+  # faux ancien cache : meme empreinte, prefixe v2, contenu absurde
+  faux <- sub("sharkrf_v3_", "sharkrf_v2_", rds, fixed = TRUE)
+  saveRDS(list(faux = TRUE), faux)
+  rm(list = ls(.reconfort_sharkrf_cache), envir = .reconfort_sharkrf_cache)
+  m2 <- reconfort_sharkrf_lire(f, cache_dir = d)
+  expect_s3_class(m2, "reconfort_sharkrf")
+  expect_equal(m2$attr, m1$attr)
+})
+
+test_that("gap-filling natif : la conversion par defaut est 'aucune' (flottant, comme IOTA2)", {
+  d0 <- as.Date("2026-01-01")
+  v <- matrix(c(100, 101), 1L)
+  ok <- matrix(TRUE, 1L, 2L)
+  r <- .reconfort_natif_gapfill(v, ok, d0 + c(0, 3), d0 + 2)
+  expect_equal(as.vector(r), 100 + 2 / 3)
+  expect_equal(as.vector(.reconfort_natif_gapfill(v, ok, d0 + c(0, 3), d0 + 2, "trunc")), 100)
 })

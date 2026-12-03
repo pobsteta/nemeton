@@ -430,7 +430,7 @@ arbres en repli R, au-dela des 30 minutes).
 
 Seuils : classe identique >= 99 % (**99,7 %**), ecart moyen <= 5 (**1,17**), repartition <= 0,5 point par
 classe (**0,2**) : tous tenus. Intervalle de confiance a 95 % de l'identite (Wilson, n = 1000) : environ
-98,6 a 99,9 % ; le seuil de 99 % est donc tenu au point, pas avec une grande marge.
+99,1 a 99,9 % ; le seuil de 99 % est donc tenu au point, pas avec une grande marge.
 
 **Effet de chaque correction, une a une** (depuis la chaine native complete) :
 
@@ -444,10 +444,12 @@ classe (**0,2**) : tous tenus. Intervalle de confiance a 95 % de l'identite (Wil
 Le **bicubique** est la correction qui compte (9 points de classe). Le masque pese peu (0,1 point) sur cet
 echantillon. **Troncature, arrondi ou flottant** : la troncature (celle d'OTB, etape 2) et l'arrondi
 donnent 99,7 et 99,6 % ; **sans aucune conversion entiere, le resultat est identique a IOTA2 sur les 1000
-pixels (100 %, ecart 0)**. Cela suggere qu'IOTA2 calcule les indices sur la serie interpolee en flottant, et
-que l'int16 n'est que le type d'ecriture : a confirmer par Pascal ou une lecture d'IOTA2 avant de trancher
-le texte du § 4 (« arrondies ») et la conversion par defaut de `.reconfort_natif_gapfill()` (aujourd'hui
-`"trunc"`, conforme a la spec). Les trois sont mesures, rien n'est tranche ici.
+pixels (100 %, ecart 0)**. **Etabli** (decision de Pascal du 2026-12-03, lecture du code installe d'IOTA2 et essai) : IOTA2 calcule les
+indices en float32 en memoire ; l'int16 n'est que le type d'ecriture (`sensors/sentinel2.py:895-907`,
+`write_outputs` a False, `common/raster_utils.py:1544`, `ExportImage` en float32). Le defaut de
+`.reconfort_natif_gapfill()` est donc **`"aucune"`** (flottant) ; `"trunc"` et `"round"` restent disponibles.
+La troncature de l'etape 2 (bandes) ne change pas : les `FRE_STACK` sont bien ecrits en int16. La spec 074
+§ 4 et § 5.1 sont corrigees en consequence.
 
 **Limites** : une seule tuile-annee ; 1000 pixels ; bande de bord de 3 pixels et tuile entiere non mesurees ;
 branche de reprojection non couverte par une mesure contre IOTA2.
