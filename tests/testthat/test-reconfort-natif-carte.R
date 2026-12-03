@@ -12,24 +12,24 @@ nc_raster <- function(vals, nr = 6, nc = 8, res = 10, x0 = 840000, y0 = 6690000)
 # constante ou vecteur de n valeurs par bande ; `res_bandes` : resolution des six
 # bandes (B2 et masques restent a 10 m, comme une vraie scene).
 nc_scene <- function(racine, jour, bandes, clm = NULL, nr = 6, nc = 8, res_bandes = 10,
-                     sat = "A") {
+                     sat = "A", tuile = "T31TFN", x0 = 840000) {
   n <- nr * nc
-  pre <- sprintf("SENTINEL2%s_%s-104753-241_L2A_T31TFN_C_V4-0", sat, jour)
+  pre <- sprintf("SENTINEL2%s_%s-104753-241_L2A_%s_C_V4-0", sat, jour, tuile)
   sc <- file.path(racine, pre)
   dir.create(file.path(sc, "MASKS"), recursive = TRUE)
   for (b in c("B2", names(bandes))) {
     if (b == "B2") {
-      r <- nc_raster(rep(500, n), nr, nc)
+      r <- nc_raster(rep(500, n), nr, nc, x0 = x0)
     } else {
       f <- res_bandes / 10
-      r <- nc_raster(rep_len(bandes[[b]], (nr / f) * (nc / f)), nr / f, nc / f, res = res_bandes)
+      r <- nc_raster(rep_len(bandes[[b]], (nr / f) * (nc / f)), nr / f, nc / f, res = res_bandes, x0 = x0)
     }
     terra::writeRaster(r, file.path(sc, sprintf("%s_FRE_%s.tif", pre, b)), datatype = "INT2S")
   }
   for (m in c("CLM_R1", "SAT_R1", "EDG_R1")) {
     v <- rep(0, n)
     if (m == "CLM_R1" && !is.null(clm)) v[clm] <- 1
-    terra::writeRaster(nc_raster(v, nr, nc), file.path(sc, "MASKS", sprintf("%s_%s.tif", pre, m)),
+    terra::writeRaster(nc_raster(v, nr, nc, x0 = x0), file.path(sc, "MASKS", sprintf("%s_%s.tif", pre, m)),
                        datatype = "INT1U")
   }
   sc
@@ -174,10 +174,6 @@ test_that("run_reconfort_dieback(moteur = 'natif') : pas d'IOTA2, run_meta.json 
   expect_null(calls$script)   # le script IOTA2 n'a pas tourne
   meta <- jsonlite::fromJSON(res$meta)
   expect_identical(meta$moteur, "natif")
-  # plusieurs tuiles : refuse
-  expect_error(run_reconfort_dieback(
-    con = con, zone_id = 7L, cache_dir = cache, s2_year = 2024L,
-    tiles = c("T31UDP", "T31TFN"), quiet = TRUE, moteur = "natif"), "one MGRS tile")
 })
 
 test_that("scenes : une scene vue par deux chemins ne compte qu'une fois, sans borne de dates", {
@@ -271,19 +267,117 @@ test_that("taille de bloc : suit le nombre de dates et tient le budget memoire",
   expect_gt(px_263, 1000L)
 })
 
-test_that("moteur natif : AOI a cheval sur deux tuiles (tiles = NULL) refusee", {
+# Mocks communs des tests de bout en bout du pipeline natif : ingestion qui fabrique de
+# vraies scenes synthetiques, modele a 4 variables, grille de 2 dates.
+nc_mocks_pipeline <- function(env, tuiles, x0 = c(840000, 840040)) {
+  m4 <- nc_modele(); m4$n_vars <- 4L   # avant le mock : nc_modele() appelle le lecteur
+  testthat::local_mocked_bindings(
+    .ensure_reconfort_python = function(...) stop("conda ne doit pas servir"),
+    .reconfort_run_py = function(...) stop("IOTA2 ne doit pas tourner"),
+    ensure_reconfort_model = function(...) { p <- tempfile(); writeLines("model", p); p },
+    ensure_reconfort_oso_mask = function(...) {
+      p <- tempfile(fileext = ".tif")
+      terra::writeRaster(nc_raster(rep(1, 6 * 20), nr = 6, nc = 20), p, datatype = "INT1U")
+      p
+    },
+    reconfort_ingest_s2 = function(tiles = NULL, s2_root, ...) {
+      bd <- list(B4 = 800, B5 = 900, B6 = 1000, B8A = 3000, B11 = 1500, B12 = 700)
+      ex <- file.path(s2_root, "extracted", tiles)
+      for (i in seq_along(tiles)) {
+        dir.create(ex[i], recursive = TRUE, showWarnings = FALSE)
+        for (j in c("20250101", "20250201")) {
+          nc_scene(ex[i], j, bd, tuile = tiles[i], x0 = x0[i])
+        }
+      }
+      list(tiles = tiles, s2_root = s2_root, extracted = ex)
+    },
+    reconfort_sharkrf_lire = function(...) m4,
+    .reconfort_dates_grille = function(...) as.Date(c("2025-01-15", "2025-02-15")),
+    .reconfort_stac_sonde_une = function(...) list(statut = 200L, cause = NA_character_),
+    .reconfort_fenetre_cles_presentes = function() TRUE,
+    .reconfort_fenetre_verifier_acces = function(...) invisible(TRUE),
+    .env = env)
+}
+
+test_that("natif : deux tuiles qui se chevauchent, carte assemblee, tuiles listees dans run_meta.json", {
+  skip_if_terra_write_broken()
   skip_if_not_installed("RSQLite")
   con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
   withr::defer(DBI::dbDisconnect(con))
-  testthat::local_mocked_bindings(
-    .get_zone_aoi = function(...) sf::st_sfc(sf::st_polygon(list(
-      rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1), c(0, 0)))), crs = 4326),
-    reconfort_aoi_tiles = function(...) c("T31TFN", "T31UDP"),
-    ensure_reconfort_model = function(...) { p <- tempfile(); writeLines("m", p); p },
-    ensure_reconfort_oso_mask = function(...) { p <- tempfile(); writeLines("m", p); p },
-    .reconfort_stac_sonde_une = function(...) list(statut = 200L, cause = NA_character_),
-    reconfort_ingest_s2 = function(...) stop("l'ingestion ne doit pas etre atteinte"))
-  expect_error(run_reconfort_dieback(con = con, zone_id = 7L, cache_dir = withr::local_tempdir(),
-                                     s2_year = 2024L, quiet = TRUE, moteur = "natif"),
-               "one MGRS tile")
+  nc_mocks_pipeline(environment(), c("T31TFN", "T31TGN"))
+  res <- suppressWarnings(run_reconfort_dieback(
+    con = con, zone_id = 7L, cache_dir = withr::local_tempdir(), s2_year = 2025L,
+    tiles = c("T31TFN", "T31TGN"), quiet = TRUE, moteur = "natif"))
+  meta <- jsonlite::fromJSON(res$meta)
+  expect_equal(meta$tiles, c("T31TFN", "T31TGN"))
+  expect_identical(meta$moteur, "natif")
+  r <- terra::rast(res$rasters$classif)
+  # deux tuiles de 8 colonnes decalees de 4 : 12 colonnes, 6 lignes, 10 m
+  expect_equal(c(terra::ncol(r), terra::nrow(r)), c(12L, 6L))
+  expect_equal(terra::res(r), c(10, 10))
+  expect_setequal(basename(unlist(res$rasters[c("classif", "classif_masked", "probability",
+                                                 "probability_masked", "continuous_score")])),
+                  c("Classif_Seed_0.tif", "Final_Classif_masked_2025.tif",
+                    "ProbabilityMap_seed_0.tif", "Final_Proba_map_masked2025.tif",
+                    "Final_continuous_score_masked2025.tif"))
+})
+
+test_that("assemblage : le dernier non nul gagne sur le recouvrement, un 0 n'ecrase pas", {
+  mk <- function(v, x0, f) {
+    r <- terra::rast(nrows = 2, ncols = 4, xmin = x0, xmax = x0 + 40, ymin = 0, ymax = 20,
+                     crs = "EPSG:2154")
+    terra::values(r) <- v
+    terra::writeRaster(r, f, datatype = "INT1U", NAflag = 0)
+    f
+  }
+  d <- withr::local_tempdir()
+  a <- list(); b <- list()
+  for (k in .RECONFORT_NATIF_SORTIES) {
+    dir.create(file.path(d, "a"), showWarnings = FALSE); dir.create(file.path(d, "b"), showWarnings = FALSE)
+    a[[k]] <- mk(c(1, 1, 1, 1, 2, 2, 2, 2), 0, file.path(d, "a", paste0(k, ".tif")))
+    b[[k]] <- mk(c(3, 3, 0, 3, 3, 0, 3, 3), 20, file.path(d, "b", paste0(k, ".tif")))
+  }
+  out <- .reconfort_natif_assembler(list(a, b), file.path(d, "out"))
+  m <- terra::rast(out$classif)
+  expect_equal(c(terra::ncol(m), terra::nrow(m)), c(6L, 2L))
+  v <- matrix(terra::values(m, mat = FALSE), 2, 6, byrow = TRUE)
+  # tuile A colonnes 1-4, tuile B colonnes 3-6 ; recouvrement = colonnes 3 et 4
+  expect_equal(v[1, ], c(1, 1, 3, 3, NA, 3))
+  expect_equal(v[2, ], c(2, 2, 3, 2, 3, 3))   # le 0 de B (col. 4) laisse le 2 de A
+})
+
+test_that("diagnostic pixel natif : bundle ecrit, relu par le lecteur existant, memes champs qu'IOTA2", {
+  skip_if_terra_write_broken()
+  skip_if_not_installed("RSQLite")
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  withr::defer(DBI::dbDisconnect(con))
+  cache <- withr::local_tempdir()
+  nc_mocks_pipeline(environment(), "T31TFN")
+  res <- suppressWarnings(run_reconfort_dieback(
+    con = con, zone_id = 7L, cache_dir = cache, s2_year = 2025L,
+    tiles = "T31TFN", quiet = TRUE, moteur = "natif"))
+  meta <- jsonlite::fromJSON(res$meta)
+  expect_false(is.na(meta$features_bundle))
+  expect_true(all(file.exists(file.path(meta$features_bundle,
+                                        c("crswir_stack.tif", "crre_stack.tif", "run_meta.json")))))
+  # meme bundle que la voie IOTA2 (meme enumeration et meme ecriture) sur les memes scenes
+  ref <- withr::local_tempdir()
+  sc <- .enumerate_reconfort_s2_scenes(file.path(res$workdir, "s2_download", "extracted"))
+  .write_reconfort_features_bundle(ref, .build_reconfort_feature_stacks(sc),
+                                   run_meta = list(zone_id = 7L))
+  mn <- jsonlite::read_json(file.path(meta$features_bundle, "run_meta.json"))
+  mi <- jsonlite::read_json(file.path(ref, "run_meta.json"))
+  expect_true(all(names(mi) %in% names(mn)))
+  expect_equal(mn$n_dates, mi$n_dates)
+  for (f in c("crswir_stack.tif", "crre_stack.tif")) {
+    expect_equal(terra::nlyr(terra::rast(file.path(meta$features_bundle, f))),
+                 terra::nlyr(terra::rast(file.path(ref, f))))
+  }
+  # lecteur de l'application : meme appel que nemetonshiny
+  df <- read_reconfort_pixel_series(con, 7L, xy = c(840035, 6689975), crs = 2154,
+                                    cache_dir = cache)
+  expect_s3_class(df, "data.frame")
+  expect_equal(nrow(df), 2L)
+  expect_named(df, c("obs_date", "crswir_obs", "crre_obs"))
+  expect_identical(attr(df, "v_model"), "v3")
 })

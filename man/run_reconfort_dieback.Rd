@@ -231,7 +231,8 @@ model in R (Rust when compiled), all by row blocks (one date open at a time,
 memory set by the block, not by the tile). The ingestion (`acquisition`) is
 unchanged. Outputs have the file names of the IOTA2 route and
 `run_meta.json` records `moteur = "natif"` (the key is absent for
-`"iota2"`). One MGRS tile per run. With `acquisition = "sen2cor"` (chosen or
+`"iota2"`). Several MGRS tiles are computed each on their own grid and mosaicked as IOTA2 does
+(last tile wins where its value is not 0). With `acquisition = "sen2cor"` (chosen or
 by fallback) the indicative Sen2Cor route is used as before and `moteur` has
 no effect.}
 }

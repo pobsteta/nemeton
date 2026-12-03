@@ -859,7 +859,8 @@
 #'   memory set by the block, not by the tile). The ingestion (`acquisition`) is
 #'   unchanged. Outputs have the file names of the IOTA2 route and
 #'   `run_meta.json` records `moteur = "natif"` (the key is absent for
-#'   `"iota2"`). One MGRS tile per run. With `acquisition = "sen2cor"` (chosen or
+#'   `"iota2"`). Several MGRS tiles are computed each on their own grid and mosaicked as IOTA2 does
+#'   (last tile wins where its value is not 0). With `acquisition = "sen2cor"` (chosen or
 #'   by fallback) the indicative Sen2Cor route is used as before and `moteur` has
 #'   no effect.
 #' @export
@@ -1114,11 +1115,6 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       }
       .reconfort_check_tiles(tiles)
     }
-    # Moteur natif : une seule tuile MGRS par run (question ouverte, spec 074).
-    # Verifie apres la deduction des tuiles depuis l'AOI, pas seulement sur `tiles`.
-    if (natif_demande && !voie_sen2cor && length(tiles) > 1L) {
-      cli::cli_abort("{.code moteur = \"natif\"} handles one MGRS tile per run ({length(tiles)} given).")
-    }
 
     # PHASE 5 — ingest S2 ------------------------------------------
     # When cropping (AOI available), the ingestion streams each archive and
@@ -1330,19 +1326,28 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       begin("stage")
       modele_rf <- reconfort_sharkrf_lire(model_path,
                                           cache_dir = file.path(reconfort_racine(), "reconfort", "sharkrf"))
-      # Toutes les scenes ingerees, comme IOTA2 (qui interpole avec chaque date
+      # Chaque tuile sur sa propre grille (B2 de sa premiere date), avec ses scenes ;
+      # toutes les scenes ingerees, comme IOTA2 (qui interpole avec chaque date
       # d'entree, y compris apres la derniere date de grille du modele).
-      scenes_n <- .reconfort_natif_scenes(extracted)
       begin("mapprod")
-      rasters_sc <- .reconfort_carte_natif(
-        scenes = scenes_n, modele = modele_rf,
-        grille = .reconfort_natif_fichier_bande(scenes_n$dossier[[1L]], "B2"),
-        masque_path = if (do_mask) mask_path else NULL,
-        s2_year = s2_year, v_model = v_model,
-        final_dir = file.path(workdir, "results",
-                              sprintf("iota2_results_classif_labels-%s-S2_%s", label, s2_year),
-                              "final"),
-        quiet = quiet)
+      final_natif <- file.path(workdir, "results",
+                               sprintf("iota2_results_classif_labels-%s-S2_%s", label, s2_year),
+                               "final")
+      par_tuile <- lapply(seq_along(tiles), function(i) {
+        ex_i <- extracted[basename(extracted) == tiles[[i]]]
+        if (!length(ex_i)) ex_i <- extracted[[i]]
+        sc <- .reconfort_natif_scenes(ex_i)
+        .reconfort_carte_natif(
+          scenes = sc, modele = modele_rf,
+          grille = .reconfort_natif_fichier_bande(sc$dossier[[1L]], "B2"),
+          masque_path = if (do_mask) mask_path else NULL,
+          s2_year = s2_year, v_model = v_model,
+          final_dir = if (length(tiles) == 1L) final_natif else
+            file.path(workdir, "natif_tuiles", tiles[[i]]),
+          quiet = quiet)
+      })
+      rasters_sc <- if (length(tiles) == 1L) par_tuile[[1L]] else
+        .reconfort_natif_assembler(par_tuile, final_natif)
     }
     if (voie_sen2cor) {
       if (is.null(aoi)) {
@@ -1455,10 +1460,14 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     }, error = function(e)
       cli::cli_warn("RECONFORT persist (cache layers) failed: {conditionMessage(e)}"))
 
-    features_bundle <- if (voie_sen2cor || voie_natif) NA_character_ else tryCatch({
-      scenes <- .enumerate_reconfort_s2_scenes(file.path(workdir, "S2_data"))
+    # Racine des scenes du diagnostic : la vue `S2_data` de la voie IOTA2, ou, en
+    # natif (aucun staging), les scenes ingerees ; meme enumeration, meme bundle.
+    racine_scenes <- if (voie_natif) file.path(s2_dl_root, "extracted") else
+      file.path(workdir, "S2_data")
+    features_bundle <- if (voie_sen2cor) NA_character_ else tryCatch({
+      scenes <- .enumerate_reconfort_s2_scenes(racine_scenes)
       if (!length(scenes)) {
-        cli::cli_warn("RECONFORT persist: no S2 scene enumerable under {.path {file.path(workdir, 'S2_data')}} \u2014 pixel diagnostic skipped.")
+        cli::cli_warn("RECONFORT persist: no S2 scene enumerable under {.path {racine_scenes}} \u2014 pixel diagnostic skipped.")
         NA_character_
       } else {
         stacks <- .build_reconfort_feature_stacks(scenes)

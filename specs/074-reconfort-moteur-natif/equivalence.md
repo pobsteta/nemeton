@@ -513,10 +513,9 @@ par nom de scene ; taille de bloc deduite d'un budget memoire (`budget_mo`, 1500
 Int16 x 3 et **NoData = 0** sur les cinq fichiers (un 0 se lit NA) ; `run_meta.json` : `moteur` seulement pour
 `natif`.
 
-**Questions de sens laissees ouvertes a Pascal (comportement actuel garde, non tranche)** : (1) une seule tuile
-MGRS par run en natif (erreur claire sinon, y compris quand les tuiles sont deduites de l'AOI) ; (2) pas de
-bundle de caracteristiques pour le diagnostic pixel en natif (`features_bundle = NA`) ; (3) carte brute a 0 hors du
-masque OSO (IOTA2 classe toute l'image, le masque n'est applique qu'aux fichiers `masked`).
+**Questions de sens laissees ouvertes a Pascal (comportement actuel garde, non tranche)** : carte brute a 0 hors du masque OSO (IOTA2 classe toute l'image, le masque n'est applique qu'aux fichiers
+`masked`). Les deux autres questions (plusieurs tuiles, diagnostic pixel) ont ete tranchees par Pascal le
+2026-12-03, voir ci-dessous.
 
 **Quatrieme seuil (masque binaire par date >= 99,9 %)** : mesure a l'etape 1 sur les 263 masques
 `*_BINARY_MASK.tif` de la zone 76 : **100 % de pixels identiques pour chacune des 263 dates** (0 pixel different,
@@ -544,3 +543,26 @@ classes 1/2/3 (<= 0,5 point), temps, pic RSS (cible <= 4 Go ; `/usr/bin/time -v`
 `ProbabilityMap_seed_0.tif` (brut, comme a l'etape 3) : `Final_Proba_map_masked2026.tif` declare NoData = 0 et lit
 NA les 75 pixels du masque a 0 vote ; dans les deux cartes NA est ramene a 0. **Aucun resultat complet n'est
 annonce ici tant que ce calcul n'est pas fait.**
+
+### Troisieme passe (2026-12-03) : plusieurs tuiles et diagnostic pixel
+
+**Plusieurs tuiles (choix « b » de Pascal).** Plus d'erreur « une seule tuile ». Chaque tuile a sa grille (B2 de sa
+premiere date), ses scenes et le meme modele, par blocs ; la carte de la zone est assemblee comme IOTA2. Lu dans
+IOTA2 (lecture seule, AGPL, rien copie) : `validation/classification_shaping.py` appelle
+`file_utils.assemble_tile_merge()`, un `gdalwarp` par fichier (`-srcnodata 0 -tr 10 -10`, sans `-t_srs` ni `-te`,
+meme type que l'entree, rasters tries par nom de tuile). Consequences reproduites par `.reconfort_natif_assembler()` :
+projection de la premiere tuile, emprise = union, origine au coin haut-gauche de l'union, plus proche voisin,
+**derniere tuile non nulle gagnante sur le recouvrement**, un 0 ne remplace rien (couche par couche pour les
+probabilites). Teste sur deux petites tuiles synthetiques qui se chevauchent (priorite, 0 qui n'ecrase pas, grille
+de sortie 12 x 6 a 10 m, cinq fichiers aux memes noms) ; `run_meta.json` liste les tuiles. **Non mesure** : le
+recouvrement reel de deux tuiles de la zone 76 n'existe pas (une seule tuile), le comportement n'est donc verifie
+que sur des donnees synthetiques et sur la lecture du code d'IOTA2.
+
+**Diagnostic pixel (choix « a »).** `features_bundle` n'est plus NA en natif : meme enumeration des scenes
+(`.enumerate_reconfort_s2_scenes()` sur `s2_download/extracted`), meme ecriture (`.write_reconfort_features_bundle()`),
+meme emplacement (`zone_<id>/run_<run_id>/`) que la voie IOTA2, donc lisible par `read_reconfort_pixel_series()`
+(appel de `nemetonshiny`, relu en lecture seule : `mod_monitoring_reconfort_map.R`) sans rien changer cote application.
+Test : run natif de bout en bout, bundle relu par le lecteur existant, memes champs et meme nombre de couches que le
+bundle construit par le code de la voie IOTA2 sur les memes scenes.
+
+**Reste ouvert (non tranche)** : carte brute a 0 hors du masque OSO.

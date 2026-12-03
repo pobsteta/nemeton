@@ -100,7 +100,23 @@ voie indicative actuelle.
 4. **Caractéristiques** : CRswir_1..67 puis CRre_1..67, sur les bandes interpolées.
 5. **Prédiction** : 1000 arbres, votes sur 1000, classe = argmax.
 6. **Sorties** : mêmes fichiers, mêmes noms, mêmes tags que la voie IOTA² ; `run_meta.json`
-   porte `moteur = "natif"`.
+   porte `moteur = "natif"` et la liste des tuiles.
+7. **Plusieurs tuiles** (décision de Pascal du 2026-12-03) : chaque tuile MGRS se calcule sur
+   sa propre grille (B2 de sa première date), avec ses propres scènes et le même modèle, puis la
+   carte de la zone est assemblée **comme IOTA²** : un `gdalwarp` par fichier de sortie
+   (`assemble_tile_merge()` de `iota2/common/file_utils.py`, appelé par
+   `iota2/validation/classification_shaping.py`, lecture seule, rien n'est copié), les rasters
+   des tuiles dans l'ordre des noms de tuile, `-srcnodata 0`, `-tr` à la résolution de sortie
+   (10 m), pas de `-t_srs` (projection de la première entrée), pas de `-te` (emprise = union,
+   origine au coin haut-gauche de l'union), plus proche voisin, même type de donnée. Règle sur
+   la zone commune : **la dernière tuile (ordre des noms) l'emporte là où sa valeur n'est pas 0** ;
+   un 0 (NoData) d'une tuile suivante laisse la valeur précédente, couche par couche pour la
+   carte de probabilité. Implémentation : `.reconfort_natif_assembler()`
+   (`R/reconfort_natif_assembler.R`), testée sur deux tuiles synthétiques qui se chevauchent.
+8. **Diagnostic pixel** (décision de Pascal du 2026-12-03) : le bundle `crswir_stack.tif`,
+   `crre_stack.tif`, `run_meta.json` que lit `read_reconfort_pixel_series()` (donc l'application,
+   sans changement) est écrit comme sur la voie IOTA², au même emplacement
+   (`zone_<id>/run_<run_id>/`), à partir des scènes ingérées ; `features_bundle` n'est plus NA.
 
 ### 5.2 Ce qui va en Rust (ADR 0003 : repli R pur obligatoire)
 
