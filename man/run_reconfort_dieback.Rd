@@ -225,15 +225,15 @@ option on, pass `source_s2` in every call. See [s2_source_resoudre()],
 [s2_dossier_source()].}
 
 \item{moteur}{Classification engine (spec 074). `"iota2"` (default): the
-  IOTA2 chain, unchanged. `"natif"`: the native chain, without conda, IOTA2 or
-  OTB -- per-date mask, bicubic resampling, linear gap-filling, the SharkRF
-  model in R (Rust when compiled), all by row blocks (one date open at a time,
-  memory set by the block, not by the tile). The ingestion (`acquisition`) is
-  unchanged. Outputs have the file names of the IOTA2 route and
-  `run_meta.json` records `moteur = "natif"` (the key is absent for
-  `"iota2"`). One MGRS tile per run. With `acquisition = "sen2cor"` (chosen or
-  by fallback) the indicative Sen2Cor route is used as before and `moteur` has
-  no effect.}
+IOTA2 chain, unchanged. `"natif"`: the native chain, without conda, IOTA2 or
+OTB -- per-date mask, bicubic resampling, linear gap-filling, the SharkRF
+model in R (Rust when compiled), all by row blocks (one date open at a time,
+memory set by the block, not by the tile). The ingestion (`acquisition`) is
+unchanged. Outputs have the file names of the IOTA2 route and
+`run_meta.json` records `moteur = "natif"` (the key is absent for
+`"iota2"`). One MGRS tile per run. With `acquisition = "sen2cor"` (chosen or
+by fallback) the indicative Sen2Cor route is used as before and `moteur` has
+no effect.}
 }
 \value{
 Invisibly, a list: `status` (`"completed"` or

@@ -8,16 +8,23 @@ nc_raster <- function(vals, nr = 6, nc = 8, res = 10, x0 = 840000, y0 = 6690000)
   r
 }
 
-# Scene MAJA minimale : six bandes FRE + B2 + trois masques R1.
-nc_scene <- function(racine, jour, bandes, clm = NULL, nr = 6, nc = 8) {
+# Scene MAJA minimale : six bandes FRE + B2 + trois masques R1. `bandes` : valeur
+# constante ou vecteur de n valeurs par bande ; `res_bandes` : resolution des six
+# bandes (B2 et masques restent a 10 m, comme une vraie scene).
+nc_scene <- function(racine, jour, bandes, clm = NULL, nr = 6, nc = 8, res_bandes = 10,
+                     sat = "A") {
   n <- nr * nc
-  pre <- sprintf("SENTINEL2A_%s-104753-241_L2A_T31TFN_C_V4-0", jour)
+  pre <- sprintf("SENTINEL2%s_%s-104753-241_L2A_T31TFN_C_V4-0", sat, jour)
   sc <- file.path(racine, pre)
   dir.create(file.path(sc, "MASKS"), recursive = TRUE)
   for (b in c("B2", names(bandes))) {
-    v <- if (b == "B2") rep(500, n) else rep(bandes[[b]], n)
-    terra::writeRaster(nc_raster(v, nr, nc), file.path(sc, sprintf("%s_FRE_%s.tif", pre, b)),
-                       datatype = "INT2S")
+    if (b == "B2") {
+      r <- nc_raster(rep(500, n), nr, nc)
+    } else {
+      f <- res_bandes / 10
+      r <- nc_raster(rep_len(bandes[[b]], (nr / f) * (nc / f)), nr / f, nc / f, res = res_bandes)
+    }
+    terra::writeRaster(r, file.path(sc, sprintf("%s_FRE_%s.tif", pre, b)), datatype = "INT2S")
   }
   for (m in c("CLM_R1", "SAT_R1", "EDG_R1")) {
     v <- rep(0, n)
@@ -105,11 +112,12 @@ test_that("carte native de bout en bout sur un petit bloc, blocs de lignes = un 
   for (k in names(r1)[-1L]) {
     expect_equal(terra::values(terra::rast(r1[[k]])), terra::values(terra::rast(r2[[k]])))
   }
-  cl <- terra::values(terra::rast(r1$classif), mat = FALSE)
+  # NoData = 0 comme IOTA2 : un 0 se lit NA
+  cl <- terra::values(terra::rast(r1$classif), mat = FALSE); cl[is.na(cl)] <- 0
   expect_true(all(cl[11:48] == 0))      # hors masque
   expect_true(all(cl[1:10] %in% 1:3))   # dans le masque, y compris sous le nuage
   expect_equal(length(unique(cl[1:10])), 1L)  # series identiques une fois comblees
-  p <- terra::values(terra::rast(r1$probability))
+  p <- terra::values(terra::rast(r1$probability)); p[is.na(p)] <- 0
   expect_true(all(rowSums(p[1:10, ]) == 1000))
   expect_equal(terra::nlyr(terra::rast(r1$probability)), 3L)
 })
@@ -170,4 +178,112 @@ test_that("run_reconfort_dieback(moteur = 'natif') : pas d'IOTA2, run_meta.json 
   expect_error(run_reconfort_dieback(
     con = con, zone_id = 7L, cache_dir = cache, s2_year = 2024L,
     tiles = c("T31UDP", "T31TFN"), quiet = TRUE, moteur = "natif"), "one MGRS tile")
+})
+
+test_that("scenes : une scene vue par deux chemins ne compte qu'une fois, sans borne de dates", {
+  r1 <- withr::local_tempdir(); r2 <- withr::local_tempdir()
+  bd <- list(B4 = 800, B5 = 800, B6 = 800, B8A = 800, B11 = 800, B12 = 800)
+  for (r in c(r1, r2)) nc_scene(r, "20250115", bd)   # meme scene, deux dossiers
+  nc_scene(r1, "20261117", bd)                       # apres la derniere date de grille
+  s <- .reconfort_natif_scenes(c(r1, r2))
+  expect_equal(s$date, as.Date(c("2025-01-15", "2026-11-17")))
+})
+
+test_that("une scene apres la derniere date de grille change la valeur interpolee (comme IOTA2)", {
+  d0 <- as.Date("2026-01-01")
+  v <- function(dobs, val) {
+    .reconfort_natif_gapfill_r(matrix(val, 1), matrix(TRUE, 1, length(val)), d0 + dobs, d0 + 10,
+                               "aucune")
+  }
+  expect_equal(as.vector(v(0, 100)), 100)
+  expect_equal(as.vector(v(c(0, 20), c(100, 300))), 200)
+})
+
+test_that("marge du bicubique : un bloc d'une ligne = le bloc entier, bandes aleatoires, 10 m et 20 m", {
+  set.seed(7)
+  for (res in c(10, 20)) {
+    racine <- withr::local_tempdir()
+    nr <- 12; nc <- 16
+    bd <- lapply(1:6, function(i) round(stats::runif(nr * nc, 300, 4000)))
+    names(bd) <- c("B4", "B5", "B6", "B8A", "B11", "B12")
+    sc <- nc_scene(racine, "20250101", bd, nr = nr, nc = nc, res_bandes = res)
+    src <- terra::rast(.reconfort_natif_fichier_bande(sc, "B4"))
+    gab <- nc_raster(rep(0, nr * nc), nr, nc)
+    ex <- as.vector(terra::ext(gab))
+    entier <- .reconfort_natif_lire_cubique(src, gab)
+    lignes <- unlist(lapply(seq_len(nr), function(i) {
+      bl <- terra::rast(xmin = ex[1], xmax = ex[2], ymin = ex[4] - i * 10, ymax = ex[4] - (i - 1) * 10,
+                        nrows = 1, ncols = nc, crs = terra::crs(gab))
+      .reconfort_natif_lire_cubique(src, bl)
+    }))
+    expect_equal(lignes, entier)
+  }
+})
+
+test_that("carte native : blocs d'une ligne = un seul bloc avec bandes aleatoires a 20 m", {
+  set.seed(11)
+  racine <- withr::local_tempdir()
+  nr <- 6; nc <- 8
+  for (j in c("20250101", "20250201", "20250301")) {
+    bd <- lapply(1:6, function(i) round(stats::runif((nr / 2) * (nc / 2), 300, 4000)))
+    names(bd) <- c("B4", "B5", "B6", "B8A", "B11", "B12")
+    nc_scene(racine, j, bd, res_bandes = 20)
+  }
+  scenes <- .reconfort_natif_scenes(racine)
+  testthat::local_mocked_bindings(
+    .reconfort_dates_grille = function(...) as.Date(c("2025-01-15", "2025-02-15")))
+  grille <- .reconfort_natif_fichier_bande(scenes$dossier[1L], "B2")
+  m4 <- nc_modele(); m4$n_vars <- 4L
+  r1 <- .reconfort_carte_natif(scenes, m4, grille, NULL, 2025L, "v3", withr::local_tempdir(),
+                               px_bloc = 8L, quiet = TRUE)
+  r2 <- .reconfort_carte_natif(scenes, m4, grille, NULL, 2025L, "v3", withr::local_tempdir(),
+                               quiet = TRUE)
+  for (k in names(r1)[-1L]) {
+    expect_equal(terra::values(terra::rast(r1[[k]])), terra::values(terra::rast(r2[[k]])))
+  }
+  expect_gt(length(unique(as.vector(terra::values(terra::rast(r1$probability))))), 2L)
+})
+
+test_that("sorties : types et NoData d'IOTA2 (Byte, Byte, Int16 x3 ; NoData 0)", {
+  racine <- withr::local_tempdir()
+  bd <- list(B4 = 800, B5 = 900, B6 = 1000, B8A = 3000, B11 = 1500, B12 = 700)
+  nc_scene(racine, "20250101", bd); nc_scene(racine, "20250201", bd)
+  scenes <- .reconfort_natif_scenes(racine)
+  testthat::local_mocked_bindings(
+    .reconfort_dates_grille = function(...) as.Date(c("2025-01-15", "2025-02-15")))
+  m4 <- nc_modele(); m4$n_vars <- 4L
+  r <- .reconfort_carte_natif(scenes, m4, .reconfort_natif_fichier_bande(scenes$dossier[1L], "B2"),
+                              NULL, 2025L, "v3", withr::local_tempdir(), quiet = TRUE)
+  types <- c(classif = "INT1U", classif_masked = "INT1U", probability = "INT2S",
+             probability_masked = "INT2S", continuous_score = "INT2S")
+  for (k in names(types)) {
+    x <- terra::rast(r[[k]])
+    expect_identical(unname(terra::datatype(x))[1L], unname(types[[k]]))
+    expect_true(any(grepl("NoData Value=0", terra::describe(r[[k]]), fixed = TRUE)))
+  }
+})
+
+test_that("taille de bloc : suit le nombre de dates et tient le budget memoire", {
+  px_263 <- .reconfort_natif_px_bloc(263L, 67L, 1500)
+  px_30 <- .reconfort_natif_px_bloc(30L, 67L, 1500)
+  expect_lt(px_263, px_30)
+  expect_lt(px_263 * (263 * 52), 1500e6)
+  expect_gt(px_263, 1000L)
+})
+
+test_that("moteur natif : AOI a cheval sur deux tuiles (tiles = NULL) refusee", {
+  skip_if_not_installed("RSQLite")
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  withr::defer(DBI::dbDisconnect(con))
+  testthat::local_mocked_bindings(
+    .get_zone_aoi = function(...) sf::st_sfc(sf::st_polygon(list(
+      rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1), c(0, 0)))), crs = 4326),
+    reconfort_aoi_tiles = function(...) c("T31TFN", "T31UDP"),
+    ensure_reconfort_model = function(...) { p <- tempfile(); writeLines("m", p); p },
+    ensure_reconfort_oso_mask = function(...) { p <- tempfile(); writeLines("m", p); p },
+    .reconfort_stac_sonde_une = function(...) list(statut = 200L, cause = NA_character_),
+    reconfort_ingest_s2 = function(...) stop("l'ingestion ne doit pas etre atteinte"))
+  expect_error(run_reconfort_dieback(con = con, zone_id = 7L, cache_dir = withr::local_tempdir(),
+                                     s2_year = 2024L, quiet = TRUE, moteur = "natif"),
+               "one MGRS tile")
 })

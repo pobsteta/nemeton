@@ -506,21 +506,41 @@ bandes bicubiques (etape 2) ; gap-filling lineaire et caracteristiques (etape 3)
 masque x dates x six bandes, ~13 Ko par pixel pour 269 dates), pas celle de la tuile.
 
 **Choix tranches (delegation du 2026-11-18)** : grille de reference = B2 de la premiere date (comme IOTA2) ;
-fenetre de scenes = grille de dates du modele ; `run_meta.json` : `moteur` seulement pour `natif` ; une seule
-tuile MGRS par run (erreur claire) ; pas de bundle de caracteristiques pour le diagnostic pixel en natif
-(`features_bundle = NA`) ; sorties brutes et masquees identiques (hors masque = 0).
+**toutes les scenes ingerees**, sans borne a la grille de dates du modele (IOTA2 interpole avec ses 263 dates
+d'entree, dont les 8 apres le 2026-10-23 : `Sentinel2_T31TFN_input_dates.txt` finit au 20261117), dedoublonnees
+par nom de scene ; taille de bloc deduite d'un budget memoire (`budget_mo`, 1500 Mo) divise par le cout par pixel
+(nombre de dates compris), donc un pic independant du nombre de dates ; sorties alignees sur IOTA2 : Byte, Byte,
+Int16 x 3 et **NoData = 0** sur les cinq fichiers (un 0 se lit NA) ; `run_meta.json` : `moteur` seulement pour
+`natif`.
 
-**Mesures du par. 6 sur la zone 76 : a produire.** Le calcul complet (tous les pixels du masque
-`oso_broadleaf_zone_76.tif`, nombre a compter) est lance par l'orchestrateur sous controle de charge :
+**Questions de sens laissees ouvertes a Pascal (comportement actuel garde, non tranche)** : (1) une seule tuile
+MGRS par run en natif (erreur claire sinon, y compris quand les tuiles sont deduites de l'AOI) ; (2) pas de
+bundle de caracteristiques pour le diagnostic pixel en natif (`features_bundle = NA`) ; (3) carte brute a 0 hors du
+masque OSO (IOTA2 classe toute l'image, le masque n'est applique qu'aux fichiers `masked`).
+
+**Quatrieme seuil (masque binaire par date >= 99,9 %)** : mesure a l'etape 1 sur les 263 masques
+`*_BINARY_MASK.tif` de la zone 76 : **100 % de pixels identiques pour chacune des 263 dates** (0 pixel different,
+voir « Etape 1 »). La regle n'a pas change depuis ; l'etape 5 la reutilise telle quelle.
+
+**Controle de bout en bout sur une petite fenetre (mission 144, avant la mesure complete).** Fenetre de 20 x 60
+cellules de la zone 76 (390 pixels du masque OSO), 263 scenes, bloc par defaut :
+classe identique **100 %**, ecart moyen des votes **0**, parts des classes 1/2/3 identiques (94,87 / 5,13 /
+0 %), 74 s, pic RSS 974 Mo. C'est un controle que le script tourne, pas la mesure du par. 6.
+
+**Mesures du par. 6 sur la zone 76 entiere : a produire.** Calcul complet (tous les pixels du masque
+`mask_oso_deciduous_compress.tif`, 520 591 pixels) lance par l'orchestrateur sous controle de charge :
 
 ```
+R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
 /usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
-  ~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943 \
-  <model_1_seed_0.txt v3> <oso_broadleaf_zone_76.tif> etape5_zone76.tsv
+  $R/s2_download/extracted \
+  $R/results/iota2_results_classif_labels-z76-S2_2026/final \
+  <model_1_seed_0.txt du v3> $R/masks/mask_oso_deciduous_compress.tif <sortie_dir>
 ```
 
-Il rend : pixels du masque, classe identique (seuil >= 99 %), ecart absolu moyen des votes (<= 5), parts des
-classes 1/2/3 des deux cartes (ecart <= 0,5 point), temps, pic memoire (cible <= 4 Go). Le masque binaire par date
-(>= 99,9 %) est celui de l'etape 1, inchange. **Aucun resultat n'est annonce ici tant que ce calcul n'est pas fait.**
-Temps attendu (etape 4) : 163 s par million de pixels et par fil ; prevoir de ne predire que les pixels du masque
-(c'est le cas) et de paralleliser par blocs si la tuile est grande (non fait dans cette mission).
+Le script (lecture seule sur la reference) ecrit la carte native et `<sortie_dir>/etape5.tsv` : pixels du masque,
+nombre de scenes, classe identique (seuil >= 99 %), ecart absolu moyen des votes (<= 5), parts et ecarts des
+classes 1/2/3 (<= 0,5 point), temps, pic RSS (cible <= 4 Go ; `/usr/bin/time -v` fait foi). Les votes sont lus dans
+`ProbabilityMap_seed_0.tif` (brut, comme a l'etape 3) : `Final_Proba_map_masked2026.tif` declare NoData = 0 et lit
+NA les 75 pixels du masque a 0 vote ; dans les deux cartes NA est ramene a 0. **Aucun resultat complet n'est
+annonce ici tant que ce calcul n'est pas fait.**

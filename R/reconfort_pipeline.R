@@ -1022,9 +1022,6 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     begin("env")
     env <- NA_character_
     conda_bin <- NULL
-    if (natif_demande && !voie_sen2cor && length(tiles) > 1L) {
-      cli::cli_abort("{.code moteur = \"natif\"} handles one MGRS tile per run ({length(tiles)} given).")
-    }
     if (!voie_sen2cor && (!natif_demande || identical(acquisition, "archive"))) {
       env_essai <- tryCatch(
         .ensure_reconfort_python(
@@ -1116,6 +1113,11 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
         cli::cli_abort("Zone {.val {zone_id}} resolved to no Sentinel-2 tile.")
       }
       .reconfort_check_tiles(tiles)
+    }
+    # Moteur natif : une seule tuile MGRS par run (question ouverte, spec 074).
+    # Verifie apres la deduction des tuiles depuis l'AOI, pas seulement sur `tiles`.
+    if (natif_demande && !voie_sen2cor && length(tiles) > 1L) {
+      cli::cli_abort("{.code moteur = \"natif\"} handles one MGRS tile per run ({length(tiles)} given).")
     }
 
     # PHASE 5 — ingest S2 ------------------------------------------
@@ -1328,9 +1330,9 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       begin("stage")
       modele_rf <- reconfort_sharkrf_lire(model_path,
                                           cache_dir = file.path(reconfort_racine(), "reconfort", "sharkrf"))
-      dates_g <- .reconfort_dates_grille(s2_year, v_model)
-      scenes_n <- .reconfort_natif_scenes(extracted, debut = dates_g[[1L]],
-                                          fin = dates_g[[length(dates_g)]])
+      # Toutes les scenes ingerees, comme IOTA2 (qui interpole avec chaque date
+      # d'entree, y compris apres la derniere date de grille du modele).
+      scenes_n <- .reconfort_natif_scenes(extracted)
       begin("mapprod")
       rasters_sc <- .reconfort_carte_natif(
         scenes = scenes_n, modele = modele_rf,

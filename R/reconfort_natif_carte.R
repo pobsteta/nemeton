@@ -17,18 +17,30 @@
 }
 
 # Scenes (dossiers) sous les dossiers extraits, avec leur date, triees. Une scene
-# = le dossier d'un fichier `*_FRE_B4.tif`. `debut` / `fin` bornent les dates.
+# = le dossier d'un fichier `*_FRE_B4.tif`, dedoublonnee par nom de scene. `debut` /
+# `fin` bornent les dates (NULL = toutes, comme IOTA2 : le pipeline ne borne pas).
 .reconfort_natif_scenes <- function(racines, debut = NULL, fin = NULL) {
   f <- unlist(lapply(racines, list.files, pattern = "_FRE_B4\\.tif$",
                      recursive = TRUE, full.names = TRUE), use.names = FALSE)
   if (!length(f)) cli::cli_abort("No MAJA scene (*_FRE_B4.tif) under {.path {racines}}.")
   d <- do.call(c, lapply(f, .reconfort_natif_date_scene))
-  ok <- !is.na(d)
+  # Une meme scene vue par deux chemins (lien symbolique, dossiers recouvrants) ne
+  # compte qu'une fois : cle = nom de la scene (satellite, date, tuile).
+  cle <- sub("_FRE_B4\\.tif$", "", basename(f))
+  ok <- !is.na(d) & !duplicated(cle)
   if (!is.null(debut)) ok <- ok & d >= debut
   if (!is.null(fin)) ok <- ok & d <= fin
   if (!any(ok)) cli::cli_abort("No scene falls in the analysis window.")
   o <- order(d[ok])
   data.frame(date = d[ok][o], dossier = dirname(f[ok][o]), stringsAsFactors = FALSE)
+}
+
+# Cellules par bloc pour tenir `budget_mo` : par pixel, 6 bandes x J dates en double
+# + masque de validite (4 o) + 6 bandes comblees + caracteristiques (double, copie
+# float32, votes), tous pixels comptes comme pris (cas le plus defavorable).
+.reconfort_natif_px_bloc <- function(J, G, budget_mo = 1500) {
+  octets <- J * (6 * 8 + 4) + G * (6 * 8 + 2 * 8 * 2 + 2 * 4) + 200
+  max(1000L, as.integer(budget_mo * 1e6 / octets))
 }
 
 # Aller-retour 4 octets : IOTA2 et OTB classent en float32 (mission 143).
@@ -72,15 +84,18 @@
 #' @param masque_path Mask raster (non-zero = classify), any CRS; `NULL` = all.
 #' @param s2_year,v_model Year and model (date grid).
 #' @param final_dir Output directory.
-#' @param px_bloc Target number of grid cells per block (rows = `px_bloc %/%
-#'   ncol`, at least 1).
+#' @param px_bloc Grid cells per block (rows = `px_bloc %/% ncol`, at least 1).
+#'   `NULL` (default): derived from `budget_mo` and the number of dates, see
+#'   `.reconfort_natif_px_bloc()`.
+#' @param budget_mo Memory budget of the per-block matrices, in MB (default 1500,
+#'   well under the 4 GB peak target of spec 074 section 7).
 #' @param quiet Suppress progress messages.
 #' @return The list of output rasters (same fields as the IOTA2 route).
 #' @keywords internal
 #' @noRd
 .reconfort_carte_natif <- function(scenes, modele, grille, masque_path, s2_year,
-                                   v_model = "v3", final_dir, px_bloc = 100000L,
-                                   quiet = FALSE) {
+                                   v_model = "v3", final_dir, px_bloc = NULL,
+                                   budget_mo = 1500, quiet = FALSE) {
   dates_grille <- .reconfort_dates_grille(s2_year, v_model)
   if (length(dates_grille) * 2L != modele$n_vars) {
     cli::cli_abort("The date grid gives {2L * length(dates_grille)} features, the model expects {modele$n_vars}.")
@@ -94,6 +109,9 @@
   K <- length(modele$classes)
   J <- nrow(scenes)
   msk <- if (is.null(masque_path)) NULL else terra::rast(masque_path)
+  if (is.null(px_bloc)) {
+    px_bloc <- .reconfort_natif_px_bloc(J, length(dates_grille), budget_mo)
+  }
   lignes <- max(1L, as.integer(px_bloc) %/% nc)
   y <- as.character(s2_year)
 
@@ -101,13 +119,15 @@
   noms <- list(
     classif = list(f = "Classif_Seed_0.tif", t = "INT1U", n = 1L),
     classif_masked = list(f = sprintf("Final_Classif_masked_%s.tif", y), t = "INT1U", n = 1L),
-    probability = list(f = "ProbabilityMap_seed_0.tif", t = "INT2U", n = K),
+    probability = list(f = "ProbabilityMap_seed_0.tif", t = "INT2S", n = K),
     probability_masked = list(f = sprintf("Final_Proba_map_masked%s.tif", y), t = "INT2S", n = K),
     continuous_score = list(f = sprintf("Final_continuous_score_masked%s.tif", y), t = "INT2S", n = 1L))
   sortie <- lapply(noms, function(s) {
     r <- terra::rast(gab, nlyrs = s$n)
     p <- file.path(final_dir, s$f)
-    terra::writeStart(r, p, overwrite = TRUE, datatype = s$t, gdal = c("COMPRESS=LZW"))
+    # Comme IOTA2 : NoData = 0 sur les cinq fichiers (0 = hors masque / sans vote).
+    terra::writeStart(r, p, overwrite = TRUE, datatype = s$t, NAflag = 0,
+                      gdal = c("COMPRESS=LZW"))
     list(r = r, p = p)
   })
   ouvert <- TRUE

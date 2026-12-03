@@ -1,39 +1,70 @@
-# Mesure etape 5 (mission 144) : carte native complete d'une tuile et criteres du par. 6.
-# Usage (a lancer sous le controle de charge, hors tests) :
-#   Rscript etape5_carte.R <ref_iota2> <modele> <masque_oso> <sortie.tsv> [px_bloc]
-# <ref_iota2> = dossier de reference fige (zone 76) : contient les scenes d'entree
-# (*_FRE_B4.tif ...), `final/Classif_Seed_0.tif`, `final/Final_Proba_map_masked2026.tif`
-# et les `*_BINARY_MASK.tif`. Lecture seule : rien n'est ecrit dedans.
-# Sous /usr/bin/time -v pour le pic memoire du processus. Les donnees de reference
-# ne sont pas versionnees. Mesure, pas promesse (spec 074 7).
+# Mesure etape 5 (mission 144) : carte native d'une tuile et criteres du par. 6.
+#
+# Usage :
+#   Rscript etape5_carte.R <scenes> <final_iota2> <modele> <masque_oso> <sortie_dir> [fenetre]
+#     <scenes>       dossier des scenes MAJA (un seul : `<ref>/s2_download/extracted`)
+#     <final_iota2>  `final/` d'IOTA2 (`<ref>/results/iota2_results_classif_labels-z76-S2_2026/final`)
+#     <modele>       model_1_seed_0.txt du v3
+#     <masque_oso>   `<ref>/masks/mask_oso_deciduous_compress.tif` (520 591 pixels)
+#     <sortie_dir>   dossier de sortie (carte native + `etape5.tsv`), cree s'il manque
+#     [fenetre]      optionnel `ligne0,nlignes,col0,ncols` (en cellules) : petite fenetre de controle
+#
+# Commande exacte de la mesure complete (zone 76), a lancer par l'orchestrateur sous controle
+# de charge ; /usr/bin/time -v reste la reference du pic memoire :
+#   R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
+#   /usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+#     $R/s2_download/extracted \
+#     $R/results/iota2_results_classif_labels-z76-S2_2026/final \
+#     <model_1_seed_0.txt v3> $R/masks/mask_oso_deciduous_compress.tif <sortie_dir>
+#
+# Choix : les scenes sont celles du pipeline (`.reconfort_natif_scenes()`, toutes les dates,
+# dedoublonnees, sans borne) ; les votes sont lus dans `ProbabilityMap_seed_0.tif` (brut,
+# comme a l'etape 3) car `Final_Proba_map_masked2026.tif` declare NoData = 0 et lit NA les
+# pixels sans vote ; dans les deux cartes, NA est ramene a 0. Lecture seule sur la reference.
+# Les donnees de reference ne sont pas versionnees. Mesure, pas promesse (spec 074 7).
 a <- commandArgs(TRUE)
+if (length(a) < 5L) stop("usage : voir l'en-tete du script")
 suppressMessages(devtools::load_all(quiet = TRUE))
-ref <- a[[1]]; px <- if (length(a) >= 5) as.integer(a[[5]]) else 100000L
-modele <- reconfort_sharkrf_lire(a[[2]], cache_dir = tempdir())
-scenes <- .reconfort_natif_scenes(ref, debut = as.Date("2025-01-01"), fin = as.Date("2026-10-29"))
-grille <- .reconfort_natif_fichier_bande(scenes$dossier[[1]], "B2")
-sortie <- file.path(tempdir(), "final")
-t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, a[[3]], 2026L, "v3",
-                                             sortie, px_bloc = px, quiet = TRUE))[["elapsed"]]
-gc_max <- sum(gc(reset = FALSE)[, 6])
+dir.create(a[[5]], recursive = TRUE, showWarnings = FALSE)
+modele <- reconfort_sharkrf_lire(a[[3]], cache_dir = tempdir())
+scenes <- .reconfort_natif_scenes(a[[1]])
+grille <- terra::rast(.reconfort_natif_fichier_bande(scenes$dossier[[1]], "B2"))
+if (length(a) >= 6L && nzchar(a[[6]])) {
+  w <- as.integer(strsplit(a[[6]], ",")[[1]])  # ligne0, nlignes, col0, ncols
+  rx <- terra::res(grille)[1]; ry <- terra::res(grille)[2]; e <- terra::ext(grille)
+  grille <- terra::crop(grille, terra::ext(
+    e[1] + (w[3] - 1) * rx, e[1] + (w[3] - 1 + w[4]) * rx,
+    e[4] - (w[1] - 1 + w[2]) * ry, e[4] - (w[1] - 1) * ry))
+}
+sortie <- file.path(a[[5]], "final")
+t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, a[[4]], 2026L, "v3",
+                                             sortie, quiet = TRUE))[["elapsed"]]
+# Pic memoire du processus (VmHWM), en Mo.
+hwm <- grep("^VmHWM", readLines("/proc/self/status"), value = TRUE)
+pic_mo <- as.numeric(gsub("[^0-9]", "", hwm)) / 1024
+
 # Comparaison aux sorties d'IOTA2 sur tous les pixels du masque OSO.
+ref <- function(f) terra::crop(terra::rast(file.path(a[[2]], f)), terra::ext(grille))
 cl_n <- terra::values(terra::rast(r$classif), mat = FALSE)
-cl_i <- terra::values(terra::rast(file.path(ref, "final", "Classif_Seed_0.tif")), mat = FALSE)
-pr_n <- terra::values(terra::rast(r$probability_masked))
-pr_i <- terra::values(terra::rast(file.path(ref, "final", "Final_Proba_map_masked2026.tif")))
-oso <- terra::values(terra::project(terra::rast(a[[3]]), terra::rast(r$classif), method = "near"),
-                     mat = FALSE) != 0 & !is.na(cl_i)
+cl_i <- terra::values(ref("Classif_Seed_0.tif"), mat = FALSE)
+pr_n <- terra::values(terra::rast(r$probability))
+pr_i <- terra::values(ref("ProbabilityMap_seed_0.tif"))
+cl_n[is.na(cl_n)] <- 0; cl_i[is.na(cl_i)] <- 0; pr_n[is.na(pr_n)] <- 0; pr_i[is.na(pr_i)] <- 0
+oso <- terra::values(terra::project(terra::rast(a[[4]]), terra::rast(grille), method = "near"),
+                     mat = FALSE)
+oso <- !is.na(oso) & oso != 0
 n <- sum(oso)
-res <- c(pixels_masque = n,
+res <- c(pixels_masque = n, scenes = nrow(scenes),
          classe_identique_pct = 100 * mean(cl_n[oso] == cl_i[oso]),
          ecart_votes_moyen = mean(abs(pr_n[oso, ] - pr_i[oso, ])),
-         temps_s = t, pic_R_Mo_gc = gc_max)
+         temps_s = t, pic_rss_mo = pic_mo)
 for (k in 1:3) {
   res[sprintf("part_classe%d_native_pct", k)] <- 100 * mean(cl_n[oso] == k)
   res[sprintf("part_classe%d_iota2_pct", k)] <- 100 * mean(cl_i[oso] == k)
+  res[sprintf("ecart_classe%d_points", k)] <- res[sprintf("part_classe%d_native_pct", k)] -
+    res[sprintf("part_classe%d_iota2_pct", k)]
 }
-# Masque binaire par date : a comparer aux `*_BINARY_MASK.tif` (mesure de l'etape 1,
-# `etape1_masque.R`), inchange ici.
-write.table(data.frame(mesure = names(res), valeur = unname(res)), a[[4]],
-            sep = "\t", quote = FALSE, row.names = FALSE)
+# Masque binaire par date : mesure a l'etape 1 (263 masques), inchangee ici.
+write.table(data.frame(mesure = names(res), valeur = unname(res)),
+            file.path(a[[5]], "etape5.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 print(res)
