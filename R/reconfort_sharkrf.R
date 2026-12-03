@@ -9,8 +9,9 @@
 # documente par Shark) : trois lignes d'en-tete, puis 3 lignes par arbre :
 #   ligne de noeuds : numero, N, trois jetons, puis N quadruplets
 #                     (attribut, seuil, fils gauche, fils droit) ;
-#   ligne de classes : numero, nombre de feuilles L, puis une classe (0-based)
-#                     par feuille ;
+#   ligne de classes : numero, nombre de feuilles L, un 0, puis les L classes
+#                     (0-based, une par feuille), puis le nombre de variables
+#                     (134 pour le v3 ; "0 0" de plus pour le 1er arbre) ;
 #   ligne de 5 jetons.
 # Une feuille a un fils gauche egal a 0 et un fils droit egal a son numero de
 # feuille. Descente : x[attribut] <= seuil -> gauche, sinon droite. Un vote par
@@ -182,10 +183,10 @@ reconfort_sharkrf_lire <- function(path, cache_dir = NULL) {
   q <- matrix(tok[debut:(debut + 4L * n - 1L)], ncol = 4L, byrow = TRUE)
   dl <- scan(text = lcl, what = integer(), quiet = TRUE)
   nl <- dl[[2L]]
-  if (is.na(nl) || nl < 1L || length(dl) < 2L + nl) {
+  if (is.na(nl) || nl < 1L || length(dl) < 3L + nl) {
     .reconfort_sharkrf_erreur(sprintf("class line of tree %d is shorter than announced.", k))
   }
-  cls <- dl[3:(2L + nl)]
+  cls <- dl[4:(3L + nl)]  # dl[3] est un 0 de tete, pas une classe
   feuille <- q[, 3L] == 0
   if (sum(feuille) != nl || anyNA(cls)) {
     .reconfort_sharkrf_erreur(sprintf("leaf count of tree %d does not match its class line.", k))

@@ -384,67 +384,70 @@ Pascal (porte par l'orchestrateur).
 noyau de Keys ecrit a part, faute d'avoir repere les `*_FRE_STACK.tif` ; elle ne prouvait rien sur
 OTB et est dans l'historique (commit 603015c). Son hypothese sur le NoData est fausse.
 
-## Etape 3 — Gap-filling lineaire (mission 142, 2026-12-03)
+## Etape 3 — Gap-filling lineaire (mission 142, 2026-12-03, reprise 1)
 
-**Verdict : les seuils du § 6 ne sont PAS tenus. La mission s'arrete la ; aucune mission 143 sans decision de Pascal.**
+**Verdict : les trois seuils du § 6 sont tenus sur l'echantillon de 1000 pixels** (classe identique
+99,7 % pour 99 % exige ; ecart moyen des votes 1,17 pour 5 ; repartition 0,2 point au pire pour 0,5).
+La premiere version de ce rapport concluait a 64,4 % et « cause non identifiee » : elle etait fausse,
+l'ecart venait d'un **bogue du lecteur SharkRF** (mission 095), pas du gap-filling.
+
+**Cause du premier ecart.** La ligne des classes d'un arbre du modele s'ecrit : numero, nombre de
+feuilles L, **un 0**, les L classes, puis 134 (« 0 0 » de plus pour le 1er arbre). `reconfort_sharkrf_lire()`
+lisait les classes a partir du 3e jeton, donc prenait le 0 de tete : chaque feuille recevait la classe de sa
+voisine. Corrige a partir du 4e jeton (`R/reconfort_sharkrf.R`), commentaire de format et controle de
+longueur compris ; la fixture des tests, qui avait la meme erreur, est refaite au vrai format. Verifie
+par le relecteur : le predicteur R egale `otbcli_ImageClassifier` a 100 %, et le gap-filling egale
+`otbcli_ImageTimeSeriesGapFilling` a 100 % (fenetre 80 x 80 de la zone 76). **Consequence** : les sorties de
+la voie `acquisition = "sen2cor"` produites avant ce correctif sont fausses et sont a refaire.
 
 **Fonctions** (internes, non branchees sur `run_reconfort_dieback()`) : `.reconfort_natif_gapfill()`
 (`R/reconfort_natif_gapfilling.R`) choisit le noyau Rust `rust_gapfill_lineaire` (`src/rust/src/gapfill.rs`)
 s'il est compile, le repli R `.reconfort_natif_gapfill_r()` sinon (`NEMETON_NO_RUST=1` ou
-`options(nemeton.rust = FALSE)`). Regles de la spec § 4, codees telles quelles : interpolation lineaire sur
-les dates valides, bord prolonge par la valeur voisine, pixel sans date valide a 0, entree rangee avant la
-sortie a date egale, conversion entiere avant les indices. `.reconfort_natif_caracteristiques()` enchaine
-gap-filling des six bandes, puis `reconfort_caracteristiques_v3()` (134 variables), puis
-`reconfort_sharkrf_predire()`. R et Rust rendent des matrices **identiques** (`expect_identical`, 300
-pixels x 40 dates, trois modes de conversion, y compris un pixel sans date valide).
+`options(nemeton.rust = FALSE)`). Regles de la spec § 4 telles quelles. R et Rust rendent des matrices
+**identiques** (`expect_identical`, 300 pixels x 40 dates, trois modes de conversion, un pixel sans date
+valide). `.reconfort_natif_caracteristiques()` enchaine gap-filling des six bandes puis
+`reconfort_caracteristiques_v3()` (134 variables, `min_obs = 2L` explicite) ; **c'est le script de mesure**
+(`mesures/etape3_gapfilling.R`), et non cette fonction, qui appelle `reconfort_sharkrf_predire()`.
 
-**Mesure** : `mesures/etape3_gapfilling.R` (resultats bruts `mesures/etape3_zone76.tsv`). Echantillon : 1000
+**Mesure** : `mesures/etape3_gapfilling.R`, resultats bruts `mesures/etape3_zone76.tsv`. Echantillon : 1000
 pixels tires avec la graine 93 parmi les 520 591 pixels du masque OSO de la zone 76 ayant un vote IOTA2.
-Entrees : `*_FRE_STACK.tif` et `*_BINARY_MASK.tif` d'IOTA2 (« iota2_entrees »), ou chaine native des etapes 1
-et 2 (« natif »). 263 dates d'entree (76 avec au moins une donnee utilisable sur l'echantillon), 67 dates de
-sortie (20250101 a 20261023, identiques a `Sentinel2_T31TFN_interpolation_dates.txt`), modele
-`models/v3/model_1_seed_0.txt` (identique octet pour octet a celui du run). Reference : votes de
-`final/ProbabilityMap_seed_0.tif`, classe = argmax (coherente avec `Classif_Seed_0.tif` sur les 1000 pixels).
-Aucun pixel de l'echantillon n'est a moins de 3 pixels du bord : « tuile entiere » et « hors bord de 3
-pixels » donnent donc les memes chiffres (0 pixel de bord tire ; la bande de bord n'est pas evaluee). Pas de
-calcul en tuile entiere (1 M de pixels x 1000 arbres en repli R : hors du temps de la mission).
+Entrees : `*_FRE_STACK.tif` et `*_BINARY_MASK.tif` d'IOTA2 (« iota2_entrees », etape isolee), ou chaine
+native des etapes 1 et 2 (« natif », de bout en bout). 263 dates d'entree dans la serie ; **76 ont au moins
+une donnee utilisable sur l'echantillon** (la tuile entiere en compte 89 : ce sont deux perimetres
+differents, 76 pour les 1000 pixels, 89 pour la tuile), 67 dates de sortie (20250101 a 20261023, celles de
+`Sentinel2_T31TFN_interpolation_dates.txt`), modele `model_1_seed_0.txt` du run. Verite :
+`final/ProbabilityMap_seed_0.tif` (votes sur 1000, classes 1, 2, 3), classe = argmax. Aucun des 1000
+pixels n'est a moins de 3 pixels du bord : « tuile entiere » et « hors bord de 3 pixels » donnent les memes
+chiffres, et la bande de bord n'est pas evaluee. Pas de calcul en tuile entiere (1 M de pixels x 1000
+arbres en repli R, au-dela des 30 minutes).
 
-| Variante | Classe identique | Ecart abs. moyen des votes (sur 1000) | Classes 1 / 2 / 3 : IOTA2 -> natif (%) |
-|---|---:|---:|---|
-| IOTA2, entrees IOTA2, troncature | 64,4 % | 76,3 | 66,5 -> 36,6 ; 8,6 -> 10,7 ; 24,9 -> 52,7 |
-| idem, arrondi | 64,5 % | 76,3 | 66,5 -> 36,8 ; 8,6 -> 10,8 ; 24,9 -> 52,4 |
-| idem, sans conversion entiere | 64,4 % | 76,3 | 66,5 -> 36,7 ; 8,6 -> 10,7 ; 24,9 -> 52,6 |
-| Chaine native complete (bicubique, masque natif, troncature) | 64,4 % | 76,3 | 66,5 -> 36,6 ; 8,6 -> 10,7 ; 24,9 -> 52,7 |
+| Variante | Classe identique | Ecart abs. moyen des votes (sur 1000) | Classes 1 / 2 / 3 : IOTA2 -> natif (%) | Ecart de repartition max |
+|---|---:|---:|---|---:|
+| Entrees IOTA2, troncature (etape isolee) | 99,7 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,5 ; 24,9 -> 24,8 | 0,2 pt |
+| Chaine native complete, troncature (bout en bout) | 99,7 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,5 ; 24,9 -> 24,8 | 0,2 pt |
+| Entrees IOTA2, arrondi | 99,6 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,4 ; 24,9 -> 24,9 | 0,2 pt |
+| Entrees IOTA2, sans conversion entiere | 100 % | 0,00 | identique | 0 pt |
 
-Seuils : classe identique >= 99 % (**64,4 %**), ecart moyen <= 5 (**76,3**), repartition <= 0,5 point par
-classe (**29,9 points** au pire). Aucun n'est tenu.
+Seuils : classe identique >= 99 % (**99,7 %**), ecart moyen <= 5 (**1,17**), repartition <= 0,5 point par
+classe (**0,2**) : tous tenus. Intervalle de confiance a 95 % de l'identite (Wilson, n = 1000) : environ
+98,6 a 99,9 % ; le seuil de 99 % est donc tenu au point, pas avec une grande marge.
 
 **Effet de chaque correction, une a une** (depuis la chaine native complete) :
 
 | Correction retiree | Classe identique | Ecart moyen des votes |
 |---|---:|---:|
-| bicubique -> plus proche voisin (prototype 093) | 63,6 % (-0,8 point) | 78,2 |
-| troncature int16 -> flottant | 64,4 % (0) | 76,3 |
-| troncature -> arrondi | 64,5 % (+0,1 point) | 76,3 |
-| masque natif -> masque du prototype (CLM R1 et R2, EDG R1, SAT R1 et R2) | 64,4 % (0) | 76,3 |
+| bicubique -> plus proche voisin (prototype 093) | **90,7 %** (-9,0 points) | 22,7 |
+| troncature int16 -> flottant | 100 % (+0,3 point) | 0,00 |
+| troncature -> arrondi | 99,6 % (-0,1 point) | 1,17 |
+| masque natif -> masque du prototype (CLM R1 et R2, EDG R1, SAT R1 et R2) | 99,6 % (-0,1 point) | 1,31 |
 
-Sur ces pixels, les trois corrections ne changent presque rien (au plus 0,8 point) : elles ne sont pas la
-cause de l'ecart. **Troncature ou arrondi** : le vote ne les distingue pas (64,4 % contre 64,5 %) ; la
-troncature reste retenue parce que l'etape 2 la mesure identique a OTB sur les bandes (99,998 %), pas sur
-ce critere.
+Le **bicubique** est la correction qui compte (9 points de classe). Le masque pese peu (0,1 point) sur cet
+echantillon. **Troncature, arrondi ou flottant** : la troncature (celle d'OTB, etape 2) et l'arrondi
+donnent 99,7 et 99,6 % ; **sans aucune conversion entiere, le resultat est identique a IOTA2 sur les 1000
+pixels (100 %, ecart 0)**. Cela suggere qu'IOTA2 calcule les indices sur la serie interpolee en flottant, et
+que l'int16 n'est que le type d'ecriture : a confirmer par Pascal ou une lecture d'IOTA2 avant de trancher
+le texte du § 4 (« arrondies ») et la conversion par defaut de `.reconfort_natif_gapfill()` (aujourd'hui
+`"trunc"`, conforme a la spec). Les trois sont mesures, rien n'est tranche ici.
 
-**Ce qui est ecarte** (essais sur les entrees IOTA2 eux-memes, memes 1000 pixels) : ordre des 134 colonnes
-(CRre puis CRswir : 66,5 % mais 100 % en classe 1 ; colonnes entrelacees par date : 9 a 12 %) ; dates
-inversees (34,8 %) ; masque inverse (60,4 %) ; masque ignore (66,0 %) ; observations a zero invalides
-(64,4 %) ; dates posterieures a la fenetre du run exclues (64,7 %). Grille de sortie, dates d'entree et
-modele sont ceux du run. Aucun essai ne s'approche de 99 %.
-
-**Cause non identifiee.** L'ecart ne vient pas du reechantillonnage, de la conversion entiere, du masque,
-du bord, ni du noyau Rust : il est deja la quand on part des entrees d'IOTA2. Il vient de l'interpolation
-elle-meme (la regle d'OTB lue dans la spec n'est pas la regle effectivement appliquee par ce run) ou de la
-construction du vecteur de caracteristiques cote IOTA2. Pistes, non faites : relire OTB
-`ImageTimeSeriesGapFilling` sur l'ordre des dates et le traitement du masque (avec le cadre de licence
-de la fiche), ou comparer les caracteristiques a une serie interpolee d'IOTA2 (non conservee dans la copie
-figee : `features/.../tmp` ne garde que les listes de dates). **Limites** : une seule tuile-annee ;
-1000 pixels (intervalle de confiance de l'identite a 64 % : environ +/- 3 points) ; la bande de bord et la
-tuile entiere ne sont pas mesurees.
+**Limites** : une seule tuile-annee ; 1000 pixels ; bande de bord de 3 pixels et tuile entiere non mesurees ;
+branche de reprojection non couverte par une mesure contre IOTA2.

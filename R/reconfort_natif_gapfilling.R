@@ -122,5 +122,7 @@
   g <- lapply(obs[c("B4", "B5", "B6", "B8A", "B11", "B12")], function(m) {
     .reconfort_natif_gapfill(m, valide, dates_obs, dates_sortie, conversion)
   })
-  reconfort_caracteristiques_v3(g, dates_sortie, dates_sortie)
+  # Grille deja reguliere : toutes les dates de sortie sont valides (un pixel sans
+  # donnee vaut 0), donc min_obs ne retire jamais un pixel ; explicite ici.
+  reconfort_caracteristiques_v3(g, dates_sortie, dates_sortie, min_obs = 2L)
 }
