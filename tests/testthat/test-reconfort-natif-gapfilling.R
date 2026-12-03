@@ -101,3 +101,12 @@ test_that("caracteristiques natives : 134 colonnes, CRswir puis CRre", {
   x0 <- .reconfort_natif_caracteristiques(obs, matrix(FALSE, 2L, 3L), dobs, dg)
   expect_true(all(x0 == 0))
 })
+
+test_that("gap-filling natif : la conversion par defaut est 'aucune' (flottant, comme IOTA2)", {
+  d0 <- as.Date("2026-01-01")
+  v <- matrix(c(100, 101), 1L)
+  ok <- matrix(TRUE, 1L, 2L)
+  r <- .reconfort_natif_gapfill(v, ok, d0 + c(0, 3), d0 + 2)
+  expect_equal(as.vector(r), 100 + 2 / 3)
+  expect_equal(as.vector(.reconfort_natif_gapfill(v, ok, d0 + c(0, 3), d0 + 2, "trunc")), 100)
+})

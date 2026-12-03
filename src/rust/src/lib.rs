@@ -12,6 +12,7 @@ use extendr_api::prelude::*;
 
 mod gapfill;
 mod indices;
+mod sharkrf;
 
 pub use indices::{cr_re_pixel, cr_swir_pixel};
 
@@ -99,10 +100,42 @@ fn rust_gapfill_lineaire(
     Ok(gapfill::gapfill_lineaire(valeurs, valide, dates_obs, dates_sortie, n, mode))
 }
 
+/// Votes du modele SharkRF (spec 074 etape 4). Memes regles que le repli R.
+/// @noRd
+#[extendr]
+fn rust_sharkrf_votes(
+    attr: &[i32],
+    seuil: &[f64],
+    gauche: &[i32],
+    droite: &[i32],
+    racines: &[i32],
+    x: &[f64],
+    n: i32,
+    k: i32,
+) -> extendr_api::Result<Vec<i32>> {
+    let (n, k) = (n as usize, k as usize);
+    if attr.len() != seuil.len() || attr.len() != gauche.len() || attr.len() != droite.len() {
+        return Err(Error::Other("modele incoherent".into()));
+    }
+    if n == 0 || x.len() % n != 0 {
+        return Err(Error::Other("dimensions de x incoherentes".into()));
+    }
+    let ncol = (x.len() / n) as i32;
+    // Garde : un attribut hors de x ou une classe hors de 0..k ferait paniquer.
+    if attr.iter().any(|&a| a >= ncol) || racines.iter().any(|&r| r < 1 || r as usize > attr.len()) {
+        return Err(Error::Other("attribut ou racine hors limites".into()));
+    }
+    if attr.iter().zip(gauche).any(|(&a, &g)| a < 0 && (g < 0 || g as usize >= k)) {
+        return Err(Error::Other("classe de feuille hors limites".into()));
+    }
+    Ok(sharkrf::votes(attr, seuil, gauche, droite, racines, x, n, k))
+}
+
 extendr_module! {
     mod nemeton;
     fn rust_gapfill_lineaire;
     fn rust_cr_swir;
     fn rust_cr_re;
+    fn rust_sharkrf_votes;
     fn rust_version;
 }
