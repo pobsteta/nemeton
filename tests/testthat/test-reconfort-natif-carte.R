@@ -99,10 +99,10 @@ test_that("carte native de bout en bout sur un petit bloc, blocs de lignes = un 
   sortie1 <- withr::local_tempdir()
   m4 <- nc_modele(); m4$n_vars <- 4L
   r1 <- .reconfort_carte_natif(scenes, m4, grille, mpath, 2025L, "v3",
-                               sortie1, px_bloc = 8L, quiet = TRUE)  # 1 ligne par bloc
+                               sortie1, px_bloc = 8L, erosion_px = 0L, quiet = TRUE)  # 1 ligne par bloc
   sortie2 <- withr::local_tempdir()
   r2 <- .reconfort_carte_natif(scenes, m4, grille, mpath, 2025L, "v3",
-                               sortie2, px_bloc = 100000L, quiet = TRUE)  # un seul bloc
+                               sortie2, px_bloc = 100000L, erosion_px = 0L, quiet = TRUE)  # un seul bloc
   # memes fichiers que la voie IOTA2
   expect_setequal(basename(unlist(r1[-1L])),
                   c("Classif_Seed_0.tif", "Final_Classif_masked_2025.tif",
@@ -231,9 +231,9 @@ test_that("carte native : blocs d'une ligne = un seul bloc avec bandes aleatoire
   grille <- .reconfort_natif_fichier_bande(scenes$dossier[1L], "B2")
   m4 <- nc_modele(); m4$n_vars <- 4L
   r1 <- .reconfort_carte_natif(scenes, m4, grille, NULL, 2025L, "v3", withr::local_tempdir(),
-                               px_bloc = 8L, quiet = TRUE)
+                               px_bloc = 8L, erosion_px = 0L, quiet = TRUE)
   r2 <- .reconfort_carte_natif(scenes, m4, grille, NULL, 2025L, "v3", withr::local_tempdir(),
-                               quiet = TRUE)
+                               erosion_px = 0L, quiet = TRUE)
   for (k in names(r1)[-1L]) {
     expect_equal(terra::values(terra::rast(r1[[k]])), terra::values(terra::rast(r2[[k]])))
   }
@@ -249,7 +249,8 @@ test_that("sorties : types et NoData d'IOTA2 (Byte, Byte, Int16 x3 ; NoData 0)",
     .reconfort_dates_grille = function(...) as.Date(c("2025-01-15", "2025-02-15")))
   m4 <- nc_modele(); m4$n_vars <- 4L
   r <- .reconfort_carte_natif(scenes, m4, .reconfort_natif_fichier_bande(scenes$dossier[1L], "B2"),
-                              NULL, 2025L, "v3", withr::local_tempdir(), quiet = TRUE)
+                              NULL, 2025L, "v3", withr::local_tempdir(), erosion_px = 0L,
+                              quiet = TRUE)
   types <- c(classif = "INT1U", classif_masked = "INT1U", probability = "INT2S",
              probability_masked = "INT2S", continuous_score = "INT2S")
   for (k in names(types)) {
@@ -271,6 +272,7 @@ test_that("taille de bloc : suit le nombre de dates et tient le budget memoire",
 # vraies scenes synthetiques, modele a 4 variables, grille de 2 dates.
 nc_mocks_pipeline <- function(env, tuiles, x0 = c(840000, 840040)) {
   m4 <- nc_modele(); m4$n_vars <- 4L   # avant le mock : nc_modele() appelle le lecteur
+  withr::local_options(nemeton.reconfort_natif_erosion_px = 0L, .local_envir = env)
   testthat::local_mocked_bindings(
     .ensure_reconfort_python = function(...) stop("conda ne doit pas servir"),
     .reconfort_run_py = function(...) stop("IOTA2 ne doit pas tourner"),
@@ -380,4 +382,35 @@ test_that("diagnostic pixel natif : bundle ecrit, relu par le lecteur existant, 
   expect_equal(nrow(df), 2L)
   expect_named(df, c("obs_date", "crswir_obs", "crre_obs"))
   expect_identical(attr(df, "v_model"), "v3")
+})
+
+test_that("empreinte erodee de 4 pixels comme IOTA2 : cadre a 0 (haut/gauche 3, bas/droite 4), fenetre coherente", {
+  racine <- withr::local_tempdir()
+  bd <- list(B4 = 800, B5 = 900, B6 = 1000, B8A = 3000, B11 = 1500, B12 = 700)
+  nr <- 14; nc <- 20
+  nc_scene(racine, "20250101", bd, nr = nr, nc = nc)
+  nc_scene(racine, "20250201", bd, nr = nr, nc = nc)
+  scenes <- .reconfort_natif_scenes(racine)
+  testthat::local_mocked_bindings(
+    .reconfort_dates_grille = function(...) as.Date(c("2025-01-15", "2025-02-15")))
+  m4 <- nc_modele(); m4$n_vars <- 4L
+  grille <- .reconfort_natif_fichier_bande(scenes$dossier[1L], "B2")
+  r <- .reconfort_carte_natif(scenes, m4, grille, NULL, 2025L, "v3", withr::local_tempdir(),
+                              quiet = TRUE)
+  v <- matrix(terra::values(terra::rast(r$classif), mat = FALSE), nr, nc, byrow = TRUE)
+  v[is.na(v)] <- 0
+  garde <- v != 0
+  # lignes et colonnes e..n-e (1-base) gardees : 4..10 et 4..16
+  expect_equal(which(rowSums(garde) > 0), 4:10)
+  expect_equal(which(colSums(garde) > 0), 4:16)
+  expect_equal(sum(garde), 7 * 13)
+  # fenetre (lignes 1-8, colonnes 1-10) avec l'empreinte de la grille entiere : memes valeurs
+  g <- terra::rast(grille)
+  fen <- terra::crop(g, terra::ext(terra::xmin(g), terra::xmin(g) + 100,
+                                   terra::ymax(g) - 80, terra::ymax(g)))
+  rw <- .reconfort_carte_natif(scenes, m4, fen, NULL, 2025L, "v3", withr::local_tempdir(),
+                               empreinte = g, quiet = TRUE)
+  w <- matrix(terra::values(terra::rast(rw$classif), mat = FALSE), 8, 10, byrow = TRUE)
+  w[is.na(w)] <- 0
+  expect_equal(w, v[1:8, 1:10])
 })

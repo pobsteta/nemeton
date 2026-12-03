@@ -1342,6 +1342,9 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
           grille = .reconfort_natif_fichier_bande(sc$dossier[[1L]], "B2"),
           masque_path = if (do_mask) mask_path else NULL,
           s2_year = s2_year, v_model = v_model,
+          # Erosion de l'empreinte de 4 pixels comme IOTA2 ; l'option interne ne sert
+          # qu'aux tests sur de minuscules grilles synthetiques.
+          erosion_px = getOption("nemeton.reconfort_natif_erosion_px", 4L),
           final_dir = if (length(tiles) == 1L) final_natif else
             file.path(workdir, "natif_tuiles", tiles[[i]]),
           quiet = quiet)

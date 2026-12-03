@@ -499,11 +499,11 @@ mesuree a 40,8 s pour 100 000 pixels apres inversion des boucles ; le sous-bloc 
 ## Etape 5 — Moteur natif dans `run_reconfort_dieback()` (mission 144, 2026-12-03)
 
 **Livre** : argument `moteur = c("iota2", "natif")` (defaut `"iota2"`) ; `.reconfort_carte_natif()` calcule la
-carte par blocs de lignes (`px_bloc` cellules par bloc, 100 000 par defaut). Par bloc : masque OSO, puis pour
+carte par blocs de lignes (taille de bloc deduite d'un budget memoire de 1500 Mo et du nombre de dates, `budget_mo`). Par bloc : masque OSO, puis pour
 chaque date (une seule ouverte) les trois masques R1 (etape 1) et, si au moins un pixel est utilisable, les six
 bandes bicubiques (etape 2) ; gap-filling lineaire et caracteristiques (etape 3) ; passage en float32 ; votes
 (etape 4) ; ecriture des cinq rasters de la voie IOTA2 bloc par bloc. La memoire est celle d'un bloc (pixels du
-masque x dates x six bandes, ~13 Ko par pixel pour 269 dates), pas celle de la tuile.
+masque x dates x six bandes, ~13 Ko par pixel pour 263 dates), pas celle de la tuile.
 
 **Choix tranches (delegation du 2026-11-18)** : grille de reference = B2 de la premiere date (comme IOTA2) ;
 **toutes les scenes ingerees**, sans borne a la grille de dates du modele (IOTA2 interpole avec ses 263 dates
@@ -566,3 +566,35 @@ Test : run natif de bout en bout, bundle relu par le lecteur existant, memes cha
 bundle construit par le code de la voie IOTA2 sur les memes scenes.
 
 **Reste ouvert (non tranche)** : carte brute a 0 hors du masque OSO.
+
+### Carte complete de la zone 76 (orchestrateur, sha c531581a5) et diagnostic (mission 144, quatrieme passe)
+
+**Resultat de la mesure complete** (19 min, pic memoire 3,3 Go, ≤ 4 Go tenu) : classe identique **99,15 %**
+(seuil ≥ 99 % tenu), ecart absolu moyen des votes **2,82** (≤ 5 tenu), part de la classe 1 a **0,514 point** d'ecart
+(seuil ≤ 0,5 : **non tenu**). Merge refuse en l'etat.
+
+**Diagnostic de l'orchestrateur** : 4 441 pixels du masque OSO (525 032 sur la grille native) etaient classes par le
+natif (2 700 classe 1, 280 classe 2, 1 461 classe 3) et valent 0 (NoData) dans `Classif_Seed_0.tif` d'IOTA2 ; hors de
+ces pixels, le natif egale IOTA2 sur 520 589 pixels sur 520 591 (2 ecarts = egalites de votes). Ecart de fidelite, pas
+de precision.
+
+**Cause (lue dans le code d'IOTA2, lecture seule)** : IOTA2 ne classe que les cellules du masque de classification
+`MASK_region_1_T31TFN.tif`, c'est-a-dire l'empreinte de la tuile **erodee de 4 pixels** (`sampling/tile_envelope.py:179-195`,
+`erode_unit = 4`), voir spec 074 § 5.1 point 9. Verifie sur la reference : ce masque est vide (NoData) sur exactement
+les 4 441 pixels, `nbView` y vaut 47 a 60 dates (donc pas une regle de validite), et `PixelsValidity.tif` n'est vide
+la que parce que la classe y est 0. Le masque OSO de la reference (`mask_oso_deciduous_compress.tif`, grille decalee de
+quelques metres) compte 525 032 cellules une fois ramene a la grille d'IOTA2, dont 520 591 dans le masque de
+classification.
+
+**Correction** : le natif ne classe que les cellules dans l'empreinte erodee de `erosion_px = 4` pixels
+(`.reconfort_natif_dans_empreinte()` : lignes et colonnes `e` a `n - e`, base 1) ; les autres valent 0 dans les cinq
+sorties. Regle mesuree sur le masque d'IOTA2 : sur les 525 032 cellules OSO, elle redonne 520 541 cellules gardees
+contre 520 591 : **326 cellules en desaccord (0,06 %)**, toutes sur les lignes 4 et 883 (bord de scene incliné,
+empreinte non rectangulaire), non reproduites. `PixelsValidity.tif` n'est pas produit par le natif (hors des cinq
+fichiers de la fiche).
+
+**Controle sur une petite fenetre contenant ces pixels** (lignes 1 a 40, colonnes 161 a 240 de la zone 76, bord haut
+inclus, empreinte de la grille entiere) : 3 110 pixels du masque, **27 pixels vides d'un cote seulement**
+(bord incline, ligne 4), classe identique 99,13 %, ecart des votes 2,89. Ce controle ne vaut pas mesure du § 6 : la
+mesure complete est a relancer par l'orchestrateur avec la meme commande. Le script compte maintenant
+`vide_un_cote_seulement` (pixel du masque a 0 d'un cote et classe de l'autre, compte comme different).

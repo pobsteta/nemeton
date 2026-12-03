@@ -29,6 +29,7 @@ dir.create(a[[5]], recursive = TRUE, showWarnings = FALSE)
 modele <- reconfort_sharkrf_lire(a[[3]], cache_dir = tempdir())
 scenes <- .reconfort_natif_scenes(a[[1]])
 grille <- terra::rast(.reconfort_natif_fichier_bande(scenes$dossier[[1]], "B2"))
+grille_complete <- grille   # l'erosion de l'empreinte (IOTA2, 4 pixels) se fait sur la grille entiere
 if (length(a) >= 6L && nzchar(a[[6]])) {
   w <- as.integer(strsplit(a[[6]], ",")[[1]])  # ligne0, nlignes, col0, ncols
   rx <- terra::res(grille)[1]; ry <- terra::res(grille)[2]; e <- terra::ext(grille)
@@ -38,7 +39,8 @@ if (length(a) >= 6L && nzchar(a[[6]])) {
 }
 sortie <- file.path(a[[5]], "final")
 t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, a[[4]], 2026L, "v3",
-                                             sortie, quiet = TRUE))[["elapsed"]]
+                                             sortie, empreinte = grille_complete,
+                                             quiet = TRUE))[["elapsed"]]
 # Pic memoire du processus (VmHWM), en Mo.
 hwm <- grep("^VmHWM", readLines("/proc/self/status"), value = TRUE)
 pic_mo <- as.numeric(gsub("[^0-9]", "", hwm)) / 1024
@@ -54,7 +56,10 @@ oso <- terra::values(terra::project(terra::rast(a[[4]]), terra::rast(grille), me
                      mat = FALSE)
 oso <- !is.na(oso) & oso != 0
 n <- sum(oso)
-res <- c(pixels_masque = n, scenes = nrow(scenes),
+# Pixels du masque vides (0) d'un cote seulement : classes par le natif et non par IOTA2, ou
+# l'inverse. Ils comptent comme differents dans `classe_identique_pct`.
+vide_un_cote <- sum(oso & ((cl_n == 0) != (cl_i == 0)))
+res <- c(pixels_masque = n, scenes = nrow(scenes), vide_un_cote_seulement = vide_un_cote,
          classe_identique_pct = 100 * mean(cl_n[oso] == cl_i[oso]),
          ecart_votes_moyen = mean(abs(pr_n[oso, ] - pr_i[oso, ])),
          temps_s = t, pic_rss_mo = pic_mo)

@@ -118,6 +118,29 @@ voie indicative actuelle.
    sans changement) est écrit comme sur la voie IOTA², au même emplacement
    (`zone_<id>/run_<run_id>/`), à partir des scènes ingérées ; `features_bundle` n'est plus NA.
 
+9. **Empreinte érodée (pixels non classés)** : IOTA² ne classe pas toute la grille. Le masque
+   de classification (`classif/MASK/MASK_region_<région>_<tuile>.tif`, rasterisation de la région
+   découpée par l'empreinte de la tuile : `iota2/sampling/vector_formatting.py:589-608` ; lu par
+   `iota2/steps/classification_otb.py:211-215` ; appliqué à la carte par
+   `iota2/classification/image_classifier.py:248-290`) est l'empreinte du raster **érodée de
+   `erode_unit = 4` pixels** (`iota2/sampling/tile_envelope.py:179-195`,
+   `create_raster_footprint()`, tampon négatif de `(erode_unit + padding_size) × résolution`).
+   Les cellules hors de ce masque valent 0 (NoData) dans les cinq sorties. Sur la zone 76, le
+   masque garde 1 004 885 cellules sur 1 018 900 : un cadre de 3 cellules en haut et à gauche, de
+   4 en bas et à droite (une cellule dont le bord touche l'empreinte érodée est gardée côté
+   haut/gauche, écartée côté bas/droite), soit les lignes et colonnes `e` à `n - e` (base 1).
+   Le natif applique la même règle (`.reconfort_natif_dans_empreinte()`, `erosion_px = 4`). Il
+   n'écrit **pas** de `PixelsValidity.tif` (hors des cinq fichiers de la fiche). Ce n'est pas une
+   règle de validité : `PixelsValidity.tif` est `nbView`, le nombre de dates valides
+   (`iota2/sensors/process_launcher.py:185-192`), gardé là où la classe est non nulle
+   (`iota2/validation/classification_shaping.py:1230`) ; il est donc vide sur ces pixels *parce qu'*ils
+   ne sont pas classés. `cloud_threshold` ne joue que sur les polygones d'apprentissage
+   (`iota2/steps/pixel_validity.py:45-58`), pas sur la carte. **Écart résiduel connu** :
+   l'empreinte réelle n'est pas un rectangle exact (bord de scène incliné) ; les lignes 4 et 883 de
+   la zone 76 diffèrent par 326 cellules du masque OSO (0,06 %), non reproduites. En multi-tuiles,
+   l'érosion s'applique sur tous les côtés de chaque tuile (IOTA² n'érode que vers les voisines,
+   `tile_envelope.py:240-330`, non reproduit : mission séparée).
+
 ### 5.2 Ce qui va en Rust (ADR 0003 : repli R pur obligatoire)
 
 - **Prédiction** (étape 5) : 1000 arbres de 5763 nœuds en moyenne par pixel, ~1 million de

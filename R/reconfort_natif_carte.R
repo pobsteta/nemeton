@@ -35,6 +35,24 @@
   data.frame(date = d[ok][o], dossier = dirname(f[ok][o]), stringsAsFactors = FALSE)
 }
 
+# Cellules d'un bloc (lignes r0..r0+n-1 de la grille, `nc` colonnes) dont la ligne et la
+# colonne sont dans l'empreinte erodee de `erosion_px` pixels. Regle lue dans IOTA2
+# (`sampling/tile_envelope.py:179-195`, erode_unit = 4) et mesuree sur la zone 76 :
+# le masque de classification (`MASK_region_1_T31TFN.tif`) garde les lignes et colonnes
+# `e` a `n - e` (1-base) de l'empreinte (cadre de 3 pixels en haut et a gauche, de 4 en
+# bas et a droite : une cellule dont le bord touche l'empreinte erodee est gardee cote
+# haut/gauche, ecartee cote bas/droite). Retourne un logique de longueur `n * nc`.
+.reconfort_natif_dans_empreinte <- function(r0, n, nc, ex, ry, rx, empreinte, e) {
+  f <- as.vector(terra::ext(empreinte))
+  nr_f <- round((f[4L] - f[3L]) / ry)
+  nc_f <- round((f[2L] - f[1L]) / rx)
+  dec_r <- round((f[4L] - ex[4L]) / ry)
+  dec_c <- round((ex[1L] - f[1L]) / rx)
+  lig <- (r0 - 1L) + seq_len(n) + dec_r
+  col <- seq_len(nc) + dec_c
+  rep(lig >= e & lig <= nr_f - e, each = nc) & rep(col >= e & col <= nc_f - e, times = n)
+}
+
 # Cellules par bloc pour tenir `budget_mo` : par pixel, 6 bandes x J dates en double
 # + masque de validite (4 o) + 6 bandes comblees + caracteristiques (double, copie
 # float32, votes), tous pixels comptes comme pris (cas le plus defavorable).
@@ -89,13 +107,20 @@
 #'   `.reconfort_natif_px_bloc()`.
 #' @param budget_mo Memory budget of the per-block matrices, in MB (default 1500,
 #'   well under the 4 GB peak target of spec 074 section 7).
+#' @param erosion_px Footprint erosion in pixels (IOTA2 `erode_unit`, default 4): the
+#'   tile footprint is eroded by this many pixels and only the cells inside it are
+#'   classified; the others stay 0 (NoData) in the five outputs, as in IOTA2
+#'   (`sampling/tile_envelope.py::create_raster_footprint()`). 0 = no erosion.
+#' @param empreinte Footprint to erode (`SpatRaster`, default: `grille`). Only useful to
+#'   classify a window of a larger grid with the erosion of the full grid.
 #' @param quiet Suppress progress messages.
 #' @return The list of output rasters (same fields as the IOTA2 route).
 #' @keywords internal
 #' @noRd
 .reconfort_carte_natif <- function(scenes, modele, grille, masque_path, s2_year,
                                    v_model = "v3", final_dir, px_bloc = NULL,
-                                   budget_mo = 1500, quiet = FALSE) {
+                                   budget_mo = 1500, erosion_px = 4L,
+                                   empreinte = NULL, quiet = FALSE) {
   dates_grille <- .reconfort_dates_grille(s2_year, v_model)
   if (length(dates_grille) * 2L != modele$n_vars) {
     cli::cli_abort("The date grid gives {2L * length(dates_grille)} features, the model expects {modele$n_vars}.")
@@ -105,6 +130,7 @@
   nr <- terra::nrow(gab)
   nc <- terra::ncol(gab)
   ry <- terra::res(gab)[2L]
+  rx <- terra::res(gab)[1L]
   ex <- as.vector(terra::ext(gab))
   K <- length(modele$classes)
   J <- nrow(scenes)
@@ -140,6 +166,8 @@
     bloc <- terra::rast(xmin = ex[1L], xmax = ex[2L], ymin = ymax_b - n * ry,
                         ymax = ymax_b, nrows = n, ncols = nc, crs = terra::crs(gab))
     sel <- if (is.null(msk)) rep(TRUE, n * nc) else .reconfort_natif_lire_nn(msk, bloc) != 0
+    if (erosion_px > 0L) sel <- sel & .reconfort_natif_dans_empreinte(
+      r0, n, nc, ex, ry, rx, empreinte %||% gab, erosion_px)
     cl <- integer(n * nc)
     proba <- matrix(0, n * nc, K)
     score <- numeric(n * nc)
