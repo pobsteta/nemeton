@@ -852,6 +852,16 @@
 #'   `<cache_dir>/reconfort` and `<cache_dir>/zone_<id>` layout is kept. With the
 #'   option on, pass `source_s2` in every call. See [s2_source_resoudre()],
 #'   [s2_dossier_source()].
+#' @param moteur Classification engine (spec 074). `"iota2"` (default): the
+#'   IOTA2 chain, unchanged. `"natif"`: the native chain, without conda, IOTA2 or
+#'   OTB -- per-date mask, bicubic resampling, linear gap-filling, the SharkRF
+#'   model in R (Rust when compiled), all by row blocks (one date open at a time,
+#'   memory set by the block, not by the tile). The ingestion (`acquisition`) is
+#'   unchanged. Outputs have the file names of the IOTA2 route and
+#'   `run_meta.json` records `moteur = "natif"` (the key is absent for
+#'   `"iota2"`). One MGRS tile per run. With `acquisition = "sen2cor"` (chosen or
+#'   by fallback) the indicative Sen2Cor route is used as before and `moteur` has
+#'   no effect.
 #' @export
 run_reconfort_dieback <- function(con, zone_id, cache_dir,
                                   s2_year           = as.integer(format(Sys.Date(), "%Y")),
@@ -877,10 +887,13 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
                                   acquisition       = c("fenetre", "archive", "sen2cor"),
                                   correction_sen2cor = c("aucune", "biais"),
                                   s2_cache_dir      = NULL,
-                                  source_s2         = NULL) {
+                                  source_s2         = NULL,
+                                  moteur            = c("iota2", "natif")) {
   t0 <- Sys.time()
   acq_explicite <- !missing(acquisition)
   acquisition <- match.arg(acquisition)
+  moteur <- match.arg(moteur)
+  natif_demande <- identical(moteur, "natif")
   # Source Sentinel-2 (mission 096). NULL = defaut de RECONFORT (THEIA/MAJA, le
   # comportement d'avant) ; "sen2cor" = voie Sen2Cor ; "theia" = voies THEIA.
   source_s2 <- .s2_source_valider(source_s2)
@@ -1009,7 +1022,10 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     begin("env")
     env <- NA_character_
     conda_bin <- NULL
-    if (!voie_sen2cor) {
+    if (natif_demande && !voie_sen2cor && length(tiles) > 1L) {
+      cli::cli_abort("{.code moteur = \"natif\"} handles one MGRS tile per run ({length(tiles)} given).")
+    }
+    if (!voie_sen2cor && (!natif_demande || identical(acquisition, "archive"))) {
       env_essai <- tryCatch(
         .ensure_reconfort_python(
           require_pygeodes = !skip_ingest && identical(acquisition, "archive"),
@@ -1028,7 +1044,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
         env <- env_essai
       }
     }
-    if (!voie_sen2cor) {
+    if (!voie_sen2cor && !natif_demande) {
       conda_bin <- .reconfort_conda_binary()
       # defects #9 / #10: unpatched, IOTA2 crashes at its first steps (label
       # parsing, dask task launch). Warn up front rather than let it fail later.
@@ -1211,7 +1227,9 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
         extracted <- ing$extracted
       }
     }
-    if (!voie_sen2cor) {
+    # Chaine native effective : moteur natif et pas de repli Sen2Cor.
+    voie_natif <- natif_demande && !voie_sen2cor
+    if (!voie_sen2cor && !voie_natif) {
     # Chunk by rows — the only lever that caps the classification's peak
     # memory (a single chunk goes past 20 GB on a 930x952 AOI and gets the R
     # session killed by systemd-oomd). Safe only on an iota2 patched for
@@ -1306,6 +1324,24 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     # Voie Sen2Cor : modele SharkRF en R, pile de 134 caracteristiques, sorties de
     # la voie IOTA2. INDICATIF, NON VALIDE (mission 095).
     rasters_sc <- NULL
+    if (voie_natif) {
+      begin("stage")
+      modele_rf <- reconfort_sharkrf_lire(model_path,
+                                          cache_dir = file.path(reconfort_racine(), "reconfort", "sharkrf"))
+      dates_g <- .reconfort_dates_grille(s2_year, v_model)
+      scenes_n <- .reconfort_natif_scenes(extracted, debut = dates_g[[1L]],
+                                          fin = dates_g[[length(dates_g)]])
+      begin("mapprod")
+      rasters_sc <- .reconfort_carte_natif(
+        scenes = scenes_n, modele = modele_rf,
+        grille = .reconfort_natif_fichier_bande(scenes_n$dossier[[1L]], "B2"),
+        masque_path = if (do_mask) mask_path else NULL,
+        s2_year = s2_year, v_model = v_model,
+        final_dir = file.path(workdir, "results",
+                              sprintf("iota2_results_classif_labels-%s-S2_%s", label, s2_year),
+                              "final"),
+        quiet = quiet)
+    }
     if (voie_sen2cor) {
       if (is.null(aoi)) {
         cli::cli_abort("{.code acquisition = \"sen2cor\"} needs the zone AOI (zone {.val {zone_id}} has none).")
@@ -1417,7 +1453,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     }, error = function(e)
       cli::cli_warn("RECONFORT persist (cache layers) failed: {conditionMessage(e)}"))
 
-    features_bundle <- if (voie_sen2cor) NA_character_ else tryCatch({
+    features_bundle <- if (voie_sen2cor || voie_natif) NA_character_ else tryCatch({
       scenes <- .enumerate_reconfort_s2_scenes(file.path(workdir, "S2_data"))
       if (!length(scenes)) {
         cli::cli_warn("RECONFORT persist: no S2 scene enumerable under {.path {file.path(workdir, 'S2_data')}} \u2014 pixel diagnostic skipped.")
@@ -1459,6 +1495,7 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       generated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
     )
     meta$acquisition <- voie_retenue
+    if (voie_natif) meta$moteur <- "natif"
     if (length(causes_voies)) meta$causes_repli <- causes_voies
     # Source effective (mission 096), seulement quand l'appelant a ecrit
     # `source_s2` : sen2cor si la voie finale l'est (choisie ou par repli),

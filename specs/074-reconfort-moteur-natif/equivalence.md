@@ -470,16 +470,19 @@ des votes (colonne 1, un pixel sur 997) est la meme voie R et voie Rust (44 252)
 
 **Simple precision** : un test d'une ligne convertit `x` en float32 (aller-retour 4 octets) et compare les
 classes ; sur la foret fabriquee la classe est inchangee sauf valeur a moins de 1e-7 d'un seuil (seuil du test
-99 %). Le modele de reference (OTB, ci-dessous) recoit des caracteristiques flottantes ; la comparaison
-OTB / Rust sur le vrai v3 reste a rejouer par l'orchestrateur : OTB n'a pas pu lire le modele dans
-l'environnement de la mission (test saute, `OTB n'a pas pu lire le modele`), ce n'est donc pas mesure ici.
+99 %). Le modele de reference (OTB, ci-dessous) recoit des caracteristiques flottantes. **Comparaison a OTB
+(relecture du 2026-12-03, mission 144)** : le predicteur Rust, egal au repli R, egale `otbcli_ImageClassifier` a
+**100 %** (classes et votes, 16 400 pixels dont 6 400 reels de la zone 76), caracteristiques passees en float32 ;
+en double, 0,01 % des pixels different d'un vote (classes identiques). Le test avait ete saute dans la mission 143
+parce que le script `otbcli` du conda fait `source otbenv.profile` sous `/bin/sh` et echoue en silence : il faut
+`PATH=$E/bin:$PATH OTB_APPLICATION_PATH=$E/lib/otb/applications` (`E=~/miniforge3/envs/nemeton-reconfort`).
 
 **Mesure** (vrai v3, 1000 arbres, caracteristiques synthetiques uniformes 0,2-1,5, graine 1, machine de
 developpement, un seul fil, `mesures/etape4_predicteur.R` sous `/usr/bin/time -v`) :
 
 | Voie | Pixels | Temps de prediction | Pic memoire du processus |
 |---|---:|---:|---:|
-| Rust | 1 000 000 | 163,0 s | 3,77 Go (dont 1,07 Go la matrice d'entree et ~1,1 Go le modele et la sortie) |
+| Rust | 1 000 000 | 163,0 s | 3,77 Go (le script de mesure : `runif` + `matrix`, soit 1,07 Go la matrice d'entree ; le modele compact pese ~0,1 Go et la sortie 12 Mo) |
 | Rust | 100 000 | 14,4 s | 1,11 Go |
 | R pur | 100 000 | 88,3 s | 1,26 Go |
 
@@ -491,3 +494,33 @@ profondement que ces valeurs uniformes (a mesurer a l'etape 5).
 **Optimisation retenue** : boucle d'arbres en exterieur et sous-blocs de 512 pixels recopies ligne par ligne
 (variables d'un pixel contigues) : la premiere version (pixels en exterieur, 1000 arbres par pixel) a ete
 mesuree a 40,8 s pour 100 000 pixels apres inversion des boucles ; le sous-bloc ramene a 14,4 s (2,8 fois).
+
+
+## Etape 5 — Moteur natif dans `run_reconfort_dieback()` (mission 144, 2026-12-03)
+
+**Livre** : argument `moteur = c("iota2", "natif")` (defaut `"iota2"`) ; `.reconfort_carte_natif()` calcule la
+carte par blocs de lignes (`px_bloc` cellules par bloc, 100 000 par defaut). Par bloc : masque OSO, puis pour
+chaque date (une seule ouverte) les trois masques R1 (etape 1) et, si au moins un pixel est utilisable, les six
+bandes bicubiques (etape 2) ; gap-filling lineaire et caracteristiques (etape 3) ; passage en float32 ; votes
+(etape 4) ; ecriture des cinq rasters de la voie IOTA2 bloc par bloc. La memoire est celle d'un bloc (pixels du
+masque x dates x six bandes, ~13 Ko par pixel pour 269 dates), pas celle de la tuile.
+
+**Choix tranches (delegation du 2026-11-18)** : grille de reference = B2 de la premiere date (comme IOTA2) ;
+fenetre de scenes = grille de dates du modele ; `run_meta.json` : `moteur` seulement pour `natif` ; une seule
+tuile MGRS par run (erreur claire) ; pas de bundle de caracteristiques pour le diagnostic pixel en natif
+(`features_bundle = NA`) ; sorties brutes et masquees identiques (hors masque = 0).
+
+**Mesures du par. 6 sur la zone 76 : a produire.** Le calcul complet (tous les pixels du masque
+`oso_broadleaf_zone_76.tif`, nombre a compter) est lance par l'orchestrateur sous controle de charge :
+
+```
+/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+  ~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943 \
+  <model_1_seed_0.txt v3> <oso_broadleaf_zone_76.tif> etape5_zone76.tsv
+```
+
+Il rend : pixels du masque, classe identique (seuil >= 99 %), ecart absolu moyen des votes (<= 5), parts des
+classes 1/2/3 des deux cartes (ecart <= 0,5 point), temps, pic memoire (cible <= 4 Go). Le masque binaire par date
+(>= 99,9 %) est celui de l'etape 1, inchange. **Aucun resultat n'est annonce ici tant que ce calcul n'est pas fait.**
+Temps attendu (etape 4) : 163 s par million de pixels et par fil ; prevoir de ne predire que les pixels du masque
+(c'est le cas) et de paralleliser par blocs si la tuile est grande (non fait dans cette mission).

@@ -54,3 +54,32 @@ pub fn votes(
     }
     sortie
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Arbre a un noeud : x[0] <= 0.5 -> feuille classe 0, sinon feuille classe 1.
+    // Noeuds 1-based : 1 = test, 2 = feuille 0, 3 = feuille 1 (attr < 0, classe dans `gauche`).
+    #[test]
+    fn un_arbre_deux_feuilles() {
+        let attr = [0, -1, -1];
+        let seuil = [0.5, 0.0, 0.0];
+        let gauche = [2, 0, 1];
+        let droite = [3, 0, 0];
+        // deux pixels (x en colonnes, ncol = 1) : 0.2 et 0.9
+        let v = votes(&attr, &seuil, &gauche, &droite, &[1], &[0.2, 0.9], 2, 2);
+        // sortie en colonnes (n x k) : classe 0 -> [1, 0], classe 1 -> [0, 1]
+        assert_eq!(v, vec![1, 0, 0, 1]);
+    }
+
+    #[test]
+    fn egalite_au_seuil_va_a_gauche() {
+        let attr = [0, -1, -1];
+        let seuil = [0.5, 0.0, 0.0];
+        let gauche = [2, 0, 1];
+        let droite = [3, 0, 0];
+        let v = votes(&attr, &seuil, &gauche, &droite, &[1, 1], &[0.5], 1, 2);
+        assert_eq!(v, vec![2, 0]);
+    }
+}

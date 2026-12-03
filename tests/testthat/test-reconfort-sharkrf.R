@@ -160,7 +160,7 @@ test_that("le vrai v3 : les feuilles du 1er arbre portent les classes de la lign
   expect_equal(as.vector(table(factor(feuilles, 0:2))), as.vector(table(factor(attendu, 0:2))))
 })
 
-test_that("predicteur R = otbcli_ImageClassifier sur une petite pile (v3 et OTB requis)", {
+test_that("predicteur (Rust si compile, sinon R) = otbcli_ImageClassifier sur une petite pile (v3 et OTB requis)", {
   p <- chemin_v3_test()
   skip_if_not(file.exists(p), "NEMETON_TEST_V3_MODELE absent")
   skip_if(Sys.which("otbcli_ImageClassifier") == "", "OTB absent")
