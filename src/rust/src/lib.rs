@@ -10,6 +10,7 @@
 
 use extendr_api::prelude::*;
 
+mod gapfill;
 mod indices;
 
 pub use indices::{cr_re_pixel, cr_swir_pixel};
@@ -78,8 +79,29 @@ fn rust_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// Gap-filling lineaire a la regle d'OTB (spec 074 section 4). `valeurs` et
+/// `valide` sont en colonnes (n pixels x j dates d'entree triees) ; `mode` :
+/// 0 troncature, 1 arrondi floor(x + 0.5), 2 aucune conversion.
+/// @noRd
+#[extendr]
+fn rust_gapfill_lineaire(
+    valeurs: &[f64],
+    valide: &[i32],
+    dates_obs: &[f64],
+    dates_sortie: &[f64],
+    n: i32,
+    mode: i32,
+) -> extendr_api::Result<Vec<f64>> {
+    let n = n as usize;
+    if valeurs.len() != n * dates_obs.len() || valide.len() != valeurs.len() {
+        return Err(Error::Other("dimensions incoherentes".into()));
+    }
+    Ok(gapfill::gapfill_lineaire(valeurs, valide, dates_obs, dates_sortie, n, mode))
+}
+
 extendr_module! {
     mod nemeton;
+    fn rust_gapfill_lineaire;
     fn rust_cr_swir;
     fn rust_cr_re;
     fn rust_version;
