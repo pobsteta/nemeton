@@ -383,3 +383,73 @@ Pascal (porte par l'orchestrateur).
 **Annexe : premiere version de la mesure (abandonnee).** Elle comparait `terra` cubic arrondi a un
 noyau de Keys ecrit a part, faute d'avoir repere les `*_FRE_STACK.tif` ; elle ne prouvait rien sur
 OTB et est dans l'historique (commit 603015c). Son hypothese sur le NoData est fausse.
+
+## Etape 3 — Gap-filling lineaire (mission 142, 2026-12-03, reprise 1)
+
+**Verdict : les trois seuils du § 6 sont tenus sur l'echantillon de 1000 pixels** (classe identique
+99,7 % pour 99 % exige ; ecart moyen des votes 1,17 pour 5 ; repartition 0,2 point au pire pour 0,5).
+La premiere version de ce rapport concluait a 64,4 % et « cause non identifiee » : elle etait fausse,
+l'ecart venait d'un **bogue du lecteur SharkRF** (mission 095), pas du gap-filling.
+
+**Cause du premier ecart.** La ligne des classes d'un arbre du modele s'ecrit : numero, nombre de
+feuilles L, **un 0**, les L classes, puis 134 (« 0 0 » de plus pour le 1er arbre). `reconfort_sharkrf_lire()`
+lisait les classes a partir du 3e jeton, donc prenait le 0 de tete : chaque feuille recevait la classe de sa
+voisine. Corrige a partir du 4e jeton (`R/reconfort_sharkrf.R`), commentaire de format et controle de
+longueur compris ; la fixture des tests, qui avait la meme erreur, est refaite au vrai format. Verifie
+par le relecteur : le predicteur R egale `otbcli_ImageClassifier` a 100 %, et le gap-filling egale
+`otbcli_ImageTimeSeriesGapFilling` a 100 % (fenetre 80 x 80 de la zone 76). **Consequence** : les sorties de
+la voie `acquisition = "sen2cor"` produites avant ce correctif sont fausses et sont a refaire.
+
+**Fonctions** (internes, non branchees sur `run_reconfort_dieback()`) : `.reconfort_natif_gapfill()`
+(`R/reconfort_natif_gapfilling.R`) choisit le noyau Rust `rust_gapfill_lineaire` (`src/rust/src/gapfill.rs`)
+s'il est compile, le repli R `.reconfort_natif_gapfill_r()` sinon (`NEMETON_NO_RUST=1` ou
+`options(nemeton.rust = FALSE)`). Regles de la spec § 4 telles quelles. R et Rust rendent des matrices
+**identiques** (`expect_identical`, 300 pixels x 40 dates, trois modes de conversion, un pixel sans date
+valide). `.reconfort_natif_caracteristiques()` enchaine gap-filling des six bandes puis
+`reconfort_caracteristiques_v3()` (134 variables, `min_obs = 2L` explicite) ; **c'est le script de mesure**
+(`mesures/etape3_gapfilling.R`), et non cette fonction, qui appelle `reconfort_sharkrf_predire()`.
+
+**Mesure** : `mesures/etape3_gapfilling.R`, resultats bruts `mesures/etape3_zone76.tsv`. Echantillon : 1000
+pixels tires avec la graine 93 parmi les 520 591 pixels du masque OSO de la zone 76 ayant un vote IOTA2.
+Entrees : `*_FRE_STACK.tif` et `*_BINARY_MASK.tif` d'IOTA2 (« iota2_entrees », etape isolee), ou chaine
+native des etapes 1 et 2 (« natif », de bout en bout). 263 dates d'entree dans la serie ; **76 ont au moins
+une donnee utilisable sur l'echantillon** (la tuile entiere en compte 89 : ce sont deux perimetres
+differents, 76 pour les 1000 pixels, 89 pour la tuile), 67 dates de sortie (20250101 a 20261023, celles de
+`Sentinel2_T31TFN_interpolation_dates.txt`), modele `model_1_seed_0.txt` du run. Verite :
+`final/ProbabilityMap_seed_0.tif` (votes sur 1000, classes 1, 2, 3), classe = argmax. Aucun des 1000
+pixels n'est a moins de 3 pixels du bord : « tuile entiere » et « hors bord de 3 pixels » donnent les memes
+chiffres, et la bande de bord n'est pas evaluee. Pas de calcul en tuile entiere (1 M de pixels x 1000
+arbres en repli R, au-dela des 30 minutes).
+
+| Variante | Classe identique | Ecart abs. moyen des votes (sur 1000) | Classes 1 / 2 / 3 : IOTA2 -> natif (%) | Ecart de repartition max |
+|---|---:|---:|---|---:|
+| Entrees IOTA2, troncature (etape isolee) | 99,7 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,5 ; 24,9 -> 24,8 | 0,2 pt |
+| Chaine native complete, troncature (bout en bout) | 99,7 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,5 ; 24,9 -> 24,8 | 0,2 pt |
+| Entrees IOTA2, arrondi | 99,6 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,4 ; 24,9 -> 24,9 | 0,2 pt |
+| Entrees IOTA2, sans conversion entiere | 100 % | 0,00 | identique | 0 pt |
+
+Seuils : classe identique >= 99 % (**99,7 %**), ecart moyen <= 5 (**1,17**), repartition <= 0,5 point par
+classe (**0,2**) : tous tenus. Intervalle de confiance a 95 % de l'identite (Wilson, n = 1000) : environ
+99,1 a 99,9 % ; le seuil de 99 % est donc tenu au point, pas avec une grande marge.
+
+**Effet de chaque correction, une a une** (depuis la chaine native complete) :
+
+| Correction retiree | Classe identique | Ecart moyen des votes |
+|---|---:|---:|
+| bicubique -> plus proche voisin (prototype 093) | **90,7 %** (-9,0 points) | 22,7 |
+| troncature int16 -> flottant | 100 % (+0,3 point) | 0,00 |
+| troncature -> arrondi | 99,6 % (-0,1 point) | 1,17 |
+| masque natif -> masque du prototype (CLM R1 et R2, EDG R1, SAT R1 et R2) | 99,6 % (-0,1 point) | 1,31 |
+
+Le **bicubique** est la correction qui compte (9 points de classe). Le masque pese peu (0,1 point) sur cet
+echantillon. **Troncature, arrondi ou flottant** : la troncature (celle d'OTB, etape 2) et l'arrondi
+donnent 99,7 et 99,6 % ; **sans aucune conversion entiere, le resultat est identique a IOTA2 sur les 1000
+pixels (100 %, ecart 0)**. **Etabli** (decision de Pascal du 2026-12-03, lecture du code installe d'IOTA2 et essai) : IOTA2 calcule les
+indices en float32 en memoire ; l'int16 n'est que le type d'ecriture (`sensors/sentinel2.py:895-907`,
+`write_outputs` a False, `common/raster_utils.py:1544`, `ExportImage` en float32). Le defaut de
+`.reconfort_natif_gapfill()` est donc **`"aucune"`** (flottant) ; `"trunc"` et `"round"` restent disponibles.
+La troncature de l'etape 2 (bandes) ne change pas : les `FRE_STACK` sont bien ecrits en int16. La spec 074
+§ 4 et § 5.1 sont corrigees en consequence.
+
+**Limites** : une seule tuile-annee ; 1000 pixels ; bande de bord de 3 pixels et tuile entiere non mesurees ;
+branche de reprojection non couverte par une mesure contre IOTA2.
