@@ -36,7 +36,7 @@ la grille de reference par OTB `Superimpose` avec `interpolator = nn` et sans `f
 vaut 0 (utilisable), et un masque dans un autre CRS est reprojete en plus proche voisin :
 la fonction fait de meme (un test couvre une scene UTM 31N sur une grille 2154).
 
-**Limites.** (1) La mesure ne depart les regles que sur **83 dates** (66 partielles, 17 entierement
+**Limites.** (1) La mesure ne departage les regles que sur **83 dates** (66 partielles, 17 entierement
 claires) : les 180 dates entierement masquees le sont par SAT/EDG avec CLM nul, ce qui ne distingue
 pas la somme brute d'un masque CLM seul. Les 263 dates partagent aussi la grille de leur tuile :
 le plus proche voisin n'a rien a reechantillonner ici ; le cas d'une autre grille ou d'un autre
@@ -311,3 +311,61 @@ reprojetees (etape 2) et les votes (etapes 3 a 5) ne le sont pas.
 | 20261114 | SENTINEL2A_20261114-104758-341 | 0 | 0 | 0 | 100.000 % |
 | 20261114 | SENTINEL2B_20261114-103756-488 | 1018900 | 1018900 | 0 | 100.000 % |
 | 20261117 | SENTINEL2A_20261117-105750-981 | 1018900 | 1018900 | 0 | 100.000 % |
+
+## Etape 2 — Reechantillonnage des bandes (mission 141, 2026-12-03)
+
+**Verdict : equivalence avec `Superimpose bco` NON ETABLIE, faute de reference ; `terra` cubic est
+conforme a un noyau de Keys independant a l'interieur de la tuile (99,6 % des pixels identiques),
+pas aux bords.** La mission ne porte pas le noyau en Rust (decision de la fiche) : l'orchestrateur
+en rend compte a Pascal.
+
+**Reference absente.** Les bandes reprojetees par IOTA2 (sorties de `Superimpose`) ne sont pas dans
+la copie figee de la zone 76 : `features/T31TFN/tmp/` ne garde que la grille de reference, le masque
+commun et les listes de dates ; `S2_data/` et `s2_download/extracted/` contiennent les memes bandes
+FRE d'origine (B4 10 m en 1150 x 886 ; B5, B6, B8A, B11, B12 a 20 m en 575 x 443). OTB n'est pas
+installe sur la machine. **Mesure de remplacement** (tranchee par la valeur la plus prudente, sans
+question a Pascal) : `terra` cubic contre un bicubique de Keys (a = -0.5, rayon 2, separable, bord
+replique) ecrit independamment dans `mesures/etape2_bandes.R`. Elle mesure l'ecart a ce noyau, pas
+a OTB.
+
+**Fonction** : `.reconfort_natif_bandes_scene()` (`R/reconfort_natif_bandes.R`), bandes B4, B5, B6,
+B8A, B11, B12 sur la grille de la 140 (886 x 1150, EPSG:2154, 10 m), `terra::resample(method = "cubic")`
+sur une fenetre elargie de 3 pixels source, lecture par fenetres de 256 lignes, masque de la 140
+applique (pixels masques a NA), arrondi et ecriture en int16. Un CRS different est reprojete
+(`terra::project`, cubic).
+
+**Mesure** : 8 dates sur les 89 qui ont des donnees (174 dates sont entierement `NoData = -10000`,
+tuile hors passage), 6 bandes, tous les pixels. Sortie brute `mesures/etape2_zone76.tsv`.
+
+| Bande | Ecart absolu moyen | 99e centile | Part a ecart nul (int16) | Part a ecart nul, hors 2 pixels de bord | Ecart max hors bord |
+|---|---:|---:|---:|---:|---:|
+| B4 (10 m) | 0 | 0 | 100,0 % | 100,0 % | 0 |
+| B5 | 0,24 | 3,1 | 98,8 % | 99,6 % | 223 |
+| B6 | 0,30 | 4,4 | 98,8 % | 99,6 % | 243 |
+| B8A | 0,33 | 5,0 | 98,8 % | 99,6 % | 246 |
+| B11 | 0,23 | 3,3 | 98,8 % | 99,6 % | 210 |
+| B12 | 0,21 | 2,4 | 98,8 % | 99,6 % | 190 |
+
+(Unite : reflectance x 10 000. Moyennes des 8 dates ; maximum : plus grand ecart des dates.)
+
+**Description de l'ecart.**
+- *B4* : meme grille que la reference, donc aucun reechantillonnage ; identique.
+- *Bords* : sur les 2 pixels du bord de la tuile, 2 a 5 % des pixels seulement sont identiques, ecart
+  moyen 12 a 27 : la difference vient de la gestion du bord (GDAL ne sort pas du support de la
+  fenetre, le noyau de reference replique le bord). Concerne environ 0,4 % des pixels de la tuile.
+  OTB a sa propre regle de bord, non mesuree.
+- *Interieur* : 0,4 % de pixels differents, pour la plupart de 1 a 5 unites (arrondi, flottant
+  simple precision de GDAL) ; quelques ecarts pres de 200 sans cause etablie (voisinage de
+  `NoData` : GDAL ecarte les voisins `NoData` du noyau, alors qu'OTB, qui lit -10000 comme une
+  valeur, les interpolerait ; a verifier avec OTB).
+
+**Cout (fiche, attendu 3).** Une date, six bandes, toute la tuile (886 x 1150) : environ 2,5 a 4 s
+au total, lecture et ecriture comprises (la zone 76 est deja en EPSG:2154, branche sans reprojection) ;
+la branche reprojection (CRS different) n'est pas chronometree ici.
+
+**Limites.** (1) Pas d'OTB ni de sortie `Superimpose` : le seuil de la spec (ecart de reflectance
+par bande) n'est pas verifiable contre IOTA2 ; il l'est contre un noyau de Keys. (2) Une seule
+tuile-annee. (3) Le noyau d'OTB (`bco`, rayon 2) n'est pas confirme comme etant Keys a = -0.5 ; si
+`alpha` differe, les ecarts d'interieur changeraient. **Propositions pour lever le doute** :
+installer OTB et lancer `Superimpose` (defaut) sur 3 dates, ou conserver les sorties intermediaires
+d'IOTA2 lors d'un prochain run (option de nettoyage).
