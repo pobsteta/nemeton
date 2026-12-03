@@ -150,6 +150,18 @@ exportees (experimentales) : modele de pente de Gril et al. (2023), jeu
 de calibration. Licence Figshare non lue (page inaccessible) :
 coefficients cites seuls. Tests : `test-microclimat-modele.R`.
 
+**Journal** — *2026-12-03* (mission 141 de nemetonplateforme, etape 2 de
+la spec 074, cycle dev `2026.12.3.9000`, branche `mission/141`,
+reprise 1) : `.reconfort_natif_bandes_scene()` (interne), bandes FRE en
+bicubique `terra`, troncature vers 0 comme OTB (le
+[`round()`](https://rdrr.io/r/base/Round.html) initial ne donnait que
+49,4 % d’identiques). Mesure contre les `*_FRE_STACK.tif` d’IOTA2 (zone
+76, 89 dates avec donnees) : hors des 3 pixels de bord 99,998 a 100 %
+identiques, ecart max 1 ; bande de bord (1,2 % des pixels) differente
+(regle de bord d’OTB). Pas de noyau Rust. A porter a Pascal par
+l’orchestrateur : le § 4 de la spec dit « arrondies », la reference
+tronque. Coquille `departage` corrigee. Etape suivante : etape 3.
+
 **Journal** — *2026-12-02* (mission 140 de nemetonplateforme, etape 1 de
 la spec 074, cycle dev `2026.12.3.9000`, branche `mission/140`) : masque
 natif par date `.reconfort_natif_masque_scene()` (interne) ; identique

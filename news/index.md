@@ -2,6 +2,20 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif RECONFORT, etape 2 : bandes FRE en bicubique** (mission
+  141, spec 074 section 8). Fonction interne
+  `.reconfort_natif_bandes_scene()` : B4, B5, B6, B8A, B11, B12 sur la
+  grille de reference (`terra` cubic, fenetres de lignes, masque de
+  l’etape 1, troncature vers 0 comme OTB, int16). Mesure sur la zone 76
+  contre les bandes reprojetees d’IOTA2 (`*_FRE_STACK.tif`, 89 dates
+  avec donnees) : hors des 3 pixels de bord, 99,998 a 100 % de pixels
+  identiques, ecart maximal 1 ; la bande de bord (1,2 % des pixels)
+  differe (regle de bord d’OTB), pas de portage Rust. Voir
+  `equivalence.md`, section Etape 2, et `mesures/etape2_bandes.R`. Pas
+  branche sur
+  [`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md).
+  Tests : `test-reconfort-natif-bandes.R`. Aucun changement cassant.
+
 - **Moteur natif RECONFORT, etape 1 : masque par date a la regle
   d’IOTA2** (mission 140, spec 074 section 8). Fonction interne
   `.reconfort_natif_masque_scene()` : somme brute
