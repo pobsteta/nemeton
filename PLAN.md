@@ -150,6 +150,16 @@ exportees (experimentales) : modele de pente de Gril et al. (2023), jeu
 de calibration. Licence Figshare non lue (page inaccessible) :
 coefficients cites seuls. Tests : `test-microclimat-modele.R`.
 
+**Journal** — *2026-12-02* (mission 140 de nemetonplateforme, etape 1 de
+la spec 074, cycle dev `2026.12.3.9000`, branche `mission/140`) : masque
+natif par date `.reconfort_natif_masque_scene()` (interne) ; identique
+aux 263 `*_BINARY_MASK.tif` de la zone 76 sur 100 % des pixels (seuil
+99,9 % tenu), rapport `specs/074-reconfort-moteur-natif/equivalence.md`
+; spec 074 § 6 amendee (zone 76 premiere reference, zone 63 seconde).
+Choix : NA interne d’un masque = 0, cellule hors emprise = masquee.
+Etape suivante : etape 2 (reechantillonnage `terra` cubic contre
+`Superimpose bco`).
+
 **Journal** — *2026-12-02* (mission 143, cycle dev `2026.12.3.9000`,
 branche `claude/intelligent-clarke-z0ja2p`) :
 [`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md)

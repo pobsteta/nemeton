@@ -2,6 +2,21 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif RECONFORT, etape 1 : masque par date a la regle
+  d’IOTA2** (mission 140, spec 074 section 8). Fonction interne
+  `.reconfort_natif_masque_scene()` : somme brute
+  `CLM_R1 + SAT_R1 + EDG_R1`, toute valeur non nulle masque, plus proche
+  voisin sur la grille de reference, lecture par fenetres de lignes (1 =
+  masque, 0 = utilisable, convention des `*_BINARY_MASK.tif`). Mesure
+  sur la zone 76 (263 dates, tous les pixels) : identique a IOTA2 sur
+  100 % des pixels pour chaque date (seuil de 99,9 % tenu) ; rapport
+  `specs/074-reconfort-moteur-natif/equivalence.md`, script
+  `mesures/etape1_masque.R`. Spec 074 section 6 amendee : zone 76 en
+  premiere reference, zone 63 en seconde. Pas encore branche sur
+  [`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)
+  ; les voies `iota2` et `sen2cor` ne changent pas. Tests :
+  `test-reconfort-natif-masque.R`. Aucun changement cassant.
+
 - **[`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md)
   : Hmax, PAI et VCI a 10 m depuis un nuage LiDAR classe** (mission 143,
   brief `brief-nemeton-microclimat-lidar.md` sections 4.1, 4.2, 4.7, 6).
