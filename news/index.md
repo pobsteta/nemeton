@@ -2,6 +2,43 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **fix: le lecteur SharkRF donnait a chaque feuille la classe de sa
+  voisine** (mission 142, reprise 1).
+  [`reconfort_sharkrf_lire()`](https://pobsteta.github.io/nemeton/reference/reconfort_sharkrf_lire.md)
+  lisait la ligne des classes d’un arbre a partir du 3e jeton, donc
+  prenait le 0 de tete (format reel : numero, nombre de feuilles, 0,
+  classes, 134) ; les classes sont maintenant lues a partir du 4e jeton.
+  Les sorties de la voie `acquisition = "sen2cor"`
+  (`R/reconfort_sen2cor.R`, `R/reconfort_pipeline.R`) produites avant ce
+  correctif sont fausses et sont a refaire (aucune carte relancee,
+  aucune donnee de projet touchee). Le predicteur R egale desormais
+  `otbcli_ImageClassifier` a 100 %. Fixture des tests refaite au vrai
+  format ; tests ajoutes (decalage, v3 en cache, comparaison a OTB si
+  present). Le cache disque du modele analyse change de nom
+  (`sharkrf_v3_*.rds`) : l’ancien cache `sharkrf_v2_*.rds`, mal lu, est
+  ignore et les cartes refaites repartent d’une lecture saine. Pas de
+  rupture d’API.
+
+- **Moteur natif RECONFORT, etape 3 : gap-filling lineaire R et Rust**
+  (mission 142, spec 074 section 8). Fonctions internes
+  `.reconfort_natif_gapfill()` (noyau Rust `rust_gapfill_lineaire` si
+  compile, repli R aux resultats identiques, `NEMETON_NO_RUST=1`) et
+  `.reconfort_natif_caracteristiques()` (134 variables v3). **Seuils du
+  section 6 tenus** sur 1000 pixels OSO de la zone 76 (graine 93) :
+  classe identique a IOTA2 99,7 % (seuil 99 %), ecart des votes 1,17
+  (seuil 5), repartition 0,2 point (seuil 0,5), depuis les entrees
+  d’IOTA2 comme de bout en bout. Le bicubique pese 9 points, le masque
+  0,1 ; sans conversion entiere le resultat est identique a IOTA2 (100
+  %) : IOTA2 interpole en float32 en memoire (l’int16 n’est que le type
+  d’ecriture), le defaut du gap-filling est donc `"aucune"` (decision de
+  Pascal du 2026-12-03). IC 95 % de l’identite en troncature : 99,1 a
+  99,9 %. Le premier ecart de 64,4 % venait du lecteur SharkRF (voir fix
+  ci-dessus). Non branche sur
+  [`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md).
+  Voir `equivalence.md`, section Etape 3, et
+  `mesures/etape3_gapfilling.R`. Tests :
+  `test-reconfort-natif-gapfilling.R`. Aucun changement cassant.
+
 - **Moteur natif RECONFORT, etape 2 : bandes FRE en bicubique** (mission
   141, spec 074 section 8). Fonction interne
   `.reconfort_natif_bandes_scene()` : B4, B5, B6, B8A, B11, B12 sur la

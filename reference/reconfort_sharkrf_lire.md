@@ -53,5 +53,5 @@ m <- reconfort_sharkrf_lire(f)
 reconfort_sharkrf_predire(m, matrix(c(0.2, 0.9), ncol = 1))
 #>      [,1] [,2]
 #> [1,]    1    0
-#> [2,]    1    0
+#> [2,]    0    1
 ```
