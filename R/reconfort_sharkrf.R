@@ -261,12 +261,22 @@ reconfort_sharkrf_predire <- function(modele, x, bloc = 20000L) {
   sortie
 }
 
-# Votes d'un bloc sans NA. Une routine Rust (arbre puis pixels) a ete essayee :
-# 2,1 a 2,6 fois plus rapide seulement que ce code R vectorise sur le vrai v3 (voir
-# NEWS), sous le seuil de 3 fois fixe pour la garder ; elle a ete retiree.
-# Une boucle par arbre, une iteration par niveau, sur le
+# Votes d'un bloc sans NA. Avec le noyau Rust compile (et l'option
+# `nemeton.rust` non desactivee), la descente se fait en Rust (spec 074 etape 4,
+# votes identiques) ; sinon repli R pur. Repli : une boucle par arbre, une iteration par niveau, sur le
 # sous-ensemble de pixels pas encore arrives a une feuille.
 .reconfort_sharkrf_bloc <- function(m, x, k) {
+  if (nemeton_rust_disponible() &&
+      !is.null(.rust_routine("rust_sharkrf_votes"))) {
+    v <- .Call(.rust_routine("rust_sharkrf_votes"), m$attr, m$seuil, m$gauche,
+               m$droite, m$racines, as.vector(x), nrow(x), k)
+    return(matrix(v, nrow(x), k))
+  }
+  .reconfort_sharkrf_bloc_r(m, x, k)
+}
+
+# Repli R pur (reference des tests d'egalite).
+.reconfort_sharkrf_bloc_r <- function(m, x, k) {
   p <- nrow(x)
   xf <- as.vector(x)                      # colonne par colonne
   votes <- matrix(0L, p, k)

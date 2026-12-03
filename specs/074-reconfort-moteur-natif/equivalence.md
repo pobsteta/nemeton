@@ -428,8 +428,9 @@ arbres en repli R, au-dela des 30 minutes).
 | Entrees IOTA2, arrondi | 99,6 % | 1,17 | 66,5 -> 66,7 ; 8,6 -> 8,4 ; 24,9 -> 24,9 | 0,2 pt |
 | Entrees IOTA2, sans conversion entiere | 100 % | 0,00 | identique | 0 pt |
 
-Seuils : classe identique >= 99 % (**99,7 %**), ecart moyen <= 5 (**1,17**), repartition <= 0,5 point par
-classe (**0,2**) : tous tenus. Intervalle de confiance a 95 % de l'identite (Wilson, n = 1000) : environ
+Seuils : classe identique >= 99 %, ecart moyen <= 5, repartition <= 0,5 point par classe : tous tenus.
+Au defaut retenu (« aucune » conversion entiere) : **100 %**, **0**, **0 point**. En troncature (variante
+mesuree, non retenue) : 99,7 %, 1,17, 0,2 point. Intervalle de confiance a 95 % de l'identite en troncature (Wilson, n = 1000) : environ
 99,1 a 99,9 % ; le seuil de 99 % est donc tenu au point, pas avec une grande marge.
 
 **Effet de chaque correction, une a une** (depuis la chaine native complete) :
@@ -453,3 +454,40 @@ La troncature de l'etape 2 (bandes) ne change pas : les `FRE_STACK` sont bien ec
 
 **Limites** : une seule tuile-annee ; 1000 pixels ; bande de bord de 3 pixels et tuile entiere non mesurees ;
 branche de reprojection non couverte par une mesure contre IOTA2.
+
+## Etape 4 — Predicteur Rust du modele v3 (mission 143, 2026-12-03)
+
+Le crate gagne `rust_sharkrf_votes` (`src/rust/src/sharkrf.rs`) : il prend le modele lu par
+`reconfort_sharkrf_lire()` (pas de second lecteur) et une matrice de 134 caracteristiques, rend les votes
+sur 1000 ; `reconfort_sharkrf_predire()` l'utilise quand le noyau est compile (et l'option `nemeton.rust`
+n'est pas `FALSE`), sinon le repli R, inchange. Meme regle de descente (`x <= seuil` a gauche) ; la classe
+reste l'argmax des votes (`max.col(, "first")`, egalite -> premiere colonne), cote R comme cote Rust.
+
+**Egalite exacte des votes R / Rust** (tests `test-reconfort-sharkrf.R`, `expect_identical` sur la matrice
+entiere) : foret fabriquee de 25 arbres (valeurs placees exactement sur des seuils), et vrai v3 sur 3000
+pixels aleatoires (variable `NEMETON_TEST_V3_MODELE`). Sur 100 000 pixels du script de mesure, l'empreinte
+des votes (colonne 1, un pixel sur 997) est la meme voie R et voie Rust (44 252).
+
+**Simple precision** : un test d'une ligne convertit `x` en float32 (aller-retour 4 octets) et compare les
+classes ; sur la foret fabriquee la classe est inchangee sauf valeur a moins de 1e-7 d'un seuil (seuil du test
+99 %). Le modele de reference (OTB, ci-dessous) recoit des caracteristiques flottantes ; la comparaison
+OTB / Rust sur le vrai v3 reste a rejouer par l'orchestrateur : OTB n'a pas pu lire le modele dans
+l'environnement de la mission (test saute, `OTB n'a pas pu lire le modele`), ce n'est donc pas mesure ici.
+
+**Mesure** (vrai v3, 1000 arbres, caracteristiques synthetiques uniformes 0,2-1,5, graine 1, machine de
+developpement, un seul fil, `mesures/etape4_predicteur.R` sous `/usr/bin/time -v`) :
+
+| Voie | Pixels | Temps de prediction | Pic memoire du processus |
+|---|---:|---:|---:|
+| Rust | 1 000 000 | 163,0 s | 3,77 Go (dont 1,07 Go la matrice d'entree et ~1,1 Go le modele et la sortie) |
+| Rust | 100 000 | 14,4 s | 1,11 Go |
+| R pur | 100 000 | 88,3 s | 1,26 Go |
+
+Rapport R / Rust : **6,1 fois** a 100 000 pixels. La voie R n'a pas ete lancee sur 1 M (extrapolation lineaire
+d'environ 880 s, non mesuree). La lecture du modele (fichier de 205 Mo) prend 19 a 29 s, hors du temps de
+prediction. Mesure, pas promesse (§ 7) : donnees synthetiques, un pixel de la tuile reelle descend moins
+profondement que ces valeurs uniformes (a mesurer a l'etape 5).
+
+**Optimisation retenue** : boucle d'arbres en exterieur et sous-blocs de 512 pixels recopies ligne par ligne
+(variables d'un pixel contigues) : la premiere version (pixels en exterieur, 1000 arbres par pixel) a ete
+mesuree a 40,8 s pour 100 000 pixels apres inversion des boucles ; le sous-bloc ramene a 14,4 s (2,8 fois).

@@ -71,7 +71,7 @@ l'interpolation aux bords, le rééchantillonnage 20 m → 10 m, la définition 
 | Type du résultat interpolé | l'interpolation est en **flottant (float32) en mémoire** : les indices sont calculés sur les valeurs non arrondies ; `int16` n'est que le type d'écriture (`write_outputs` à False, `sentinel2.py:895-907`, `common/raster_utils.py:1544`, `ExportImage` en float32). La reprojection des bandes (étape 2) est, elle, tronquée vers 0 en `int16` (FRE_STACK) | `sentinel2.py:895-907` | double précision |
 
 Trois écarts au moins expliquent un désaccord systématique : le **bicubique** au lieu du plus
-proche voisin, l'**arrondi int16** de la série interpolée, et le **masque** (R1 seul, en
+proche voisin, la **conversion entière** de la série interpolée (IOTA² interpole en flottant ; décision de Pascal du 2026-12-03, § 4), et le **masque** (R1 seul, en
 somme brute). Ce sont des hypothèses : cette spec les fait mesurer, elle ne les tient pas pour
 établies.
 
