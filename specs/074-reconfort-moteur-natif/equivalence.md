@@ -312,60 +312,74 @@ reprojetees (etape 2) et les votes (etapes 3 a 5) ne le sont pas.
 | 20261114 | SENTINEL2B_20261114-103756-488 | 1018900 | 1018900 | 0 | 100.000 % |
 | 20261117 | SENTINEL2A_20261117-105750-981 | 1018900 | 1018900 | 0 | 100.000 % |
 
-## Etape 2 — Reechantillonnage des bandes (mission 141, 2026-12-03)
+## Etape 2 — Reechantillonnage des bandes (mission 141, 2026-12-03, reprise 1)
 
-**Verdict : equivalence avec `Superimpose bco` NON ETABLIE, faute de reference ; `terra` cubic est
-conforme a un noyau de Keys independant a l'interieur de la tuile (99,6 % des pixels identiques),
-pas aux bords.** La mission ne porte pas le noyau en Rust (decision de la fiche) : l'orchestrateur
-en rend compte a Pascal.
+**Verdict : `terra` cubic + troncature vers 0 egale `Superimpose bco` d'OTB hors de la bande de bord
+(3 pixels) ; la bande de bord (1,2 % des pixels de la tuile) differe. Pas de portage du noyau en
+Rust.** Sur les 89 dates de la zone 76 qui ont des donnees, hors bord : 99,998 a 100 % de pixels
+identiques, ecart maximal de 1 (unite de reflectance x 10 000). Sur la bande de bord : 2 a 4 % de
+pixels identiques, ecart moyen de 16 a 26. L'orchestrateur en rend compte a Pascal.
 
-**Reference absente.** Les bandes reprojetees par IOTA2 (sorties de `Superimpose`) ne sont pas dans
-la copie figee de la zone 76 : `features/T31TFN/tmp/` ne garde que la grille de reference, le masque
-commun et les listes de dates ; `S2_data/` et `s2_download/extracted/` contiennent les memes bandes
-FRE d'origine (B4 10 m en 1150 x 886 ; B5, B6, B8A, B11, B12 a 20 m en 575 x 443). OTB n'est pas
-installe sur la machine. **Mesure de remplacement** (tranchee par la valeur la plus prudente, sans
-question a Pascal) : `terra` cubic contre un bicubique de Keys (a = -0.5, rayon 2, separable, bord
-replique) ecrit independamment dans `mesures/etape2_bandes.R`. Elle mesure l'ecart a ce noyau, pas
-a OTB.
+**Reference.** Les bandes reprojetees par IOTA2 sont les `*_FRE_STACK.tif` de la copie figee
+(`s2_download/extracted/T31TFN/<scene>/`, 263 fichiers, Int16, 1150 x 886, EPSG:2154, NoData
+-10000, produits par OTB 9.1.0), sur la grille
+`features/T31TFN/tmp/Sentinel2_T31TFN_reference.tif`. Ordre des couches
+(`iota2/sensors/sentinel2.py`) : B4 = 3, B5 = 4, B6 = 5, B8A = 8, B11 = 9, B12 = 10. La mesure lit la
+valeur brute (le NoData -10000 n'est pas converti en NA cote reference).
 
 **Fonction** : `.reconfort_natif_bandes_scene()` (`R/reconfort_natif_bandes.R`), bandes B4, B5, B6,
-B8A, B11, B12 sur la grille de la 140 (886 x 1150, EPSG:2154, 10 m), `terra::resample(method = "cubic")`
-sur une fenetre elargie de 3 pixels source, lecture par fenetres de 256 lignes, masque de la 140
-applique (pixels masques a NA), arrondi et ecriture en int16. Un CRS different est reprojete
+B8A, B11, B12 sur la grille de la 140 (886 x 1150, EPSG:2154, 10 m), `terra::resample(method =
+"cubic")` sur une fenetre elargie de 3 pixels source, lecture par fenetres de 256 lignes, masque de
+la 140 applique (pixels masques a NA), **troncature vers 0** puis ecriture en int16. La troncature
+est celle d'OTB (conversion du flottant en int16) : avec `round()`, seuls 49,4 % des pixels de
+B5 a B12 etaient identiques (biais de +1 sur l'autre moitie). Un CRS different est reprojete
 (`terra::project`, cubic).
 
-**Mesure** : 8 dates sur les 89 qui ont des donnees (174 dates sont entierement `NoData = -10000`,
-tuile hors passage), 6 bandes, tous les pixels. Sortie brute `mesures/etape2_zone76.tsv`.
+**Mesure** : `mesures/etape2_bandes.R`, **toutes les dates avec donnees** (89 sur 263 ; les 174
+autres sont entierement `NoData`, tuile hors passage), 6 bandes, tous les pixels (89,6 millions
+hors bord et 1,08 million en bord par bande). Sorties : `mesures/etape2_zone76.tsv` (par date, bande
+et zone) et `etape2_zone76_synthese.tsv`. Duree : environ 10 minutes.
 
-| Bande | Ecart absolu moyen | 99e centile | Part a ecart nul (int16) | Part a ecart nul, hors 2 pixels de bord | Ecart max hors bord |
-|---|---:|---:|---:|---:|---:|
-| B4 (10 m) | 0 | 0 | 100,0 % | 100,0 % | 0 |
-| B5 | 0,24 | 3,1 | 98,8 % | 99,6 % | 223 |
-| B6 | 0,30 | 4,4 | 98,8 % | 99,6 % | 243 |
-| B8A | 0,33 | 5,0 | 98,8 % | 99,6 % | 246 |
-| B11 | 0,23 | 3,3 | 98,8 % | 99,6 % | 210 |
-| B12 | 0,21 | 2,4 | 98,8 % | 99,6 % | 190 |
+| Bande | Zone | Pixels identiques | Ecart moyen | 99e centile | Ecart max |
+|---|---|---:|---:|---:|---:|
+| B4 (10 m) | hors bord | 100 % | 0 | 0 | 0 |
+| B4 (10 m) | bord | 100 % | 0 | 0 | 0 |
+| B5 | hors bord | 99,9991 % | 0,0000085 | 0 | 1 |
+| B5 | bord | 3,4 % | 17,1 | 106 | 609 |
+| B6 | hors bord | 99,9984 % | 0,0000156 | 0 | 1 |
+| B6 | bord | 2,2 % | 22,4 | 114 | 998 |
+| B8A | hors bord | 99,9985 % | 0,0000150 | 0 | 1 |
+| B8A | bord | 1,9 % | 26,0 | 128 | 613 |
+| B11 | hors bord | 99,9985 % | 0,0000147 | 0 | 1 |
+| B11 | bord | 3,0 % | 18,4 | 98 | 584 |
+| B12 | hors bord | 99,9991 % | 0,0000088 | 0 | 1 |
+| B12 | bord | 3,9 % | 16,4 | 91 | 549 |
 
-(Unite : reflectance x 10 000. Moyennes des 8 dates ; maximum : plus grand ecart des dates.)
+(Unite : reflectance x 10 000. « Bord » = les 3 premiers et derniers rangs et colonnes de la tuile,
+1,2 % des pixels ; 12 180 pixels par date. Aucun pixel valide d'un cote et NoData de l'autre.)
 
 **Description de l'ecart.**
-- *B4* : meme grille que la reference, donc aucun reechantillonnage ; identique.
-- *Bords* : sur les 2 pixels du bord de la tuile, 2 a 5 % des pixels seulement sont identiques, ecart
-  moyen 12 a 27 : la difference vient de la gestion du bord (GDAL ne sort pas du support de la
-  fenetre, le noyau de reference replique le bord). Concerne environ 0,4 % des pixels de la tuile.
-  OTB a sa propre regle de bord, non mesuree.
-- *Interieur* : 0,4 % de pixels differents, pour la plupart de 1 a 5 unites (arrondi, flottant
-  simple precision de GDAL) ; quelques ecarts pres de 200 sans cause etablie (voisinage de
-  `NoData` : GDAL ecarte les voisins `NoData` du noyau, alors qu'OTB, qui lit -10000 comme une
-  valeur, les interpolerait ; a verifier avec OTB).
+- *B4* : meme grille que la reference, aucun reechantillonnage ; identique partout, bord compris.
+- *Hors bord* : 1 pixel sur 65 000 environ differe, toujours de 1 (fin de troncature en flottant).
+  L'hypothese du voisinage de `NoData`, avancee dans la premiere version, est abandonnee : les
+  ecarts d'environ 200 etaient sur le 3e pixel depuis le bord.
+- *Bord* : la regle de bord d'OTB differe de celle de GDAL (support du noyau tronque a la
+  fenetre) ; les 3 pixels de bord de la tuile ne sont pas reproduits. Ecart moyen 16 a 26, maximum
+  550 a 1000. Les cellules concernees sont celles dont le noyau de rayon 2 sort de la tuile ; cote
+  produit, le bord d'une tuile est recouvert par la tuile voisine et la zone d'etude est en general
+  loin du bord, mais aucun test n'a ete fait dans ce sens.
 
-**Cout (fiche, attendu 3).** Une date, six bandes, toute la tuile (886 x 1150) : environ 2,5 a 4 s
-au total, lecture et ecriture comprises (la zone 76 est deja en EPSG:2154, branche sans reprojection) ;
-la branche reprojection (CRS different) n'est pas chronometree ici.
+**Cout de la branche reprojection (fenetre de 256 lignes).** Bande B11 de la zone 76 copiee en UTM
+31N : une fenetre de 256 lignes en `terra::project(method = "cubic")` prend 0,33 s, contre 0,05 s
+sans changement de CRS. Une date complete (six bandes, toute la tuile en 2154, sans reprojection) :
+environ 1,5 a 2 s. Aucune optimisation dans cette mission.
 
-**Limites.** (1) Pas d'OTB ni de sortie `Superimpose` : le seuil de la spec (ecart de reflectance
-par bande) n'est pas verifiable contre IOTA2 ; il l'est contre un noyau de Keys. (2) Une seule
-tuile-annee. (3) Le noyau d'OTB (`bco`, rayon 2) n'est pas confirme comme etant Keys a = -0.5 ; si
-`alpha` differe, les ecarts d'interieur changeraient. **Propositions pour lever le doute** :
-installer OTB et lancer `Superimpose` (defaut) sur 3 dates, ou conserver les sorties intermediaires
-d'IOTA2 lors d'un prochain run (option de nettoyage).
+**Limites.** (1) Une seule tuile-annee, tuile deja en 2154 a 10 m : la branche reprojection n'est
+couverte que par les tests synthetiques et le chronometrage ci-dessus, pas par une mesure contre
+IOTA2. (2) Les bandes B5 a B12 sont sur 20 m source ; un rapport de grille different de 2 n'est pas
+mesure. (3) Le § 4 de la spec (« arrondies ») ne decrit pas la troncature : a faire corriger par
+Pascal (porte par l'orchestrateur).
+
+**Annexe : premiere version de la mesure (abandonnee).** Elle comparait `terra` cubic arrondi a un
+noyau de Keys ecrit a part, faute d'avoir repere les `*_FRE_STACK.tif` ; elle ne prouvait rien sur
+OTB et est dans l'historique (commit 603015c). Son hypothese sur le NoData est fausse.

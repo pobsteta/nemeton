@@ -39,7 +39,7 @@
 #' B11, B12) to the reference grid with bicubic resampling
 #' (`terra`, GDAL `cubic`), the interpolator IOTA2 gets from OTB `Superimpose`
 #' when none is given (spec 074 section 4). Rows are read by windows, never the
-#' whole tile at once. Reflectances are rounded and written as int16 (the
+#' whole tile at once. Reflectances are truncated toward zero (as OTB does when it converts to int16) and written as int16 (the
 #' MAJA scale, 1/10000). Cells outside the extent of a band are `NA`. A band in
 #' another CRS is reprojected to the grid.
 #'
@@ -92,7 +92,7 @@
       !is.na(w) & w != 0
     }
     vals <- vapply(srcs, function(s) {
-      z <- round(.reconfort_natif_lire_cubique(s, bloc))
+      z <- trunc(.reconfort_natif_lire_cubique(s, bloc))
       z <- pmin(pmax(z, -32767), 32767)  # reste dans int16, -32768 = NA
       if (!is.null(m)) z[m] <- NA
       z

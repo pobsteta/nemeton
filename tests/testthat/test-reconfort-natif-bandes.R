@@ -43,21 +43,24 @@ test_that("B4 a 10 m sur sa propre grille reste inchangee", {
   expect_equal(as.numeric(terra::values(out)[, 1]), attendu)
 })
 
-test_that("valeur bicubique calculee a la main (noyau de Keys, a = -0.5)", {
-  # Colonnes sources de valeurs 0, 100, 400, 900, 1600, 2500 (carres) ; une
-  # cellule de sortie a 10 m tombe a +0.25 pixel source du centre de la
-  # colonne 3 (valeur 400) : poids 1D de Keys en t = 0.25.
-  col <- c(0, 100, 400, 900, 1600, 2500)
-  sc <- nb_scene(rep(col, times = 4))
-  out <- .reconfort_natif_bandes_scene(sc, bandes = "B5", lignes = 4L)
+test_that("valeur bicubique calculee a la main (noyau de Keys, a = -0.5), tronquee vers 0", {
+  # Colonnes sources 0, 100, 400, 902, 1600, 2500 ; une cellule de sortie a 10 m
+  # tombe a +0.25 pixel source du centre de la colonne 3 : poids 1D de Keys en
+  # t = 0.25. Parties decimales >= 0.5 : trunc et round departagent.
   w <- c(-0.0703125, 0.8671875, 0.2265625, -0.0234375)
-  # sortie colonne 6 (1-indexee) = moitie droite de la colonne source 3
-  attendu <- round(sum(w * col[2:5]))
-  v <- terra::values(out, mat = FALSE)
-  expect_equal(v[4 * 12 + 6], attendu)   # ligne centrale, colonne 6
-  # moitie gauche de la colonne source 4 : poids inverses
-  attendu_g <- round(sum(rev(w) * col[2:5]))
-  expect_equal(v[4 * 12 + 7], attendu_g)
+  for (signe in c(1, -1)) {
+    col <- signe * c(0, 100, 400, 902, 1600, 2500)
+    sc <- nb_scene(rep(col, times = 4))
+    out <- .reconfort_natif_bandes_scene(sc, bandes = "B5", lignes = 4L)
+    v <- terra::values(out, mat = FALSE)
+    exact_d <- sum(w * col[2:5])        # moitie droite de la colonne source 3
+    exact_g <- sum(rev(w) * col[2:5])   # moitie gauche de la colonne source 4
+    expect_gte(abs(exact_d - trunc(exact_d)), 0.5)
+    expect_gte(abs(exact_g - trunc(exact_g)), 0.5)
+    expect_false(trunc(exact_d) == round(exact_d))
+    expect_equal(v[4 * 12 + 6], trunc(exact_d))
+    expect_equal(v[4 * 12 + 7], trunc(exact_g))
+  }
 })
 
 test_that("le masque est applique : pixels masques a NA", {
