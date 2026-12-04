@@ -84,7 +84,8 @@
 #' @param nmin Nombre minimal de dates valides (plancher 5).
 #' @param moteur `"auto"`, `"r"` (repli) ou `"rust"`.
 #' @param relecture_f32 Si `TRUE`, reproduit la relecture float32 de fordead : CRSWIR arrondi avant
-#'   ajustement et ecart, prediction depuis les coefficients arrondis (`coeff` rendu reste en double).
+#'   ajustement, prediction depuis les coefficients arrondis, PREDICTION et DEVIATION arrondies
+#'   (`coeff` rendu reste en double). Les masques doivent venir du CRSWIR float32.
 #'   `FALSE` par defaut (entree prise telle quelle). La chaine de production l'active.
 #' @return Liste : `coeff` (pixels x 5), `modelise`, puis des matrices pixels x dates suivies :
 #'   `prediction`, `deviation`, `anomaly_flag`, `anomaly_count`, `anomaly_confirmed`, `stop_count`,
@@ -95,8 +96,9 @@
                                  moteur = c("auto", "r", "rust"), relecture_f32 = FALSE) {
   moteur <- match.arg(moteur)
   crswir <- as.matrix(crswir)
-  # fordead ecrit CRSWIR et le modele en float32 puis les relit pour ajuster et predire (piege 3) :
-  # opt-in, car la fonction accepte du double ; la mesure sur la reference l'exige (etape3_noyau.R)
+  # fordead ecrit puis relit chaque couche en float32 (CRSWIR, modele, PREDICTION, DEVIATION ; piege 3) :
+  # opt-in, car la fonction accepte du double. Les masques `invalide` doivent alors etre calcules par
+  # l'appelant sur le CRSWIR deja arrondi en float32 (fordead : compute_masks apres relecture).
   if (relecture_f32) crswir[] <- .fordead_f32(crswir)
   nt <- ncol(crswir)
   if (!identical(dim(invalide), dim(crswir)) || !identical(dim(stop_mask), dim(crswir)) ||
@@ -120,7 +122,11 @@
   coeff <- aj$coeff
   coeff_pred <- if (relecture_f32) matrix(.fordead_f32(coeff), np, ncol(coeff)) else coeff
   pred <- coeff_pred %*% t(a[suivi, , drop = FALSE])
+  # chaine complete de fordead (export_layer -> relecture, workflow.py:258-428, 627-683) : PREDICTION
+  # relue en float32, DEVIATION = CRSWIR f32 - PREDICTION f32 relue en float32, drapeau sur celle-ci
+  if (relecture_f32) pred[] <- .fordead_f32(pred)
   dev <- crswir[, suivi, drop = FALSE] - pred
+  if (relecture_f32) dev[] <- .fordead_f32(dev)
   inv <- invalide[, suivi, drop = FALSE]
   stp <- stop_mask[, suivi, drop = FALSE]
   # drapeau : comparaison stricte, NaN -> FALSE comme numpy ; evalue meme sous masque

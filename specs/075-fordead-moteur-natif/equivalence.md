@@ -49,7 +49,7 @@ nodata dans le **fichier**, pas dans le `raster:bands.nodata = 0` du STAC ; la l
 seulement (les tests synthétiques couvrent l'accrochage). (2) Une seule scène en baseline ≥ 04.00 (2019-03-16) :
 le décalage est mesuré sur elle seule ; le reste est couvert par les tests synthétiques. (3) Pile lue sur la copie
 locale 1 372 px, pas sur le flux `/vsicurl/`. (4) La règle du masque géométrique suit GDAL (centre de cellule) ;
-les cas de centre exactement sur le bord ne sont pas testés.
+les cas de centre exactement sur le bord sont couverts par 60 cas (`etape2_masque_geometrie`).
 
 ## Étape 2 — CRSWIR et masques par date (mission 152, 2026-12-04)
 
@@ -82,8 +82,7 @@ Calcul natif (`R/fordead_natif_masques.R`) à partir de la lecture de l'étape 1
   test synthétique sur un triangle (calcul à la main) **et comparaison à rioxarray** : 300 cas aléatoires
   (rectangles et polygones tournés, bords sur multiples de 5 m), `mesures/etape2_masque_geometrie.py` (fordead
   2.1.1 : `clip_box` puis `rio.clip`) et `.R` : **300 cas, 0 différent, 94 540 cellules dont 22 370 à NaN, 0 cellule
-  différente** (fenêtre et masque). Limite : un centre de cellule exactement sur le bord du polygone n'est pas
-  cherché (cas où les deux règles pourraient différer).
+  différente** (fenêtre et masque). Le centre de cellule exactement sur le bord du polygone est couvert par 60 cas ; limite levée.
 - **Mesure** : `mesures/etape2_masques.R` (≈ 53 s), sortie brute `mesures/etape2_masques.tsv`. Rejouer : depuis la
   racine du dépôt, `Rscript specs/075-fordead-moteur-natif/mesures/etape2_masques.R`.
 - **Tests** : `tests/testthat/test-fordead-natif-masques.R` (synthétiques : formule à la main, division par zéro,
@@ -118,9 +117,9 @@ Pixels : 470 596 × 43 dates = 20 235 628 par couche. Résultat **avec `relectur
 |---|---|---|
 | `ANOMALY_FLAG`, `ANOMALY_COUNT`, `ANOMALY_CONFIRMED` | 0 | — |
 | `STOP_COUNT`, `STOP_CONFIRMED`, `CONSECUTIVE_DETECTIONS` | 0 | — |
-| `PREDICTION` | 0 (> 1e-5) | 1,88e-6 |
-| `DEVIATION` | 0 (> 1e-5) | 3,55e-6 |
-| `ANOMALY_INDEX` | 0 (> 1e-5) | 1,19e-7 |
+| `PREDICTION` | 0 | 0 (identique bit à bit) |
+| `DEVIATION` | 0 | 0 (identique bit à bit) |
+| `ANOMALY_INDEX` | 0 | 0 (identique bit à bit) |
 | coefficients (`fit/model.tif`, 5 bandes) | 0 (> 1e-5) | 8,21e-7 |
 | drapeaux à ±1e-5 du seuil | 0 comptés | — |
 
@@ -133,10 +132,18 @@ moins de 1e-5 du seuil (autorisés par le § 7, comptés). Cause : fordead écri
 ajuster le modèle (`fordead/config.py:340`) et relit le modèle float32 pour prédire ; sur les pixels mal conditionnés
 (coefficients jusqu'à ±25, annulations dans la somme harmonique) l'arrondi float32 de l'entrée change le résultat de
 1e-5 à 2,5e-5. Arrondir le CRSWIR (et les coefficients pour la prédiction) en float32 **avant** l'ajustement supprime
-tout écart. Les **masques** restent calculés sur le float64 (acquis 152). C'est le piège 3 étendu : relecture float32
-du CRSWIR et du modèle, pas seulement de l'indice de stress.
+tout écart. **Correction (relecture de la PR #760)** : la chaîne est float32 de bout en bout, **masques compris**. Dans fordead,
+chaque couche écrite est relue aussitôt (`export_layer` → `append_assets(update=True)` → `update_ds`,
+`workflow.py:258-428` ; liste `write` par défaut, `R/fordead_stac.R:155-190`) : CRSWIR relu en float32 **avant**
+`compute_masks` (`:492-541`), PREDICTION relue en float32, DEVIATION = CRSWIR f32 − PREDICTION f32 relue en float32,
+`ANOMALY_FLAG = DEVIATION > 0.16` sur cette DEVIATION. Le « masques calculés sur le float64 (acquis 152) » écrit
+d'abord ici était faux : l'erreur venait de la relecture de la 152. Avec `relecture_f32 = TRUE` le noyau arrondit
+CRSWIR, coefficients (pour prédire), PREDICTION et DEVIATION ; `etape3_noyau.R` calcule les masques sur le CRSWIR f32
+(`INVALID_INDEX_MASK` sur la valeur arrondie). Résultat : PREDICTION, DEVIATION, ANOMALY_INDEX **identiques bit à bit**,
+coefficients 8,21e-7 (float32 du modèle de référence), couches entières 0 différent. C'est le piège 3 étendu à toute la chaîne.
 Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'acceptation passent du double et exigent
-1e-8) ; **la chaîne de production (étapes 154/155) doit passer `relecture_f32 = TRUE`** pour équivaloir à fordead.
+1e-8) ; **la chaîne de production (mission 155) doit appeler le noyau avec `relecture_f32 = TRUE` et des masques calculés sur le CRSWIR f32** pour équivaloir à fordead. Test de verrouillage : `test-fordead-natif-noyau-rust.R` (« relecture_f32 : chaîne float32 complète »), fichier d'acceptation inchangé.
+**Mémoire** : pic de 4,5 Go (`/usr/bin/time -v`, 686² × 110 dates, matrices entières en mémoire) ; la 155 lira par blocs.
 
 - **Ajustement** : équations normales 5 × 5 résolues par pixel (`np.linalg.solve` de `censored_lstsq`,
   `modeling.py:236-372`), pas un QR ; `Nmin = max(Nmin, 5)`, un NA de CRSWIR est écarté (`skip_nan`) ; B05 > 700 en

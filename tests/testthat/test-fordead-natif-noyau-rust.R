@@ -60,7 +60,7 @@ test_that("moteur = 'rust' sans crate : erreur claire ; options(nemeton.rust = F
   })
 })
 
-test_that("detections consecutives : uint8, repasse a 0 apres 255 (comme numpy)", {
+test_that("detections consecutives : uint8, repasse a 0 apres 255 (bouclage numpy ; fordead relirait 255 NaN)", {
   skip_if_not(nemeton:::.fordead_natif_rust_disponible(), "noyau Rust non compile")
   # un pixel en anomalie continue pendant 260 dates suivies
   ns <- 260L
@@ -77,4 +77,33 @@ test_that("detections consecutives : uint8, repasse a 0 apres 255 (comme numpy)"
   expect_identical(r_rs$consecutive_detections, r_r$consecutive_detections)
   expect_equal(max(r_r$consecutive_detections), 255L)
   expect_equal(as.integer(r_r$consecutive_detections[1, 256:259]), c(254L, 255L, 0L, 1L))
+})
+
+test_that("relecture_f32 : chaine float32 complete (CRSWIR, modele, PREDICTION, DEVIATION, drapeau)", {
+  s <- serie_aleatoire(np = 60L, ns = 30L, graine = 3L)
+  # un ecart au seuil que seul l'arrondi float32 de DEVIATION fait basculer : on le verifie par
+  # la chaine recalculee a la main (arrondi f32 a chaque etape) plutot que par des valeurs figees
+  f32 <- nemeton:::.fordead_f32
+  r <- lance_moteur(s, "r", relecture_f32 = TRUE)
+  app <- 1:52; suivi <- 53:ncol(s$crswir)
+  cr <- s$crswir; cr[] <- f32(cr)
+  a <- nemeton:::.fordead_termes_harmoniques(s$dates)
+  aj <- nemeton:::.fordead_ajuster_r(cr[, app], !s$invalide[, app], a[app, ], 10L)
+  pred <- matrix(f32(aj$coeff), 60L, 5L) %*% t(a[suivi, ])
+  pred[] <- f32(pred)
+  dev <- cr[, suivi] - pred
+  dev[] <- f32(dev)
+  expect_identical(r$prediction, pred)
+  expect_identical(r$deviation, dev)
+  expect_identical(r$anomaly_flag, matrix(as.integer(!is.na(dev) & dev > 0.16), 60L, 30L))
+  # valeurs representables en float32 (un calcul tout en double ne l'est pas)
+  ok <- !is.na(r$deviation)
+  expect_identical(f32(r$deviation[ok]), r$deviation[ok])
+  expect_identical(f32(r$prediction[!is.na(r$prediction)]), r$prediction[!is.na(r$prediction)])
+  # et elle differe du calcul en double
+  r64 <- lance_moteur(s, "r", relecture_f32 = FALSE)
+  expect_false(identical(r$deviation, r64$deviation))
+  # Rust = R sur cette chaine
+  skip_if_not(nemeton:::.fordead_natif_rust_disponible(), "noyau Rust non compile")
+  expect_identical(lance_moteur(s, "rust", relecture_f32 = TRUE), r)
 })

@@ -1,7 +1,7 @@
 # Spec 075, etape 3 : noyau par pixel natif contre les couches de fordead
 # (fd_686_all/{ANOMALY_FLAG,ANOMALY_COUNT,ANOMALY_CONFIRMED,STOP_COUNT,STOP_CONFIRMED,
 #  CONSECUTIVE_DETECTIONS,PREDICTION,DEVIATION,ANOMALY_INDEX} + fit/model.tif).
-# La lecture et les masques sont ceux des etapes 1 et 2 (natifs, CRSWIR en float64).
+# La lecture et les masques sont ceux des etapes 1 et 2 (natifs ; masques calcules sur le CRSWIR relu en float32 si RELECTURE_F32, comme fordead).
 # usage (depuis la racine du depot) :
 #   Rscript specs/075-fordead-moteur-natif/mesures/etape3_noyau.R [REFERENCE] [SORTIE.tsv] [MOTEUR] [RELECTURE_F32 = TRUE] [LON] [LAT] [TAILLE_PX]
 #   MOTEUR : auto (defaut) | r | rust
@@ -36,7 +36,13 @@ invisible(.fordead_natif_lire_pile(dossier, scenes, grille, function(s, bandes) 
   k <<- k + 1L
   m <- .fordead_natif_masques(bandes)
   crswir[, k] <<- as.vector(m$crswir); invalide[, k] <<- as.vector(m$pixel_invalide)
-  stopm[, k] <<- as.vector(m$stop); NULL
+  stopm[, k] <<- as.vector(m$stop)
+  if (relecture_f32) {
+    # fordead relit CRSWIR en float32 avant compute_masks : INVALID_INDEX_MASK sur la valeur f32
+    c32 <- .fordead_f32(as.vector(m$crswir))
+    invalide[, k] <<- as.vector(m$nuage_ombre) | (!is.na(c32) & (c32 < 0.25 | c32 > 2)) | is.na(c32)
+  }
+  NULL
 }))
 cat(sprintf("lecture + masques : %.0f s\n", as.numeric(difftime(Sys.time(), t0, units = "secs"))))
 t1 <- Sys.time()
