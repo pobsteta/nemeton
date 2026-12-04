@@ -1363,3 +1363,15 @@ test_that("RECONFORT repli de voie THEIA -> Sen2Cor : le final/ est copie dans r
   expect_identical(r$source, "sen2cor")
   expect_identical(r$run_id, res$run_id)
 })
+
+test_that("la voie iota2 ecrit run_meta.json sans cle moteur", {
+  skip_if_terra_write_broken()
+  con <- local_con()
+  cache <- withr::local_tempdir()
+  calls <- new.env(); calls$env <- environment()
+  mock_pipeline(calls)
+  res <- suppressWarnings(run_reconfort_dieback(
+    con = con, zone_id = 7L, cache_dir = cache, s2_year = 2024L,
+    tiles = "T31UDP", quiet = TRUE))
+  expect_false("moteur" %in% names(jsonlite::fromJSON(res$meta)))
+})

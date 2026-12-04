@@ -470,16 +470,19 @@ des votes (colonne 1, un pixel sur 997) est la meme voie R et voie Rust (44 252)
 
 **Simple precision** : un test d'une ligne convertit `x` en float32 (aller-retour 4 octets) et compare les
 classes ; sur la foret fabriquee la classe est inchangee sauf valeur a moins de 1e-7 d'un seuil (seuil du test
-99 %). Le modele de reference (OTB, ci-dessous) recoit des caracteristiques flottantes ; la comparaison
-OTB / Rust sur le vrai v3 reste a rejouer par l'orchestrateur : OTB n'a pas pu lire le modele dans
-l'environnement de la mission (test saute, `OTB n'a pas pu lire le modele`), ce n'est donc pas mesure ici.
+99 %). Le modele de reference (OTB, ci-dessous) recoit des caracteristiques flottantes. **Comparaison a OTB
+(relecture du 2026-12-03, mission 144)** : le predicteur Rust, egal au repli R, egale `otbcli_ImageClassifier` a
+**100 %** (classes et votes, 16 400 pixels dont 6 400 reels de la zone 76), caracteristiques passees en float32 ;
+en double, 0,01 % des pixels different d'un vote (classes identiques). Le test avait ete saute dans la mission 143
+parce que le script `otbcli` du conda fait `source otbenv.profile` sous `/bin/sh` et echoue en silence : il faut
+`PATH=$E/bin:$PATH OTB_APPLICATION_PATH=$E/lib/otb/applications` (`E=~/miniforge3/envs/nemeton-reconfort`).
 
 **Mesure** (vrai v3, 1000 arbres, caracteristiques synthetiques uniformes 0,2-1,5, graine 1, machine de
 developpement, un seul fil, `mesures/etape4_predicteur.R` sous `/usr/bin/time -v`) :
 
 | Voie | Pixels | Temps de prediction | Pic memoire du processus |
 |---|---:|---:|---:|
-| Rust | 1 000 000 | 163,0 s | 3,77 Go (dont 1,07 Go la matrice d'entree et ~1,1 Go le modele et la sortie) |
+| Rust | 1 000 000 | 163,0 s | 3,77 Go (le script de mesure : `runif` + `matrix`, soit 1,07 Go la matrice d'entree ; le modele compact pese ~0,1 Go et la sortie 12 Mo) |
 | Rust | 100 000 | 14,4 s | 1,11 Go |
 | R pur | 100 000 | 88,3 s | 1,26 Go |
 
@@ -491,3 +494,113 @@ profondement que ces valeurs uniformes (a mesurer a l'etape 5).
 **Optimisation retenue** : boucle d'arbres en exterieur et sous-blocs de 512 pixels recopies ligne par ligne
 (variables d'un pixel contigues) : la premiere version (pixels en exterieur, 1000 arbres par pixel) a ete
 mesuree a 40,8 s pour 100 000 pixels apres inversion des boucles ; le sous-bloc ramene a 14,4 s (2,8 fois).
+
+
+## Etape 5 — Moteur natif dans `run_reconfort_dieback()` (mission 144, 2026-12-03)
+
+**Livre** : argument `moteur = c("iota2", "natif")` (defaut `"iota2"`) ; `.reconfort_carte_natif()` calcule la
+carte par blocs de lignes (taille de bloc deduite d'un budget memoire de 1500 Mo et du nombre de dates, `budget_mo`). Par bloc : masque OSO, puis pour
+chaque date (une seule ouverte) les trois masques R1 (etape 1) et, si au moins un pixel est utilisable, les six
+bandes bicubiques (etape 2) ; gap-filling lineaire et caracteristiques (etape 3) ; passage en float32 ; votes
+(etape 4) ; ecriture des cinq rasters de la voie IOTA2 bloc par bloc. La memoire est celle d'un bloc (pixels du
+masque x dates x six bandes, ~13 Ko par pixel pour 263 dates), pas celle de la tuile.
+
+**Choix tranches (delegation du 2026-11-18)** : grille de reference = B2 de la premiere date (comme IOTA2) ;
+**toutes les scenes ingerees**, sans borne a la grille de dates du modele (IOTA2 interpole avec ses 263 dates
+d'entree, dont les 8 apres le 2026-10-23 : `Sentinel2_T31TFN_input_dates.txt` finit au 20261117), dedoublonnees
+par nom de scene ; taille de bloc deduite d'un budget memoire (`budget_mo`, 1500 Mo) divise par le cout par pixel
+(nombre de dates compris), donc un pic independant du nombre de dates ; sorties alignees sur IOTA2 : Byte, Byte,
+Int16 x 3 et **NoData = 0** sur les cinq fichiers (un 0 se lit NA) ; `run_meta.json` : `moteur` seulement pour
+`natif`.
+
+**Questions de sens laissees ouvertes a Pascal (comportement actuel garde, non tranche)** : carte brute a 0 hors du masque OSO (IOTA2 classe toute l'image, le masque n'est applique qu'aux fichiers
+`masked`). Les deux autres questions (plusieurs tuiles, diagnostic pixel) ont ete tranchees par Pascal le
+2026-12-03, voir ci-dessous.
+
+**Quatrieme seuil (masque binaire par date >= 99,9 %)** : mesure a l'etape 1 sur les 263 masques
+`*_BINARY_MASK.tif` de la zone 76 : **100 % de pixels identiques pour chacune des 263 dates** (0 pixel different,
+voir « Etape 1 »). La regle n'a pas change depuis ; l'etape 5 la reutilise telle quelle.
+
+**Controle de bout en bout sur une petite fenetre (mission 144, avant la mesure complete).** Fenetre de 20 x 60
+cellules de la zone 76 (390 pixels du masque OSO), 263 scenes, bloc par defaut :
+classe identique **100 %**, ecart moyen des votes **0**, parts des classes 1/2/3 identiques (94,87 / 5,13 /
+0 %), 74 s, pic RSS 974 Mo. C'est un controle que le script tourne, pas la mesure du par. 6.
+
+**Mesures du par. 6 sur la zone 76 entiere : a produire.** Calcul complet (tous les pixels du masque
+`mask_oso_deciduous_compress.tif`, 520 591 pixels) lance par l'orchestrateur sous controle de charge :
+
+```
+R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
+/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+  $R/s2_download/extracted \
+  $R/results/iota2_results_classif_labels-z76-S2_2026/final \
+  <model_1_seed_0.txt du v3> $R/masks/mask_oso_deciduous_compress.tif <sortie_dir>
+```
+
+Le script (lecture seule sur la reference) ecrit la carte native et `<sortie_dir>/etape5.tsv` : pixels du masque,
+nombre de scenes, classe identique (seuil >= 99 %), ecart absolu moyen des votes (<= 5), parts et ecarts des
+classes 1/2/3 (<= 0,5 point), temps, pic RSS (cible <= 4 Go ; `/usr/bin/time -v` fait foi). Les votes sont lus dans
+`ProbabilityMap_seed_0.tif` (brut, comme a l'etape 3) : `Final_Proba_map_masked2026.tif` declare NoData = 0 et lit
+NA les 75 pixels du masque a 0 vote ; dans les deux cartes NA est ramene a 0. **Aucun resultat complet n'est
+annonce ici tant que ce calcul n'est pas fait.**
+
+### Troisieme passe (2026-12-03) : plusieurs tuiles et diagnostic pixel
+
+**Plusieurs tuiles (choix « b » de Pascal).** Plus d'erreur « une seule tuile ». Chaque tuile a sa grille (B2 de sa
+premiere date), ses scenes et le meme modele, par blocs ; la carte de la zone est assemblee comme IOTA2. Lu dans
+IOTA2 (lecture seule, AGPL, rien copie) : `validation/classification_shaping.py` appelle
+`file_utils.assemble_tile_merge()`, un `gdalwarp` par fichier (`-srcnodata 0 -tr 10 -10`, sans `-t_srs` ni `-te`,
+meme type que l'entree, rasters tries par nom de tuile). Consequences reproduites par `.reconfort_natif_assembler()` :
+projection de la premiere tuile, emprise = union, origine au coin haut-gauche de l'union, plus proche voisin,
+**derniere tuile non nulle gagnante sur le recouvrement**, un 0 ne remplace rien (couche par couche pour les
+probabilites). Teste sur deux petites tuiles synthetiques qui se chevauchent (priorite, 0 qui n'ecrase pas, grille
+de sortie 12 x 6 a 10 m, cinq fichiers aux memes noms) ; `run_meta.json` liste les tuiles. **Non mesure** : le
+recouvrement reel de deux tuiles de la zone 76 n'existe pas (une seule tuile), le comportement n'est donc verifie
+que sur des donnees synthetiques et sur la lecture du code d'IOTA2.
+
+**Diagnostic pixel (choix « a »).** `features_bundle` n'est plus NA en natif : meme enumeration des scenes
+(`.enumerate_reconfort_s2_scenes()` sur `s2_download/extracted`), meme ecriture (`.write_reconfort_features_bundle()`),
+meme emplacement (`zone_<id>/run_<run_id>/`) que la voie IOTA2, donc lisible par `read_reconfort_pixel_series()`
+(appel de `nemetonshiny`, relu en lecture seule : `mod_monitoring_reconfort_map.R`) sans rien changer cote application.
+Test : run natif de bout en bout, bundle relu par le lecteur existant, memes champs et meme nombre de couches que le
+bundle construit par le code de la voie IOTA2 sur les memes scenes.
+
+**Reste ouvert (non tranche)** : carte brute a 0 hors du masque OSO.
+
+### Carte complete de la zone 76 (orchestrateur, sha c531581a5) et diagnostic (mission 144, quatrieme passe)
+
+**Resultat de la mesure complete** (19 min, pic memoire 3,3 Go, ≤ 4 Go tenu) : classe identique **99,15 %**
+(seuil ≥ 99 % tenu), ecart absolu moyen des votes **2,82** (≤ 5 tenu), part de la classe 1 a **0,514 point** d'ecart
+(seuil ≤ 0,5 : **non tenu**). Merge refuse en l'etat.
+
+**Diagnostic de l'orchestrateur** : 4 441 pixels du masque OSO (525 032 sur la grille native) etaient classes par le
+natif (2 700 classe 1, 280 classe 2, 1 461 classe 3) et valent 0 (NoData) dans `Classif_Seed_0.tif` d'IOTA2 ; hors de
+ces pixels, le natif egale IOTA2 sur 520 589 pixels sur 520 591 (2 ecarts = egalites de votes). Ecart de fidelite, pas
+de precision.
+
+**Cause (lue dans le code d'IOTA2, lecture seule)** : IOTA2 ne classe que les cellules du masque de classification
+`MASK_region_1_T31TFN.tif`, c'est-a-dire l'empreinte de la tuile **erodee de 4 pixels** (`sampling/tile_envelope.py:179-195`,
+`erode_unit = 4`), voir spec 074 § 5.1 point 9. Verifie sur la reference : ce masque est vide (NoData) sur exactement
+les 4 441 pixels, `nbView` y vaut 47 a 60 dates (donc pas une regle de validite), et `PixelsValidity.tif` n'est vide
+la que parce que la classe y est 0. Le masque OSO de la reference (`mask_oso_deciduous_compress.tif`, grille decalee de
+quelques metres) compte 525 032 cellules une fois ramene a la grille d'IOTA2, dont 520 591 dans le masque de
+classification.
+
+**Correction** : le natif ne classe que les cellules dans l'empreinte erodee de `erosion_px = 4` pixels
+(`.reconfort_natif_dans_empreinte()` : lignes et colonnes `e` a `n - e`, base 1) ; les autres valent 0 dans les cinq
+sorties. Regle mesuree sur le masque d'IOTA2 : sur les 525 032 cellules OSO, elle redonne 520 541 cellules gardees
+contre 520 591 : **326 cellules en desaccord (0,06 %)**, toutes sur les lignes 4 et 883 et leurs colonnes voisines : l'empreinte
+de la zone 76 est un rectangle exact (`envelope/T31TFN.shp` = la grille rentree de 40 m), le residu vient de la
+rasterisation OTB de l'enveloppe, qui laisse des bords flous (ligne 4 : 842 cellules sur 1 143 ; colonne 4 : 863 sur
+878 ; ligne 883 : 497 ; colonne 1147 : 7). La regle 4..n-4 est le meilleur ajustement rectangulaire (326 desaccords,
+contre 913 pour 5..n-4) ; la rasterisation OTB n'est pas reproduite. L'emprise d'IOTA2 est l'union des empreintes des
+dates (`sensors/sentinel2.py:618`) puis `keep_biggest_area` et l'erosion de 4 pixels (`tile_envelope.py:179-195`) ; le
+natif prend le rectangle de la grille : equivalent ici, pas pour une AOI au bord d'une orbite (limite connue, hors
+mission). `PixelsValidity.tif` n'est pas produit par le natif (hors des cinq
+fichiers de la fiche).
+
+**Controle sur une petite fenetre contenant ces pixels** (lignes 1 a 40, colonnes 161 a 240 de la zone 76, bord haut
+inclus, empreinte de la grille entiere) : 3 110 pixels du masque, **27 pixels vides d'un cote seulement**
+(bords flous de la ligne 4), classe identique 99,13 %, ecart des votes 2,89. Ce controle ne vaut pas mesure du § 6 : la
+mesure complete est a relancer par l'orchestrateur avec la meme commande. Le script compte maintenant
+`vide_un_cote_seulement` (pixel du masque a 0 d'un cote et classe de l'autre, compte comme different).

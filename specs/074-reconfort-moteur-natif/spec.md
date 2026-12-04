@@ -100,7 +100,53 @@ voie indicative actuelle.
 4. **Caractéristiques** : CRswir_1..67 puis CRre_1..67, sur les bandes interpolées.
 5. **Prédiction** : 1000 arbres, votes sur 1000, classe = argmax.
 6. **Sorties** : mêmes fichiers, mêmes noms, mêmes tags que la voie IOTA² ; `run_meta.json`
-   porte `moteur = "natif"`.
+   porte `moteur = "natif"` et la liste des tuiles.
+7. **Plusieurs tuiles** (décision de Pascal du 2026-12-03) : chaque tuile MGRS se calcule sur
+   sa propre grille (B2 de sa première date), avec ses propres scènes et le même modèle, puis la
+   carte de la zone est assemblée **comme IOTA²** : un `gdalwarp` par fichier de sortie
+   (`assemble_tile_merge()` de `iota2/common/file_utils.py`, appelé par
+   `iota2/validation/classification_shaping.py`, lecture seule, rien n'est copié), les rasters
+   des tuiles dans l'ordre des noms de tuile, `-srcnodata 0`, `-tr` à la résolution de sortie
+   (10 m), pas de `-t_srs` (projection de la première entrée), pas de `-te` (emprise = union,
+   origine au coin haut-gauche de l'union), plus proche voisin, même type de donnée. Règle sur
+   la zone commune : **la dernière tuile (ordre des noms) l'emporte là où sa valeur n'est pas 0** ;
+   un 0 (NoData) d'une tuile suivante laisse la valeur précédente, couche par couche pour la
+   carte de probabilité. Implémentation : `.reconfort_natif_assembler()`
+   (`R/reconfort_natif_assembler.R`), testée sur deux tuiles synthétiques qui se chevauchent.
+8. **Diagnostic pixel** (décision de Pascal du 2026-12-03) : le bundle `crswir_stack.tif`,
+   `crre_stack.tif`, `run_meta.json` que lit `read_reconfort_pixel_series()` (donc l'application,
+   sans changement) est écrit comme sur la voie IOTA², au même emplacement
+   (`zone_<id>/run_<run_id>/`), à partir des scènes ingérées ; `features_bundle` n'est plus NA.
+
+9. **Empreinte érodée (pixels non classés)** : IOTA² ne classe pas toute la grille. Le masque
+   de classification (`classif/MASK/MASK_region_<région>_<tuile>.tif`, rasterisation de la région
+   découpée par l'empreinte de la tuile : `iota2/sampling/vector_formatting.py:589-608` ; lu par
+   `iota2/steps/classification_otb.py:211-215` ; appliqué à la carte par
+   `iota2/classification/image_classifier.py:248-290`) est l'empreinte du raster **érodée de
+   `erode_unit = 4` pixels** (`iota2/sampling/tile_envelope.py:179-195`,
+   `create_raster_footprint()`, tampon négatif de `(erode_unit + padding_size) × résolution`).
+   Les cellules hors de ce masque valent 0 (NoData) dans les cinq sorties. Sur la zone 76, le
+   masque garde 1 004 885 cellules sur 1 018 900 : un cœur à 4 pixels de chaque côté, aux bords
+   flous (rasterisation OTB de l'enveloppe). La règle retenue, lignes et colonnes `e` à `n - e`
+   (base 1), est le meilleur ajustement rectangulaire : 326 désaccords sur le masque OSO, contre
+   913 pour `e + 1` à `n - e`. L'emprise d'IOTA² est l'**union** des empreintes des dates
+   (`iota2/sensors/sentinel2.py:618`), puis `keep_biggest_area` et l'érosion de 4 pixels
+   (`tile_envelope.py:179-195`).
+   Le natif applique la même règle (`.reconfort_natif_dans_empreinte()`, `erosion_px = 4`). Il
+   n'écrit **pas** de `PixelsValidity.tif` (hors des cinq fichiers de la fiche). Ce n'est pas une
+   règle de validité : `PixelsValidity.tif` est `nbView`, le nombre de dates valides
+   (`iota2/sensors/process_launcher.py:185-192`), gardé là où la classe est non nulle
+   (`iota2/validation/classification_shaping.py:1230`) ; il est donc vide sur ces pixels *parce qu'*ils
+   ne sont pas classés. `cloud_threshold` ne joue que sur les polygones d'apprentissage
+   (`iota2/steps/pixel_validity.py:45-58`), pas sur la carte. **Écart résiduel connu** :
+   sur la zone 76 l'empreinte est un rectangle exact (`envelope/T31TFN.shp` = la grille rentrée de
+   40 m) ; les 326 cellules (0,06 %) viennent de la rasterisation OTB de l'enveloppe, qui laisse
+   des bords flous (ligne 4 : 842 cellules sur 1 143 ; colonne 4 : 863 sur 878 ; ligne 883 : 497 ;
+   colonne 1147 : 7). On ne reproduit pas cette rasterisation. **Limite connue, hors mission** :
+   le natif prend le rectangle de la grille comme empreinte ; c'est équivalent ici, pas pour une
+   AOI au bord d'une orbite (l'union des empreintes des dates n'y est pas un rectangle). En multi-tuiles,
+   l'érosion s'applique sur tous les côtés de chaque tuile (IOTA² n'érode que vers les voisines,
+   `tile_envelope.py:240-330`, non reproduit : mission séparée).
 
 ### 5.2 Ce qui va en Rust (ADR 0003 : repli R pur obligatoire)
 

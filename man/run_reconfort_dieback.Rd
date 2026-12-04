@@ -31,7 +31,8 @@ run_reconfort_dieback(
   acquisition = c("fenetre", "archive", "sen2cor"),
   correction_sen2cor = c("aucune", "biais"),
   s2_cache_dir = NULL,
-  source_s2 = NULL
+  source_s2 = NULL,
+  moteur = c("iota2", "natif")
 )
 }
 \arguments{
@@ -222,6 +223,18 @@ With the option off, or without `source_s2`, the legacy
 `<cache_dir>/reconfort` and `<cache_dir>/zone_<id>` layout is kept. With the
 option on, pass `source_s2` in every call. See [s2_source_resoudre()],
 [s2_dossier_source()].}
+
+\item{moteur}{Classification engine (spec 074). `"iota2"` (default): the
+IOTA2 chain, unchanged. `"natif"`: the native chain, without conda, IOTA2 or
+OTB -- per-date mask, bicubic resampling, linear gap-filling, the SharkRF
+model in R (Rust when compiled), all by row blocks (one date open at a time,
+memory set by the block, not by the tile). The ingestion (`acquisition`) is
+unchanged. Outputs have the file names of the IOTA2 route and
+`run_meta.json` records `moteur = "natif"` (the key is absent for
+`"iota2"`). Several MGRS tiles are computed each on their own grid and mosaicked as IOTA2 does
+(last tile wins where its value is not 0). With `acquisition = "sen2cor"` (chosen or
+by fallback) the indicative Sen2Cor route is used as before and `moteur` has
+no effect.}
 }
 \value{
 Invisibly, a list: `status` (`"completed"` or
