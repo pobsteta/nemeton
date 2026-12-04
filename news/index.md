@@ -2,6 +2,28 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD, etape 4 : sorties au format fordead et
+  premiere date de deperissement sans Python** (mission 154, spec 075
+  section 8). `.fordead_natif_ecrire_sorties()`
+  (`R/fordead_natif_sorties.R`, interne) ecrit depuis le noyau les
+  seules couches lues par `R/fordead_outputs.R` (ANOMALY_CONFIRMED,
+  CONSECUTIVE_DETECTIONS, STOP_CONFIRMED, ANOMALY_INDEX, CRSWIR,
+  INVALID_PIXEL_MASK, `fit/model.tif`, `fit/modelled_pixels.tif`) aux
+  types, remplissages et noms de fordead ;
+  [`.fordead_2x_status_to_classes()`](https://pobsteta.github.io/nemeton/reference/dot-fordead_2x_status_to_classes.md)
+  et
+  [`.classify_pixels_to_classes()`](https://pobsteta.github.io/nemeton/reference/dot-classify_pixels_to_classes.md)
+  tournent inchangees dessus. `.compute_first_dieback_date_natif()`
+  porte `fordead.utils.backward_start` en R (la voie Python reste
+  disponible et inchangee). Mesure sur le Jura
+  (`mesures/etape4_classes.R`) : classes 0-4 et dates de premier
+  deperissement identiques sur 470 596 pixels (0 different), couches
+  ecrites identiques a celles de fordead. `equivalence.md` corrige
+  (masques sur CRSWIR float32, `CONSECUTIVE_DETECTIONS` 255 + 1,
+  couverture centre-sur-le-bord). Aucun changement d’API publique, pas
+  de bump de version (fonctions internes ;
+  `run_fordead_dieback(moteur = )` : mission 155).
+
 - **Moteur natif FORDEAD, etape 3 : noyau par pixel** (mission 153, spec
   075 section 8). `.fordead_natif_noyau()` (`R/fordead_natif_noyau.R`,
   interne) : ajustement harmonique, prediction, ecart, drapeau,

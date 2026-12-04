@@ -17571,3 +17571,18 @@ les non-finis, critere identique apres arrondi float32, CRSWIR jusqu’a
 9,39). Reste : etapes 154 (classes, sorties) et 155
 ([`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md))
 ; Rust de l’ajustement en option.
+
+**Journal** — *2026-12-04* (mission 154, branche `mission/154`) : spec
+075 etape 4. `R/fordead_natif_sorties.R` : ecriture des sorties natives
+au format fordead (uint8/255, float32, noms par date, sans json) et
+`backward_start` porte en R (cumul des changements avec NaN = 0,
+premiere occurrence du maximum, verifie contre Python sur 15 cas
+courts). Mesure Jura (`mesures/etape4_classes.R`) : classes 0-4, dates
+de premier deperissement (contre `backward_start` Python) et couches
+ecrites identiques sur 470 596 px, 0 different. `equivalence.md` corrige
+(lignes 52, 69, 85-86, 156). Choix (delegation du 2026-11-18) : NEWS
+sans bump de version (interne) ; `.compute_first_dieback_date_natif()`
+separee de la voie Python (le choix du moteur est a la 155) ;
+`CONSECUTIVE_DETECTIONS` boucle toujours a 0 au-dela de 255 (fordead :
+NaN) laisse au noyau, signale dans `equivalence.md`. Etape suivante :
+mission 155 (`run_fordead_dieback(moteur = )`, lecture par blocs).
