@@ -139,6 +139,16 @@ Voie `acquisition = "sen2cor"` de
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer
 (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-12-04* (mission 148, branche `mission/148`) :
+assemblage multi-tuiles du natif fidele a IOTA2 (pixel entier comme
+`gdalwarp`, tri par nom, reprojection sur la premiere tuile,
+`natif_tuiles/` nettoye, plus de repli par position, bundle borne aux
+tuiles), carte brute puis masque OSO (decision de Pascal du 2026-12-04,
+`.reconfort_natif_appliquer_masque()`), resultats de la carte complete
+de la zone 76 dans `equivalence.md`. Choix : union des empreintes des
+dates notee, non traitee. A relancer par l’orchestrateur : mesure
+complete sur toute l’image d’IOTA2 (temps, pic memoire).
+
 **Journal** — *2026-12-04* (mission 144, quatrieme passe) : mesure
 complete de la zone 76 par l’orchestrateur (sha c531581a5, 19 min, 3,3
 Go) : classe identique 99,15 %, ecart des votes 2,82, mais classe 1 a

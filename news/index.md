@@ -2,6 +2,19 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **fix: moteur natif RECONFORT, assemblage multi-tuiles fidele a IOTA2
+  et carte brute** (mission 148, spec 074). Pixel entier comme
+  `gdalwarp` 3.9 (une bande non nulle remplace tout le pixel), tuiles
+  triees par nom (IOTA2 suit l’ordre du systeme de fichiers, spec
+  corrigee), projections differentes reprojetees sur la premiere tuile
+  au lieu d’une erreur. Le natif classe maintenant toute l’image dans
+  l’empreinte (carte brute, comme IOTA2) ; le masque OSO s’applique
+  ensuite (`classif_masked`, `probability_masked`, `continuous_score`),
+  meme regle que l’etape Python d’IOTA2. `natif_tuiles/` nettoye, repli
+  par position remplace par une erreur, bundle borne aux tuiles du run.
+  Resultats de la carte complete de la zone 76 reportes dans
+  `equivalence.md`.
+
 - **fix: moteur natif RECONFORT, cadre non classe comme IOTA2** (mission
   144, 4e passe). IOTA2 ne classe que l’empreinte de la tuile erodee de
   4 pixels (`erode_unit`, `sampling/tile_envelope.py`) : les cellules du
