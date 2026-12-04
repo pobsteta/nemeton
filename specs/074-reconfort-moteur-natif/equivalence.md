@@ -513,9 +513,10 @@ par nom de scene ; taille de bloc deduite d'un budget memoire (`budget_mo`, 1500
 Int16 x 3 et **NoData = 0** sur les cinq fichiers (un 0 se lit NA) ; `run_meta.json` : `moteur` seulement pour
 `natif`.
 
-**Questions de sens laissees ouvertes a Pascal (comportement actuel garde, non tranche)** : carte brute a 0 hors du masque OSO (IOTA2 classe toute l'image, le masque n'est applique qu'aux fichiers
-`masked`). Les deux autres questions (plusieurs tuiles, diagnostic pixel) ont ete tranchees par Pascal le
-2026-12-03, voir ci-dessous.
+**Questions de sens (historique)** : la carte brute a 0 hors du masque OSO (IOTA2 classe toute l'image, le masque
+n'est applique qu'aux fichiers `masked`) etait ouverte ici ; **tranchee par Pascal le 2026-12-04**, voir la section
+« Mission 148 » plus bas (carte brute comme IOTA2). Les deux autres questions (plusieurs tuiles, diagnostic pixel) ont
+ete tranchees par Pascal le 2026-12-03, voir ci-dessous.
 
 **Quatrieme seuil (masque binaire par date >= 99,9 %)** : mesure a l'etape 1 sur les 263 masques
 `*_BINARY_MASK.tif` de la zone 76 : **100 % de pixels identiques pour chacune des 263 dates** (0 pixel different,
@@ -539,7 +540,7 @@ R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
 
 Le script (lecture seule sur la reference) ecrit la carte native et `<sortie_dir>/etape5.tsv` : pixels du masque,
 nombre de scenes, classe identique (seuil >= 99 %), ecart absolu moyen des votes (<= 5), parts et ecarts des
-classes 1/2/3 (<= 0,5 point), temps, pic RSS (cible <= 4 Go ; `/usr/bin/time -v` fait foi). Les votes sont lus dans
+classes 1/2/3 (<= 0,5 point), temps, pic RSS (cible <= 4 Go, **relevee a <= 5 Go par Pascal le 2026-12-04** : depuis la mission 148 le natif classe toute l'image comme IOTA2, soit environ deux fois les pixels du masque OSO sur la zone 76 ; l'ancienne cible de 4 Go et la mesure a 3,4 Go de la section « Mission 148 » restent lisibles ; `/usr/bin/time -v` fait foi). Les votes sont lus dans
 `ProbabilityMap_seed_0.tif` (brut, comme a l'etape 3) : `Final_Proba_map_masked2026.tif` declare NoData = 0 et lit
 NA les 75 pixels du masque a 0 vote ; dans les deux cartes NA est ramene a 0. **Aucun resultat complet n'est
 annonce ici tant que ce calcul n'est pas fait.**
@@ -552,8 +553,9 @@ IOTA2 (lecture seule, AGPL, rien copie) : `validation/classification_shaping.py`
 `file_utils.assemble_tile_merge()`, un `gdalwarp` par fichier (`-srcnodata 0 -tr 10 -10`, sans `-t_srs` ni `-te`,
 meme type que l'entree ; ordre des rasters = ordre du systeme de fichiers, `file_utils.py:132-146` et `498-513`, correction mission 148 ; le natif trie par nom de tuile). Consequences reproduites par `.reconfort_natif_assembler()` :
 projection de la premiere tuile, emprise = union, origine au coin haut-gauche de l'union, plus proche voisin,
-**derniere tuile non nulle gagnante sur le recouvrement**, un 0 ne remplace rien (couche par couche pour les
-probabilites). Teste sur deux petites tuiles synthetiques qui se chevauchent (priorite, 0 qui n'ecrase pas, grille
+**derniere tuile non nulle gagnante sur le recouvrement**, un 0 ne remplace rien ; *« couche par couche pour les
+probabilites » est remplace par la mission 148 : c'est le pixel entier (toutes les bandes) qui est remplace des qu'une
+bande est non nulle, voir « Mission 148 »*. Teste sur deux petites tuiles synthetiques qui se chevauchent (priorite, 0 qui n'ecrase pas, grille
 de sortie 12 x 6 a 10 m, cinq fichiers aux memes noms) ; `run_meta.json` liste les tuiles. **Non mesure** : le
 recouvrement reel de deux tuiles de la zone 76 n'existe pas (une seule tuile), le comportement n'est donc verifie
 que sur des donnees synthetiques et sur la lecture du code d'IOTA2.
@@ -622,15 +624,21 @@ parts ≤ 0,5 point tenu.
   (la CI, sans l'env. conda, compare la structure en ramenant −1 a 0).
 - *Ordre* : IOTA2 suit l'ordre du systeme de fichiers (`file_utils.py:132-146`, `498-513`), pas l'ordre des noms comme la
   spec le disait ; le natif trie par nom de tuile (`order(names(rasters))`), independant de l'ordre de l'appelant.
-- *Projections differentes* : reprojection sur la premiere tuile (emprise de l'union calculee dans sa projection) au lieu de l'erreur.
+- *Projections differentes* : reprojection sur la premiere tuile (emprise de l'union calculee dans sa projection) au lieu de l'erreur. **Ecart connu** : la reprojection du natif s'ecarte de celle du `gdalwarp` 3.9.3 d'IOTA2 d'une colonne et de 5 pixels sur 718 301 (bords de l'image reprojetee).
 
 **Carte brute comme IOTA2 (decision de Pascal du 2026-12-04).** Le natif classe toute l'image dans l'empreinte
 (`masque_path = NULL`), `classif` et `probability` sont bruts ; le masque OSO s'applique ensuite par
 `.reconfort_natif_appliquer_masque()` (meme regle que `mask_and_compress_rasters.py`, phase 7) sur les trois fichiers
 masques. Test : sortie masquee identique a l'etape Python d'IOTA2 (env. conda `nemeton-reconfort`) sur un jeu synthetique.
-**Mesure sur la zone 76 : non faite par cette mission** (a relancer par l'orchestrateur, `mesures/etape5_carte.R`, en
-comparant toute l'image d'IOTA2 et non le seul masque OSO ; temps et pic memoire face a la cible de 4 Go a noter ici).
-La classification de toute l'image coute plus que celle du seul masque : l'ecart est a mesurer, non estime.
+**Mesure sur la zone 76, carte complete sur toute l'image** (orchestrateur, commentaire sur nemeton #754, main
+22a98799e) : 
+- *masque OSO* : 525 032 pixels, classe identique **99,94 %**, ecart des votes **0,21**, **326** pixels vides d'un seul
+  cote, parts de classes −0,005 / +0,001 / −0,006 point ;
+- *toute l'image* : 1 018 900 pixels, classe identique **99,92 %**, ecart des votes **0,27**, **820** pixels vides d'un
+  seul cote. Les metriques « image » comptent les pixels a 0 des deux cotes (comme identiques) ;
+- **16 min 39 s**, **pic memoire 4,5 Go (4 545 Mo)**, sous la nouvelle cible de 5 Go (relevee par Pascal le
+  2026-12-04, voir plus haut) ; la cible de 4 Go d'origine aurait ete depassee, ce que la classification de toute
+  l'image (environ deux fois les pixels du masque OSO) explique.
 
 **Emprise (point 5).** IOTA2 prend l'union des empreintes des dates (`sensors/sentinel2.py:618`) ; le natif prend le rectangle
 de la grille (B2 de la premiere date). Equivalent sur la zone 76, different pour une AOI au bord d'une orbite : **note, non

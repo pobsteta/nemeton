@@ -214,7 +214,7 @@ disponible, spec 070). Ils ne disent rien de la qualité du v3 lui-même.
 
 | | IOTA² (zone 76, 269 dates) | Cible natif |
 |---|---|---|
-| Pic mémoire | > 12 Go (OOM) | ≤ 4 Go, indépendant du nombre de dates à bloc fixé |
+| Pic mémoire | > 12 Go (OOM) | ≤ 5 Go, indépendant du nombre de dates à bloc fixé (cible relevée de 4 à 5 Go par Pascal le 2026-12-04 : depuis la mission 148 le natif classe toute l'image comme IOTA², soit environ deux fois les pixels du masque OSO sur la zone 76) |
 | Descripteurs ouverts | > 1024 | quelques dizaines (une date ouverte à la fois par bloc) |
 | Dépendances | conda, IOTA², OTB, dask, pygeodes | aucune hors nemeton (Rust optionnel) |
 
