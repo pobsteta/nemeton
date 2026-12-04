@@ -2,7 +2,13 @@
 
 Inventaire de la référence figée, **lue en lecture seule** (rien n'y est écrit ; aucun `.aux.xml`
 créé). Les données ne sont pas versionnées ; leurs empreintes le sont
-(`mesures/reference_sha256.tsv`, 1 603 fichiers, sha256 de `fd_686_all/` et `data_31TGM_1372/`).
+(`mesures/reference.sha256`, 1 805 fichiers : tout le dossier sauf `scripts/__pycache__/`, au format
+`sha256sum`). Vérification (silencieuse si tout concorde, code 0) :
+
+```bash
+cd ~/.cache/nemetonplateforme/reference-fordead/jura-31TGM-686-etude-ser
+sha256sum -c --quiet <depot>/specs/075-fordead-moteur-natif/mesures/reference.sha256
+```
 
 Dossier : `~/.cache/nemetonplateforme/reference-fordead/jura-31TGM-686-etude-ser/` (fordead 2.1.1,
 `~/.virtualenvs/nemeton-fordead/`).
@@ -15,8 +21,15 @@ Dossier : `~/.cache/nemetonplateforme/reference-fordead/jura-31TGM-686-etude-ser
 | bandes 10 m (B02, B04) | 1 372 × 1 372 px, origine (729 240 ; 5 166 640), EPSG:32631, balise nodata = 0 sauf scènes entièrement vides (voir écarts) |
 | bandes 20 m (B05, B8A, B11, B12) | 686 × 686 px, **même emprise**, pas de 20 m |
 | `fd_686_all/` | sortie fordead `write = all` : `CRSWIR`, `CLOUD_SHADOW_MASK`, `INVALID_INDEX_MASK`, `INVALID_PIXEL_MASK`, `STOP_MASK` (110 dates chacun) ; `PREDICTION`, `DEVIATION`, `ANOMALY_*`, `CONSECUTIVE_DETECTIONS`, `STOP_*` (43 dates de suivi), `fit/`, `fordead.json`, `collection.json` ; 686 × 686 px à 10 m, origine **(732 680 ; 5 163 200)**, 180 Mo |
-| `fd_686_utile/` | même run, couches utiles seulement |
-| `scripts/` | `run_fordead.py`, `fetch_window.py`, `common.py`, `core_numpy.py`, `read_bench.py` (sha256 : `8b62da6a`, `c6e56fde`, `a8f71ca0` pour les trois premiers) |
+| `fd_686_utile/` | même run, couches utiles seulement (`ANOMALY_CONFIRMED`, `ANOMALY_INDEX`, `CONSECUTIVE_DETECTIONS`, `STOP_CONFIRMED`, `fit/`, `fordead.json`, `collection.json`), 13 Mo |
+| `scripts/` | `run_fordead.py`, `fetch_window.py`, `common.py`, `core_numpy.py`, `read_bench.py`, `attendre.sh` (+ `__pycache__/`, exclu des empreintes) |
+| `fd_686_all.log`, `fd_686_utile.log` | journaux des deux runs fordead (barres de progression) |
+| `fd_686_all.time`, `fd_686_utile.time`, `fetch_1372.time`, `core_686.time` | `/usr/bin/time -v` : fordead `all` 4 min 03 s, 1,57 Go ; `utile` 4 min 24 s, 2,78 Go ; téléchargement des 1 372 px 7 min 36 s ; `core_686.time` vide (0 octet) |
+| `read_bench_31TGM.jsonl` | 12 mesures de lecture S2 plein cadre contre fenêtre (`mode` `full` / `w16`) sur une scène de 2024 |
+| `bdforet_e20.gpkg`, `bdforet_e20bbox.gpkg` (+ `.aux.xml`), `e20.gpkg` | BD Forêt et emprise de l'étude (100 Mo, 353 Mo, 328 Ko), non utilisées par l'étape 1 |
+| `caps.xml` | capacités WFS 2.0.0 (5,4 Mo) |
+| `dl/` | `ser_l93.zip` et `ser/` (grandes régions écologiques, shapefile Lambert 93) |
+| `tiles_fr.geojson` | grille des tuiles Sentinel-2 couvrant la France (63 Ko) |
 
 ## Paramètres effectifs
 
@@ -43,6 +56,6 @@ Dossier : `~/.cache/nemetonplateforme/reference-fordead/jura-31TGM-686-etude-ser
 | Choix des scènes | une par jour, baseline la plus récente | `stac_search_s2()` (une par jour), cache `R/sentinel2_cache.R` | non mesuré (hors étape 1) |
 | Nébulosité | `< 20` strict | `max_cloud = 20` (`R/fordead_pipeline.R:395`) | scène à exactement 20 % : à trancher en étape 2 |
 | Décalage BOA | baseline `>= "04.00"` (STAC) | horodatage de traitement `>= 20220125` (`R/sentinel2.R:557-566`) | **0 désaccord sur les 110 scènes** (1 seule scène ≥ 04.00 : 2019-03-16, baseline 05.00, traitée après le 2022-01-25) ; les règles divergeraient pour une scène retraitée après 2022-01-25 en baseline < 04.00, absente ici |
-| Fenêtre | 1 372 px rognés à 686 px par `geometry` | emprise du projet | la lecture native prend la grille cible en paramètre |
+| Fenêtre | 1 372 px rognés à 686 px par `geometry` | emprise du projet | grille d'arrivée **calculée en R** par `.fordead_natif_grille_zone()` (snapped_bounds, clip_box, clip) : (732 680 ; 5 163 200), 686 × 686, identique à fordead |
 | Nodata | balise **du fichier** ; le `nodata=0` du STAC n'est pas utilisé par stackstac | cache : comptes bruts | **piège** : la scène 2018-08-11 (entièrement hors orbite, 0 partout, sans balise) reste à **0** dans la pile fordead, pas NA ; elle est ensuite masquée (`B02 <= 0`) |
 | Rééchantillonnage 20 m → 10 m | plus proche voisin, cellule répétée 2 × 2 | — | reproduit à l'identique |

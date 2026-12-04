@@ -98,3 +98,55 @@ test_that("CRS different de la grille : erreur explicite", {
   g <- .fordead_natif_grille(700000, 5100000, 10, 2, 2, crs = "EPSG:2154")
   expect_error(.fordead_natif_lire_bande(f, g), "CRS")
 })
+
+# --- grille d'arrivee calculee comme fordead : snapped_bounds + clip_box + clip ------------------
+fn_boite <- function(xmin, ymin, xmax, ymax) {
+  sf::st_as_sfc(sf::st_bbox(c(xmin = xmin, ymin = ymin, xmax = xmax, ymax = ymax),
+                            crs = sf::st_crs("EPSG:32631")))
+}
+fn_bornes <- c(xmin = 700003, ymin = 5099997, xmax = 700123, ymax = 5100107)
+
+test_that("snapped_bounds : emprise arrondie vers l'exterieur au multiple de la resolution", {
+  # a la main : x 700003 -> 700000, 700123 -> 700130 ; y 5099997 -> 5099990, 5100107 -> 5100110
+  g <- .fordead_natif_grille_zone(fn_bornes, res = 10, crs = "EPSG:32631")
+  expect_equal(c(g$x0, g$y0, g$nx, g$ny), c(700000, 5100110, 13, 12))
+})
+
+test_that("clip_box : fenetre [floor(debut), ceil(fin)) quand la boite tombe au milieu d'un pixel", {
+  # bbox x 700033..700078 -> colonnes 3 a 7 (floor 3,3 ; ceil 7,8 = 8) ; y 5100012..5100057 ->
+  # lignes 5 a 9 (floor 5,3 ; ceil 9,8 = 10) : 5 x 5 px, origine (700030 ; 5100060)
+  g <- .fordead_natif_grille_zone(fn_bornes, res = 10, bbox = c(700033, 5100012, 700078, 5100057))
+  expect_equal(c(g$x0, g$y0, g$nx, g$ny), c(700030, 5100060, 5, 5))
+})
+
+test_that("clip(geometry) : seules les cellules dont le centre est dans la geometrie restent", {
+  # bbox -> colonnes 3 a 6 (700030..700070), lignes 6 a 9 (5100050..5100010) ; centres x 35 45 55 65,
+  # y 45 35 25 15 ; geometrie x 700038..700068, y 5100017..5100047 : reste x 45 55 65 et y 45 35 25
+  g <- .fordead_natif_grille_zone(fn_bornes, res = 10, geometrie = fn_boite(700038, 5100017, 700068, 5100047),
+                                  crs = "EPSG:32631")
+  expect_equal(c(g$x0, g$y0, g$nx, g$ny), c(700040, 5100050, 3, 3))
+})
+
+test_that("zone hors des sources : erreur explicite", {
+  expect_error(.fordead_natif_grille_zone(fn_bornes, res = 10, bbox = c(710000, 5110000, 710100, 5110100)),
+               "Aucune donnee")
+})
+
+test_that("piege 4 : COG 20 m decale d'un demi-pixel (10 m) puis de 5 m, lu sur la grille 10 m", {
+  # source 20 m, origine x = 700010 (decalee de 10 m = un demi-pixel 20 m) : la grille 10 m s'accroche sur
+  # 700010 ; cellules cibles de centres 15 25 35 45 -> colonnes source 1 1 2 2
+  f <- fn_bande(c(1, 2), nr = 1, nc = 2, res = 20, x0 = 700010)
+  g <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(f), res = 10, crs = "EPSG:32631")
+  expect_equal(c(g$x0, g$nx, g$ny), c(700010, 4, 2))
+  expect_identical(.fordead_natif_lire_bande(f, g)[1, ], c(1, 1, 2, 2))
+  # origine x = 700005 : grille arrondie a 700000, 5 colonnes ; centres 05 15 25 35 45 ->
+  # (c - 700005) / 20 = 0 0,5 1 1,5 2 -> colonnes 1 1 2 2 puis hors source (NA)
+  f2 <- fn_bande(c(1, 2), nr = 1, nc = 2, res = 20, x0 = 700005)
+  g2 <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(f2), res = 10, crs = "EPSG:32631")
+  expect_equal(c(g2$x0, g2$nx), c(700000, 5))
+  expect_identical(.fordead_natif_lire_bande(f2, g2)[1, ], c(1, 1, 2, 2, NA))
+})
+
+test_that("decalage BOA : comparaison numerique, independante de la locale", {
+  expect_identical(.fordead_natif_decalage_boa(c("10.00", "9.99", "abc")), c(-1000, -1000, 0))
+})

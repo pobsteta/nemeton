@@ -6,17 +6,67 @@
 # precision. Fonctions internes : rien n'est exporte, `run_fordead_dieback()` n'est pas touche.
 
 # Decalage BOA de fordead (run_fordead.py de la reference) : -1000 des la baseline "04.00",
-# comparaison de chaines comme en Python. Baseline absente ou NA -> 0 (non corrige).
+# comparaison numerique, independante de la locale (les baselines sont "NN.NN" : meme resultat que la
+# comparaison de chaines de Python). Baseline absente, NA ou illisible -> 0 (non corrige).
 # NB : differe de `.s2_boa_offset()` (R/sentinel2.R), qui decide sur l'horodatage de
 # traitement >= 20220125 ; les deux regles sont comparees dans specs/075-*/reference.md.
 .fordead_natif_decalage_boa <- function(baseline) {
-  baseline <- as.character(baseline)
-  ifelse(!is.na(baseline) & baseline >= "04.00", -1000, 0)
+  b <- suppressWarnings(as.numeric(as.character(baseline)))
+  ifelse(!is.na(b) & b >= 4, -1000, 0)
 }
 
 # Grille cible : origine = coin haut-gauche, `res` en unites du CRS, `nx` x `ny` cellules.
 .fordead_natif_grille <- function(x0, y0, res, nx, ny, crs = NULL) {
   list(x0 = x0, y0 = y0, res = res, nx = as.integer(nx), ny = as.integer(ny), crs = crs)
+}
+
+# Bornes (xmin, ymin, xmax, ymax) de l'union des emprises des fichiers : emprise de sortie de
+# stackstac quand `bounds` n'est pas donne (stackstac/prepare.py:335-353).
+.fordead_natif_bornes_sources <- function(chemins) {
+  e <- lapply(chemins, function(f) as.vector(terra::ext(terra::rast(f))))
+  c(xmin = min(vapply(e, `[[`, 0, "xmin")), ymin = min(vapply(e, `[[`, 0, "ymin")),
+    xmax = max(vapply(e, `[[`, 0, "xmax")), ymax = max(vapply(e, `[[`, 0, "ymax")))
+}
+
+# Grille d'arrivee de la zone, calculee comme fordead (spec 075 etape 1) :
+#  1. `snapped_bounds` (stackstac/geom_utils.py:71-80) : emprise des sources arrondie vers l'exterieur
+#     au multiple de `res` (floor/ceil des bornes / res) ;
+#  2. `rio.clip_box(bbox)` (rioxarray `clip_box` puis `isel_window`) : fenetre en pixels
+#     [floor(debut), ceil(fin)), bornee a la grille ;
+#  3. `rio.clip(geometry)` (rioxarray/_spatial_utils.py:468-499) : masque des cellules dont le centre
+#     est dans la geometrie (`all_touched = FALSE`), puis fenetre englobante des cellules retenues.
+# `bornes` : c(xmin, ymin, xmax, ymax) des sources ; `bbox` : idem, defaut = emprise de la geometrie
+# (`FordeadProcess.geometry`, workflow.py:221-231) ; `geometrie` : sf/sfc dans le CRS de la grille,
+# ou NULL (pas de masque). Retourne une grille de `.fordead_natif_grille()`.
+.fordead_natif_grille_zone <- function(bornes, res, bbox = NULL, geometrie = NULL, crs = NULL) {
+  if (!is.null(geometrie) && is.null(bbox)) bbox <- unname(as.vector(sf::st_bbox(geometrie)))
+  gx0 <- floor(bornes[["xmin"]] / res) * res
+  gx1 <- ceiling(bornes[["xmax"]] / res) * res
+  gy0 <- floor(bornes[["ymin"]] / res) * res
+  gy1 <- ceiling(bornes[["ymax"]] / res) * res
+  nx <- as.integer(round((gx1 - gx0) / res)); ny <- as.integer(round((gy1 - gy0) / res))
+  col0 <- 0L; col1 <- nx; row0 <- 0L; row1 <- ny
+  if (!is.null(bbox)) {
+    col0 <- max(0L, as.integer(floor((bbox[[1]] - gx0) / res)))
+    col1 <- min(nx, max(0L, as.integer(ceiling((bbox[[3]] - gx0) / res))))
+    row0 <- max(0L, as.integer(floor((gy1 - bbox[[4]]) / res)))
+    row1 <- min(ny, max(0L, as.integer(ceiling((gy1 - bbox[[2]]) / res))))
+  }
+  if (col1 <= col0 || row1 <= row0) cli::cli_abort("Aucune donnee dans l'emprise demandee.")
+  x0 <- gx0 + col0 * res; y0 <- gy1 - row0 * res
+  gnx <- col1 - col0; gny <- row1 - row0
+  if (!is.null(geometrie)) {
+    r <- terra::rast(nrows = gny, ncols = gnx, xmin = x0, xmax = x0 + gnx * res,
+                     ymin = y0 - gny * res, ymax = y0, crs = if (is.null(crs)) "" else crs)
+    m <- terra::rasterize(terra::vect(sf::st_geometry(geometrie)), r, field = 1, touches = FALSE,
+                          background = 0)
+    m <- terra::as.matrix(m, wide = TRUE) > 0
+    if (!any(m)) cli::cli_abort("Aucune donnee dans la geometrie.")
+    ri <- range(which(rowSums(m) > 0)); ci <- range(which(colSums(m) > 0))
+    x0 <- x0 + (ci[1] - 1L) * res; y0 <- y0 - (ri[1] - 1L) * res
+    gnx <- ci[2] - ci[1] + 1L; gny <- ri[2] - ri[1] + 1L
+  }
+  .fordead_natif_grille(x0, y0, res, gnx, gny, crs = crs)
 }
 
 # Lit une bande sur la grille cible, plus proche voisin, par blocs de lignes.

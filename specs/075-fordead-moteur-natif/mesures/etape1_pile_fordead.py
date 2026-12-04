@@ -39,22 +39,29 @@ h = size * 10 / 2
 geom = gpd.GeoSeries([box(x - h, y - h, x + h, y + h)], crs=crs).to_crs(4326)
 for it in items:
     it.geometry = geom.iloc[0].__geo_interface__; it.bbox = [float(v) for v in geom.total_bounds]
-# FordeadProcess.geometry (workflow.py:221-231) reprojette la géométrie 4326 dans le CRS de la pile, bbox = total_bounds
-geomu = geom.to_crs(crs)
-arr = ItemCollection(items).to_xarray(bbox=list(geomu.total_bounds), geometry=geomu, chunksize=1024)
-print("pile", arr.dims, arr.shape, arr.dtype, flush=True)
+# Construction de FordeadProcess comme scripts/run_fordead.py : geometry 4326, bbox/reprojection faits par
+# FordeadProcess.geometry (workflow.py:221-231) ; la pile ecrite est fp.ds (celle que fordead utilise).
+from fordead import config as cfg
+from fordead.workflow import FordeadProcess
+coll = ItemCollection(items)
+c = cfg.FordeadConfig(spectral_index=cfg.SpectralIndexConfig(name="CRSWIR"),
+                      fit=cfg.FitConfig(start="2017-01-01", end="2018-12-31"),
+                      predict=cfg.PredictConfig(start="2019-01-01", end="2019-12-31", threshold=0.16))
 out.mkdir(parents=True, exist_ok=True)
-xs, ys = arr.x.values, arr.y.values
+fp = FordeadProcess(collection=coll, output_dir=str(out / "_fp"), bbox=None, geometry=geom, config=c)
+ds = fp.ds
+print("pile", dict(ds.sizes), flush=True)
+xs, ys = ds.x.values, ds.y.values
 res = float(xs[1] - xs[0])
 tr = from_origin(float(xs[0]) - res / 2, float(ys[0]) + res / 2, res, res)
-bands = list(arr.band.values)
-for i, m in enumerate(meta):
-    m["time"] = str(arr.time.values[i])[:10]
+temps = [str(t)[:10] for t in ds.time.values]
+for m in meta:
+    i = temps.index(m["date"]); m["time"] = temps[i]
     for b in BANDS:
-        a = arr.isel(time=i, band=bands.index(b)).values.astype("float64")
+        a = ds[b].isel(time=i).values.astype("float64")
         f = out / f"{m['date']}_{b}.tif"
         with rasterio.open(f, "w", driver="GTiff", width=a.shape[1], height=a.shape[0], count=1, dtype="float64",
                            crs=crs, transform=tr, nodata=float("nan"), compress="deflate") as dst:
             dst.write(a, 1)
-(out / "pile.json").write_text(json.dumps(dict(crs=str(crs), origin=[tr.c, tr.f], res=res, n=arr.shape, scenes=meta), indent=1))
+(out / "pile.json").write_text(json.dumps(dict(crs=str(crs), origin=[tr.c, tr.f], res=res, n=[len(temps), len(BANDS), len(ys), len(xs)], scenes=meta), indent=1))
 print("ok", len(meta), "dates", flush=True)
