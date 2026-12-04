@@ -2,6 +2,17 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **docs: RECONFORT natif, l’int16 de la serie interpolee examine**
+  (mission 158, spec 074). Lecture du code d’IOTA2
+  (`sensors/sentinel2.py`) : les bandes reechantillonnees sont bien
+  ecrites en int16 avant l’interpolation (defaut
+  `write_dates_stack = True`), et la serie interpolee n’est pas
+  convertie avant les caracteristiques (`write_outputs = False`). Le
+  natif est donc deja fidele (conversion `"aucune"` par defaut, carte
+  complete comprise) ; la variante `natif_sans_int16` ne portait que sur
+  la sortie du gap-filling. Aucun changement de code ; preuve dans
+  `equivalence.md`.
+
 - **Moteur natif RECONFORT par defaut** (mission 157, spec 074 section
   9, ADR 0004).
   [`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)

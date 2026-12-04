@@ -17603,3 +17603,13 @@ separee de la voie Python (le choix du moteur est a la 155) ;
 `CONSECUTIVE_DETECTIONS` boucle toujours a 0 au-dela de 255 (fordead :
 NaN) laisse au noyau, signale dans `equivalence.md`. Etape suivante :
 mission 155 (`run_fordead_dieback(moteur = )`, lecture par blocs).
+
+**Journal** — *2026-12-04* (mission 158, branche `mission/158`) : spec
+074, int16 de la serie interpolee. Lecture d’IOTA2 : bandes int16 par
+date avant l’interpolation (fidele), serie interpolee non convertie
+(`write_outputs = False`) ; le defaut du natif (`"aucune"`) et la carte
+complete sont deja ce cas ; `natif_sans_int16` ne portait que sur la
+sortie du gap-filling. Choix (delegation du 2026-11-18) : aucun
+changement de code (regle d’arret et point 5 de la fiche), preuve dans
+`equivalence.md`, aucune carte relancee. Etape suivante : relecture,
+puis confirmation par l’orchestrateur si souhaitee.
