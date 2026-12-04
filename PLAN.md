@@ -17554,3 +17554,20 @@ Pascal), baseline non numerique -\> 0 (documente) ; NEWS sans bump de
 version (fonctions internes) ; masque de geometrie compare a rioxarray
 sur 300 cas (0 cellule differente) + test a la main sur un triangle.
 Etape suivante : mission 153 (noyau).
+
+**Journal** — *2026-12-04* (mission 153, branche `mission/153`) : spec
+075 etape 3. `R/fordead_natif_noyau.R` (noyau par pixel, repli R) +
+`src/rust/src/fordead.rs` (suivi recursif Rust, identique au repli R,
+gain faible : l’ajustement reste en R). Tests d’acceptation du testeur
+(21 cas) verts, copies telles quelles ;
+`test-fordead-natif-noyau-rust.R`. Mesure Jura : seuils du § 7 tenus
+avec `relecture_f32 = TRUE` (fordead ajuste/predit sur CRSWIR et modele
+relus en float32) ; sans, 39 pixels \> 1e-5 et 2 drapeaux au bord du
+seuil. Choix (delegation du 2026-11-18) : `relecture_f32 = FALSE` par
+defaut (acceptation en double a 1e-8), a activer par la chaine de
+production (154/155) ; uint8 de `CONSECUTIVE_DETECTIONS` avec bouclage a
+256 comme numpy. Mineurs de la 152 corriges (`etape2_masques.R` compare
+les non-finis, critere identique apres arrondi float32, CRSWIR jusqu’a
+9,39). Reste : etapes 154 (classes, sorties) et 155
+([`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md))
+; Rust de l’ajustement en option.

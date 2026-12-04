@@ -2,6 +2,23 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD, etape 3 : noyau par pixel** (mission 153, spec
+  075 section 8). `.fordead_natif_noyau()` (`R/fordead_natif_noyau.R`,
+  interne) : ajustement harmonique, prediction, ecart, drapeau,
+  compteurs et statuts, sol nu definitif, detections consecutives
+  (uint8) et indice de stress (formule du code, float32), pieges 1, 2,
+  3, 6, 7, 8, 9 ; repli R puis suivi recursif en Rust
+  (`src/rust/src/fordead.rs`, `moteur = "r"|"rust"|"auto"`, resultats
+  identiques). Mesure sur la reference du Jura
+  (`mesures/etape3_noyau.R`) : couches entieres identiques a 100 %,
+  PREDICTION, DEVIATION et ANOMALY_INDEX identiques bit a bit, **a
+  condition de reproduire la chaine float32 complete de fordead**
+  (CRSWIR relu avant les masques, modele, PREDICTION, DEVIATION ;
+  `relecture_f32 = TRUE` et masques sur le CRSWIR f32, a passer par la
+  chaine de production) ; sans cela 39 pixels depassent 1e-5 et 2
+  drapeaux (au bord du seuil) different. Details dans
+  `specs/075-fordead-moteur-natif/equivalence.md`.
+
 - **Moteur natif FORDEAD, etape 2 : CRSWIR et masques par date**
   (mission 152, spec 075 section 8). `.fordead_natif_crswir()` /
   `.fordead_natif_masques()` (`R/fordead_natif_masques.R`, internes)
