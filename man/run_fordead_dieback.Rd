@@ -24,7 +24,8 @@ run_fordead_dieback(
   verbose = TRUE,
   progress_callback = NULL,
   cancel_path = NULL,
-  source_s2 = NULL
+  source_s2 = NULL,
+  moteur = c("python", "natif")
 )
 }
 \arguments{
@@ -129,6 +130,12 @@ phase reached. The Python subprocess is **not** force-killed
 (reticulate has no reliable interrupt). A flag already present at
 entry is ignored as a stale leftover — the caller must delete it
 before each call. A `fordead:cancelled` progress event is emitted.}
+
+\item{moteur}{`"python"` (default, unchanged: FORDEAD through reticulate) or `"natif"`
+(spec 075: native R/Rust port of FORDEAD 2.1.1, no Python and no reticulate call; blocks
+of rows, same scenes, dates and threshold; output layers in the fordead format; `run_meta.json`
+carries `moteur = "natif"` and `mention_moteur = "portage de FORDEAD 2.1.1"`). The default does
+not change before the real-run trial (mission 156). Experimental.}
 
 \item{source_s2}{Sentinel-2 reflectance source (mission 096): `NULL`
 (default: nothing changes, same search, same cache, same outputs as before),

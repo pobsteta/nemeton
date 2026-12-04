@@ -153,7 +153,7 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
 - **Compteurs** : v2, bornés à [0, 3] ; `Nmax` = 3 fixe, `nmax_anomaly` / `nmax_stop` ne sont pas des paramètres
   (piège 9) ; statut d'anomalie non définitif, sol nu définitif (`definitive_stop = True`, `config.py:157-160`) ; le
   suivi du sol nu d'un pixel non modélisé fonctionne.
-- **`CONSECUTIVE_DETECTIONS`** : uint8 comme fordead, mais **le bouclage à 0 de 255 + 1 « comme numpy » est inexact** : fordead écrit la couche en uint8 avec 255 pour valeur de remplissage (`workflow.py:1040-1050`) et la relit, d'où un NaN (pas un 0) ; le noyau natif boucle toujours à 0 (testé sur 260 détections). Sans effet mesuré sur le Jura (0 différent sur les 43 dates suivies) ; écart à lever avant d'activer le moteur sur des séries plus longues (suite).
+- **`CONSECUTIVE_DETECTIONS`** : uint8 comme fordead, mais **le bouclage à 0 de 255 + 1 « comme numpy » est inexact** : fordead écrit la couche en uint8 avec 255 pour valeur de remplissage (`workflow.py:1040-1050`) et la relit, d'où un NaN (pas un 0) ; le noyau natif boucle toujours à 0 (testé sur 260 détections). Sans effet mesuré sur le Jura (0 différent sur les 43 dates suivies) ; traité à l'étape 5 (255 écrit comme fordead, relu NA ; voir la section de l'étape 5).
 - **Rust** : `src/rust/src/fordead.rs` (`rust_fordead_suivi`) porte le suivi récursif ; l'ajustement harmonique reste
   en R. Forcer un moteur : argument `moteur = "r" | "rust" | "auto"`, ou `options(nemeton.rust = FALSE)` pour le repli R.
   Test `tests/testthat/test-fordead-natif-noyau-rust.R` (identité stricte sur 400 pixels × 70 dates aléatoires avec
@@ -195,4 +195,32 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
   | idem, R natif sur les couches de fordead | 470 596 | 0 |
 
   Critère du § 7 (égalité exacte des classes et des dates) **tenu** sur le Jura. Limites : une seule tuile et une seule année de
-  suivi ; `CONSECUTIVE_DETECTIONS` au-delà de 255 (voir plus haut) et lecture par blocs restent à traiter (155).
+  suivi ; `CONSECUTIVE_DETECTIONS` au-delà de 255 et lecture par blocs : traités à l'étape 5 (mission 155).
+
+## Étape 5 : chaîne complète, lecture par blocs, `run_fordead_dieback(moteur = "natif")` (mission 155)
+
+- **Code** : `R/fordead_natif_pipeline.R` (`.fordead_natif_scenes()`, `.fordead_natif_executer()`) ; `moteur = c("python", "natif")`
+  dans `run_fordead_dieback()`, défaut `"python"` **inchangé** (la bascule est décidée après l'essai réel, mission 156).
+  Avec `"natif"` : aucun appel Python ni reticulate (test qui fait échouer tout appel), mêmes scènes (`scenes_df` de nemeton,
+  doublons ESA retirés, scènes d'une même date mosaïquées), même décalage BOA que la voie Python (`.s2_boa_offset()`, spec 055),
+  mêmes fenêtres (les dates entre fin d'apprentissage et début de suivi sont écartées), même post-traitement R ;
+  `run_meta.json` porte `moteur = "natif"` et `mention_moteur = "portage de FORDEAD 2.1.1"` ; `python_env` vaut `NA`.
+- **Blocs de lignes** : le noyau est indépendant d'un pixel à l'autre. Un bloc de `lignes_par_bloc` lignes (interne, 128 par
+  défaut, option `nemeton.fordead_natif_lignes_par_bloc`) est lu, masqué (CRSWIR float32), ajusté, prédit, puis écrit dans
+  des rasters ouverts en écriture par blocs (`terra::writeStart`) : le pic est fixé par `bloc x largeur x dates`, pas par la
+  hauteur de la zone. `ANOMALY_CONFIRMED`, `CRSWIR` et `INVALID_PIXEL_MASK` passent par un fichier multi-bandes temporaire
+  éclaté ensuite en un fichier par date, **une couche à la fois** (pic de cette étape : une couche). Test : sorties identiques
+  octet pour octet (valeurs) à 1, 4 et 1000 lignes par bloc.
+- **Sorties réduites** (spec § 5.1 point 5) : `CONSECUTIVE_DETECTIONS`, `STOP_CONFIRMED` et `ANOMALY_INDEX` à la dernière date
+  seulement (les seules lues par nemeton) ; les 126 fichiers en trop de la 154 ne sont plus écrits. `ANOMALY_CONFIRMED`,
+  `CRSWIR`, `INVALID_PIXEL_MASK` à toutes les dates, plus le modèle.
+- **`CONSECUTIVE_DETECTIONS` à 255** : la couche est écrite en uint8 avec 255 pour remplissage, comme fordead ; une valeur 255 est
+  donc **relue NA** (test), comme fordead la relit NaN. Le bouclage du compteur (255 + 1 → 0 à la date suivante) reste celui du
+  noyau ; si fordead repart du NaN relu pour la date suivante, la valeur de cette date peut différer. Écart **connu, sans portée
+  sur le Jura** (aucun pixel n'atteint 255 détections consécutives) et sans effet sur les classes 0-4 qui ne lisent que la
+  dernière date.
+- **Mesure** (`mesures/etape5_pipeline.R`) : **non lancée par l'agent** (charge machine élevée, `commun.sh controle_charge`
+  introuvable). Commande exacte dans l'en-tête du script (deux tailles de bloc, `/usr/bin/time -v` pour le pic mémoire). À
+  comparer à fordead : 234 s / 1,5 Go (`write = ALL`), 252 s / 2,8 Go (couches utiles). Règle d'arrêt : classes différentes
+  avec les blocs, ou pic qui croît avec la taille de zone malgré les blocs.
+- **Signalé, hors mission** : sélection des scènes, nébulosité `< 20` (STAC) contre `max_cloud = 20` de nemeton.
