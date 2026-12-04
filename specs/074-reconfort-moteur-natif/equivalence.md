@@ -616,11 +616,10 @@ parts ≤ 0,5 point tenu.
 
 **Assemblage multi-tuiles (`.reconfort_natif_assembler()`).**
 - *Pixel entier* : un pixel d'une tuile suivante remplace tout le pixel (toutes les bandes) des qu'une bande est non nulle,
-  comme le `gdalwarp` 3.9 de l'environnement d'IOTA2 ; vide seulement si toutes les bandes valent 0. Compare a
-  `gdalwarp -srcnodata 0` (3.11.4 en local) sur deux tuiles synthetiques a trois bandes. **Observe** : `gdalwarp` remplace
-  un zero d'un pixel valide par une valeur voisine du NoData (1 en non signe, −1 en signe) ; le natif fait de meme pour
-  rester identique (choix, reversible : constante `remplace`). Consequence : une carte multi-tuiles peut porter −1 sur une
-  bande de probabilite a zero vote ; la carte mono-tuile n'est pas concernee (pas de fusion).
+  comme le `gdalwarp` 3.9.3 de l'environnement d'IOTA2 ; vide seulement si toutes les bandes valent 0. Compare au
+  `gdalwarp` 3.9.3 d'IOTA2 (env. conda, comparaison exacte) sur deux tuiles synthetiques a trois bandes. **Observe** : le
+  `gdalwarp` 3.11 du systeme remplace en plus un zero d'un pixel valide par −1 ; le 3.9.3 d'IOTA2 non, le natif non plus
+  (la CI, sans l'env. conda, compare la structure en ramenant −1 a 0).
 - *Ordre* : IOTA2 suit l'ordre du systeme de fichiers (`file_utils.py:132-146`, `498-513`), pas l'ordre des noms comme la
   spec le disait ; le natif trie par nom de tuile (`order(names(rasters))`), independant de l'ordre de l'appelant.
 - *Projections differentes* : reprojection sur la premiere tuile (emprise de l'union calculee dans sa projection) au lieu de l'erreur.

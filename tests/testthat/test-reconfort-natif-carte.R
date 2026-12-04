@@ -448,15 +448,22 @@ test_that("assemblage : pixel entier (une bande non nulle remplace tout le pixel
   v <- terra::values(terra::rast(out$probability))
   v[is.na(v)] <- 0
   # sortie de 6 colonnes : colonne 3 = colonne 1 de B
-  expect_equal(as.numeric(v[3, ]), c(-1, 5, -1))       # pas (1,5,1) : pixel entier ; zeros -> -1 (gdalwarp)
+  expect_equal(as.numeric(v[3, ]), c(0, 5, 0))          # pas (1,5,1) : pixel entier
   expect_equal(as.numeric(v[3 + 6, ]), c(1, 1, 1))      # pixel vide de B : A reste
-  skip_if(Sys.which("gdalwarp") == "", "gdalwarp absent")
+  # gdalwarp d'IOTA2 (3.9.3) s'il existe : comparaison exacte ; sinon celui du systeme,
+  # (3.11 remplace le zero d'un pixel valide par -1, pas le 3.9.3 d'IOTA2) : on
+  # compare alors la structure (pixel entier, vide) en ramenant -1 a 0 des deux cotes.
+  gw_iota2 <- path.expand("~/miniforge3/envs/nemeton-reconfort/bin/gdalwarp")
+  exact <- file.exists(gw_iota2)
+  gw <- if (exact) gw_iota2 else Sys.which("gdalwarp")
+  skip_if(!nzchar(gw), "gdalwarp absent")
   ref <- file.path(d, "ref.tif")
-  st <- system2("gdalwarp", c("-q", "-srcnodata", "0", "-tr", "10", "10", "-r", "near",
+  st <- system2(gw, c("-q", "-srcnodata", "0", "-tr", "10", "10", "-r", "near",
                               shQuote(A$probability), shQuote(B$probability), shQuote(ref)),
                 stdout = FALSE, stderr = FALSE)
   skip_if(st != 0L, "gdalwarp en echec")
   g <- terra::values(terra::rast(ref)); g[is.na(g)] <- 0
+  if (!exact) { g[g == -1] <- 0; v[v == -1] <- 0 }
   expect_equal(unname(as.matrix(g)), unname(as.matrix(v)))
 })
 

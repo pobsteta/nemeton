@@ -37,8 +37,6 @@
   }
   types <- c(classif = "INT1U", classif_masked = "INT1U", probability = "INT2S",
              probability_masked = "INT2S", continuous_score = "INT2S")
-  remplace <- c(classif = 1, classif_masked = 1, probability = -1,
-                probability_masked = -1, continuous_score = -1)
   premier <- terra::rast(rasters[[1L]]$classif)
   crs_ref <- terra::crs(premier)
   # Emprise de chaque tuile dans la projection de la premiere.
@@ -64,9 +62,6 @@
       # zeros d'un pixel valide sont gardes, un pixel invalide laisse l'acquis.
       valide <- terra::app(!is.na(v), "max")
       v0 <- terra::mask(terra::subst(v, NA, 0), valide, maskvalues = 0)
-      # gdalwarp ne laisse pas un zero (= NoData de sortie) dans un pixel valide : il le
-      # remplace par la valeur voisine de NoData (1 en non signe, -1 en signe).
-      v0 <- terra::subst(v0, 0, remplace[[k]])
       acc <- if (is.null(acc)) v0 else terra::cover(v0, acc)
     }
     dest <- file.path(final_dir, basename(rasters[[1L]][[k]]))

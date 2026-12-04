@@ -113,8 +113,7 @@ voie indicative actuelle.
    dessus), pas de `-te` (emprise = union, origine au coin haut-gauche de l'union), plus proche
    voisin, même type de donnée. Règle sur la zone commune : **le dernier pixel valide l'emporte,
    pixel entier** (un pixel d'une tuile suivante remplace toutes ses bandes dès qu'une est non
-   nulle, comme le `gdalwarp` 3.9 d'IOTA² ; un pixel n'est vide que si toutes ses bandes valent 0 ;
-   un zéro dans un pixel valide devient 1 en non signé, −1 en signé, comme `gdalwarp`) ; un pixel
+   nulle, comme le `gdalwarp` 3.9 d'IOTA² ; un pixel n'est vide que si toutes ses bandes valent 0) ; un pixel
    vide d'une tuile suivante laisse la valeur précédente. Implémentation : `.reconfort_natif_assembler()`
    (`R/reconfort_natif_assembler.R`), testée sur deux tuiles synthétiques qui se chevauchent.
 8. **Diagnostic pixel** (décision de Pascal du 2026-12-03) : le bundle `crswir_stack.tif`,
