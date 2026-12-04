@@ -45,12 +45,14 @@ invisible(.fordead_natif_lire_pile(dossier, scenes, grille, function(s, bandes) 
       na_diff = NA_integer_, ecart_max = NA_real_)
   }
   r <- lire_ref("CRSWIR", s$date)
-  # la couche de fordead est ecrite en float32 : on compare le natif (double) a cette valeur
-  both <- !is.na(r) & !is.na(m$crswir) & is.finite(m$crswir)
+  # la couche de fordead est ecrite en float32 : critere = identique apres arrondi float32 du natif
+  nf <- .fordead_f32(m$crswir)
+  both <- !is.na(r) & !is.na(nf)   # les non-finis (Inf) restent compares
+  fin <- both & is.finite(nf)
   res[[length(res) + 1L]] <<- data.frame(
-    date = s$date, couche = "CRSWIR", px = length(r), diff = sum(abs(r[both] - m$crswir[both]) > 1e-5),
+    date = s$date, couche = "CRSWIR", px = length(r), diff = sum(r[both] != nf[both]),
     na_diff = sum(is.na(r) != is.na(m$crswir)),
-    ecart_max = if (any(both)) max(abs(r[both] - m$crswir[both])) else 0)
+    ecart_max = if (any(fin)) max(abs(r[fin] - m$crswir[fin])) else 0)
   NULL
 }))
 tab <- do.call(rbind, res)

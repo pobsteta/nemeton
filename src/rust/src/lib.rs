@@ -10,6 +10,7 @@
 
 use extendr_api::prelude::*;
 
+mod fordead;
 mod gapfill;
 mod indices;
 mod sharkrf;
@@ -131,11 +132,41 @@ fn rust_sharkrf_votes(
     Ok(sharkrf::votes(attr, seuil, gauche, droite, racines, x, n, k))
 }
 
+/// Suivi recursif par pixel du moteur FORDEAD natif (spec 075 etape 3). Matrices en ordre colonne
+/// (np x ns). Meme resultat que le repli R `.fordead_suivi_r()`.
+/// @noRd
+#[extendr]
+fn rust_fordead_suivi(
+    flag: &[i32],
+    inv: &[i32],
+    stp: &[i32],
+    dev: &[f64],
+    np: i32,
+    ns: i32,
+) -> extendr_api::Result<List> {
+    let (np, ns) = (np as usize, ns as usize);
+    let n = np * ns;
+    if flag.len() != n || inv.len() != n || stp.len() != n || dev.len() != n {
+        return Err(Error::Other("dimensions incoherentes".into()));
+    }
+    let r = fordead::suivi(flag, inv, stp, dev, np, ns);
+    let [ac, asu, sc, ssu, nn] = r.entiers;
+    Ok(list!(
+        anomaly_count = ac,
+        anomaly_confirmed = asu,
+        stop_count = sc,
+        stop_confirmed = ssu,
+        consecutive_detections = nn,
+        anomaly_index = r.indice
+    ))
+}
+
 extendr_module! {
     mod nemeton;
     fn rust_gapfill_lineaire;
     fn rust_cr_swir;
     fn rust_cr_re;
     fn rust_sharkrf_votes;
+    fn rust_fordead_suivi;
     fn rust_version;
 }
