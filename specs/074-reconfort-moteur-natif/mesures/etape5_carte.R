@@ -1,13 +1,15 @@
 # Mesure etape 5 (mission 144) : carte native d'une tuile et criteres du par. 6.
 #
 # Usage :
-#   Rscript etape5_carte.R <scenes> <final_iota2> <modele> <masque_oso> <sortie_dir> [fenetre]
+#   Rscript etape5_carte.R <scenes> <final_iota2> <modele> <masque_oso> <sortie_dir> [fenetre] [annee]
 #     <scenes>       dossier des scenes MAJA (un seul : `<ref>/s2_download/extracted`)
 #     <final_iota2>  `final/` d'IOTA2 (`<ref>/results/iota2_results_classif_labels-z76-S2_2026/final`)
 #     <modele>       model_1_seed_0.txt du v3
 #     <masque_oso>   `<ref>/masks/mask_oso_deciduous_compress.tif` (525 032 cellules sur la grille native, dont 520 591 classees par IOTA2)
 #     <sortie_dir>   dossier de sortie (carte native + `etape5.tsv`), cree s'il manque
 #     [fenetre]      optionnel `ligne0,nlignes,col0,ncols` (en cellules) : petite fenetre de controle
+#                    (chaine vide pour toute l'image si on donne l'annee)
+#     [annee]        annee de la grille de dates du modele (defaut 2026 ; 2025 pour Marsannay, zone 67)
 #
 # Commande exacte de la mesure complete (zone 76), a lancer par l'orchestrateur sous controle
 # de charge ; /usr/bin/time -v reste la reference du pic memoire :
@@ -29,6 +31,7 @@ dir.create(a[[5]], recursive = TRUE, showWarnings = FALSE)
 modele <- reconfort_sharkrf_lire(a[[3]], cache_dir = tempdir())
 scenes <- .reconfort_natif_scenes(a[[1]])
 grille <- terra::rast(.reconfort_natif_fichier_bande(scenes$dossier[[1]], "B2"))
+annee <- if (length(a) >= 7L && nzchar(a[[7]])) as.integer(a[[7]]) else 2026L
 grille_complete <- grille   # l'erosion de l'empreinte (IOTA2, 4 pixels) se fait sur la grille entiere
 if (length(a) >= 6L && nzchar(a[[6]])) {
   w <- as.integer(strsplit(a[[6]], ",")[[1]])  # ligne0, nlignes, col0, ncols
@@ -39,7 +42,7 @@ if (length(a) >= 6L && nzchar(a[[6]])) {
 }
 sortie <- file.path(a[[5]], "final")
 # Carte BRUTE (masque_path = NULL) comme IOTA2 : toute l'image dans l'empreinte (mission 148).
-t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, NULL, 2026L, "v3",
+t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, NULL, annee, "v3",
                                              sortie, empreinte = grille_complete,
                                              quiet = TRUE))[["elapsed"]]
 # Pic memoire du processus (VmHWM), en Mo.

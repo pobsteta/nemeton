@@ -647,3 +647,85 @@ simple).
 
 **Fragilites traitees** : `natif_tuiles/` supprime apres assemblage ; le repli par position `extracted[[i]]` est remplace par
 une erreur explicite ; l'enumeration des scenes du bundle natif est bornee aux dossiers des tuiles du run.
+
+## Seconde tuile-annee : Marsannay-la-Cote, zone 67, 2025 (mission 145, 2026-12-04)
+
+**Reference** (decision de Pascal du 2026-12-04, en lieu et place de Couchey/zone 63 et de Sombernon) : foret
+communale de Marsannay-la-Cote, tuile T31TFN, v3, annee 2025, **203 scenes MAJA** (copie figee du run IOTA2
+`20261204T144736`, 1 h 35, pic 10 Go, base de test), grille 1 028 x 916 pixels (941 648 pixels), meme modele
+`model_1_seed_0.txt` que la zone 76 (octet pour octet). **Remarque** : les scenes vont de janvier 2024
+a decembre 2025 (la fiche disait « novembre 2024 ») ; la grille de dates du modele 2025 commence au 2024-01-01,
+donc toutes servent. Meme tuile que la zone 76, autres dates, autres nuages : 72 dates sur 203 ont des donnees dans
+l'echantillon de l'etape 2, contre 89 sur 263 pour la zone 76.
+
+**Scripts** : `mesures/etape5_carte.R` prend maintenant l'annee en 7e argument (defaut 2026, zone 76 inchangee ;
+chaine vide en 6e pour toute l'image) ; `mesures/etape3_gapfilling.R` prend `ETAPE_ZONE` et `ETAPE_ANNEE` (defauts 76
+et 2026) et remet a 0 les votes IOTA2 lus NA (NoData = 0), ce qui ne change rien sur la zone 76 (aucun pixel de
+l'echantillon concerne) mais donnait `NA` partout sur la zone 67 (pixels a vote nul dans une classe). Sorties versionnees :
+`etape1_zone67.tsv`, `etape2_zone67.tsv`, `etape2_zone67_synthese.tsv`, `etape3_zone67.tsv`.
+
+### Tableau des deux tuiles-annees
+
+| Mesure (seuil du § 6) | Zone 76, 2026 | Zone 67, 2025 |
+|---|---|---|
+| Etape 1 : masque par date identique (>= 99,9 %) | 100 % sur 263 dates, 0 pixel different | **100 % sur 203 dates, 0 pixel different** (4 dates entierement utilisables, 138 entierement masquees, 61 partielles) |
+| Etape 2 : bandes hors bord (identiques) | 99,998 a 100 %, ecart max 1 (89 dates, toutes) | **99,9985 a 100 %**, ecart max 1 (20 dates sur 72, echantillon espace) |
+| Etape 2 : bande de bord (3 pixels) | 2 a 4 % identiques, ecart moyen 16 a 26 | 1,8 a 4,4 % identiques, ecart moyen 16 a 30 (B4 : 100 %) |
+| Etape 3 : classe identique (>= 99 %) | 99,7 % (1000 px) | **99,0 %** (1000 px) : tenu de justesse |
+| Etape 3 : ecart moyen des votes (<= 5) | 1,17 | **2,71** (max 47) |
+| Etape 3 : ecart des parts de classe (<= 0,5 point) | 0,2 au pire | **0,3** au pire (classes 2 et 3) |
+| Etape 4 : predicteur Rust egal au repli R, egal a OTB | 100 % | meme modele, meme code : non refait (mesure synthetique, independante de la tuile) |
+| Etape 5 : carte complete, classe identique | 99,94 % (masque OSO), 99,92 % (image) | **a produire par l'orchestrateur** |
+| Etape 5 : pic memoire (<= 5 Go) | 4,5 Go | **a produire** (fenetre de controle : 1,1 Go) |
+
+### Ecarts par etape (zone 67)
+
+- **Etape 1** : identique a la zone 76, a l'octet pres. La regle `CLM + SAT + EDG` tient sur 203 dates et une autre annee.
+- **Etape 2** : meme resultat que la zone 76 hors bord (un pixel sur 70 000 differe d'une unite) ; la bande de bord
+  de 3 pixels differe comme avant (ecart connu, non corrige). Mesure sur 20 dates sur les 72 qui ont des donnees
+  (une sur trois et demie), pas sur toutes : la zone 76 les avait toutes ; la regle est la meme, l'echantillon plus
+  petit. `etape2_bandes.R` accepte `all` pour passer aux 72 (environ 6 min).
+- **Etape 3** (1 000 pixels du masque OSO tires au hasard, graine 93, parmi 371 615 ; 63 dates sur 203 ont un pixel
+  utilisable dans l'echantillon) : **99,0 % de classes identiques**, ecart moyen des votes **2,71**, classe 1
+  50,2 % des deux cotes, classe 2 7,1 contre 7,4, classe 3 42,7 contre 42,4. Les trois seuils sont tenus, mais la
+  marge est faible sur la classe identique (99,0 pour 99 exige) et l'ecart des votes est plus de deux fois celui
+  de la zone 76 (2,71 contre 1,17). Lecture : meme avec les **entrees d'IOTA2 elles-memes** (bandes et masques
+  d'IOTA2, sans rien du natif), la chaine R donne 99,0 % (troncature) et 99,2 % (arrondi ou sans conversion) :
+  l'ecart ne vient donc pas du masque ni du reechantillonnage natifs ; il vient de la chaine de calcul en aval des
+  bandes (conversion, interpolation, predicteur), non isolee ici : hypothese, a verifier. Sans le reechantillonnage
+  bicubique le resultat s'effondre (91,5 %, ecart 26,9) : la correction de la mission 141 reste necessaire.
+  **Variante `natif_sans_int16` : 99,2 % et ecart 1,87**, meilleure que `natif_complet` (99,0 / 2,71) comme sur
+  la zone 76 (a verifier si elle est plus fidele a OTB ; non change dans cette mission).
+- **Etape 5, essai sur une petite fenetre** (40 x 80 cellules, lignes 401 a 440, colonnes 401 a 480, 3 054 pixels
+  du masque, 203 scenes, annee 2025) : classe identique **99,44 %**, ecart des votes **1,61**, 0 pixel vide d'un seul
+  cote, parts de classes −0,23 / −0,07 / +0,29 point (45,0 / 1,8 / 53,2), **27 s**, pic 1 091 Mo. C'est un controle
+  que le script tourne sur la reference, pas la mesure du § 6 : **la carte complete reste a lancer par
+  l'orchestrateur** apres la relecture, avec la commande de l'en-tete du script :
+
+```
+R=~/.cache/nemetonplateforme/reference-reconfort/zone67-marsannay-2025-run20261204T144736
+/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+  $R/s2_download/extracted \
+  $R/results/iota2_results_classif_labels-z67-S2_2025/final \
+  $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir> "" 2025
+```
+
+### Performance (§ 7)
+
+Mesures disponibles a ce jour : voir la zone 76 (carte complete 16 min 39 s, pic 4,5 Go, cible 5 Go ; IOTA2 : 1 h 35
+pour la zone 67, pic 10 Go sur le run de reference). Pour la zone 67 : 203 scenes contre 263 et 941 648 pixels contre
+1 018 900 : le temps attendu est plus court d'environ 25 %, le pic du meme ordre (la taille de bloc est deduite d'un
+budget de 1 500 Mo, independant du nombre de dates). Prevision, **non mesuree** tant que la carte complete n'est pas
+lancee. Le gain face a IOTA2 (1 h 35, 10 Go) reste a etablir par cette mesure.
+
+### Ce qui reste ouvert
+
+1. **Carte complete de la zone 67** (etape 5) : lancee par l'orchestrateur ; ce rapport n'annonce pas de resultat
+   avant. Ajouter alors ses chiffres au tableau ci-dessus.
+2. **Licence du gap-filling d'OTB** : non etablie ; le natif reproduit un comportement decrit (spec 074), sans copie.
+   Tant que ce n'est pas tranche, le natif ne devient pas le defaut.
+3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (une seule famille de modele, `v3`).
+4. **Bande de bord de 3 pixels** (etape 2) et **emprise au bord d'une orbite** (etape 5) : ecarts connus, non traites.
+5. **Marge de l'etape 3** : 99,0 % sur 1 000 pixels pour un seuil de 99 %, sur un echantillon (intervalle de confiance
+   d'environ ±0,6 point a 1 000 pixels). A confirmer par la carte complete avant toute bascule.
+6. **Phase B** (« natif » par defaut) : decision de Pascal, apres une release sans regression. Pas de bascule ici.

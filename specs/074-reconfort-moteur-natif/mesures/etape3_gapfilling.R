@@ -23,13 +23,18 @@ ns <- asNamespace("nemeton")
 f <- function(x) get(x, envir = ns)
 BORD <- 3L
 
-res <- file.path(ref, "results", "iota2_results_classif_labels-z76-S2_2026")
+# Zone et annee : defaut zone 76 / 2026 ; zone 67 / 2025 : ETAPE_ZONE=67 ETAPE_ANNEE=2025.
+zone <- Sys.getenv("ETAPE_ZONE", "76"); annee <- as.integer(Sys.getenv("ETAPE_ANNEE", "2026"))
+res <- file.path(ref, "results", sprintf("iota2_results_classif_labels-z%s-S2_%d", zone, annee))
 grille <- terra::rast(Sys.glob(file.path(res, "features", "T31TFN", "tmp",
                                          "Sentinel2_T31TFN_reference.tif"))[1L])[[1L]]
 oso <- terra::rast(file.path(ref, "masks", "mask_oso_deciduous_compress.tif"))
 pm <- terra::rast(file.path(res, "final", "ProbabilityMap_seed_0.tif"))
 v_ref_all <- terra::values(pm)
-elig <- which(terra::values(oso)[, 1L] == 1 & !is.na(v_ref_all[, 1L]))
+# NoData = 0 sur les votes : un vote nul se lit NA (mission 145, zone 67) ; on le remet a 0 et
+# l'on garde les pixels ayant au moins un vote (meme eligibilite qu'avant sur la zone 76).
+elig <- which(terra::values(oso)[, 1L] == 1 & rowSums(!is.na(v_ref_all)) > 0L)
+v_ref_all[is.na(v_ref_all)] <- 0L
 cat("Pixels eligibles (OSO et vote IOTA2) :", length(elig), "\n")
 set.seed(93)
 cells <- sort(sample(elig, n_pix))
@@ -68,7 +73,7 @@ cat("Dates avec au moins un pixel utilisable parmi l'echantillon :", sum(avec_do
 nodata_valide <- sum(sapply(seq_along(bandes), function(k) sum(mask_io == 0 & band_io[[k]] == -10000)))
 cat("Cellules a masque 0 mais NoData -10000 (toutes bandes) :", nodata_valide, "\n")
 dobs <- date_de(scenes)
-dsortie <- f(".reconfort_dates_grille")(2026L)
+dsortie <- f(".reconfort_dates_grille")(annee)
 cat("Dates de sortie :", length(dsortie), format(range(dsortie)), "\n")
 
 modele <- f("reconfort_sharkrf_lire")(file.path(ref, "models", "v3", "model_1_seed_0.txt"))
@@ -83,7 +88,7 @@ mesurer <- function(v, nom) {
     cl <- max.col(v, ties.method = "first")
     p_ref <- tabulate(cl_ref[s], 3L) / sum(s) * 100
     p_nat <- tabulate(cl[s], 3L) / sum(s) * 100
-    data.frame(variante = nom, zone = z, n = sum(s),
+    data.frame(variante = nom, zone = z, n = sum(s), n_votes_na = sum(is.na(v[s, 1L])),
       classe_identique_pct = 100 * mean(cl[s] == cl_ref[s]),
       ecart_votes_moyen = mean(abs(v[s, ] - v_ref[s, ])),
       ecart_votes_max = max(abs(v[s, ] - v_ref[s, ])),
