@@ -238,6 +238,12 @@ s'arrête et on en rend compte avant d'aller plus loin.
 
 ## 9. Bascule (si le critère est atteint)
 
+> **Décision de Pascal du 2026-12-04 (mission 157)** : « natif par défaut (b) ». La phase A ci-dessous
+> est sautée (comme pour FORDEAD, ADR 0005) : `moteur = "natif"` est le défaut de
+> `run_reconfort_dieback()`, sur la foi de deux tuiles-années (zone 76 2026 : 99,94 % ; zone 67 2025 :
+> 99,24 %). `"iota2"` reste disponible, sans avertissement de dépréciation tant que Pascal ne l'a pas
+> décidé. La phase C (retrait d'IOTA², conda) reste une décision de Pascal.
+
 1. **Phase A** : `moteur = "natif"` disponible, `"iota2"` reste le défaut ; l'app propose le
    choix (brief à écrire).
 2. **Phase B** : `"natif"` devient le défaut après une release sans régression ; `"iota2"`

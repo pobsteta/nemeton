@@ -57,7 +57,8 @@ test_that("moteur : validation de l'argument", {
     run_reconfort_dieback(con = con, zone_id = 1L, cache_dir = tempdir(),
                           tiles = "T31UDP", moteur = "gdal"),
     "should be one of")
-  expect_identical(eval(formals(run_reconfort_dieback)$moteur)[1L], "iota2")
+  expect_identical(eval(formals(run_reconfort_dieback)$moteur)[1L], "natif")
+  expect_true("iota2" %in% eval(formals(run_reconfort_dieback)$moteur))
 })
 
 test_that("scenes : dates lues dans les noms, triees, bornees", {
@@ -170,7 +171,7 @@ test_that("run_reconfort_dieback(moteur = 'natif') : pas d'IOTA2, run_meta.json 
     })
   res <- suppressWarnings(run_reconfort_dieback(
     con = con, zone_id = 7L, cache_dir = cache, s2_year = 2024L,
-    tiles = "T31UDP", quiet = TRUE, moteur = "natif"))
+    tiles = "T31UDP", quiet = TRUE))   # moteur par defaut = natif (mission 157)
   expect_true(calls$natif)
   expect_null(calls$script)   # le script IOTA2 n'a pas tourne
   meta <- jsonlite::fromJSON(res$meta)

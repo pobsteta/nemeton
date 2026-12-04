@@ -731,13 +731,26 @@ tuile-annee, sur la meme machine mais sans protocole commun (mesure, pas promess
 
 ### Ce qui reste ouvert
 
-1. **Juger sur l'echantillon ou sur la carte** (etape 3, 99,0 % sur 1 000 pixels, contre 99,24 % sur la carte
-   complete) : question pour Pascal, non tranchee ici.
-2. **Licence du gap-filling d'OTB** : non etablie ; le natif reproduit un comportement decrit (spec 074), sans copie.
-   Tant que ce n'est pas tranche, le natif ne devient pas le defaut.
-3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (une seule famille de modele, `v3`).
-4. **Bande de bord de 3 pixels** (etape 2) et **emprise au bord d'une orbite** (etape 5) : ecarts connus, non traites.
-5. **Variante `natif_sans_int16`** (99,2 % et votes 1,87 a l'etape 3, contre 99,0 % et 2,71) : question pour Pascal,
-   non changee ici. **Date du 2024-08-29** (etape 2) : ecarts jusqu'a 5 530 sur environ 3 850 pixels par bande, cause
-   non etablie.
-6. **Phase B** (« natif » par defaut) : decision de Pascal, apres une release sans regression. Pas de bascule ici.
+Mise a jour de la mission 157 (decision de Pascal du 2026-12-04, **`moteur = "natif"` devient le defaut**) :
+
+1. **Juger sur l'echantillon ou sur la carte** : sans objet, la carte complete tient les seuils (99,24 % zone 67,
+   99,94 % zone 76) ; signale a Pascal le 2026-12-04.
+2. **Licence du gap-filling d'OTB** : **levee le 2026-12-04**. Le module `temporalgapfilling` de Jordi Inglada (module
+   distant d'OTB) est sous **AGPL-3.0** : fichier `LICENSE` du depot
+   `https://gitlab.orfeo-toolbox.org/jinglada/temporalgapfilling` (commit d8acc00, 2026-02-20 : « This is free software
+   under the GNU Affero General Public License v3.0 ») et cookbook OTB (Remote Modules) ; un depot Zenodo de 2016
+   (record 45572) annoncait la GPL-2.0, version anterieure. Le natif (`R/reconfort_natif_gapfilling.R` et son noyau
+   Rust) reecrit l'interpolation **lineaire** d'apres le comportement documente de `ImageTimeSeriesGapFilling`, sans
+   copie de code : aucun identifiant repris de `otbTemporalGapFilling.h` (`LinearGapFillingFunctor`,
+   `find_valid_bounds`...), pas de spline ni de dependance a GSL ; le crate Rust ne depend que d'`extendr-api`. Le droit
+   d'auteur porte sur le code, pas sur l'algorithme ; meme dans le pire cas (oeuvre derivee), l'AGPL-3.0 est compatible
+   avec la GPL-3 de nemeton. Aucun brevet signale (pas de recherche dediee). Verification : orchestrateur et agent
+   `acquereur` de nemetonplateforme ; decision de lever la reserve deleguee par Pascal (« fais ce qu'il y a de plus
+   juste »).
+3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (inchange).
+4. **Bande de bord de 3 pixels** (etape 2) et **emprise au bord d'une orbite** (etape 5) : ecarts connus, non traites (inchange).
+5. **Variante `natif_sans_int16`** : la variante int16 part en **mission 158** ; le defaut mesure reste inchange.
+   **Date du 2024-08-29** (etape 2) : cause non etablie (inchange).
+6. **Phase B** : **decidee par Pascal le 2026-12-04**, natif par defaut, `iota2` disponible sans avertissement ; la
+   phase A est sautee. **Repli Sen2Cor** (`R/reconfort_pipeline.R`, voie `acquisition = "sen2cor"` et repli de voie) :
+   inchange, reste indicatif (non cale sur MAJA) ; le natif ne s'y applique pas et ne le modifie pas.
