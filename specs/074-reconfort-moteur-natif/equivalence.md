@@ -550,7 +550,7 @@ annonce ici tant que ce calcul n'est pas fait.**
 premiere date), ses scenes et le meme modele, par blocs ; la carte de la zone est assemblee comme IOTA2. Lu dans
 IOTA2 (lecture seule, AGPL, rien copie) : `validation/classification_shaping.py` appelle
 `file_utils.assemble_tile_merge()`, un `gdalwarp` par fichier (`-srcnodata 0 -tr 10 -10`, sans `-t_srs` ni `-te`,
-meme type que l'entree, rasters tries par nom de tuile). Consequences reproduites par `.reconfort_natif_assembler()` :
+meme type que l'entree ; ordre des rasters = ordre du systeme de fichiers, `file_utils.py:132-146` et `498-513`, correction mission 148 ; le natif trie par nom de tuile). Consequences reproduites par `.reconfort_natif_assembler()` :
 projection de la premiere tuile, emprise = union, origine au coin haut-gauche de l'union, plus proche voisin,
 **derniere tuile non nulle gagnante sur le recouvrement**, un 0 ne remplace rien (couche par couche pour les
 probabilites). Teste sur deux petites tuiles synthetiques qui se chevauchent (priorite, 0 qui n'ecrase pas, grille
@@ -565,7 +565,7 @@ meme emplacement (`zone_<id>/run_<run_id>/`) que la voie IOTA2, donc lisible par
 Test : run natif de bout en bout, bundle relu par le lecteur existant, memes champs et meme nombre de couches que le
 bundle construit par le code de la voie IOTA2 sur les memes scenes.
 
-**Reste ouvert (non tranche)** : carte brute a 0 hors du masque OSO.
+**Carte brute a 0 hors du masque OSO** : tranche le 2026-12-04, voir « Mission 148 » plus bas.
 
 ### Carte complete de la zone 76 (orchestrateur, sha c531581a5) et diagnostic (mission 144, quatrieme passe)
 
@@ -604,3 +604,39 @@ inclus, empreinte de la grille entiere) : 3 110 pixels du masque, **27 pixels vi
 (bords flous de la ligne 4), classe identique 99,13 %, ecart des votes 2,89. Ce controle ne vaut pas mesure du § 6 : la
 mesure complete est a relancer par l'orchestrateur avec la meme commande. Le script compte maintenant
 `vide_un_cote_seulement` (pixel du masque a 0 d'un cote et classe de l'autre, compte comme different).
+
+### Mission 148 (2026-12-04) : assemblage fidele, carte brute, resultats de la carte complete
+
+**Resultats de la carte complete de la zone 76 apres l'erosion de 4 pixels** (orchestrateur, commentaire sur nemeton #753) :
+525 032 pixels du masque OSO, 263 scenes, classe identique **99,94 %**, ecart absolu moyen des votes **0,21**, parts de
+classes −0,005 / +0,001 / −0,006 point (classes 1 / 2 / 3), **326 pixels vides d'un seul cote** (bords flous de la
+rasterisation OTB, voir plus haut), 3,4 Go de pic memoire, 18 min. La mesure precedente (sans erosion) etait de
+0,514 point sur la classe 1, a cause des 4 441 pixels du cadre. Seuils : classe identique ≥ 99 % tenu, votes ≤ 5 tenu,
+parts ≤ 0,5 point tenu.
+
+**Assemblage multi-tuiles (`.reconfort_natif_assembler()`).**
+- *Pixel entier* : un pixel d'une tuile suivante remplace tout le pixel (toutes les bandes) des qu'une bande est non nulle,
+  comme le `gdalwarp` 3.9 de l'environnement d'IOTA2 ; vide seulement si toutes les bandes valent 0. Compare a
+  `gdalwarp -srcnodata 0` (3.11.4 en local) sur deux tuiles synthetiques a trois bandes. **Observe** : `gdalwarp` remplace
+  un zero d'un pixel valide par une valeur voisine du NoData (1 en non signe, −1 en signe) ; le natif fait de meme pour
+  rester identique (choix, reversible : constante `remplace`). Consequence : une carte multi-tuiles peut porter −1 sur une
+  bande de probabilite a zero vote ; la carte mono-tuile n'est pas concernee (pas de fusion).
+- *Ordre* : IOTA2 suit l'ordre du systeme de fichiers (`file_utils.py:132-146`, `498-513`), pas l'ordre des noms comme la
+  spec le disait ; le natif trie par nom de tuile (`order(names(rasters))`), independant de l'ordre de l'appelant.
+- *Projections differentes* : reprojection sur la premiere tuile (emprise de l'union calculee dans sa projection) au lieu de l'erreur.
+
+**Carte brute comme IOTA2 (decision de Pascal du 2026-12-04).** Le natif classe toute l'image dans l'empreinte
+(`masque_path = NULL`), `classif` et `probability` sont bruts ; le masque OSO s'applique ensuite par
+`.reconfort_natif_appliquer_masque()` (meme regle que `mask_and_compress_rasters.py`, phase 7) sur les trois fichiers
+masques. Test : sortie masquee identique a l'etape Python d'IOTA2 (env. conda `nemeton-reconfort`) sur un jeu synthetique.
+**Mesure sur la zone 76 : non faite par cette mission** (a relancer par l'orchestrateur, `mesures/etape5_carte.R`, en
+comparant toute l'image d'IOTA2 et non le seul masque OSO ; temps et pic memoire face a la cible de 4 Go a noter ici).
+La classification de toute l'image coute plus que celle du seul masque : l'ecart est a mesurer, non estime.
+
+**Emprise (point 5).** IOTA2 prend l'union des empreintes des dates (`sensors/sentinel2.py:618`) ; le natif prend le rectangle
+de la grille (B2 de la premiere date). Equivalent sur la zone 76, different pour une AOI au bord d'une orbite : **note, non
+traite** (aurait demande de lire les empreintes de chaque date et de reproduire `keep_biggest_area`, hors d'un correctif
+simple).
+
+**Fragilites traitees** : `natif_tuiles/` supprime apres assemblage ; le repli par position `extracted[[i]]` est remplace par
+une erreur explicite ; l'enumeration des scenes du bundle natif est bornee aux dossiers des tuiles du run.

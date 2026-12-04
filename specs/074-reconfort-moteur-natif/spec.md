@@ -106,12 +106,16 @@ voie indicative actuelle.
    carte de la zone est assemblée **comme IOTA²** : un `gdalwarp` par fichier de sortie
    (`assemble_tile_merge()` de `iota2/common/file_utils.py`, appelé par
    `iota2/validation/classification_shaping.py`, lecture seule, rien n'est copié), les rasters
-   des tuiles dans l'ordre des noms de tuile, `-srcnodata 0`, `-tr` à la résolution de sortie
-   (10 m), pas de `-t_srs` (projection de la première entrée), pas de `-te` (emprise = union,
-   origine au coin haut-gauche de l'union), plus proche voisin, même type de donnée. Règle sur
-   la zone commune : **la dernière tuile (ordre des noms) l'emporte là où sa valeur n'est pas 0** ;
-   un 0 (NoData) d'une tuile suivante laisse la valeur précédente, couche par couche pour la
-   carte de probabilité. Implémentation : `.reconfort_natif_assembler()`
+   des tuiles dans l'ordre du système de fichiers (non spécifié : `file_utils.py:132-146`,
+   `498-513` ; le natif trie par nom de tuile et ne dépend donc pas de l'ordre de l'appelant),
+   `-srcnodata 0`, `-tr` à la résolution de sortie
+   (10 m), projection de la première entrée (les tuiles d'une autre projection sont reprojetées
+   dessus), pas de `-te` (emprise = union, origine au coin haut-gauche de l'union), plus proche
+   voisin, même type de donnée. Règle sur la zone commune : **le dernier pixel valide l'emporte,
+   pixel entier** (un pixel d'une tuile suivante remplace toutes ses bandes dès qu'une est non
+   nulle, comme le `gdalwarp` 3.9 d'IOTA² ; un pixel n'est vide que si toutes ses bandes valent 0 ;
+   un zéro dans un pixel valide devient 1 en non signé, −1 en signé, comme `gdalwarp`) ; un pixel
+   vide d'une tuile suivante laisse la valeur précédente. Implémentation : `.reconfort_natif_assembler()`
    (`R/reconfort_natif_assembler.R`), testée sur deux tuiles synthétiques qui se chevauchent.
 8. **Diagnostic pixel** (décision de Pascal du 2026-12-03) : le bundle `crswir_stack.tif`,
    `crre_stack.tif`, `run_meta.json` que lit `read_reconfort_pixel_series()` (donc l'application,
@@ -147,6 +151,15 @@ voie indicative actuelle.
    AOI au bord d'une orbite (l'union des empreintes des dates n'y est pas un rectangle). En multi-tuiles,
    l'érosion s'applique sur tous les côtés de chaque tuile (IOTA² n'érode que vers les voisines,
    `tile_envelope.py:240-330`, non reproduit : mission séparée).
+
+10. **Carte brute puis masque OSO** (décision de Pascal du 2026-12-04, « comme IOTA2 ») : le
+    natif classe toute l'image dans l'empreinte (masque commun des dates, érosion de 4 pixels),
+    sans masque OSO, comme IOTA². `classif` et `probability` sont bruts ; le masque OSO s'applique
+    ensuite (`.reconfort_natif_appliquer_masque()`, même règle que
+    `mask_and_compress_rasters.py` de la phase 7 : `data_map[:, mask == 0] = 0`, masque lu sur la
+    grille de la carte, hors emprise du masque = 0) sur `classif_masked`, `probability_masked` et
+    `continuous_score`. La voie IOTA² le fait en Python (conda), le natif, sans conda, par l'étape
+    équivalente en R ; un test compare les deux sur un jeu synthétique.
 
 ### 5.2 Ce qui va en Rust (ADR 0003 : repli R pur obligatoire)
 

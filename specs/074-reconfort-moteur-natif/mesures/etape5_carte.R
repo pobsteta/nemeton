@@ -38,7 +38,8 @@ if (length(a) >= 6L && nzchar(a[[6]])) {
     e[4] - (w[1] - 1 + w[2]) * ry, e[4] - (w[1] - 1) * ry))
 }
 sortie <- file.path(a[[5]], "final")
-t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, a[[4]], 2026L, "v3",
+# Carte BRUTE (masque_path = NULL) comme IOTA2 : toute l'image dans l'empreinte (mission 148).
+t <- system.time(r <- .reconfort_carte_natif(scenes, modele, grille, NULL, 2026L, "v3",
                                              sortie, empreinte = grille_complete,
                                              quiet = TRUE))[["elapsed"]]
 # Pic memoire du processus (VmHWM), en Mo.
@@ -62,6 +63,11 @@ vide_un_cote <- sum(oso & ((cl_n == 0) != (cl_i == 0)))
 res <- c(pixels_masque = n, scenes = nrow(scenes), vide_un_cote_seulement = vide_un_cote,
          classe_identique_pct = 100 * mean(cl_n[oso] == cl_i[oso]),
          ecart_votes_moyen = mean(abs(pr_n[oso, ] - pr_i[oso, ])),
+         # Toute l'image (carte brute des deux cotes), pas seulement le masque OSO.
+         image_pixels = length(cl_n),
+         image_vide_un_cote_seulement = sum((cl_n == 0) != (cl_i == 0)),
+         image_classe_identique_pct = 100 * mean(cl_n == cl_i),
+         image_ecart_votes_moyen = mean(abs(pr_n - pr_i)),
          temps_s = t, pic_rss_mo = pic_mo)
 for (k in 1:3) {
   res[sprintf("part_classe%d_native_pct", k)] <- 100 * mean(cl_n[oso] == k)
