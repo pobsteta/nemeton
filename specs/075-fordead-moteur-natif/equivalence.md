@@ -49,7 +49,7 @@ nodata dans le **fichier**, pas dans le `raster:bands.nodata = 0` du STAC ; la l
 seulement (les tests synthétiques couvrent l'accrochage). (2) Une seule scène en baseline ≥ 04.00 (2019-03-16) :
 le décalage est mesuré sur elle seule ; le reste est couvert par les tests synthétiques. (3) Pile lue sur la copie
 locale 1 372 px, pas sur le flux `/vsicurl/`. (4) La règle du masque géométrique suit GDAL (centre de cellule) ;
-les cas de centre exactement sur le bord sont couverts par 60 cas (`etape2_masque_geometrie`).
+le centre de cellule exactement sur le bord n'est couvert que pour des rectangles : 60 cas sur 300 (un cas sur 5, `etape2_masque_geometrie.py:16`) ont leurs bords sur des multiples de 5 m ; les polygones tournés n'ont pas de cas centre-sur-le-bord.
 
 ## Étape 2 — CRSWIR et masques par date (mission 152, 2026-12-04)
 
@@ -66,7 +66,7 @@ Calcul natif (`R/fordead_natif_masques.R`) à partir de la lecture de l'étape 1
 | `CRSWIR` (identique après arrondi float32 ; non-finis comparés) | 51 765 560 | 0 (NA différents : 0 ; écart maximal avant arrondi 2,53e-7) |
 
 - **Écart de CRSWIR** : la couche de fordead est écrite en float32 (Float32 dans le GeoTIFF) alors que le calcul
-  (et les masques de fordead, évalués en mémoire) est en float64 ; 2,53e-7 est l'arrondi float32 (≈ 6e-8 relatif
+  est en float64 (les masques de fordead, eux, sont évalués sur le CRSWIR float32 relu, `workflow.py:258-428`, `:492-541` : voir l'étape 3) ; 2,53e-7 est l'arrondi float32 (≈ 6e-8 relatif
   sur des valeurs jusqu'à 9,39 : le CRSWIR n'est pas borné à 2, seul le masque l'exclut), très en deçà de 1e-5.
 - **Formule** : `.fordead_natif_crswir()` garde l'ordre d'opérations de la formule Python
   (`B11/(B8A+((B12-B8A)/(2185.7-864))*(1610.4-864))`), double précision ; division par zéro → ±Inf / NaN sans erreur
@@ -82,7 +82,7 @@ Calcul natif (`R/fordead_natif_masques.R`) à partir de la lecture de l'étape 1
   test synthétique sur un triangle (calcul à la main) **et comparaison à rioxarray** : 300 cas aléatoires
   (rectangles et polygones tournés, bords sur multiples de 5 m), `mesures/etape2_masque_geometrie.py` (fordead
   2.1.1 : `clip_box` puis `rio.clip`) et `.R` : **300 cas, 0 différent, 94 540 cellules dont 22 370 à NaN, 0 cellule
-  différente** (fenêtre et masque). Le centre de cellule exactement sur le bord du polygone est couvert par 60 cas ; limite levée.
+  différente** (fenêtre et masque). Le centre de cellule exactement sur le bord n'est couvert que pour les rectangles (60 cas, bords sur multiples de 5 m, `etape2_masque_geometrie.py:16`) ; pas pour les polygones tournés : limite restante, non levée.
 - **Mesure** : `mesures/etape2_masques.R` (≈ 53 s), sortie brute `mesures/etape2_masques.tsv`. Rejouer : depuis la
   racine du dépôt, `Rscript specs/075-fordead-moteur-natif/mesures/etape2_masques.R`.
 - **Tests** : `tests/testthat/test-fordead-natif-masques.R` (synthétiques : formule à la main, division par zéro,
@@ -153,7 +153,7 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
 - **Compteurs** : v2, bornés à [0, 3] ; `Nmax` = 3 fixe, `nmax_anomaly` / `nmax_stop` ne sont pas des paramètres
   (piège 9) ; statut d'anomalie non définitif, sol nu définitif (`definitive_stop = True`, `config.py:157-160`) ; le
   suivi du sol nu d'un pixel non modélisé fonctionne.
-- **`CONSECUTIVE_DETECTIONS`** : uint8 comme fordead (255 + 1 → 0, comme numpy) ; testé sur 260 détections.
+- **`CONSECUTIVE_DETECTIONS`** : uint8 comme fordead, mais **le bouclage à 0 de 255 + 1 « comme numpy » est inexact** : fordead écrit la couche en uint8 avec 255 pour valeur de remplissage (`workflow.py:1040-1050`) et la relit, d'où un NaN (pas un 0) ; le noyau natif boucle toujours à 0 (testé sur 260 détections). Sans effet mesuré sur le Jura (0 différent sur les 43 dates suivies) ; écart à lever avant d'activer le moteur sur des séries plus longues (suite).
 - **Rust** : `src/rust/src/fordead.rs` (`rust_fordead_suivi`) porte le suivi récursif ; l'ajustement harmonique reste
   en R. Forcer un moteur : argument `moteur = "r" | "rust" | "auto"`, ou `options(nemeton.rust = FALSE)` pour le repli R.
   Test `tests/testthat/test-fordead-natif-noyau-rust.R` (identité stricte sur 400 pixels × 70 dates aléatoires avec
@@ -163,3 +163,36 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
 - **Tests** : `tests/testthat/test-fordead-natif-noyau-acceptation.R` (testeur, 21 cas, copié tel quel) et
   `test-fordead-natif-noyau-rust.R`. Non sélectionnés par `.claude/test-command` :
   `devtools::test(filter = "fordead-natif")`.
+
+## Étape 4 : sorties natives, classes 0-4 et première date de dépérissement (mission 154)
+
+- **Sorties** : `R/fordead_natif_sorties.R`, `.fordead_natif_ecrire_sorties()` n'écrit que ce que lit `R/fordead_outputs.R` :
+  `ANOMALY_CONFIRMED`, `CONSECUTIVE_DETECTIONS`, `STOP_CONFIRMED` (uint8, remplissage 255), `ANOMALY_INDEX` (float32) aux
+  dates suivies ; `CRSWIR` (float32) et `INVALID_PIXEL_MASK` (uint8) à toutes les dates ; `fit/model.tif` (5 bandes float32)
+  et `fit/modelled_pixels.tif` (uint8, 1 = non modélisé). Noms `<COUCHE>/fordead_<AAAAMMJJ>_<COUCHE>.tif`, DEFLATE, même
+  grille que la lecture. Ni `fordead.json` ni `collection.json` : nemeton ne les lit pas. Les couches intermédiaires
+  (`PREDICTION`, `DEVIATION`, `ANOMALY_FLAG`, compteurs, masques sauf `INVALID_PIXEL_MASK`) ne sont pas écrites.
+- **`backward_start`** : portage R `.fordead_natif_backward_start()` de `fordead.utils.backward_start` (`utils.py:185-223`,
+  voie `lowmem = False`) : `a = |arr − arr.shift(1)|.cumsum()` (cumul qui traite NaN comme 0, donc `a[0] = 0`), masque sur
+  `arr[-1] > 0`, `idxmax` à la première occurrence du maximum. Conséquences vérifiées sur fordead 2.1.1 : anomalie dès la
+  première date → première date ; dernière valeur nulle ou NaN → NaN ; NaN au milieu ignorés. Vérifié sur 15 cas courts
+  contre Python (valeurs recopiées dans `tests/testthat/test-fordead-natif-sorties.R`).
+- **Tests** : `tests/testthat/test-fordead-natif-sorties.R` (synthétiques, sans Python ni référence).
+- **Mesure** : `mesures/etape4_classes.R` (≈ 3 min ; `RETICULATE_PYTHON=~/.virtualenvs/nemeton-fordead/bin/python` pour le
+  contrôle Python), sortie brute `mesures/etape4_classes.tsv`. Lecture, masques (CRSWIR float32) et noyau natifs
+  (`relecture_f32 = TRUE`) → sorties natives écrites hors de la référence → comparées à `fd_686_all/` de fordead (Jura 31TGM,
+  686² = 470 596 px, 110 dates dont 43 suivies). **Résultat : 0 différent partout.**
+
+  | Contrôle | Pixels comparés | Différents |
+  |---|---|---|
+  | noms de fichiers (6 couches par date, 43 ou 110 dates) | — | 0 |
+  | `ANOMALY_CONFIRMED`, `CONSECUTIVE_DETECTIONS`, `STOP_CONFIRMED`, `ANOMALY_INDEX` (43 dates) | 20 235 628 chacune | 0 (NA différents 0, même type) |
+  | `CRSWIR`, `INVALID_PIXEL_MASK` (110 dates) | 51 765 560 chacune | 0 (NA différents 0, même type) |
+  | `fit/model.tif` (écart max, float32 de fordead) | 470 596 | 0 (1,46e-11) |
+  | `fit/modelled_pixels.tif` | 470 596 | 0 |
+  | **classes 0-4** (`.fordead_2x_status_to_classes()` inchangée, natif contre fordead) | 470 596 | **0** (0 : 462 119, 1 : 5, 2 : 5, 3 : 9, 4 : 8 458) |
+  | **date de premier dépérissement** (R natif sur sorties natives contre `backward_start` Python sur fordead) | 470 596 | **0** (8 490 pixels datés) |
+  | idem, R natif sur les couches de fordead | 470 596 | 0 |
+
+  Critère du § 7 (égalité exacte des classes et des dates) **tenu** sur le Jura. Limites : une seule tuile et une seule année de
+  suivi ; `CONSECUTIVE_DETECTIONS` au-delà de 255 (voir plus haut) et lecture par blocs restent à traiter (155).
