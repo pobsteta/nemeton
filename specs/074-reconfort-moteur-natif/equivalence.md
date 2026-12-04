@@ -671,8 +671,10 @@ l'echantillon concerne) mais donnait `NA` partout sur la zone 67 (pixels a vote 
 | Etape 1 : masque par date identique (>= 99,9 %) | 100 % sur 263 dates, 0 pixel different | **100 % sur 203 dates, 0 pixel different** (4 dates entierement utilisables, 138 entierement masquees, 61 partielles) |
 | Etape 2 : bandes hors bord (identiques) | 99,998 a 100 %, ecart max 1 (89 dates, toutes) | **99,993 a 100 %** (72 dates, toutes) ; ecart max 1 sur B4, jusqu'a 5 530 sur les autres bandes, tous le 2024-08-29 |
 | Etape 2 : bande de bord (3 pixels) | 2 a 4 % identiques, ecart moyen 16 a 26 (B4 : 100 %) | 1,7 a 4,1 % identiques, ecart moyen 17 a 29 (B4 : 100 %) |
-| Etape 3 : classe identique (>= 99 %) | 99,7 % (1000 px) | **99,0 %** (1000 px) : tenu de justesse |
-| Etape 3 : ecart moyen des votes (<= 5) | 1,17 | **2,71** (max 47) |
+| Etape 3 : classe identique (>= 99 %), chaine reelle (`"aucune"`) | **100 %** (1000 px) | **99,2 %** (1000 px) |
+| Etape 3 : idem, variante troncature de sortie (`natif_complet`) | 99,7 % | 99,0 % : tenu de justesse |
+| Etape 3 : ecart moyen des votes (<= 5), chaine reelle | **0,0007** | **1,87** (max 47) |
+| Etape 3 : idem, variante troncature de sortie | 1,17 | 2,71 (max 47) |
 | Etape 3 : ecart des parts de classe (<= 0,5 point) | 0,2 au pire | **0,3** au pire (classes 2 et 3) |
 | Etape 4 : predicteur Rust egal au repli R, egal a OTB | 100 % | meme modele, meme code : non refait (mesure synthetique, independante de la tuile) |
 | Etape 5 : carte complete, classe identique | 99,94 % (masque OSO), 99,92 % (image) | **99,24 %** (masque OSO, 376 014 px), **99,49 %** (image, 941 648 px) |
@@ -702,7 +704,10 @@ l'echantillon concerne) mais donnait `NA` partout sur la zone 67 (pixels a vote 
   bandes (conversion, interpolation, predicteur), non isolee ici : hypothese, a verifier. Sans le reechantillonnage
   bicubique le resultat s'effondre (91,5 %, ecart 26,9) : la correction de la mission 141 reste necessaire.
   **Variante `natif_sans_int16` : 99,2 % et ecart 1,87**, meilleure que `natif_complet` (99,0 / 2,71) comme sur
-  la zone 76 (a verifier si elle est plus fidele a OTB ; non change dans cette mission).
+  la zone 76 : c'est la **chaine reelle** (defaut `"aucune"`), pas une variante (mission 158).
+  **Note** : la mission 145 et sa relecture avaient presente la variante tronquee comme le natif ; la decision de
+  bascule (mission 157) reposait sur la carte complete (99,24 %), qui portait deja sur la chaine reelle, et n'en
+  est pas touchee.
 - **Etape 5, carte complete** (orchestrateur, sha f233ef458, 203 scenes, `etape5_carte.R ... "" 2025`, 12 min 24 s,
   pic 4 126 Mo sous la cible de 5 Go ; `mesures/etape5_zone67.tsv`) : sur le **masque OSO** (376 014 pixels), classe
   identique **99,24 %**, ecart des votes **2,12**, parts de classes -0,053 / +0,028 / +0,030 point, 219 pixels vides
@@ -768,7 +773,8 @@ du natif est deja la chaine fidele a IOTA2. Preuves (lecture seule, sans copie ;
    (`iota2/configuration_files/sections/sensors_sections.py:77-78`, `:148-149`, `:200-201`).
    `get_time_series` (`sentinel2.py:720-728`) relit alors ces piles. Les bandes int16 du natif
    (`R/reconfort_natif_bandes.R`, troncature vers 0) sont donc fideles, et la mesure de l'etape 2
-   (99,993 a 100 % hors bord) le confirme.
+   (zone 67 : 99,993 a 100 % hors bord, sauf le 2024-08-29, ecarts jusqu'a 5 530, cause non etablie ; zone 76 :
+   99,998 a 100 %) le confirme.
 2. **L'interpolation ne convertit pas, et son resultat n'est pas converti avant les caracteristiques.**
    `sentinel2.py:895-907` : `ImageTimeSeriesGapFilling` (`it = linear`) avec `"pixType": "int16"` ;
    `write_outputs` vaut `False` par defaut (`iota2/configuration_files/sections/other_sections.py:265-266`),
@@ -777,27 +783,24 @@ du natif est deja la chaine fidele a IOTA2. Preuves (lecture seule, sans copie ;
 3. **Ce que mesure la variante `natif_sans_int16`** : dans `mesures/etape3_gapfilling.R:80-83` et `:148-150`,
    le 3e element est la **conversion appliquee a la sortie du gap-filling** (`conv`), pas aux bandes ;
    `natif_sans_int16` passe les memes bandes int16 (`b_nat`) et ne tronque pas la sortie interpolee.
-   Les variantes `iota2_entrees_aucune` et `natif_sans_int16` donnent le meme resultat (100 %, votes 0,0007).
+   Les variantes `iota2_entrees_aucune` et `natif_sans_int16` donnent le meme resultat sur chaque zone : **zone 76 : 100 %, votes 0,0007 ; zone 67 : 99,2 %, votes 1,87**
+   (`mesures/etape3_zone76.tsv`, `etape3_zone67.tsv`).
 4. **Le defaut du code est deja `"aucune"`** : `R/reconfort_natif_gapfilling.R:19`, `:90`, `:123`, et la carte
    complete appelle `.reconfort_natif_caracteristiques(obs, valide, dates, dates_grille)` sans conversion
    (`R/reconfort_natif_carte.R:196`). Les 99,24 % / 99,94 % de la carte complete sont donc deja ceux de la
-   variante « sans arrondi ». `natif_complet` (trunc) n'etait qu'une variante de mesure de l'etape 3.
+   variante « sans arrondi ». `natif_complet` (trunc ; renomme `natif_trunc_sortie` dans le script, les TSV gardent l'ancien nom) n'etait
+   qu'une variante de mesure de l'etape 3.
+5. **Lecture en flottant** : `iota2/common/raster_utils.py:1544` (`ExportImage` puis
+   `GetVectorImageAsNumpyArray`, flottant par defaut), appuye par `iota2_entrees_aucune` = 100 % sur la zone 76.
 
-**Hypothese (non verifiee) sur l'ecart 99,0 % -> 100 % de l'echantillon de l'etape 3** : l'echantillon de la
-zone 67 avait ete mesure avec la conversion `"trunc"` de la sortie interpolee ; la carte complete, avec le
-defaut `"aucune"`, ne la porte pas. Les deux chiffres ne portent pas sur la meme chaine.
+**Hypothese (non verifiee), zone 76** : l'ecart 99,7 % -> 100 % de l'echantillon de l'etape 3 venait de la
+conversion `"trunc"` de la sortie interpolee (99,7 % / 1,17 en tronque, 100 % / 0,0007 sans conversion).
 
-**Mesure a faire par l'orchestrateur** (aucune carte relancee ici : le code n'a pas change, la carte
-mesuree a la mission 157 est deja la chaine fidele). Pour confirmer, memes commandes que l'en-tete de
-`mesures/etape5_carte.R` :
+**Question ouverte, zone 67** : la conversion n'explique pas tout l'ecart. La chaine reelle (`"aucune"`) donne
+**99,2 % et des votes a 1,87** (tronque : 99,0 % / 2,71), et `iota2_entrees_aucune`, avec les entrees d'IOTA2
+elles-memes, donne aussi 99,2 % / 1,87. Il reste donc un ecart propre a cette zone, present meme avec les
+entrees d'IOTA2, donc en aval des bandes (gap-filling, caracteristiques ou predicteur ; lien eventuel avec les
+dates de 2024, dont le 2024-08-29). Cause non etablie ; on ne conclut pas.
 
-```
-R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
-/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
-  $R/s2_download/extracted $R/results/iota2_results_classif_labels-z76-S2_2026/final \
-  $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir>
-R=~/.cache/nemetonplateforme/reference-reconfort/zone67-marsannay-2025-run20261204T144736
-/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
-  $R/s2_download/extracted $R/results/iota2_results_classif_labels-z67-S2_2025/final \
-  $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir> "" 2025
-```
+**Cartes completes** : inutile de les relancer. Le code de la carte n'a pas change et ses mesures (99,94 % zone 76,
+99,24 % zone 67) portent deja sur la chaine reelle.
