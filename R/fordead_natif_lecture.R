@@ -16,8 +16,11 @@
 }
 
 # Grille cible : origine = coin haut-gauche, `res` en unites du CRS, `nx` x `ny` cellules.
-.fordead_natif_grille <- function(x0, y0, res, nx, ny, crs = NULL) {
-  list(x0 = x0, y0 = y0, res = res, nx = as.integer(nx), ny = as.integer(ny), crs = crs)
+# `masque` : matrice logique (ny x nx) des cellules gardees (centre dans la geometrie, `rio.clip`),
+# ou NULL (tout garder) ; les cellules hors masque sont mises a NA par la lecture.
+.fordead_natif_grille <- function(x0, y0, res, nx, ny, crs = NULL, masque = NULL) {
+  list(x0 = x0, y0 = y0, res = res, nx = as.integer(nx), ny = as.integer(ny), crs = crs,
+       masque = masque)
 }
 
 # Bornes (xmin, ymin, xmax, ymax) de l'union des emprises des fichiers : emprise de sortie de
@@ -37,7 +40,9 @@
 #     est dans la geometrie (`all_touched = FALSE`), puis fenetre englobante des cellules retenues.
 # `bornes` : c(xmin, ymin, xmax, ymax) des sources ; `bbox` : idem, defaut = emprise de la geometrie
 # (`FordeadProcess.geometry`, workflow.py:221-231) ; `geometrie` : sf/sfc dans le CRS de la grille,
-# ou NULL (pas de masque). Retourne une grille de `.fordead_natif_grille()`.
+# ou NULL (pas de masque). Retourne une grille de `.fordead_natif_grille()` ; avec une geometrie, son
+# `masque` (cellules dont le centre est dans la geometrie) est celui de `rio.clip` : les autres cellules
+# valent NA a la lecture, comme dans fordead.
 .fordead_natif_grille_zone <- function(bornes, res, bbox = NULL, geometrie = NULL, crs = NULL) {
   if (!is.null(geometrie) && is.null(bbox)) bbox <- unname(as.vector(sf::st_bbox(geometrie)))
   gx0 <- floor(bornes[["xmin"]] / res) * res
@@ -55,6 +60,7 @@
   if (col1 <= col0 || row1 <= row0) cli::cli_abort("Aucune donnee dans l'emprise demandee.")
   x0 <- gx0 + col0 * res; y0 <- gy1 - row0 * res
   gnx <- col1 - col0; gny <- row1 - row0
+  masque <- NULL
   if (!is.null(geometrie)) {
     r <- terra::rast(nrows = gny, ncols = gnx, xmin = x0, xmax = x0 + gnx * res,
                      ymin = y0 - gny * res, ymax = y0, crs = if (is.null(crs)) "" else crs)
@@ -65,8 +71,9 @@
     ri <- range(which(rowSums(m) > 0)); ci <- range(which(colSums(m) > 0))
     x0 <- x0 + (ci[1] - 1L) * res; y0 <- y0 - (ri[1] - 1L) * res
     gnx <- ci[2] - ci[1] + 1L; gny <- ri[2] - ri[1] + 1L
+    masque <- m[ri[1]:ri[2], ci[1]:ci[2], drop = FALSE]
   }
-  .fordead_natif_grille(x0, y0, res, gnx, gny, crs = crs)
+  .fordead_natif_grille(x0, y0, res, gnx, gny, crs = crs, masque = masque)
 }
 
 # Lit une bande sur la grille cible, plus proche voisin, par blocs de lignes.
@@ -106,6 +113,8 @@
     out[i0:i1, ] <- bloc
   }
   if (!is.null(nodata)) out[!is.na(out) & out == nodata] <- NA_real_
+  # masque de la geometrie (rio.clip) : cellules dont le centre sort du polygone -> NA
+  if (!is.null(grille$masque)) out[!grille$masque] <- NA_real_
   out * echelle + decalage
 }
 
