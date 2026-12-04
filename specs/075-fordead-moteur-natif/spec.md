@@ -1,8 +1,8 @@
 # Spec 075 — FORDEAD sans Python : moteur natif (R + Rust)
 
 - **Date :** 2026-12-04
-- **Statut :** **décisions prises par Pascal le 2026-12-04** (§ 13) ; spec **validée sous réserve de
-  la porte n° 1** (validation de Pascal avant toute mission de code). Les six questions du brouillon
+- **Statut :** **validée par Pascal le 2026-12-04** (« Oui je valide », avec l'ADR 0005) ; décisions
+  du § 13. Les six questions du brouillon
   sont tranchées. **Point ouvert** : l'objectif chiffré du pic mémoire du natif (§ 6) ; la règle sur
   `nmax_anomaly` / `nmax_stop` (piège 9) reste à documenter par le portage.
 - **Demandée par :** Pascal, le 2026-12-02 (portage natif de FORDEAD en R + Rust, « en commençant
@@ -367,8 +367,8 @@ chiffres avant de toucher au seuil (décision Q2).
   inévitable du upstream, redéveloppement de xarray/dask en R » ; verdict : « rejeté (rapport
   coût/bénéfice catastrophique) ». Ces trois motifs restent valables pour (a) ; pour (b) le
   troisième tombe (xarray/dask ne sont pas refaits, seul le noyau l'est), les deux premiers
-  subsistent. L'ADR à venir devra l'amender explicitement, comme l'ADR 0004 l'a fait pour
-  RECONFORT.
+  subsistent. L'ADR 0005 de nemetonplateforme (`docs/adr/0005-fordead-moteur-natif.md`, acceptée par
+  Pascal le 2026-12-04) amende cette option D, comme l'ADR 0004 l'a fait pour RECONFORT.
 
 ## 13. Décisions de Pascal (2026-12-04)
 
@@ -384,7 +384,7 @@ l'histoire.
 3. **Q3, nom et validation : oui.** Libellé « portage de FORDEAD 2.1.1 » ; la validation ONF/DSF
    (ADR-013 G5) reste rattachée à `moteur = "python"` ; le natif n'en hérite qu'après le critère
    tenu sur une zone de la zone de validité ; l'option D de l'ADR-013 est amendée par l'ADR 0005 de
-   nemetonplateforme (à venir).
+   nemetonplateforme (`docs/adr/0005-fordead-moteur-natif.md`, acceptée par Pascal le 2026-12-04).
 4. **Q4, bascule : B directement** (§ 10 bis) : natif par défaut dès le critère tenu ; `python`
    disponible ; retrait de Python = décision de Pascal. *Écartée :* période en option (phases A puis
    B de la spec 074).
