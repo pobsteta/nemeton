@@ -39,9 +39,10 @@
 # colonne sont dans l'empreinte erodee de `erosion_px` pixels. Regle lue dans IOTA2
 # (`sampling/tile_envelope.py:179-195`, erode_unit = 4) et mesuree sur la zone 76 :
 # le masque de classification (`MASK_region_1_T31TFN.tif`) garde les lignes et colonnes
-# `e` a `n - e` (1-base) de l'empreinte (cadre de 3 pixels en haut et a gauche, de 4 en
-# bas et a droite : une cellule dont le bord touche l'empreinte erodee est gardee cote
-# haut/gauche, ecartee cote bas/droite). Retourne un logique de longueur `n * nc`.
+# `e` a `n - e` (1-base) de l'empreinte : coeur a 4 pixels de chaque cote, bords flous
+# (rasterisation OTB de l'enveloppe), regle 4..n-4 retenue comme meilleur ajustement
+# rectangulaire (326 desaccords sur la zone 76, contre 913 pour 5..n-4). Retourne un
+# logique de longueur `n * nc`.
 .reconfort_natif_dans_empreinte <- function(r0, n, nc, ex, ry, rx, empreinte, e) {
   f <- as.vector(terra::ext(empreinte))
   nr_f <- round((f[4L] - f[3L]) / ry)

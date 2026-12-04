@@ -5,7 +5,7 @@
 #     <scenes>       dossier des scenes MAJA (un seul : `<ref>/s2_download/extracted`)
 #     <final_iota2>  `final/` d'IOTA2 (`<ref>/results/iota2_results_classif_labels-z76-S2_2026/final`)
 #     <modele>       model_1_seed_0.txt du v3
-#     <masque_oso>   `<ref>/masks/mask_oso_deciduous_compress.tif` (520 591 pixels)
+#     <masque_oso>   `<ref>/masks/mask_oso_deciduous_compress.tif` (525 032 cellules sur la grille native, dont 520 591 classees par IOTA2)
 #     <sortie_dir>   dossier de sortie (carte native + `etape5.tsv`), cree s'il manque
 #     [fenetre]      optionnel `ligne0,nlignes,col0,ncols` (en cellules) : petite fenetre de controle
 #

@@ -589,12 +589,18 @@ classification.
 **Correction** : le natif ne classe que les cellules dans l'empreinte erodee de `erosion_px = 4` pixels
 (`.reconfort_natif_dans_empreinte()` : lignes et colonnes `e` a `n - e`, base 1) ; les autres valent 0 dans les cinq
 sorties. Regle mesuree sur le masque d'IOTA2 : sur les 525 032 cellules OSO, elle redonne 520 541 cellules gardees
-contre 520 591 : **326 cellules en desaccord (0,06 %)**, toutes sur les lignes 4 et 883 (bord de scene incliné,
-empreinte non rectangulaire), non reproduites. `PixelsValidity.tif` n'est pas produit par le natif (hors des cinq
+contre 520 591 : **326 cellules en desaccord (0,06 %)**, toutes sur les lignes 4 et 883 et leurs colonnes voisines : l'empreinte
+de la zone 76 est un rectangle exact (`envelope/T31TFN.shp` = la grille rentree de 40 m), le residu vient de la
+rasterisation OTB de l'enveloppe, qui laisse des bords flous (ligne 4 : 842 cellules sur 1 143 ; colonne 4 : 863 sur
+878 ; ligne 883 : 497 ; colonne 1147 : 7). La regle 4..n-4 est le meilleur ajustement rectangulaire (326 desaccords,
+contre 913 pour 5..n-4) ; la rasterisation OTB n'est pas reproduite. L'emprise d'IOTA2 est l'union des empreintes des
+dates (`sensors/sentinel2.py:618`) puis `keep_biggest_area` et l'erosion de 4 pixels (`tile_envelope.py:179-195`) ; le
+natif prend le rectangle de la grille : equivalent ici, pas pour une AOI au bord d'une orbite (limite connue, hors
+mission). `PixelsValidity.tif` n'est pas produit par le natif (hors des cinq
 fichiers de la fiche).
 
 **Controle sur une petite fenetre contenant ces pixels** (lignes 1 a 40, colonnes 161 a 240 de la zone 76, bord haut
 inclus, empreinte de la grille entiere) : 3 110 pixels du masque, **27 pixels vides d'un cote seulement**
-(bord incline, ligne 4), classe identique 99,13 %, ecart des votes 2,89. Ce controle ne vaut pas mesure du § 6 : la
+(bords flous de la ligne 4), classe identique 99,13 %, ecart des votes 2,89. Ce controle ne vaut pas mesure du § 6 : la
 mesure complete est a relancer par l'orchestrateur avec la meme commande. Le script compte maintenant
 `vide_un_cote_seulement` (pixel du masque a 0 d'un cote et classe de l'autre, compte comme different).

@@ -126,9 +126,12 @@ voie indicative actuelle.
    `erode_unit = 4` pixels** (`iota2/sampling/tile_envelope.py:179-195`,
    `create_raster_footprint()`, tampon négatif de `(erode_unit + padding_size) × résolution`).
    Les cellules hors de ce masque valent 0 (NoData) dans les cinq sorties. Sur la zone 76, le
-   masque garde 1 004 885 cellules sur 1 018 900 : un cadre de 3 cellules en haut et à gauche, de
-   4 en bas et à droite (une cellule dont le bord touche l'empreinte érodée est gardée côté
-   haut/gauche, écartée côté bas/droite), soit les lignes et colonnes `e` à `n - e` (base 1).
+   masque garde 1 004 885 cellules sur 1 018 900 : un cœur à 4 pixels de chaque côté, aux bords
+   flous (rasterisation OTB de l'enveloppe). La règle retenue, lignes et colonnes `e` à `n - e`
+   (base 1), est le meilleur ajustement rectangulaire : 326 désaccords sur le masque OSO, contre
+   913 pour `e + 1` à `n - e`. L'emprise d'IOTA² est l'**union** des empreintes des dates
+   (`iota2/sensors/sentinel2.py:618`), puis `keep_biggest_area` et l'érosion de 4 pixels
+   (`tile_envelope.py:179-195`).
    Le natif applique la même règle (`.reconfort_natif_dans_empreinte()`, `erosion_px = 4`). Il
    n'écrit **pas** de `PixelsValidity.tif` (hors des cinq fichiers de la fiche). Ce n'est pas une
    règle de validité : `PixelsValidity.tif` est `nbView`, le nombre de dates valides
@@ -136,8 +139,12 @@ voie indicative actuelle.
    (`iota2/validation/classification_shaping.py:1230`) ; il est donc vide sur ces pixels *parce qu'*ils
    ne sont pas classés. `cloud_threshold` ne joue que sur les polygones d'apprentissage
    (`iota2/steps/pixel_validity.py:45-58`), pas sur la carte. **Écart résiduel connu** :
-   l'empreinte réelle n'est pas un rectangle exact (bord de scène incliné) ; les lignes 4 et 883 de
-   la zone 76 diffèrent par 326 cellules du masque OSO (0,06 %), non reproduites. En multi-tuiles,
+   sur la zone 76 l'empreinte est un rectangle exact (`envelope/T31TFN.shp` = la grille rentrée de
+   40 m) ; les 326 cellules (0,06 %) viennent de la rasterisation OTB de l'enveloppe, qui laisse
+   des bords flous (ligne 4 : 842 cellules sur 1 143 ; colonne 4 : 863 sur 878 ; ligne 883 : 497 ;
+   colonne 1147 : 7). On ne reproduit pas cette rasterisation. **Limite connue, hors mission** :
+   le natif prend le rectangle de la grille comme empreinte ; c'est équivalent ici, pas pour une
+   AOI au bord d'une orbite (l'union des empreintes des dates n'y est pas un rectangle). En multi-tuiles,
    l'érosion s'applique sur tous les côtés de chaque tuile (IOTA² n'érode que vers les voisines,
    `tile_envelope.py:240-330`, non reproduit : mission séparée).
 
