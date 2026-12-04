@@ -21,6 +21,14 @@
   list(crswir = as.vector(m$crswir), invalide = inval, stop = as.vector(m$stop))
 }
 
+# Nombre de lignes par bloc, fixe par un budget en pixels x dates (le pic memoire est proportionnel a
+# `lignes x largeur x dates`, ~125 octets par element). 5 millions : l'equivalent de 64 lignes pour 686 px
+# et 110 dates (Jura). Une ligne unique depasse le budget au-dela de ~5e6 / nt pixels de large (25 000 px pour
+# 200 dates) : on garde alors 1 ligne, sans decoupage en colonnes (limite documentee, equivalence.md).
+.fordead_natif_lignes_budget <- function(nx, nt, budget = 5e6) {
+  max(1L, as.integer(floor(budget / (nx * nt))))
+}
+
 # Scenes -> une entree par date, comme `.build_stac_collection_for_aoi()` : doublons et retraitements
 # ESA retires, scenes incompletes ignorees (avertissement), scenes d'une meme date mosaiquees (VRT).
 # Retourne une liste triee par date de list(sid, dt, band_paths (nommes), boa_offset) ; le decalage
@@ -94,12 +102,12 @@
 #' @param output_dir Dossier de sortie (couches nommees comme fordead).
 #' @param date_fin_apprentissage Derniere date d'apprentissage.
 #' @param seuil_anomalie Seuil d'anomalie (0,16 : calibration ADR-013).
-#' @param lignes_par_bloc Nombre de lignes lues et calculees a la fois (parametre interne).
+#' @param lignes_par_bloc Nombre de lignes lues et calculees a la fois (parametre interne) ; `NULL` :
+#'   deduit d'un budget en pixels x dates (`.fordead_natif_lignes_budget()`).
 #' @return Liste : `grille`, `dates`, `n_dates`, `n_suivi`, `lignes_par_bloc`.
 #' @noRd
 .fordead_natif_executer <- function(items, aoi, output_dir, date_fin_apprentissage,
-                                    seuil_anomalie = 0.16, lignes_par_bloc = 64L, nmin = 10L) {
-  lignes_par_bloc <- max(1L, as.integer(lignes_par_bloc))
+                                    seuil_anomalie = 0.16, lignes_par_bloc = NULL, nmin = 10L) {
   dates <- as.Date(vapply(items, function(s) format(s$dt), character(1)))
   if (is.unsorted(dates)) cli::cli_abort("`items` must be sorted by date.")
   fin <- as.Date(date_fin_apprentissage)
@@ -115,6 +123,8 @@
   grille <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(tous), res = 10, geometrie = geo,
                                        crs = crs)
   nx <- grille$nx; ny <- grille$ny
+  lignes_par_bloc <- if (is.null(lignes_par_bloc)) .fordead_natif_lignes_budget(nx, nt) else
+    max(1L, as.integer(lignes_par_bloc))
   tmp <- file.path(tempfile("fordead_natif_"))
   dir.create(tmp, recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
@@ -151,12 +161,12 @@
         .fordead_natif_lire_bande(s$band_paths[[b]], sub, decalage = s$boa_offset)
       }), .FORDEAD_NATIF_BANDES)
       m <- .fordead_natif_masques_f32(bandes)
-      crswir[, k] <- m$crswir; inval[, k] <- m$invalide; stp[, k] <- m$stop
+      crswir[, k] <- .fordead_f32(m$crswir); inval[, k] <- m$invalide; stp[, k] <- m$stop
     }
     res <- .fordead_natif_noyau(crswir, inval, stp, dates, fin, seuil_anomalie = seuil_anomalie,
-                                nmin = nmin, relecture_f32 = TRUE)
+                                nmin = nmin, relecture_f32 = TRUE, sorties_completes = FALSE)
     .fordead_natif_ecrire_bloc(r_conf, res$anomaly_confirmed, i0, nr, nx)
-    .fordead_natif_ecrire_bloc(r_crs, matrix(.fordead_f32(crswir), np, nt), i0, nr, nx)
+    .fordead_natif_ecrire_bloc(r_crs, crswir, i0, nr, nx)
     .fordead_natif_ecrire_bloc(r_inv, matrix(as.integer(inval), np, nt), i0, nr, nx)
     .fordead_natif_ecrire_bloc(r_cons, res$consecutive_detections[, ns, drop = FALSE], i0, nr, nx)
     .fordead_natif_ecrire_bloc(r_stop, res$stop_confirmed[, ns, drop = FALSE], i0, nr, nx)

@@ -86,6 +86,34 @@ test_that("premiere date de deperissement : par blocs = sans blocs", {
   }
 })
 
+test_that("bloc dimensionne en pixels x dates : moins de lignes si la largeur ou les dates augmentent", {
+  f <- .fordead_natif_lignes_budget
+  expect_equal(f(686, 110), 66L)               # ~ 64 lignes sur le Jura
+  expect_lt(f(10980, 110), f(686, 110))
+  expect_lt(f(686, 220), f(686, 110))
+  expect_equal(f(1e6, 200), 1L)                # une ligne depasse le budget : plancher a 1
+  # automatique (NULL) = meme resultat qu'un bloc fixe
+  fx <- faire_cache(); aoi <- aoi_cache()
+  items <- .fordead_natif_scenes(data.frame(scene_id = fx$ids, obs_date = fx$dates), fx$cache)
+  o1 <- tempfile("natif-out-"); o2 <- tempfile("natif-out-")
+  r1 <- .fordead_natif_executer(items, aoi, o1, as.Date("2018-12-31"))
+  .fordead_natif_executer(items, aoi, o2, as.Date("2018-12-31"), lignes_par_bloc = 2L)
+  expect_equal(r1$lignes_par_bloc, f(10L, 20L))
+  expect_identical(lire_toutes(o1), lire_toutes(o2))
+})
+
+test_that("noyau : sorties_completes = FALSE rend les memes couches de suivi", {
+  set.seed(1)
+  np <- 6L; nt <- 14L
+  dates <- as.Date("2018-01-01") + 30 * (0:(nt - 1))
+  cr <- matrix(0.8 + stats::rnorm(np * nt, sd = 0.02), np, nt); cr[, 10:14] <- cr[, 10:14] + 0.4
+  inv <- matrix(FALSE, np, nt); stp <- matrix(FALSE, np, nt)
+  a <- .fordead_natif_noyau(cr, inv, stp, dates, dates[9], relecture_f32 = TRUE)
+  b <- .fordead_natif_noyau(cr, inv, stp, dates, dates[9], relecture_f32 = TRUE, sorties_completes = FALSE)
+  expect_false(any(c("prediction", "deviation", "anomaly_flag") %in% names(b)))
+  expect_identical(a[names(b)], b)
+})
+
 test_that("des scenes sans toutes les bandes sont ignorees avec avertissement", {
   fx <- faire_cache()
   unlink(file.path(fx$cache, .s2_safe_scene_id(fx$ids[3]), "B12.tif"))

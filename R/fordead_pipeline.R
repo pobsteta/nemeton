@@ -715,7 +715,7 @@ run_fordead_dieback <- function(con,
         items_natif, aoi, output_dir,
         date_fin_apprentissage = train_end,
         seuil_anomalie         = threshold_anomaly,
-        lignes_par_bloc        = getOption("nemeton.fordead_natif_lignes_par_bloc", 64L))
+        lignes_par_bloc        = getOption("nemeton.fordead_natif_lignes_par_bloc", NULL))
     } else {
       fp <- fd$workflow$FordeadProcess(
         collection = collection,
