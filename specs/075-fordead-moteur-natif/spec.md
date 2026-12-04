@@ -16,34 +16,35 @@
 
 Dans les citations, `fordead/…` et `simplestac/…` désignent les fichiers de
 `~/.virtualenvs/nemeton-fordead/lib/python3.12/site-packages/` (fordead 2.1.1, simplestac 1.2.5) ;
-`R/…` et `src/…` désignent ce dépôt à `origin/main` (commit `22a98799e`, 2026-12-04).
+`R/…` et `src/…` désignent ce dépôt à `origin/main` (commit de base `dd6fd1587`, 2026-12-04). Le dossier `fordead-2.1.1.dist-info/licenses/`
+contient le fichier `LICENSE` (texte de la GPL v3).
 
 ## 1. Le problème en une phrase
 
 Le diagnostic FORDEAD de nemeton exige un interpréteur Python embarqué (reticulate, un virtualenv
-d'environ 140 paquets) qui a causé deux OOM et dont le calcul utile pèse 1,3 % du temps ; Pascal
+de 117 paquets) qui a causé deux OOM et dont le calcul utile pèse 1,3 % du temps ; Pascal
 demande de le porter en R + Rust, comme RECONFORT (spec 074), **sans perdre la référence INRAE**.
 
 ## 2. Ce que l'étude concluait, et ce qui change
 
 L'étude concluait **« pas de Rust aujourd'hui »** : calcul pur ≈ 3 s sur un run de 17,6 h
-(téléchargement), le gain visible venant de la lecture fenêtrée (mission 044) et de la réduction des
+(téléchargement), le gain visible venant de la lecture fenêtrée (PR nemeton #692, déjà livrée) et de la réduction des
 écritures. **Pascal a demandé le portage le 2026-12-02** : cette spec le dit en clair et ne
 re-plaide pas l'étude. Elle en reprend les **coûts et risques** (§ 12) et met à jour les points
 suivants.
 
 | Point de l'étude | État au 2026-12-04 | Source |
 |---|---|---|
-| « nemeton n'a aujourd'hui **aucun code compilé** (pas de `src/`) » | **Périmé.** `src/rust/` existe : crate `nemeton`, `extendr-api = '0.9'`, `rust-version = '1.65'`, licence `GPL-3.0-only` ; fonctions `rust_cr_swir`, `rust_cr_re`, `rust_gapfill_lineaire`, `rust_sharkrf_votes`, `rust_version` ; repli R pur par `src/Makevars.norust` | `src/rust/Cargo.toml`, `src/rust/src/lib.rs:27,55,78,87,105`, `src/Makevars.norust` |
+| « nemeton n'a aujourd'hui **aucun code compilé** (pas de `src/`) » | **Périmé.** `src/rust/` existe : crate `nemeton`, `extendr-api = '0.9'`, `rust-version = '1.65'`, licence `GPL-3.0-only` ; fonctions `rust_cr_swir`, `rust_cr_re`, `rust_gapfill_lineaire`, `rust_sharkrf_votes`, `rust_version` ; repli R pur par `src/Makevars.norust` | `src/rust/Cargo.toml`, `src/rust/src/lib.rs:28,56,79,88,106` (lignes des `fn`), `src/Makevars.norust` |
 | « il faudrait `cargo` et `rustc` en CI » ; rustc 1.75 du poste « à confronter à extendr » | **Résolu pour la CI** : les 3 jobs compilent `src/rust/` si `cargo` existe, sinon le paquet s'installe sans Rust. Le poste a toujours `rustc 1.75.0` (déc. 2023) ; la crate déclare `rust-version = '1.65'` et compile donc sur ce poste | `.github/workflows/r.yml:95-101,249-255,375-381`, `DESCRIPTION:22`, `rustc --version` |
 | Lecture des COG et rééchantillonnage : « crate `gdal`, donc libgdal liée » | **Écarté par le précédent 074** : le rééchantillonnage reste à `terra`/GDAL côté R, Rust ne reçoit que des vecteurs (aucune crate `gdal`) | `R/reconfort_natif_bandes.R:22-33` ; `src/rust/Cargo.toml` (seule dépendance : `extendr-api`) |
 | Oracle de Couchey zone 63 « déjà sur disque » (`cache/layers/fordead/output_zone_63/`) | **Faux aujourd'hui** : le dossier `cache/layers/fordead/` n'existe plus dans le projet `20261008_212542_uywc` (vérifié le 2026-12-04 : `cache/layers/` liste `aef`, `bdforet.gpkg`, `dem.tif`, `fast_alert*`… sans `fordead`). **Il faut refaire une référence** (§ 9) | `ls ~/.local/share/nemeton/projects/20261008_212542_uywc/cache/layers/` |
-| Mission 044 (lecture fenêtrée `/vsicurl/`) | Je n'ai **pas retrouvé** de lecteur fenêtré `/vsicurl/` dans la voie S2 de ce clone (`R/sentinel2.R`, `R/sentinel2_cache.R`) ; seul `R/datasources.R:28` préfixe `/vsicurl/`. L'état réel de la mission 044 est à vérifier côté pilotage avant de compter dessus | `grep vsicurl R/*.R` |
+| Lecture fenêtrée des bandes S2 (« mission 044 » dans l'étude) | **Livrée** : `.s2_vsi_path()` ouvre une URL http(s) en `/vsicurl/` (lecture par plages d'octets, donc par fenêtre ; commentaire « ~150 s contre ~3 s pour 86 x 86 px »), fusionnée par la PR nemeton #692 (`972a9059c`), publiée dans la release 2026.11.45. Le numéro « 044 » vient d'une copie locale non versionnée de nemetonplateforme : la référence est la PR #692. `/vsicurl/` apparaît aussi en `R/climat_cercle.R:296`, `R/lai_prosail.R:134`, `R/datasources.R:28`. Le levier le plus rentable de l'étude (le téléchargement) est donc déjà acquis | `R/monitoring.R:1182-1194` (`/vsicurl/` en `:1190`) |
 | Organisation des caches (spec 073) | `s2_dossier_source()` (`R/source_s2.R:185`) répartit les caches par source ; la sortie FORDEAD d'une voie THEIA va dans `<mask_cache_dir>_theia` quand l'option `nemeton.dossiers_par_source` est active | `R/fordead_pipeline.R:383` |
 
 **Ce que 074 apporte de réutilisable** (vérifié dans le code) : la structure « lecture par bloc de
 lignes → vecteurs → Rust → repli R identique » (`.reconfort_natif_gapfill()`,
-`R/reconfort_natif_gapfilling.R:89` ; `rust_gapfill_lineaire`, `src/rust/src/lib.rs:87`), le test
+`R/reconfort_natif_gapfilling.R:89` ; `rust_gapfill_lineaire`, `src/rust/src/lib.rs:88`), le test
 « Rust = repli R » et le rapport d'équivalence étape par étape
 (`specs/074-reconfort-moteur-natif/equivalence.md`). Ne sont **pas** réutilisables tels quels : la
 lecture bicubique (`.reconfort_natif_lire_cubique`, `R/reconfort_natif_bandes.R:22` ; FORDEAD lit au
@@ -66,8 +67,7 @@ Reprise de l'étude § 1, **recoupée dans le code le 2026-12-04** :
   1. lecture `simplestac.ItemCollection.to_xarray` → `stackstac.stack`, `snap_bounds=True`,
      `xy_coords="center"`, `resampling=nearest` par défaut (`simplestac/utils.py:153-207`), blocs
      dask de 512 px (`fordead/config.py:271`) ;
-  2. CRSWIR `B11/(B8A+((B12-B8A)/(2185.7-864))*(1610.4-864))` (`fordead/preprocess.py:12`, cité
-     par l'étude, non relu ici) ;
+  2. CRSWIR `B11/(B8A+((B12-B8A)/(2185.7-864))*(1610.4-864))` (`fordead/preprocess.py:12`, relu) ;
   3. masques (`fordead/config.py:17-24`) : nuage/ombre `(B02 > 700) | (B02 <= 0) | (B12 <= 0)` ;
      indice invalide `(CRSWIR < 0.25) | (CRSWIR > 2) | CRSWIR.isnull()` ; pixel invalide = union ;
      `STOP_MASK = B05 > 700` ;
@@ -90,26 +90,34 @@ Reprise de l'étude § 1, **recoupée dans le code le 2026-12-04** :
 
 Une réécriture est une **œuvre dérivée** (§ 11) ; la valeur du portage tient à ce qu'il reste
 **équivalent au Python validé par l'ONF/DSF** (ADR-013 G5). Les six pièges de l'étude (§ 4) sont
-**re-vérifiés** ci-dessous dans fordead 2.1.1 et dans `R/fordead_*.R`. Chacun a un cas de test (§ 8,
+**re-vérifiés** (le 1 est corrigé, trois autres sont ajoutés : 7 à 9) ci-dessous dans fordead 2.1.1 et dans `R/fordead_*.R`. Chacun a un cas de test (§ 8,
 « T-piège-n »), à écrire **par le testeur sans lire le portage**.
 
 | # | Piège | Vérification (2026-12-04) | Cas de test |
 |---|---|---|---|
-| 1 | **Premier pas du compteur** : `flag.fillna(0)` n'est pas affecté | **Confirmé.** `fordead/workflow.py:1294-1296` : `else: flag.fillna(0); count = flag`. L'expression est jetée (`fillna` de xarray ne modifie pas en place), donc à la première date un pixel masqué garde NaN | Série synthétique de 4 pixels dont un masqué à la 1ʳᵉ date suivie : sortie NaN (pas 0) à cette date, puis comportement normal ; comparaison à fordead sur les 4 pixels |
+| 1 | **Premier pas du compteur** : `flag.fillna(0)` non affecté | **Corrigé : l'étude se trompait sur l'effet.** `fordead/workflow.py:1294-1296` : `else: flag.fillna(0); count = flag` ; l'expression est bien jetée (`fillna` de xarray ne modifie pas en place), le NaN subsiste. Mais il est ensuite **annulé par le bornage** `count = count.where(count >= 0, 0)` (`:1300`, sous `if Nmax is not None`, `:1298`) : `NaN >= 0` est faux, donc 0. `Nmax` vaut 3 par défaut (`:1236`) et l'appel `:934-941` ne le met pas à None. Sortie de fordead à la première date : compteur **0** et statut 0 (`status = count == Nmax`, `:1343-1344`). Le piège est **sans effet** tant que `Nmax` n'est pas None ; il ne devient réel que si le portage rend `Nmax` optionnel | Série synthétique de 4 pixels dont un masqué à la 1ʳᵉ date suivie : compteur **0** et statut 0 à cette date (pas NaN), puis comportement normal ; comparaison à fordead sur les 4 pixels |
 | 2 | **Formule de l'indice de stress** : le code diffère de la docstring | **Confirmé.** Code : `(ci_prev * (n - 1) + diff * 2) / (n + 1)` (`fordead/workflow.py:1439`) ; docstring : `(ci_prev x n + diff x 2) / (n + 1)` (`:1406-1408`) ; plancher à 0. **Porter le code**, pas la docstring | 6 anomalies consécutives à écarts connus : `ANOMALY_INDEX` égal à fordead à 1e-5 près et **différent** de la formule de la docstring (le test échoue si le portage suit la docstring) |
-| 3 | **Relecture en float32** des couches écrites | **Confirmé, avec une nuance que l'étude ne disait pas.** La relecture n'a lieu **que si la couche est écrite** (`if write[n_layer]: … n = self.ds[n_layer].sel(time=t)`, `fordead/workflow.py:1042-1051` ; idem `ci`, `:1060-1069`) ; sinon la valeur reste en mémoire (`else: … .loc[…] = n`). Avec `write = ["ALL"]` (défaut, `fordead/config.py:424`) la récursion tourne donc en float32 : **le comportement de référence dépend de `write`** | Série de 157 dates, référence en `write = ["ALL"]` : le portage arrondit en float32 à chaque pas ⇒ écart ≤ 1e-5 ; le même portage **sans** arrondi est mesuré et son écart publié (décide la question 7, § 13) |
+| 3 | **Relecture en float32** des couches écrites | **Confirmé, avec une nuance que l'étude ne disait pas.** La relecture n'a lieu **que si la couche est écrite** (`if write[n_layer]: … n = self.ds[n_layer].sel(time=t)`, `fordead/workflow.py:1042-1051` ; idem `ci`, `:1060-1069`) ; sinon la valeur reste en mémoire (`else: … .loc[…] = n`). Types d'écriture (`fordead/config.py:335-338`) : `n` (compteur) est relu en **uint8**, seul `ci` (`ANOMALY_INDEX`) l'est en **float32**. Avec `write = ["ALL"]` (défaut, `:424`) la récursion de `ci` tourne donc en float32 : **le comportement de référence dépend de `write`** | Série de 157 dates, référence en `write = ["ALL"]` : le portage arrondit en float32 à chaque pas ⇒ écart ≤ 1e-5 ; le même portage **sans** arrondi est mesuré et son écart publié (décide la question 7, § 13) |
 | 4 | **Rééchantillonnage** 20 m → 10 m et accrochage de grille | **Confirmé.** `stackstac.stack`, `snap_bounds=True`, `xy_coords="center"`, `resampling=nearest` (`simplestac/utils.py:153-207`). **Nuance :** nemeton donne à fordead des COG **locaux** déjà dans le cache S2 ; l'écart éventuel vient de la lecture stackstac/rasterio de ces COG, pas de THEIA. À mesurer, non établi | Étape 1 du § 8 : bandes lues par le portage contre `to_xarray` de fordead sur la référence, pixel à pixel, par bande ; test synthétique sur un COG 20 m décalé d'un demi-pixel |
 | 5 | **Seuils en réflectance brute** (B02 > 700, B05 > 700) | **Confirmé.** `fordead/config.py:17-24` ; ils supposent le `-1000` BOA retiré à l'ingestion (`R/sentinel2.R:552`, `R/pixel-map.R:75`). Un portage qui lirait le cache sans harmonisation ferait basculer les masques | Scène synthétique avec décalage (+1000) lue avec et sans harmonisation : masque identique à fordead seulement avec harmonisation |
 | 6 | **Seuil de pixels modélisés** et égalités strictes | **Confirmé.** `Nmin = 10`, contrainte `gt=5` (`fordead/config.py:88`) ; `Nmin = max(Nmin, 5)` puis `M.sum(axis=0) >= Nmin` (`fordead/modeling.py:359-361`) ; `DEVIATION > threshold` strict (`fordead/config.py:154-156`) ; `B02 > 700`, `B02 <= 0` | Pixels à 9, 10, 11 dates valides ; `DEVIATION` = 0.16 exactement (non signalé) et 0.1600001 (signalé) ; B02 = 700 (non masqué) et 701 |
 
 **Pièges supplémentaires relevés en relisant le code** (à confier aussi au testeur) :
 
-- **7.** Compteur : `count.where(count >= 0, 0)` puis plafond à `Nmax`
-  (`fordead/workflow.py:1298-1300`) ; le statut du sol nu est **définitif**, celui des anomalies
-  ne l'est pas : un test par régime.
-- **8.** Date masquée : `CONSECUTIVE_DETECTIONS` et `ANOMALY_INDEX` gardent la valeur précédente
-  (étude § 1.2 étape 8 ; `fordead/workflow.py:1445-1451`) : test d'un pixel masqué au milieu d'une
-  série de confirmations.
+- **7.** Compteur : bornage à [0, `Nmax`] (`fordead/workflow.py:1298-1301`) ; le statut du sol nu
+  est **définitif**, celui des anomalies ne l'est pas : un test par régime.
+- **8.** Date masquée : `CONSECUTIVE_DETECTIONS` garde la valeur précédente
+  (`fordead/workflow.py:1383-1386`, `n = n.where(~mask, n_prev)`) et `ANOMALY_INDEX` aussi
+  (`:1445-1451`) : test d'un pixel masqué au milieu d'une série de confirmations.
+- **9.** **`nmax_anomaly` et `nmax_stop` ne sont jamais lus** : déclarés à 3
+  (`fordead/config.py:157,159`), ils ne figurent nulle part ailleurs dans le paquet (recherche de
+  `Nmax` : seul `compute_count` / `compute_status` en ont un, défaut 3, `workflow.py:1236,1308`). Le
+  site d'appel `workflow.py:715` passe `*kwargs` (un seul astérisque) au lieu de `**kwargs`, et
+  l'appel `:934-941` transmet `**kwargs` qui ne contient pas `Nmax`. `Nmax` reste donc à 3 **quoi que
+  dise la configuration**. Le portage doit reproduire ce comportement (3 fixe) **ou le signaler** à
+  l'utilisateur qui changerait ces paramètres (choix à documenter, non tranché ici). Test : une
+  configuration à `nmax_anomaly = 5` donne les mêmes couches que la valeur 3. À noter que nemeton ne
+  rend configurable que `threshold_anomaly` (`R/fordead_stac.R:158`), pas les `nmax_*`.
 
 ## 5. Ce que la spec propose
 
@@ -134,8 +142,10 @@ y ajoute la lecture et l'écriture en Rust.
    **par bloc de lignes** (jamais toute la pile en mémoire), sur la grille de la zone ; règle de
    rééchantillonnage et d'accrochage de stackstac à reproduire (piège 4) : point de risque principal.
 3. **CRSWIR et masques** : formules du § 3, en R vectorisé ou en Rust. `rust_cr_swir`
-   (`src/rust/src/lib.rs:27`) existe, mais pour la formule de RECONFORT : sa réutilisation pour
-   FORDEAD est **à vérifier** (une fonction distincte est probable).
+   (`src/rust/src/lib.rs:28`) **n'est pas réutilisable** : constantes 865 / 1610 / 2190 et
+   dénominateur nul remplacé par 1 (`lib.rs:19-21`), contre 864 / 1610,4 / 2185,7
+   (`fordead/preprocess.py:12`, relu) ; une **fonction distincte** est à
+   écrire.
 4. **Noyau par pixel en Rust** (repli R pur identique, ADR 0003) : apprentissage à 5 termes,
    prédiction, écart, drapeau, compteurs et statuts (anomalie, sol nu), détections consécutives,
    indice de stress. Entrée : séries par pixel ; sortie : les couches que lit nemeton.
@@ -171,7 +181,7 @@ voie `moteur = "python"` (gardée tant que le critère n'est pas atteint).
 | fit + predict | 234 s (étude § 2.2, un seul run) | **à mesurer** ; l'étude estime 10-20 s (option a) sans le démontrer |
 | Pic mémoire | « plusieurs Go » ; commentaire amont « plus de 40 Go sans blocs, 4-6 Go avec » (`fordead/workflow.py:579-584`) | quelques centaines de Mo, indépendant du nombre de dates à bloc fixé (cible à fixer par Pascal) |
 | Fichiers écrits | 2 507 GeoTIFF + `collection.json` 44 Mo | les seules couches lues |
-| Dépendances | Python, reticulate, ~140 paquets figés (`inst/python/requirements.txt`) | aucune hors nemeton (Rust optionnel) |
+| Dépendances | Python, reticulate, 117 paquets figés (`inst/python/requirements.txt`, lignes utiles) | aucune hors nemeton (Rust optionnel) |
 
 Le temps de calcul **n'est pas l'objectif** (l'étude : le téléchargement domine, 17,6 h) ; l'objectif
 est de retirer Python et de borner la mémoire.
@@ -201,7 +211,7 @@ production.
 | 0 | **Refaire la référence** (§ 9) | couches fordead `write = ["ALL"]` figées en lecture seule | 0,5 j + durée du run |
 | 1 | Lecture et rééchantillonnage contre `to_xarray` (pièges 4, 5) | écart par bande | 1 j |
 | 2 | CRSWIR + masques (pièges 5, 6) | égalité exacte des masques | 0,5 j |
-| 3 | Noyau par pixel, **repli R d'abord**, puis Rust (pièges 1, 2, 3, 6, 7, 8) | seuils du § 7 sur la référence ; Rust = repli R | 2 à 3 j |
+| 3 | Noyau par pixel, **repli R d'abord**, puis Rust (pièges 1, 2, 3, 6, 7, 8, 9) | seuils du § 7 sur la référence ; Rust = repli R | 2 à 3 j |
 | 4 | `.compute_first_dieback_date` natif + sorties minimales | classes 0-4 identiques | 0,5 à 1 j |
 | 5 | `moteur = "natif"` dans `run_fordead_dieback()`, lecture par blocs, mesure durée / mémoire | rapport du § 6 | 1 à 2 j |
 | 6 | Seconde zone (dans la zone de validité) et rapport d'équivalence | `specs/075-…/equivalence.md` | 1 j |
@@ -209,6 +219,13 @@ production.
 Total indicatif : **6 à 9 jours** pour (b). L'étude chiffrait 1 500-2 500 lignes de Rust pour (a)
 contre 400-600 pour (b). Estimation **sans** code lu pour la partie lecture. Si l'étape 1 ou 3 ne
 passe pas les seuils, on s'arrête et on en rend compte, comme en 074.
+
+**Écart avec l'étude.** L'étude (§ 5, ligne « Coût ») jugeait ce travail « environ 4 min gagnées par
+zone, contre des **semaines** de travail et de validation » ; la présente estimation est de 6 à 9
+jours de code. L'écart tient à ce que 074 a déjà fourni la chaîne Rust, la CI et le gabarit
+d'équivalence, et à ce que l'estimation ne compte pas la **validation** (référence à refaire, zone
+de validité, rapport, éventuelle reprise après un seuil manqué) ni la maintenance : c'est dans ces
+postes que les « semaines » de l'étude se retrouveraient. Aucune des deux estimations n'est mesurée.
 
 ## 9. Refaire une référence (l'oracle de Couchey a disparu)
 
@@ -242,6 +259,46 @@ avant de lancer.
 `gdal` n'est pas une dépendance du dépôt, et que le noyau est la seule partie sans équivalent R/terra
 fidèle. Ce n'est pas tranché (question 1).
 
+### 10.1 Ce que concluait l'étude, en entier
+
+Crible FRANCE de l'étude (§ 5, « proposé ; prêts à payer ? est pour Pascal ») :
+
+| Lettre | (a) tout Rust | (b) cœur Rust | (c) alléger Python | (d) rien |
+|---|---|---|---|---|
+| **F**rugale | **non** : 2 000 lignes et une chaîne nouvelle | **non** : 500 lignes et une chaîne nouvelle | oui : une config et la lecture fenêtrée | oui |
+| **R**esponsable | nemeton porte seul un fork de l'INRAE | idem, à moindre échelle | l'INRAE garde l'algorithme | inchangé |
+| **A**nticiper | divergence silencieuse avec l'amont ; validation ONF/DSF perdue | idem | une montée de version reste un changement de pin | OOM contenus, pas supprimés |
+| **N**ovateur | oui | oui | oui | — |
+| **C**oût | **dépense inutile : oui** — « environ 4 min gagnées par zone, contre des semaines de travail et de validation » | **oui**, en plus petit | non | — |
+| **É**cologique | rien de l'amont réutilisé | l'algorithme seulement | tout l'amont, ~2 000 fichiers en moins par run | tout |
+
+**Recommandation de l'étude (§ 6)** : « Ne pas recoder FORDEAD en Rust aujourd'hui, ni en entier (a)
+ni en partie (b). » Retenir **(c)** : 1. finir la lecture fenêtrée (livrée depuis, PR #692) ;
+2. une mission « couches écrites » mesurée avant et après ; 3. garder le répertoire de travail
+FORDEAD entre deux runs. **Conditions de réouverture de (b)** : un run mesuré sur au moins 10 000 ha,
+cache plein, où le calcul dépasse 30 min **après** (c), ou des OOM qui reviennent malgré
+`run_memory_capped`.
+
+**Cette spec s'écarte de cette recommandation sur décision de Pascal (2026-12-02)** : aucune des
+conditions de réouverture n'est établie dans cette spec, et les critères « Frugale » et « Coût »
+restent défavorables à (a) et (b) ; la demande est donc une décision de valeur (retirer Python,
+maîtriser la mémoire), pas un résultat de mesure. Le levier (c) reste valable en parallèle (§ 14).
+
+## 10 bis. Bascule (si le critère du § 7 est atteint)
+
+Même enchaînement que la spec 074 § 9 ; **le moteur par défaut n'est pas tranché ici** (question 4).
+
+1. **Phase A** : `moteur = "natif"` disponible, `"python"` reste le défaut ; l'application propose
+   le choix (brief à écrire dans `specs/075-…/brief-nemetonshiny.md`, jamais d'édition de
+   `nemetonshiny`).
+2. **Phase B** : bascule du défaut vers `"natif"` après une release sans régression et sur décision
+   de Pascal ; `"python"` reste disponible et déprécié (avertissement une fois par session, spec 057
+   § 8).
+3. **Phase C** : retrait de la voie Python (`R/fordead_python.R`, `inst/python/requirements.txt`,
+   virtualenv), au premier terme atteint entre 3 mois de dépréciation et l'absence d'appelant dans
+   `nemetonshiny` et `nemetonclaude` ; rupture annoncée en tête de NEWS. Tant que la validation
+   ONF/DSF (G5) n'est pas rattachée au natif (question 3), la phase C n'est pas engagée.
+
 ## 11. Licence (étude § 3, re-vérifiée)
 
 - `fordead` 2.1.1 : **GPLv3+** (`fordead-2.1.1.dist-info/METADATA:6,16`, selon l'étude). `nemeton` :
@@ -268,8 +325,12 @@ fidèle. Ce n'est pas tranché (question 1).
 - **Piège 3** : la référence dépend de `write` ; le portage doit dire laquelle il reproduit.
 - **Fork à maintenir, une seule personne pour du Rust dans un paquet R** ; rustc 1.75 sur le poste.
 - **Référence à refaire** (§ 9) : coût d'un run et d'un éventuel téléchargement.
-- C'est l'option D qu'ADR-013 avait **rejetée** (l. 163-167 d'après l'étude et la fiche ; fichier
-  non relu ici) : l'ADR à venir devra l'amender explicitement, comme l'ADR 0004 l'a fait pour
+- C'est l'option D qu'ADR-013 avait **rejetée** (« Fork de FORDEAD avec ré-implémentation R
+  native », `ADR-013_Suivi_sanitaire_FORDEAD.md:162-166`) pour : « maintenance lourde, divergence
+  inévitable du upstream, redéveloppement de xarray/dask en R » ; verdict : « rejeté (rapport
+  coût/bénéfice catastrophique) ». Ces trois motifs restent valables pour (a) ; pour (b) le
+  troisième tombe (xarray/dask ne sont pas refaits, seul le noyau l'est), les deux premiers
+  subsistent. L'ADR à venir devra l'amender explicitement, comme l'ADR 0004 l'a fait pour
   RECONFORT.
 
 ## 13. À trancher par Pascal
@@ -287,16 +348,14 @@ Chaque question liste les options et une proposition, sans trancher.
    § 7 sur au moins une zone de validité ; l'option D rejetée de l'ADR-013 est amendée.
    *Proposition : oui.*
 4. **Moteur par défaut.** `python` jusqu'au critère, puis phases A/B/C comme la spec 074 § 9
-   (A : natif disponible ; B : natif par défaut après une release sans régression ; C : retrait de
+   et le § 10 bis (A : natif disponible ; B : natif par défaut après une release sans régression ; C : retrait de
    Python et de `inst/python/requirements.txt`). *Proposition : identique à 074.*
 5. **Zones de référence.** (i) Couchey zone 63 (hors zone de validité, 155 916 px, 187 dates) si le
    cache S2 est là ; (ii) une zone **dans** `inst/extdata/fordead_validity_zones.geojson`
    (départements 88, 39, 01, 73… : pessière ou sapinière à scolytes connus, pour peupler les
    classes 1 à 4) ; (iii) une zone synthétique. *Proposition : (iii) en test unitaire, (i) puis (ii)
    en équivalence ; le choix de la zone (ii) revient à Pascal.*
-6. **Calendrier.** Coder après la mission 044 (lecture fenêtrée) ou en parallèle ? *Proposition :
-   après*, car le piège 4 dépend de la lecture.
-7. **Float32 ou float64** (piège 3) : reproduire `write = ["ALL"]` (float32 relu) ou le calcul en
+6. **Float32 ou float64** (piège 3) : reproduire `write = ["ALL"]` (float32 relu) ou le calcul en
    mémoire ? *Proposition : float32, c'est ce que la validation ONF/DSF a exercé* ; à confirmer par
    la mesure de l'écart.
 
@@ -304,7 +363,8 @@ Chaque question liste les options et une proposition, sans trancher.
 
 - Tout code R, Rust ou test (cette spec est du texte) ; tout lancement de FORDEAD.
 - L'ADR (rédigé par l'orchestrateur dans `nemetonplateforme`).
-- Le levier (c) de l'étude (mission 044, restriction de `write`) : il reste valable **en parallèle**
+- Le levier (c) de l'étude (restriction de `write`, répertoire de travail conservé ; la lecture
+  fenêtrée est déjà livrée, PR #692) : il reste valable **en parallèle**
   et n'est pas exclu par cette spec.
 - Garde-fous G1-G5, indicateur R5, fusion FAST/FORDEAD/RECONFORT (spec 008, spec 021).
 
