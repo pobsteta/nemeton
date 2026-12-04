@@ -733,8 +733,8 @@ tuile-annee, sur la meme machine mais sans protocole commun (mesure, pas promess
 
 Mise a jour de la mission 157 (decision de Pascal du 2026-12-04, **`moteur = "natif"` devient le defaut**) :
 
-1. **Juger sur l'echantillon ou sur la carte** : **tranche**, la carte complete tient les seuils (99,24 % sur la zone 67,
-   99,94 % sur la zone 76, voir plus haut).
+1. **Juger sur l'echantillon ou sur la carte** : sans objet, la carte complete tient les seuils (99,24 % zone 67,
+   99,94 % zone 76) ; signale a Pascal le 2026-12-04.
 2. **Licence du gap-filling d'OTB** : non etablie, mais la bascule est decidee par Pascal malgre cette reserve ; elle
    reste a documenter cote licence.
 3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (inchange).

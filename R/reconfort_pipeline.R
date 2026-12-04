@@ -610,24 +610,30 @@
 
 #' Run the RECONFORT broadleaf-dieback map production end-to-end
 #'
-#' Orchestrates a full RECONFORT run for one monitoring zone: validate
-#' the conda/IOTA2 environment, fetch the Random-Forest model
-#' (`ensure_reconfort_model()`) and the broadleaf mask
+#' Orchestrates a full RECONFORT run for one monitoring zone: fetch the
+#' Random-Forest model (`ensure_reconfort_model()`) and the broadleaf mask
 #' (`ensure_reconfort_oso_mask()`), resolve the AOI to Sentinel-2 MGRS
-#' tile(s) (`reconfort_aoi_tiles()`), ingest the S2 archives
-#' (`reconfort_ingest_s2()`), then drive the vendored IOTA2
-#' map-production (sampling + classification + OSO masking + continuous
-#' score). Produces the classification, probability and continuous-score
+#' tile(s) (`reconfort_aoi_tiles()`), ingest the Sentinel-2 scenes
+#' (`reconfort_ingest_s2()`), then produce the map (classification + OSO
+#' masking + continuous score) with the engine chosen by `moteur`: the native
+#' R/Rust chain (default, no conda, no IOTA2) or, with `moteur = "iota2"`, the
+#' vendored IOTA2 map-production (which first validates the conda/IOTA2
+#' environment). Produces the classification, probability and continuous-score
 #' rasters (EPSG:2154) plus a `run_meta.json`.
 #'
 #' The downstream conversion of these rasters into `alert` rows (patch
 #' centroids, `confidence_class`, `stress_index`) is lot L3 and is **not**
 #' performed here.
 #'
-#' **Heavy and opt-in.** A real run needs the `nemeton-reconfort` conda
-#' environment, a GEODES account, tens of GB of Sentinel-2 and an
-#' OTB/Shark batch execution. It is never exercised in CI; unit tests
-#' mock every external step.
+#' **Heavy and opt-in.** A real run reads tens of GB of Sentinel-2 and is
+#' never exercised in CI; unit tests mock every external step. With the
+#' default native engine and the default window route
+#' (`acquisition = "fenetre"`), neither the conda environment nor a GEODES
+#' account is needed (only the THEIA keys). The `nemeton-reconfort` conda
+#' environment (with `pygeodes`) and a GEODES account are needed only for
+#' `acquisition = "archive"` (explicit, or reached by fallback when the THEIA
+#' keys are missing or the STAC catalogue is unavailable), and for
+#' `moteur = "iota2"`, which also needs an OTB/Shark batch execution.
 #'
 #' @param con A `DBIConnection` to the monitoring database.
 #' @param zone_id Scalar monitoring-zone id (see
@@ -656,7 +662,7 @@
 #'   (`"YYYY-MM-DD"`). `NULL` (default) derives a two-calendar-year window
 #'   from `s2_year`: `date_from = (s2_year-1)-01-01`,
 #'   `date_to = s2_year-12-31`. This only bounds what is fetched from
-#'   Theia; IOTA2 then re-clips to the model's seasonal *analysis* window
+#'   Theia; the engine (native or IOTA2) then re-clips to the model's seasonal *analysis* window
 #'   (`S2_start`/`S2_end`), so a custom download window cannot widen the
 #'   analysis beyond what the pre-trained model expects. See
 #'   *Temporal window*.
@@ -759,8 +765,9 @@
 #'   `nemeton_reconfort_stac_indisponible`, and an HTTP 401/403 from the
 #'   catalogue aborts with `nemeton_reconfort_stac_refuse` (never a silent
 #'   fallback). The route taken is recorded as `acquisition` in
-#'   `run_meta.json`, with the `causes_repli` of each fallback. IOTA2 is
-#'   unchanged either way.
+#'   `run_meta.json`, with the `causes_repli` of each fallback. The choice of
+#'   engine (`moteur`) is independent of the route: both engines read the same
+#'   ingested scenes.
 #'
 #' @param correction_sen2cor Only for the Sen2Cor route. `"aucune"` (default)
 #'   uses the Sen2Cor reflectances as they are; `"biais"` subtracts the mean
@@ -799,7 +806,8 @@
 #'   \item \strong{Download window} (this function): from `s2_year`,
 #'     `date_from = (s2_year-1)-01-01` and `date_to = s2_year-12-31`
 #'     unless overridden -- two calendar years fetched from Theia.
-#'   \item \strong{Analysis window} (IOTA2 cfg, derived from `s2_year` +
+#'   \item \strong{Analysis window} (IOTA2 cfg, and the same dates for the
+#'     native engine; derived from `s2_year` +
 #'     `v_model`, \emph{not} from `date_from`/`date_to`):
 #'     `S2_start = (s2_year-1)<sdate>`, `S2_end = s2_year<edate>` with
 #'     `sdate`/`edate` fixed by the model --
@@ -807,7 +815,7 @@
 #'     (Jan of `s2_year-1` to 29 Oct of `s2_year`, ~22 months, the
 #'     "2y_nov" calibration); \code{v3_early_may}: `0101` -> `0531`
 #'     (~1.5 year).
-#'   \item \strong{Features}: IOTA2 gap-fills the cloud-masked S2
+#'   \item \strong{Features}: the engine (native or IOTA2) gap-fills the cloud-masked S2
 #'     acquisitions of the analysis window onto a regular date grid, then
 #'     computes CRswir + CRre per date. The per-pixel feature vector is
 #'     the full two-year trajectory of both indices.
