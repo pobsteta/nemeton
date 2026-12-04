@@ -2,6 +2,11 @@
 # external step (conda env, model/mask fetch, S2 ingest, IOTA2
 # subprocess) is mocked — no Python, no network, no GB of S2.
 
+# Defaut du moteur = "natif" (mission 157) : ces tests mockent la voie IOTA2.
+run_reconfort_dieback <- function(..., moteur = "iota2") {
+  nemeton::run_reconfort_dieback(..., moteur = moteur)
+}
+
 # A throwaway DBIConnection just to satisfy con validation. tiles= is
 # always passed so .get_zone_aoi() is never reached.
 local_con <- function(env = parent.frame()) {

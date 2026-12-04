@@ -731,13 +731,16 @@ tuile-annee, sur la meme machine mais sans protocole commun (mesure, pas promess
 
 ### Ce qui reste ouvert
 
-1. **Juger sur l'echantillon ou sur la carte** (etape 3, 99,0 % sur 1 000 pixels, contre 99,24 % sur la carte
-   complete) : question pour Pascal, non tranchee ici.
-2. **Licence du gap-filling d'OTB** : non etablie ; le natif reproduit un comportement decrit (spec 074), sans copie.
-   Tant que ce n'est pas tranche, le natif ne devient pas le defaut.
-3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (une seule famille de modele, `v3`).
-4. **Bande de bord de 3 pixels** (etape 2) et **emprise au bord d'une orbite** (etape 5) : ecarts connus, non traites.
-5. **Variante `natif_sans_int16`** (99,2 % et votes 1,87 a l'etape 3, contre 99,0 % et 2,71) : question pour Pascal,
-   non changee ici. **Date du 2024-08-29** (etape 2) : ecarts jusqu'a 5 530 sur environ 3 850 pixels par bande, cause
-   non etablie.
-6. **Phase B** (« natif » par defaut) : decision de Pascal, apres une release sans regression. Pas de bascule ici.
+Mise a jour de la mission 157 (decision de Pascal du 2026-12-04, **`moteur = "natif"` devient le defaut**) :
+
+1. **Juger sur l'echantillon ou sur la carte** : **tranche**, la carte complete tient les seuils (99,24 % sur la zone 67,
+   99,94 % sur la zone 76, voir plus haut).
+2. **Licence du gap-filling d'OTB** : non etablie, mais la bascule est decidee par Pascal malgre cette reserve ; elle
+   reste a documenter cote licence.
+3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (inchange).
+4. **Bande de bord de 3 pixels** (etape 2) et **emprise au bord d'une orbite** (etape 5) : ecarts connus, non traites (inchange).
+5. **Variante `natif_sans_int16`** : la variante int16 part en **mission 158** ; le defaut mesure reste inchange.
+   **Date du 2024-08-29** (etape 2) : cause non etablie (inchange).
+6. **Phase B** : **decidee par Pascal le 2026-12-04**, natif par defaut, `iota2` disponible sans avertissement ; la
+   phase A est sautee. **Repli Sen2Cor** (`R/reconfort_pipeline.R`, voie `acquisition = "sen2cor"` et repli de voie) :
+   inchange, reste indicatif (non cale sur MAJA) ; le natif ne s'y applique pas et ne le modifie pas.
