@@ -11,6 +11,14 @@
 #                    (chaine vide pour toute l'image si on donne l'annee)
 #     [annee]        annee de la grille de dates du modele (defaut 2026 ; 2025 pour Marsannay, zone 67)
 #
+# Zone 67 (Marsannay, 2025, mission 145) : meme commande, avec la reference suivante, "" pour
+# toute l'image et l'annee en 7e argument :
+#   R=~/.cache/nemetonplateforme/reference-reconfort/zone67-marsannay-2025-run20261204T144736
+#   /usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+#     $R/s2_download/extracted \
+#     $R/results/iota2_results_classif_labels-z67-S2_2025/final \
+#     $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir> "" 2025
+#
 # Commande exacte de la mesure complete (zone 76), a lancer par l'orchestrateur sous controle
 # de charge ; /usr/bin/time -v reste la reference du pic memoire :
 #   R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
