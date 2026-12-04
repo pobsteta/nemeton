@@ -98,7 +98,7 @@
 #' @return Liste : `grille`, `dates`, `n_dates`, `n_suivi`, `lignes_par_bloc`.
 #' @noRd
 .fordead_natif_executer <- function(items, aoi, output_dir, date_fin_apprentissage,
-                                    seuil_anomalie = 0.16, lignes_par_bloc = 128L, nmin = 10L) {
+                                    seuil_anomalie = 0.16, lignes_par_bloc = 64L, nmin = 10L) {
   lignes_par_bloc <- max(1L, as.integer(lignes_par_bloc))
   dates <- as.Date(vapply(items, function(s) format(s$dt), character(1)))
   if (is.unsorted(dates)) cli::cli_abort("`items` must be sorted by date.")
@@ -110,7 +110,8 @@
   }
   tous <- unlist(lapply(items, function(s) s$band_paths[.FORDEAD_NATIF_BANDES]), use.names = FALSE)
   crs <- terra::crs(terra::rast(tous[1L]))
-  geo <- sf::st_transform(sf::st_union(sf::st_geometry(aoi)), sf::st_crs(crs))
+  # meme aller-retour que la voie Python : zone -> EPSG:4326 (GeoSeries) -> CRS des scenes
+  geo <- sf::st_transform(sf::st_transform(sf::st_union(sf::st_geometry(aoi)), 4326), sf::st_crs(crs))
   grille <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(tous), res = 10, geometrie = geo,
                                        crs = crs)
   nx <- grille$nx; ny <- grille$ny

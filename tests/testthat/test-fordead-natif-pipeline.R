@@ -74,6 +74,18 @@ test_that("sorties : trois couches a la derniere date seulement, les autres a to
   expect_true(any(!is.na(terra::values(fd, mat = FALSE))))
 })
 
+test_that("premiere date de deperissement : par blocs = sans blocs", {
+  fx <- faire_cache(); aoi <- aoi_cache()
+  items <- .fordead_natif_scenes(data.frame(scene_id = fx$ids, obs_date = fx$dates), fx$cache)
+  o <- tempfile("natif-out-")
+  .fordead_natif_executer(items, aoi, o, as.Date("2018-12-31"), lignes_par_bloc = 4L)
+  ref <- terra::values(.compute_first_dieback_date_natif(o, lignes_par_bloc = 1000L), mat = FALSE)
+  expect_true(any(!is.na(ref)))
+  for (b in c(1L, 3L)) {
+    expect_identical(terra::values(.compute_first_dieback_date_natif(o, lignes_par_bloc = b), mat = FALSE), ref)
+  }
+})
+
 test_that("des scenes sans toutes les bandes sont ignorees avec avertissement", {
   fx <- faire_cache()
   unlink(file.path(fx$cache, .s2_safe_scene_id(fx$ids[3]), "B12.tif"))

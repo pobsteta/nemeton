@@ -91,12 +91,23 @@ Calcul natif (`R/fordead_natif_masques.R`) à partir de la lecture de l'étape 1
 - **Hors étape** : la nébulosité (`< 20` strict de la référence contre `max_cloud = 20` de nemeton) relève de la
   sélection des scènes (étape 6).
 
-## Décalage BOA en production — décision de Pascal du 2026-12-04 (« a »)
+## Décalage BOA en production — décision de Pascal du 2026-12-04 (seconde, remplace la « a »)
 
 Deux règles coexistaient : celle de fordead (baseline du STAC `>= 04.00`) et celle du cache de nemeton
 (horodatage de traitement du nom de scène `>= 20220125`, `R/sentinel2.R:557-566`). Elles concordent sur les 110 scènes
 du Jura (0 désaccord) mais divergent pour une scène retraitée après le 2022-01-25 en baseline < 04.00.
-**Décision : le natif suit la règle de fordead** (baseline du STAC, `>= 4.00`), pas l'horodatage du cache.
+
+- **Première décision (« a », après-midi du 2026-12-04)** : le natif suivait la règle de fordead (baseline du STAC,
+  `>= 4.00`). Implémentée aux étapes 1-4 par `.fordead_natif_decalage_boa()` (lecture de référence sur le Jura).
+- **Décision définitive (seconde, soir du 2026-12-04) : « même règle nemeton pour tous les moteurs »**. Raison du changement :
+  en production, nemeton déclare lui-même le décalage à fordead (`raster:bands.offset` posé par `.s2_boa_offset()`,
+  `R/fordead_stac.R:318`) et le cache ne garde pas la baseline ; la règle de fordead n'est donc jamais appliquée à ses
+  propres entrées. La chaîne du natif (`.fordead_natif_scenes()`, mission 155) utilise `.s2_boa_offset(sid)` / `boa_offset`
+  de la scène (NA -> 0), comme la voie python. La scène retraitée après le 2022-01-25 en baseline < 04.00 reste un
+  comportement **commun aux deux moteurs**. `.fordead_natif_decalage_boa()` ne sert plus qu'à la mesure sur la référence
+  du Jura (où la baseline est connue), et aux étapes 1-4 ci-dessous.
+
+Texte de la première décision, conservé pour la trace :
 
 - La comparaison est **numérique** (`as.numeric(baseline) >= 4`), plus la chaîne `>= "04.00"` : pour les baselines
   « NN.NN » le résultat est celui de la comparaison de chaînes de Python (`"4.00"` et `"04.00"` sont tous deux
@@ -205,7 +216,7 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
   doublons ESA retirés, scènes d'une même date mosaïquées), même décalage BOA que la voie Python (`.s2_boa_offset()`, spec 055),
   mêmes fenêtres (les dates entre fin d'apprentissage et début de suivi sont écartées), même post-traitement R ;
   `run_meta.json` porte `moteur = "natif"` et `mention_moteur = "portage de FORDEAD 2.1.1"` ; `python_env` vaut `NA`.
-- **Blocs de lignes** : le noyau est indépendant d'un pixel à l'autre. Un bloc de `lignes_par_bloc` lignes (interne, 128 par
+- **Blocs de lignes** : le noyau est indépendant d'un pixel à l'autre. Un bloc de `lignes_par_bloc` lignes (interne, 64 par
   défaut, option `nemeton.fordead_natif_lignes_par_bloc`) est lu, masqué (CRSWIR float32), ajusté, prédit, puis écrit dans
   des rasters ouverts en écriture par blocs (`terra::writeStart`) : le pic est fixé par `bloc x largeur x dates`, pas par la
   hauteur de la zone. `ANOMALY_CONFIRMED`, `CRSWIR` et `INVALID_PIXEL_MASK` passent par un fichier multi-bandes temporaire
@@ -224,3 +235,27 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
   comparer à fordead : 234 s / 1,5 Go (`write = ALL`), 252 s / 2,8 Go (couches utiles). Règle d'arrêt : classes différentes
   avec les blocs, ou pic qui croît avec la taille de zone malgré les blocs.
 - **Signalé, hors mission** : sélection des scènes, nébulosité `< 20` (STAC) contre `max_cloud = 20` de nemeton.
+
+### Reprise 1 après relecture de la PR #763 (mission 155)
+
+- **Mémoire** : `.compute_first_dieback_date_natif()` chargeait toute la pile `ANOMALY_CONFIRMED` (≈ 3 × pixels × dates
+  suivies × 8 octets). Elle lit maintenant par blocs de lignes (`terra::readValues(row, nrows)`), résultat identique
+  (test blocs 1 / 3 / 1000 lignes). Le bloc par défaut passe à 64 lignes.
+- **Mesure de l'orchestrateur sur le Jura** (sha a1e73ce07, avant ce correctif ; TSV `mesures/etape5_pipeline_bloc64.tsv` et
+  `_bloc256.tsv`) : classes 0-4 et dates de premier dépérissement, **0 différent** sur 470 596 pixels dans les deux cas.
+
+  | Bloc | Durée (fit + predict + écriture) | Pic mémoire | Écart à fordead |
+  |---|---|---|---|
+  | 64 lignes | 252 s | 2,19 Go | fordead : 234 s / 1,5 Go (`write = ALL`), 252 s / 2,8 Go (couches utiles) |
+  | 256 lignes | 127,9 s | 3,54 Go | idem |
+
+  Lecture : environ 7 Mo par ligne de bloc (686 px × 110 dates × ~12 matrices intermédiaires du noyau) et un socle
+  d'environ 1,7 Go, où pesait la pile entière de `ANOMALY_CONFIRMED` (le script de mesure l'appelle deux fois, natif puis
+  fordead) : c'est ce socle que le calcul par blocs retire. **À relancer par l'orchestrateur** (pas relancée ici) :
+  `for B in 64 256; do /usr/bin/time -v Rscript specs/075-fordead-moteur-natif/mesures/etape5_pipeline.R $B 2> /tmp/natif_bloc_$B.time; grep -E "Maximum resident|Elapsed" /tmp/natif_bloc_$B.time; done`.
+  Restent à examiner si le pic dépasse encore la cible : `.fordead_2x_status_to_classes()` (post-traitement inchangé).
+- **Limites connues du moteur natif** : (1) des dates sur des tuiles de **CRS différents** : arrêt en erreur
+  (`.fordead_natif_lire_bande()`), alors que stackstac reprojette ; (2) l'**emprise est calculée sans B04** (le natif ne lit
+  que les cinq bandes utiles ; fordead calcule l'emprise sur les six) : sans effet si les six bandes ont la même emprise,
+  ce que le cache de nemeton garantit.
+- **Zone** : le natif fait le même aller-retour EPSG:4326 que la voie python avant de passer au CRS des scènes.
