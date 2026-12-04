@@ -1,0 +1,18 @@
+controle	pixels	differents	note
+ANOMALY_CONFIRMED : noms de fichiers	43	0	
+ANOMALY_CONFIRMED : valeurs	20235628	0	dont NA differents 0 ; meme type : TRUE
+CONSECUTIVE_DETECTIONS : noms de fichiers	43	0	
+CONSECUTIVE_DETECTIONS : valeurs	20235628	0	dont NA differents 0 ; meme type : TRUE
+STOP_CONFIRMED : noms de fichiers	43	0	
+STOP_CONFIRMED : valeurs	20235628	0	dont NA differents 0 ; meme type : TRUE
+ANOMALY_INDEX : noms de fichiers	43	0	
+ANOMALY_INDEX : valeurs	20235628	0	dont NA differents 0 ; meme type : TRUE
+CRSWIR : noms de fichiers	110	0	
+CRSWIR : valeurs	51765560	0	dont NA differents 0 ; meme type : TRUE
+INVALID_PIXEL_MASK : noms de fichiers	110	0	
+INVALID_PIXEL_MASK : valeurs	51765560	0	dont NA differents 0 ; meme type : TRUE
+fit/model.tif	470596	0	ecart max 1.46e-11
+fit/modelled_pixels.tif	470596	0	
+classes 0-4 (.fordead_2x_status_to_classes)	470596	0	vf |      0      1      2      3      4  | 462119      5      5      9   8458 
+date premier deperissement : natif/natif vs natif/fordead	470596	0	8490 pixels dates
+date premier deperissement : natif/natif vs backward_start Python/fordead	470596	0	8490 pixels dates
