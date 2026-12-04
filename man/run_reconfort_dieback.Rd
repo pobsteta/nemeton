@@ -32,7 +32,7 @@ run_reconfort_dieback(
   correction_sen2cor = c("aucune", "biais"),
   s2_cache_dir = NULL,
   source_s2 = NULL,
-  moteur = c("iota2", "natif")
+  moteur = c("natif", "iota2")
 )
 }
 \arguments{
@@ -224,12 +224,19 @@ With the option off, or without `source_s2`, the legacy
 option on, pass `source_s2` in every call. See [s2_source_resoudre()],
 [s2_dossier_source()].}
 
-\item{moteur}{Classification engine (spec 074). `"iota2"` (default): the
-IOTA2 chain, unchanged. `"natif"`: the native chain, without conda, IOTA2 or
-OTB -- per-date mask, bicubic resampling, linear gap-filling, the SharkRF
-model in R (Rust when compiled), all by row blocks (one date open at a time,
-memory set by the block, not by the tile). The ingestion (`acquisition`) is
-unchanged. Outputs have the file names of the IOTA2 route and
+\item{moteur}{Classification engine (spec 074). `"natif"` (default since
+2026-12-04, decision of the maintainer after two tile-years: zone 76 2026
+99.94 %, zone 67 2025 99.24 % of identical pixels, see
+`specs/074-reconfort-moteur-natif/equivalence.md`): the native chain,
+without conda, IOTA2 or OTB -- per-date mask, bicubic resampling, linear
+gap-filling, the SharkRF model in R (Rust when compiled), all by row blocks
+(one date open at a time, memory set by the block, not by the tile). The
+ingestion (`acquisition`) is unchanged: the default window route
+(`acquisition = "fenetre"`) needs neither the conda environment nor GEODES
+credentials (only the THEIA keys); only `acquisition = "archive"` still
+needs the environment (`pygeodes`) and a GEODES account to download the
+archives. `"iota2"`: the IOTA2 chain, unchanged and still available (no
+deprecation warning). Outputs have the file names of the IOTA2 route and
 `run_meta.json` records `moteur = "natif"` (the key is absent for
 `"iota2"`). Several MGRS tiles are computed each on their own grid and mosaicked as IOTA2 does
 (last tile wins where its value is not 0). With `acquisition = "sen2cor"` (chosen or
