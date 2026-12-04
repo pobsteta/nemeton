@@ -647,3 +647,97 @@ simple).
 
 **Fragilites traitees** : `natif_tuiles/` supprime apres assemblage ; le repli par position `extracted[[i]]` est remplace par
 une erreur explicite ; l'enumeration des scenes du bundle natif est bornee aux dossiers des tuiles du run.
+
+## Seconde tuile-annee : Marsannay-la-Cote, zone 67, 2025 (mission 145, 2026-12-04)
+
+**Reference** (decision de Pascal du 2026-12-04, en lieu et place de Couchey/zone 63 et de Sombernon) : foret
+communale de Marsannay-la-Cote, tuile T31TFN, v3, annee 2025, **203 scenes MAJA** (copie figee du run IOTA2
+`20261204T144736`, 1 h 35, pic 10 Go, base de test), grille 1 028 x 916 pixels (941 648 pixels), meme modele
+`model_1_seed_0.txt` que la zone 76 (octet pour octet). **Remarque** : les scenes vont de janvier 2024
+a decembre 2025 (la fiche disait « novembre 2024 ») ; la grille de dates du modele 2025 commence au 2024-01-01,
+donc toutes servent. Meme tuile que la zone 76, autres dates, autres nuages : 72 dates sur 203 ont des donnees dans
+l'echantillon de l'etape 2, contre 89 sur 263 pour la zone 76.
+
+**Scripts** : `mesures/etape5_carte.R` prend maintenant l'annee en 7e argument (defaut 2026, zone 76 inchangee ;
+chaine vide en 6e pour toute l'image) ; `mesures/etape3_gapfilling.R` prend `ETAPE_ZONE` et `ETAPE_ANNEE` (defauts 76
+et 2026) et remet a 0 les votes IOTA2 lus NA (NoData = 0), ce qui ne change rien sur la zone 76 (aucun pixel de
+l'echantillon concerne) mais donnait `NA` partout sur la zone 67 (pixels a vote nul dans une classe). Sorties versionnees :
+`etape1_zone67.tsv`, `etape2_zone67.tsv`, `etape2_zone67_synthese.tsv`, `etape3_zone67.tsv`.
+
+### Tableau des deux tuiles-annees
+
+| Mesure (seuil du § 6) | Zone 76, 2026 | Zone 67, 2025 |
+|---|---|---|
+| Etape 1 : masque par date identique (>= 99,9 %) | 100 % sur 263 dates, 0 pixel different | **100 % sur 203 dates, 0 pixel different** (4 dates entierement utilisables, 138 entierement masquees, 61 partielles) |
+| Etape 2 : bandes hors bord (identiques) | 99,998 a 100 %, ecart max 1 (89 dates, toutes) | **99,993 a 100 %** (72 dates, toutes) ; ecart max 1 sur B4, jusqu'a 5 530 sur les autres bandes, tous le 2024-08-29 |
+| Etape 2 : bande de bord (3 pixels) | 2 a 4 % identiques, ecart moyen 16 a 26 (B4 : 100 %) | 1,7 a 4,1 % identiques, ecart moyen 17 a 29 (B4 : 100 %) |
+| Etape 3 : classe identique (>= 99 %) | 99,7 % (1000 px) | **99,0 %** (1000 px) : tenu de justesse |
+| Etape 3 : ecart moyen des votes (<= 5) | 1,17 | **2,71** (max 47) |
+| Etape 3 : ecart des parts de classe (<= 0,5 point) | 0,2 au pire | **0,3** au pire (classes 2 et 3) |
+| Etape 4 : predicteur Rust egal au repli R, egal a OTB | 100 % | meme modele, meme code : non refait (mesure synthetique, independante de la tuile) |
+| Etape 5 : carte complete, classe identique | 99,94 % (masque OSO), 99,92 % (image) | **99,24 %** (masque OSO, 376 014 px), **99,49 %** (image, 941 648 px) |
+| Etape 5 : ecart absolu moyen des votes (<= 5) | 0,21 (masque OSO), 0,27 (image) | **2,12** (masque OSO), **1,60** (image) |
+| Etape 5 : parts de classes 1 / 2 / 3 (<= 0,5 point) | -0,005 / +0,001 / -0,006 | **-0,053 / +0,028 / +0,030** |
+| Etape 5 : pixels vides d'un seul cote | 326 (masque OSO), 820 (image) | 219 (masque OSO), 730 (image) |
+| Etape 5 : temps, pic memoire (<= 5 Go) | 16 min 39 s, 4,5 Go | **12 min 24 s, 4,1 Go** (4 126 Mo) |
+
+### Ecarts par etape (zone 67)
+
+- **Etape 1** : identique a la zone 76, a l'octet pres. La regle `CLM + SAT + EDG` tient sur 203 dates et une autre annee.
+- **Etape 2** : meme resultat que la zone 76 hors bord (un pixel sur 70 000 differe d'une unite) ; la bande de bord
+  de 3 pixels differe comme avant (ecart connu, non corrige). Mesure sur **les 72 dates** qui ont des donnees, comme
+  la zone 76 (une premiere passe sur 20 dates avait donne 99,9985 a 100 % et un ecart max de 1). **Hors bord, les
+  72 dates donnent 99,993 % a 100 % de pixels identiques, et un ecart max de 1 seulement sur B4** : sur les cinq
+  autres bandes, la date du 2024-08-29 compte environ 3 850 pixels differents par bande (706 866 pixels, 703 014
+  identiques en B5) avec des ecarts jusqu'a 5 530 ; les 71 autres dates ont un ecart max de 1, comme la zone 76. La
+  cause de cette date n'est pas etablie ici (mesure, non diagnostique). Bande de bord : B4 a 100 % sur les deux
+  zones, 1,7 a 4,1 % identiques sur les cinq autres (zone 76 : 1,9 a 3,9 %).
+- **Etape 3** (1 000 pixels du masque OSO tires au hasard, graine 93, parmi 371 615 ; 63 dates sur 203 ont un pixel
+  utilisable dans l'echantillon) : **99,0 % de classes identiques**, ecart moyen des votes **2,71**, classe 1
+  50,2 % des deux cotes, classe 2 7,1 contre 7,4, classe 3 42,7 contre 42,4. Les trois seuils sont tenus, mais la
+  marge est faible sur la classe identique (99,0 pour 99 exige) et l'ecart des votes est plus de deux fois celui
+  de la zone 76 (2,71 contre 1,17). Lecture : meme avec les **entrees d'IOTA2 elles-memes** (bandes et masques
+  d'IOTA2, sans rien du natif), la chaine R donne 99,0 % (troncature) et 99,2 % (arrondi ou sans conversion) :
+  l'ecart ne vient donc pas du masque ni du reechantillonnage natifs ; il vient de la chaine de calcul en aval des
+  bandes (conversion, interpolation, predicteur), non isolee ici : hypothese, a verifier. Sans le reechantillonnage
+  bicubique le resultat s'effondre (91,5 %, ecart 26,9) : la correction de la mission 141 reste necessaire.
+  **Variante `natif_sans_int16` : 99,2 % et ecart 1,87**, meilleure que `natif_complet` (99,0 / 2,71) comme sur
+  la zone 76 (a verifier si elle est plus fidele a OTB ; non change dans cette mission).
+- **Etape 5, carte complete** (orchestrateur, sha f233ef458, 203 scenes, `etape5_carte.R ... "" 2025`, 12 min 24 s,
+  pic 4 126 Mo sous la cible de 5 Go ; `mesures/etape5_zone67.tsv`) : sur le **masque OSO** (376 014 pixels), classe
+  identique **99,24 %**, ecart des votes **2,12**, parts de classes -0,053 / +0,028 / +0,030 point, 219 pixels vides
+  d'un seul cote ; sur **toute l'image** (941 648 pixels), **99,49 %**, votes **1,60**, 730 pixels vides d'un seul
+  cote. **Les quatre seuils du § 6 sont tenus sur la seconde tuile-annee.** Ecart avec la zone 76 (99,94 % sur le
+  masque OSO, votes 0,21) : 0,70 point de classes identiques et un ecart de votes dix fois plus grand ici, mesures
+  telles quelles, sans explication etablie. Le controle sur une petite fenetre (40 x 80 cellules, 3 054 pixels du
+  masque : 99,44 %, votes 1,61, 27 s, pic 1 091 Mo) est joint dans `mesures/etape5_zone67_fenetre.tsv`.
+
+Commande de la mesure (aussi dans l'en-tete du script) :
+
+```
+R=~/.cache/nemetonplateforme/reference-reconfort/zone67-marsannay-2025-run20261204T144736
+/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+  $R/s2_download/extracted \
+  $R/results/iota2_results_classif_labels-z67-S2_2025/final \
+  $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir> "" 2025
+```
+
+### Performance (§ 7)
+
+Carte complete : zone 67, **12 min 24 s, pic 4,1 Go** (4 126 Mo) ; zone 76, 16 min 39 s, 4,5 Go ; cible de pic 5 Go
+tenue sur les deux. Reference IOTA2 de la zone 67 : 1 h 35, pic 10 Go (run de reference, base de test). Le rapport
+de temps et de memoire face a IOTA2 est donc de l'ordre de 7,7 fois en temps et 2,4 fois en memoire sur cette
+tuile-annee, sur la meme machine mais sans protocole commun (mesure, pas promesse, § 7).
+
+### Ce qui reste ouvert
+
+1. **Juger sur l'echantillon ou sur la carte** (etape 3, 99,0 % sur 1 000 pixels, contre 99,24 % sur la carte
+   complete) : question pour Pascal, non tranchee ici.
+2. **Licence du gap-filling d'OTB** : non etablie ; le natif reproduit un comportement decrit (spec 074), sans copie.
+   Tant que ce n'est pas tranche, le natif ne devient pas le defaut.
+3. **Modeles `v3_early_may`, `v3_chestnut`, `v3_pine`** : hors perimetre, non mesures (une seule famille de modele, `v3`).
+4. **Bande de bord de 3 pixels** (etape 2) et **emprise au bord d'une orbite** (etape 5) : ecarts connus, non traites.
+5. **Variante `natif_sans_int16`** (99,2 % et votes 1,87 a l'etape 3, contre 99,0 % et 2,71) : question pour Pascal,
+   non changee ici. **Date du 2024-08-29** (etape 2) : ecarts jusqu'a 5 530 sur environ 3 850 pixels par bande, cause
+   non etablie.
+6. **Phase B** (« natif » par defaut) : decision de Pascal, apres une release sans regression. Pas de bascule ici.
