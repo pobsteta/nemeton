@@ -754,3 +754,50 @@ Mise a jour de la mission 157 (decision de Pascal du 2026-12-04, **`moteur = "na
 6. **Phase B** : **decidee par Pascal le 2026-12-04**, natif par defaut, `iota2` disponible sans avertissement ; la
    phase A est sautee. **Repli Sen2Cor** (`R/reconfort_pipeline.R`, voie `acquisition = "sen2cor"` et repli de voie) :
    inchange, reste indicatif (non cale sur MAJA) ; le natif ne s'y applique pas et ne le modifie pas.
+
+## Mission 158 — l'int16 de la serie interpolee (2026-12-04)
+
+**Verdict : rien a changer dans le code.** La question « le natif tronque a tort en int16 avant
+l'interpolation ? » repose sur une lecture inexacte de la variante `natif_sans_int16`, et le defaut
+du natif est deja la chaine fidele a IOTA2. Preuves (lecture seule, sans copie ; IOTA2 est AGPL) :
+
+1. **Les bandes reechantillonnees sont bien ecrites en int16 avant l'interpolation, par defaut.**
+   `iota2/sensors/sentinel2.py:376-379` : `Superimpose` par bande (`inr`, `inm`, `ram`, pas de `pixType`) ;
+   `:382` et `:395-403` : si `write_dates_stack`, `ConcatenateImages` avec `"pixType": "int16"` ecrit la
+   pile de la date ; `:414` rend ce fichier. Defaut du drapeau : `True`
+   (`iota2/configuration_files/sections/sensors_sections.py:77-78`, `:148-149`, `:200-201`).
+   `get_time_series` (`sentinel2.py:720-728`) relit alors ces piles. Les bandes int16 du natif
+   (`R/reconfort_natif_bandes.R`, troncature vers 0) sont donc fideles, et la mesure de l'etape 2
+   (99,993 a 100 % hors bord) le confirme.
+2. **L'interpolation ne convertit pas, et son resultat n'est pas converti avant les caracteristiques.**
+   `sentinel2.py:895-907` : `ImageTimeSeriesGapFilling` (`it = linear`) avec `"pixType": "int16"` ;
+   `write_outputs` vaut `False` par defaut (`iota2/configuration_files/sections/other_sections.py:265-266`),
+   donc la serie interpolee reste en memoire (`sentinel2.py:865-866`, `:965`) et les indices sont calcules en
+   flottant sur la sortie non arrondie.
+3. **Ce que mesure la variante `natif_sans_int16`** : dans `mesures/etape3_gapfilling.R:80-83` et `:148-150`,
+   le 3e element est la **conversion appliquee a la sortie du gap-filling** (`conv`), pas aux bandes ;
+   `natif_sans_int16` passe les memes bandes int16 (`b_nat`) et ne tronque pas la sortie interpolee.
+   Les variantes `iota2_entrees_aucune` et `natif_sans_int16` donnent le meme resultat (100 %, votes 0,0007).
+4. **Le defaut du code est deja `"aucune"`** : `R/reconfort_natif_gapfilling.R:19`, `:90`, `:123`, et la carte
+   complete appelle `.reconfort_natif_caracteristiques(obs, valide, dates, dates_grille)` sans conversion
+   (`R/reconfort_natif_carte.R:196`). Les 99,24 % / 99,94 % de la carte complete sont donc deja ceux de la
+   variante « sans arrondi ». `natif_complet` (trunc) n'etait qu'une variante de mesure de l'etape 3.
+
+**Hypothese (non verifiee) sur l'ecart 99,0 % -> 100 % de l'echantillon de l'etape 3** : l'echantillon de la
+zone 67 avait ete mesure avec la conversion `"trunc"` de la sortie interpolee ; la carte complete, avec le
+defaut `"aucune"`, ne la porte pas. Les deux chiffres ne portent pas sur la meme chaine.
+
+**Mesure a faire par l'orchestrateur** (aucune carte relancee ici : le code n'a pas change, la carte
+mesuree a la mission 157 est deja la chaine fidele). Pour confirmer, memes commandes que l'en-tete de
+`mesures/etape5_carte.R` :
+
+```
+R=~/.cache/nemetonplateforme/reference-reconfort/zone76-2026-run20261202T184943
+/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+  $R/s2_download/extracted $R/results/iota2_results_classif_labels-z76-S2_2026/final \
+  $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir>
+R=~/.cache/nemetonplateforme/reference-reconfort/zone67-marsannay-2025-run20261204T144736
+/usr/bin/time -v Rscript specs/074-reconfort-moteur-natif/mesures/etape5_carte.R \
+  $R/s2_download/extracted $R/results/iota2_results_classif_labels-z67-S2_2025/final \
+  $R/models/v3/model_1_seed_0.txt $R/masks/mask_oso_deciduous_compress.tif <sortie_dir> "" 2025
+```
