@@ -2,6 +2,16 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **docs: moteur natif RECONFORT, cible de pic memoire relevee a 5 Go**
+  (mission 149, spec 074, textes seulement). Depuis la mission 148 le
+  natif classe toute l’image comme IOTA2 (environ deux fois les pixels
+  du masque OSO) ; Pascal a releve la cible de 4 a 5 Go le 2026-12-04.
+  `equivalence.md` porte la mesure de la carte complete de la zone 76
+  sur toute l’image (99,92 %, 16 min 39 s, pic 4,5 Go) et corrige deux
+  textes contredits par la mission 148 (un 0 ne remplace rien ; carte
+  brute) ; ecart de reprojection avec `gdalwarp` 3.9.3 note. Aucun
+  changement de code.
+
 - **fix: moteur natif RECONFORT, assemblage multi-tuiles fidele a IOTA2
   et carte brute** (mission 148, spec 074). Pixel entier comme
   `gdalwarp` 3.9 (une bande non nulle remplace tout le pixel), tuiles
