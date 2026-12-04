@@ -166,6 +166,18 @@ par l’orchestrateur. Hors mission (mission separee) : assemblage des
 probabilites au pixel entier, ordre des tuiles, reprojection, erosion
 multi-tuiles vers les seules voisines.
 
+**Journal** — *2026-12-04* (mission 145 de nemetonplateforme, spec 074,
+branche `mission/145`, textes et mesures seulement) : rapport
+d’equivalence sur la seconde tuile-annee, Marsannay zone 67 2025 (203
+scenes). Etapes 1 a 3 mesurees (100 % sur 203 dates ; 99,993 a 100 %
+hors bord sur les 72 dates, dont un ecart sur le 2024-08-29 ; 99,0 % de
+classes a l’etape 3) et carte complete mesuree par l’orchestrateur
+(masque OSO 99,24 %, votes 2,12, parts \<= 0,053 point, 12 min 24 s, pic
+4,1 Go) : les quatre seuils du par. 6 sont tenus sur la seconde
+tuile-annee ; pas de bascule du defaut (phase B = decision de Pascal).
+Choix : votes IOTA2 nuls remis a 0 dans la mesure de l’etape 3. Voir
+`specs/074-reconfort-moteur-natif/equivalence.md`.
+
 **Journal** — *2026-12-04* (mission 150 de nemetonplateforme, branche
 `mission/150`, textes seulement) : spec 075 « FORDEAD sans Python :
 moteur natif (R + Rust) » (`specs/075-fordead-moteur-natif/spec.md`),

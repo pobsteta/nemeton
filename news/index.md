@@ -31,6 +31,17 @@
   200), 686 x 686. Aucun changement de
   [`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md).
 
+- **docs: moteur natif RECONFORT, rapport d’equivalence sur la seconde
+  tuile-annee** (mission 145, spec 074, mesures seulement ;
+  Marsannay-la-Cote, zone 67, 2025, 203 scenes). Etape 1 : 100 % sur 203
+  dates ; etape 2 : 99,993 a 100 % hors bord sur les 72 dates ; etape 3
+  : classe identique 99,0 %, votes 2,71 ; carte complete : 99,24 % sur
+  le masque OSO, votes 2,12, 12 min 24 s, pic 4,1 Go (quatre seuils
+  tenus). `etape5_carte.R` prend l’annee en argument,
+  `etape3_gapfilling.R` la zone et l’annee (variables d’environnement)
+  et lit NA les votes nuls comme 0. Aucun changement de code du paquet,
+  voie `iota2` inchangee.
+
 - **docs: moteur natif RECONFORT, cible de pic memoire relevee a 5 Go**
   (mission 149, spec 074, textes seulement). Depuis la mission 148 le
   natif classe toute l’image comme IOTA2 (environ deux fois les pixels
