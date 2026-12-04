@@ -145,7 +145,7 @@ m_093 <- sapply(m093, identity)
 for (k in bandes) b_nat[[k]][is.na(b_nat[[k]])] <- 0
 for (k in bandes) b_near[[k]][is.na(b_near[[k]])] <- 0
 natif <- list(
-  natif_complet            = list(b_nat,  m_nat, "trunc"),
+  natif_trunc_sortie      = list(b_nat,  m_nat, "trunc"),
   natif_sans_bicubique     = list(b_near, m_nat, "trunc"),
   natif_sans_int16         = list(b_nat,  m_nat, "aucune"),
   natif_arrondi_au_lieu_de_troncature = list(b_nat, m_nat, "round"),
