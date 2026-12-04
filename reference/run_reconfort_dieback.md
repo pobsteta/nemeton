@@ -1,14 +1,15 @@
 # Run the RECONFORT broadleaf-dieback map production end-to-end
 
-Orchestrates a full RECONFORT run for one monitoring zone: validate the
-conda/IOTA2 environment, fetch the Random-Forest model
-(\`ensure_reconfort_model()\`) and the broadleaf mask
-(\`ensure_reconfort_oso_mask()\`), resolve the AOI to Sentinel-2 MGRS
-tile(s) (\`reconfort_aoi_tiles()\`), ingest the S2 archives
-(\`reconfort_ingest_s2()\`), then drive the vendored IOTA2
-map-production (sampling + classification + OSO masking + continuous
-score). Produces the classification, probability and continuous-score
-rasters (EPSG:2154) plus a \`run_meta.json\`.
+Orchestrates a full RECONFORT run for one monitoring zone: fetch the
+Random-Forest model (\`ensure_reconfort_model()\`) and the broadleaf
+mask (\`ensure_reconfort_oso_mask()\`), resolve the AOI to Sentinel-2
+MGRS tile(s) (\`reconfort_aoi_tiles()\`), ingest the Sentinel-2 scenes
+(\`reconfort_ingest_s2()\`), then produce the map (classification + OSO
+masking + continuous score) with the engine chosen by \`moteur\`: the
+native R/Rust chain (default, no conda, no IOTA2) or, with \`moteur =
+"iota2"\`, the vendored IOTA2 map-production (which first validates the
+conda/IOTA2 environment). Produces the classification, probability and
+continuous-score rasters (EPSG:2154) plus a \`run_meta.json\`.
 
 ## Usage
 
@@ -41,7 +42,7 @@ run_reconfort_dieback(
   correction_sen2cor = c("aucune", "biais"),
   s2_cache_dir = NULL,
   source_s2 = NULL,
-  moteur = c("iota2", "natif")
+  moteur = c("natif", "iota2")
 )
 ```
 
@@ -87,10 +88,11 @@ run_reconfort_dieback(
   Sentinel-2 \*\*download\*\* window (\`"YYYY-MM-DD"\`). \`NULL\`
   (default) derives a two-calendar-year window from \`s2_year\`:
   \`date_from = (s2_year-1)-01-01\`, \`date_to = s2_year-12-31\`. This
-  only bounds what is fetched from Theia; IOTA2 then re-clips to the
-  model's seasonal \*analysis\* window (\`S2_start\`/\`S2_end\`), so a
-  custom download window cannot widen the analysis beyond what the
-  pre-trained model expects. See \*Temporal window\*.
+  only bounds what is fetched from Theia; the engine (native or IOTA2)
+  then re-clips to the model's seasonal \*analysis\* window
+  (\`S2_start\`/\`S2_end\`), so a custom download window cannot widen
+  the analysis beyond what the pre-trained model expects. See \*Temporal
+  window\*.
 
 - v_model:
 
@@ -240,7 +242,9 @@ run_reconfort_dieback(
   HTTP 401/403 from the catalogue aborts with
   \`nemeton_reconfort_stac_refuse\` (never a silent fallback). The route
   taken is recorded as \`acquisition\` in \`run_meta.json\`, with the
-  \`causes_repli\` of each fallback. IOTA2 is unchanged either way.
+  \`causes_repli\` of each fallback. The choice of engine (\`moteur\`)
+  is independent of the route: both engines read the same ingested
+  scenes.
 
 - correction_sen2cor:
 
@@ -291,18 +295,25 @@ run_reconfort_dieback(
 
 - moteur:
 
-  Classification engine (spec 074). \`"iota2"\` (default): the IOTA2
-  chain, unchanged. \`"natif"\`: the native chain, without conda, IOTA2
-  or OTB – per-date mask, bicubic resampling, linear gap-filling, the
-  SharkRF model in R (Rust when compiled), all by row blocks (one date
-  open at a time, memory set by the block, not by the tile). The
-  ingestion (\`acquisition\`) is unchanged. Outputs have the file names
-  of the IOTA2 route and \`run_meta.json\` records \`moteur = "natif"\`
-  (the key is absent for \`"iota2"\`). Several MGRS tiles are computed
-  each on their own grid and mosaicked as IOTA2 does (last tile wins
-  where its value is not 0). With \`acquisition = "sen2cor"\` (chosen or
-  by fallback) the indicative Sen2Cor route is used as before and
-  \`moteur\` has no effect.
+  Classification engine (spec 074). \`"natif"\` (default since
+  2026-12-04, decision of the maintainer after two tile-years: zone 76
+  2026 99.94 \`specs/074-reconfort-moteur-natif/equivalence.md\`): the
+  native chain, without conda, IOTA2 or OTB – per-date mask, bicubic
+  resampling, linear gap-filling, the SharkRF model in R (Rust when
+  compiled), all by row blocks (one date open at a time, memory set by
+  the block, not by the tile). The ingestion (\`acquisition\`) is
+  unchanged: the default window route (\`acquisition = "fenetre"\`)
+  needs neither the conda environment nor GEODES credentials (only the
+  THEIA keys); only \`acquisition = "archive"\` still needs the
+  environment (\`pygeodes\`) and a GEODES account to download the
+  archives. \`"iota2"\`: the IOTA2 chain, unchanged and still available
+  (no deprecation warning). Outputs have the file names of the IOTA2
+  route and \`run_meta.json\` records \`moteur = "natif"\` (the key is
+  absent for \`"iota2"\`). Several MGRS tiles are computed each on their
+  own grid and mosaicked as IOTA2 does (last tile wins where its value
+  is not 0). With \`acquisition = "sen2cor"\` (chosen or by fallback)
+  the indicative Sen2Cor route is used as before and \`moteur\` has no
+  effect.
 
 ## Value
 
@@ -320,10 +331,15 @@ The downstream conversion of these rasters into \`alert\` rows (patch
 centroids, \`confidence_class\`, \`stress_index\`) is lot L3 and is
 \*\*not\*\* performed here.
 
-\*\*Heavy and opt-in.\*\* A real run needs the \`nemeton-reconfort\`
-conda environment, a GEODES account, tens of GB of Sentinel-2 and an
-OTB/Shark batch execution. It is never exercised in CI; unit tests mock
-every external step.
+\*\*Heavy and opt-in.\*\* A real run reads tens of GB of Sentinel-2 and
+is never exercised in CI; unit tests mock every external step. With the
+default native engine and the default window route (\`acquisition =
+"fenetre"\`), neither the conda environment nor a GEODES account is
+needed (only the THEIA keys). The \`nemeton-reconfort\` conda
+environment (with \`pygeodes\`) and a GEODES account are needed only for
+\`acquisition = "archive"\` (explicit, or reached by fallback when the
+THEIA keys are missing or the STAC catalogue is unavailable), and for
+\`moteur = "iota2"\`, which also needs an OTB/Shark batch execution.
 
 ## Sen2Cor route (indicative, not validated)
 
@@ -351,18 +367,18 @@ trajectory with a pre-trained model. One run is driven entirely by
     (s2_year-1)-01-01\` and \`date_to = s2_year-12-31\` unless
     overridden – two calendar years fetched from Theia.
 
-2.  **Analysis window** (IOTA2 cfg, derived from \`s2_year\` +
-    \`v_model\`, *not* from \`date_from\`/\`date_to\`): \`S2_start =
-    (s2_year-1)\<sdate\>\`, \`S2_end = s2_year\<edate\>\` with
-    \`sdate\`/\`edate\` fixed by the model –
-    `v3`/`v3_chestnut`/`v3_pine`: \`0101\` -\> \`1029\` (Jan of
+2.  **Analysis window** (IOTA2 cfg, and the same dates for the native
+    engine; derived from \`s2_year\` + \`v_model\`, *not* from
+    \`date_from\`/\`date_to\`): \`S2_start = (s2_year-1)\<sdate\>\`,
+    \`S2_end = s2_year\<edate\>\` with \`sdate\`/\`edate\` fixed by the
+    model – `v3`/`v3_chestnut`/`v3_pine`: \`0101\` -\> \`1029\` (Jan of
     \`s2_year-1\` to 29 Oct of \`s2_year\`, ~22 months, the "2y_nov"
     calibration); `v3_early_may`: \`0101\` -\> \`0531\` (~1.5 year).
 
-3.  **Features**: IOTA2 gap-fills the cloud-masked S2 acquisitions of
-    the analysis window onto a regular date grid, then computes CRswir +
-    CRre per date. The per-pixel feature vector is the full two-year
-    trajectory of both indices.
+3.  **Features**: the engine (native or IOTA2) gap-fills the
+    cloud-masked S2 acquisitions of the analysis window onto a regular
+    date grid, then computes CRswir + CRre per date. The per-pixel
+    feature vector is the full two-year trajectory of both indices.
 
 4.  **Classification**: the SharkRF \`v_model\` labels each pixel
     classes 1 healthy, 2 declining, 3 severely declining (2 classes for

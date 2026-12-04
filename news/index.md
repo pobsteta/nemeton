@@ -2,6 +2,24 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif RECONFORT par defaut** (mission 157, spec 074 section
+  9, ADR 0004).
+  [`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)
+  : `moteur = c("natif", "iota2")`, le natif est le defaut (decision de
+  Pascal du 2026-12-04, apres deux tuiles-annees : zone 76 2026 a 99,94
+  %, zone 67 2025 a 99,24 % de pixels identiques sur le masque OSO,
+  quatre seuils du par. 6 tenus). La phase A (defaut `iota2` d’abord)
+  est sautee, comme pour FORDEAD. `moteur = "iota2"` reste disponible,
+  **sans avertissement de deprecation** (a decider par Pascal) ; ni
+  IOTA2 ni conda ne sont retires. Le natif n’exige ni l’environnement
+  conda ni GEODES sur la voie `acquisition = "fenetre"` (defaut) ; seule
+  `acquisition = "archive"` garde l’environnement (`pygeodes`) et les
+  credentiels GEODES. Voie Sen2Cor inchangee (repli indicatif).
+  **Changement de comportement** : un appel sans `moteur` calcule
+  desormais en natif ; pour retrouver l’ancien comportement, passer
+  `moteur = "iota2"`. Tests : defaut verifie, tests de la voie IOTA2
+  passent `moteur = "iota2"`.
+
 - **Moteur natif FORDEAD, etape 4 : sorties au format fordead et
   premiere date de deperissement sans Python** (mission 154, spec 075
   section 8). `.fordead_natif_ecrire_sorties()`

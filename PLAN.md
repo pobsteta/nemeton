@@ -198,6 +198,23 @@ bornage), pieges 7 a 9 ajoutes ; lecture fenetree = PR \#692, deja
 livree. Aucun code, aucun run, pas de NEWS. Etape suivante : porte n° 1,
 puis ADR 0005 (nemetonplateforme) et missions de code.
 
+**Journal** — *2026-12-04* (mission 157 de nemetonplateforme, branche
+`mission/157`) :
+[`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)
+passe a `moteur = c("natif", "iota2")` (decision de Pascal du
+2026-12-04, phase A sautee, deux tuiles-annees 99,94 % et 99,24 %).
+`iota2` reste disponible, sans avertissement ; ni IOTA2 ni conda retires
+(phase C = Pascal). Verification `[1/10] env` : le natif sur
+`acquisition = "fenetre"` n’appelle deja ni conda ni GEODES ; seule
+`"archive"` garde l’environnement (`pygeodes`) — pas de changement de
+code necessaire. Choix : tests de la voie IOTA2
+(`test-reconfort-pipeline.R`) passent `moteur = "iota2"` via une
+fonction d’enrobage. Repli Sen2Cor non touche. A signaler a nemetonshiny
+(mission 159) : tout appel de l’app sans `moteur` calcule maintenant en
+natif (verifier les appels, passer `moteur` explicitement, retirer toute
+exigence conda/GEODES de l’UI pour la voie fenetre,
+`run_meta.json$moteur` toujours lu).
+
 **Journal** — *2026-12-03* (mission 144, troisieme passe, decisions de
 Pascal du 2026-12-03) : natif sur plusieurs tuiles (une grille, des
 scenes et une carte par tuile, puis assemblage comme IOTA2 : `gdalwarp`
