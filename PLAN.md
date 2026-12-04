@@ -11287,3 +11287,5 @@ Périmètre : 100 % `nemetonshiny` — aucun changement cœur `nemeton`.
 - **2026-04-25** — E6.a phases 1 à 5 livrées dans le commit `28570d4`. Release **v0.20.0** publiée (NEWS.md, tag, GitHub release). Cycle dev `0.20.0.9000` ouvert (`8df05a8`). Working tree propre.
 
 - **2026-04-24** — E6 démarré. Spec 007 rédigée (spec.md, plan.md, tasks.md). Décisions 1-5 tranchées. Démarrage Phase 1.
+
+**Journal** — *2026-12-04* (mission 151, branche `mission/151`) : spec 075 etapes 0 et 1. `reference.md` (inventaire, parametres, ecarts, 1 603 sha256), `R/fordead_natif_lecture.R`, mesure `mesures/etape1_lecture.R` : egalite exacte sur 110 dates x 6 bandes (0 pixel different). Piege trouve et corrige : le nodata vient de la balise du fichier, pas du STAC (scene 2018-08-11 restee a 0 dans fordead). Choix tranches : NEWS en tete du bloc dev sans bump de version (fonctions internes) ; CRS different = erreur, pas de reprojection ; ecart `< 20` strict vs `max_cloud = 20` laisse a l'etape 2. Etape suivante : mission 152 (CRSWIR et masques).

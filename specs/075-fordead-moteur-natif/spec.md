@@ -7,8 +7,8 @@
   `nmax_anomaly` / `nmax_stop` (piège 9) reste à documenter par le portage.
 - **Demandée par :** Pascal, le 2026-12-02 (portage natif de FORDEAD en R + Rust, « en commençant
   par spec + ADR »), relancée le 2026-12-04 (« Continue avec le portage natif de FORDEAD »).
-- **Décision liée :** ADR à rédiger par l'orchestrateur dans `nemetonplateforme/docs/adr/` à partir
-  de cette spec (hors de ce dépôt). ADR 0003 (noyau Rust dans nemeton, repli R pur obligatoire) ;
+- **Décision liée :** ADR 0005 de nemetonplateforme (`docs/adr/`, hors de ce dépôt), **acceptée le
+  2026-12-04**. ADR 0003 (noyau Rust dans nemeton, repli R pur obligatoire) ;
   ADR 0004 (moteur natif RECONFORT) ; ADR-013 (suivi sanitaire FORDEAD).
 - **Modèle :** spec 074 (`specs/074-reconfort-moteur-natif/spec.md`), même plan.
 - **Point de départ :** étude `nemetonplateforme/docs/etudes/2026-11-24-fordead-rust.md` (citée
