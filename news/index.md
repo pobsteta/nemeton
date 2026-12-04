@@ -2,6 +2,22 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD, etape 2 : CRSWIR et masques par date**
+  (mission 152, spec 075 section 8). `.fordead_natif_crswir()` /
+  `.fordead_natif_masques()` (`R/fordead_natif_masques.R`, internes)
+  calculent le CRSWIR de fordead 2.1.1 (distinct de `rust_cr_swir` de
+  RECONFORT) et les masques `CLOUD_SHADOW_MASK`, `INVALID_INDEX_MASK`,
+  `INVALID_PIXEL_MASK`, `STOP_MASK` (egalites strictes, comparaison avec
+  NaN fausse comme numpy). Mesure sur le Jura : 110 dates, 51 765 560
+  pixels par couche, masques identiques a 100 %, CRSWIR a 2,53e-7 pres
+  (seuil 1e-5). Report de la 151 traite : `.fordead_natif_grille_zone()`
+  rend le masque de `rio.clip` (`grille$masque`) et la lecture met a NA
+  les cellules dont le centre sort du polygone. Decalage BOA : decision
+  de Pascal du 2026-12-04, le natif suit la baseline du STAC (`>= 4.00`,
+  comparaison numerique), cas d’une baseline non numerique documente.
+  Aucun changement de
+  [`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md).
+
 - **Moteur natif FORDEAD, etapes 0 et 1 : reference du Jura et lecture
   des bandes** (mission 151, spec 075 section 8).
   `.fordead_natif_lire_bande()` / `_lire_date()` / `_lire_pile()`

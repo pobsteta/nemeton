@@ -17531,3 +17531,14 @@ contre `fd_686_all/CRSWIR`), pile ecrite depuis
 `sha256sum`, inventaire complet, durees. Question ouverte pour Pascal
 laissee dans `equivalence.md` : regle BOA en production (baseline STAC
 ou horodatage du nom de scene), comportement actuel conserve.
+
+**Journal** — *2026-12-04* (mission 152, branche `mission/152`) : spec
+075 etape 2. `R/fordead_natif_masques.R` (CRSWIR + masques), masque de
+`rio.clip` rendu par la grille et applique a la lecture, mesure
+`mesures/etape2_masques.R` : masques identiques sur 51 765 560 pixels
+par couche (110 dates), CRSWIR ecart max 2,53e-7. Choix tranches :
+decalage BOA = baseline du STAC comme fordead (decision « a » de
+Pascal), baseline non numerique -\> 0 (documente) ; NEWS sans bump de
+version (fonctions internes) ; masque de geometrie compare a rioxarray
+sur 300 cas (0 cellule differente) + test a la main sur un triangle.
+Etape suivante : mission 153 (noyau).
