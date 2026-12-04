@@ -166,6 +166,26 @@ par l’orchestrateur. Hors mission (mission separee) : assemblage des
 probabilites au pixel entier, ordre des tuiles, reprojection, erosion
 multi-tuiles vers les seules voisines.
 
+**Journal** — *2026-12-04* (mission 150 de nemetonplateforme, branche
+`mission/150`, textes seulement) : spec 075 « FORDEAD sans Python :
+moteur natif (R + Rust) » (`specs/075-fordead-moteur-natif/spec.md`),
+**decisions de Pascal prises le 2026-12-04, spec validee sous reserve de
+la porte n° 1** : Q1 option (b) coeur par pixel en Rust (repli R pur),
+lecture et reechantillonnage en R par blocs ; Q2 seuils tels quels
+(entiers 100 %, reels 1e-5, retour a Pascal avant de toucher au seuil) ;
+Q3 libelle « portage de FORDEAD 2.1.1 », G5 rattachee a
+`moteur = "python"`, option D de l’ADR-013 amendee par l’ADR 0005 (a
+venir) ; Q4 bascule B directement (natif par defaut des le critere tenu,
+retrait de Python = decision de Pascal) ; Q5 references : synthetique
+par piege, Jura 31TGM fige en lecture seule, run nemeton python puis
+natif (Couchey non refait) ; Q6 float32 reproduit. Mesure a l’echelle
+(Jura, 470 596 px, 110 dates) : fordead fit+predict 234 s / 1,5 Go
+(`write = ALL`), 252 s / 2,8 Go (couches utiles : l option (c) n
+accelere pas). Six pieges re-verifies (piege 1 sans effet, annule par le
+bornage), pieges 7 a 9 ajoutes ; lecture fenetree = PR \#692, deja
+livree. Aucun code, aucun run, pas de NEWS. Etape suivante : porte n° 1,
+puis ADR 0005 (nemetonplateforme) et missions de code.
+
 **Journal** — *2026-12-03* (mission 144, troisieme passe, decisions de
 Pascal du 2026-12-03) : natif sur plusieurs tuiles (une grille, des
 scenes et une carte par tuile, puis assemblage comme IOTA2 : `gdalwarp`
