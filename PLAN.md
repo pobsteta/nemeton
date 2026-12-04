@@ -139,6 +139,59 @@ Voie `acquisition = "sen2cor"` de
 caracteristiques depuis les scenes Sentinel-2 L2A de Planetary Computer
 (cache FAST/FORDEAD). **Indicatif, non valide.**
 
+**Journal** — *2026-12-04* (mission 144, quatrieme passe) : mesure
+complete de la zone 76 par l’orchestrateur (sha c531581a5, 19 min, 3,3
+Go) : classe identique 99,15 %, ecart des votes 2,82, mais classe 1 a
+0,514 point (\> 0,5). Cause : IOTA2 ne classe que l’empreinte de la
+tuile erodee de 4 pixels (`tile_envelope.py:179-195`), ses 4 441 pixels
+du masque OSO a 0 sont le cadre de 3-4 cellules ; le natif les classait.
+Correction : `erosion_px = 4` (cadre a 0 dans les cinq sorties), reste
+326 cellules (0,06 %) sur les lignes 4 et 883 (bords flous de la
+rasterisation OTB de l’enveloppe ; l’empreinte de la zone 76 est un
+rectangle exact), non reproduites ; limite connue hors mission : le
+natif prend le rectangle de la grille, pas l’union des empreintes des
+dates (sensors/sentinel2.py:618) ; pas de `PixelsValidity.tif` natif ;
+script : ligne `vide_un_cote_seulement`. A relancer : la mesure complete
+par l’orchestrateur. Hors mission (mission separee) : assemblage des
+probabilites au pixel entier, ordre des tuiles, reprojection, erosion
+multi-tuiles vers les seules voisines.
+
+**Journal** — *2026-12-03* (mission 144, troisieme passe, decisions de
+Pascal du 2026-12-03) : natif sur plusieurs tuiles (une grille, des
+scenes et une carte par tuile, puis assemblage comme IOTA2 : `gdalwarp`
+par fichier, tuiles par ordre de nom, `-srcnodata 0`, derniere tuile non
+nulle gagnante, projection de la premiere, emprise = union ; spec 074
+par. 5.1 point 7) et bundle du diagnostic pixel ecrit en natif (meme
+format et emplacement, lu par
+[`read_reconfort_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_pixel_series.md)
+sans changement cote app). L’erreur « une seule tuile » est retiree.
+**Reste ouverte** : carte brute a 0 hors du masque (IOTA2 couvre toute
+l’image).
+
+**Journal** — *2026-12-03* (mission 144 de nemetonplateforme, etape 5 de
+la spec 074, cycle dev `2026.12.3.9000`, branche `mission/144`) :
+`moteur = c("iota2", "natif")` dans
+[`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)
+(defaut `"iota2"`), carte native par blocs `.reconfort_carte_natif()`
+(une date ouverte a la fois, sorties au format IOTA2, `moteur = "natif"`
+dans `run_meta.json`), tests synthetiques. Reprise 1 apres relecture :
+script de mesure rendu executable sur la reference figee (dossiers
+separes scenes / final IOTA2, sortie en argument, votes bruts, RSS),
+controle sur une fenetre de 390 pixels a 100 % ; **toutes les scenes
+ingerees** gardees comme IOTA2 (les 8 apres le 2026-10-23 ne sont plus
+ecartees) et dedoublonnees ; controle « une seule tuile » apres
+deduction des tuiles de l’AOI ; sorties Byte/Byte/Int16 avec NoData 0
+comme IOTA2 ; bloc deduit d’un budget memoire et du nombre de dates.
+`run_meta.json` ne porte `moteur` que pour `natif`. **Question ouverte
+pour Pascal (comportement actuel garde)** : carte brute a 0 hors du
+masque (IOTA2 couvre toute l’image). A noter, hors mission : la voie
+Sen2Cor ecrit toujours les types/NoData par defaut de terra (255, 65535,
+-32768) et ProbabilityMap_seed_0 en INT2U, differents d’IOTA2 ; non
+touchee. Mineurs de la 143 traites (m1 `cargo test`, m2 memoire, m3 OTB
+100 %). Reste : calcul complet zone 76 et section « Etape 5 »
+d’`equivalence.md`, a lancer par l’orchestrateur sous controle de
+charge. Etape suivante : etape 6 / bascule phase A cote app (brief).
+
 **Journal** — *2026-12-03* (mission 143 de nemetonplateforme, etape 4 de
 la spec 074, cycle dev `2026.12.3.9000`, branche `mission/143`) :
 predicteur Rust du modele v3 (`rust_sharkrf_votes`, sous-blocs de 512
@@ -148,9 +201,10 @@ avec repli R inchange ; votes identiques (tests d’egalite exacte, foret
 fabriquee et vrai v3 via `NEMETON_TEST_V3_MODELE`). Mesure sur le vrai
 v3 (donnees synthetiques) : 163 s / 3,8 Go pour 1 M de pixels en Rust,
 6,1 fois plus rapide que R a 100 000 pixels (14,4 s contre 88,3 s) ; R
-sur 1 M non lance. Choix : OTB n’a pas pu lire le modele ici,
-comparaison Rust/OTB a rejouer par l’orchestrateur ; mineurs M1 a M4 de
-la 142 traites. Etape suivante : etape 5.
+sur 1 M non lance. Choix : comparaison Rust/OTB rejouee a la relecture
+(mission 144) : 100 %, le test etait saute faute de
+`OTB_APPLICATION_PATH` ; mineurs M1 a M4 de la 142 traites. Etape
+suivante : etape 5.
 
 **Journal** — *2026-12-03* (mission 142 de nemetonplateforme, etape 3 de
 la spec 074, cycle dev `2026.12.3.9000`, branche `mission/142`,
