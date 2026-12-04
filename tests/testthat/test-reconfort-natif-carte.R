@@ -152,6 +152,7 @@ test_that("run_reconfort_dieback(moteur = 'natif') : pas d'IOTA2, run_meta.json 
     reconfort_sharkrf_lire = function(...) structure(list(n_vars = 2L), class = "reconfort_sharkrf"),
     .reconfort_natif_scenes = function(...) data.frame(date = as.Date("2024-03-01"), dossier = "x"),
     .reconfort_natif_fichier_bande = function(...) "b2.tif",
+    .reconfort_natif_appliquer_masque = function(rasters, ...) rasters,
     .reconfort_carte_natif = function(scenes, modele, grille, masque_path, s2_year,
                                       v_model, final_dir, ...) {
       calls$natif <- TRUE
@@ -413,4 +414,160 @@ test_that("empreinte erodee de 4 pixels comme IOTA2 : cadre a 0 (haut/gauche 3, 
   w <- matrix(terra::values(terra::rast(rw$classif), mat = FALSE), 8, 10, byrow = TRUE)
   w[is.na(w)] <- 0
   expect_equal(w, v[1:8, 1:10])
+})
+
+# --- mission 148 : assemblage fidele, carte brute, masque OSO --------------------------
+
+# Tuile synthetique a `nb` bandes (6 lignes x 4 colonnes), NoData 0.
+nc_tuile_bandes <- function(dossier, nom, v, x0, nb = 1L, crs = "EPSG:2154", y0 = 6690000) {
+  dir.create(dossier, showWarnings = FALSE, recursive = TRUE)
+  out <- list(final_dir = dossier)
+  for (k in .RECONFORT_NATIF_SORTIES) {
+    r <- terra::rast(nrows = 6, ncols = 4, nlyrs = nb, xmin = x0, xmax = x0 + 40,
+                     ymin = y0 - 60, ymax = y0, crs = crs)
+    for (b in seq_len(nb)) terra::values(r[[b]]) <- v[[b]]
+    f <- file.path(dossier, paste0(nom, "_", k, ".tif"))
+    terra::writeRaster(r, f, datatype = if (k %in% c("classif", "classif_masked")) "INT1U" else "INT2S",
+                       NAflag = 0, overwrite = TRUE)
+    out[[k]] <- f
+  }
+  out
+}
+
+test_that("assemblage : pixel entier (une bande non nulle remplace tout le pixel), comme gdalwarp", {
+  skip_if_terra_write_broken()
+  d <- withr::local_tempdir()
+  # A : 3 bandes a 1. B recouvre les colonnes 3-4 de A (decalage de 2 colonnes) ;
+  # pixel (ligne 1, col 1) de B = (0,5,0) ; pixel (ligne 2, col 1) de B = (0,0,0) ; reste 7.
+  b1 <- rep(7, 24); b2 <- rep(7, 24); b3 <- rep(7, 24)
+  b1[1] <- 0; b2[1] <- 5; b3[1] <- 0
+  b1[5] <- 0; b2[5] <- 0; b3[5] <- 0
+  A <- nc_tuile_bandes(file.path(d, "A"), "t", list(rep(1, 24), rep(1, 24), rep(1, 24)), 840000, nb = 3L)
+  B <- nc_tuile_bandes(file.path(d, "B"), "t", list(b1, b2, b3), 840020, nb = 3L)
+  out <- .reconfort_natif_assembler(list(A = A, B = B), file.path(d, "out"))
+  v <- terra::values(terra::rast(out$probability))
+  v[is.na(v)] <- 0
+  # sortie de 6 colonnes : colonne 3 = colonne 1 de B
+  expect_equal(as.numeric(v[3, ]), c(0, 5, 0))          # pas (1,5,1) : pixel entier
+  expect_equal(as.numeric(v[3 + 6, ]), c(1, 1, 1))      # pixel vide de B : A reste
+  # gdalwarp d'IOTA2 (3.9.3) s'il existe : comparaison exacte ; sinon celui du systeme,
+  # (3.11 remplace le zero d'un pixel valide par -1, pas le 3.9.3 d'IOTA2) : on
+  # compare alors la structure (pixel entier, vide) en ramenant -1 a 0 des deux cotes.
+  gw_iota2 <- path.expand("~/miniforge3/envs/nemeton-reconfort/bin/gdalwarp")
+  exact <- file.exists(gw_iota2)
+  gw <- if (exact) gw_iota2 else Sys.which("gdalwarp")
+  skip_if(!nzchar(gw), "gdalwarp absent")
+  ref <- file.path(d, "ref.tif")
+  st <- system2(gw, c("-q", "-srcnodata", "0", "-tr", "10", "10", "-r", "near",
+                              shQuote(A$probability), shQuote(B$probability), shQuote(ref)),
+                stdout = FALSE, stderr = FALSE)
+  skip_if(st != 0L, "gdalwarp en echec")
+  g <- terra::values(terra::rast(ref)); g[is.na(g)] <- 0
+  if (!exact) { g[g == -1] <- 0; v[v == -1] <- 0 }
+  expect_equal(unname(as.matrix(g)), unname(as.matrix(v)))
+})
+
+test_that("assemblage : independant de l'ordre de l'appelant (tri par nom de tuile)", {
+  skip_if_terra_write_broken()
+  d <- withr::local_tempdir()
+  A <- nc_tuile_bandes(file.path(d, "A"), "t", list(rep(1, 24)), 840000)
+  B <- nc_tuile_bandes(file.path(d, "B"), "t", list(rep(3, 24)), 840020)
+  o1 <- .reconfort_natif_assembler(list(T31TFN = A, T31TGN = B), file.path(d, "o1"))
+  o2 <- .reconfort_natif_assembler(list(T31TGN = B, T31TFN = A), file.path(d, "o2"))
+  expect_equal(terra::values(terra::rast(o1$classif)), terra::values(terra::rast(o2$classif)))
+  # la derniere par nom (T31TGN = B) gagne sur le recouvrement
+  expect_equal(unname(terra::values(terra::rast(o1$classif))[3, 1]), 3)
+})
+
+test_that("assemblage : tuiles de projections differentes reprojetees sur la premiere", {
+  skip_if_terra_write_broken()
+  d <- withr::local_tempdir()
+  A <- nc_tuile_bandes(file.path(d, "A"), "t", list(rep(1, 24)), 840000)
+  eb <- terra::project(terra::as.polygons(terra::ext(terra::rast(A$classif)), crs = "EPSG:2154"),
+                       "EPSG:32631")
+  e <- as.vector(terra::ext(eb))
+  B <- list(final_dir = file.path(d, "B")); dir.create(B$final_dir)
+  for (k in .RECONFORT_NATIF_SORTIES) {
+    r <- terra::rast(xmin = e[[1]] + 20, xmax = e[[1]] + 60, ymin = e[[3]], ymax = e[[3]] + 60,
+                     resolution = 10, crs = "EPSG:32631")
+    terra::values(r) <- 3
+    B[[k]] <- file.path(B$final_dir, paste0("t_", k, ".tif"))
+    terra::writeRaster(r, B[[k]], datatype = "INT2S", NAflag = 0)
+  }
+  out <- .reconfort_natif_assembler(list(A = A, B = B), file.path(d, "out"))
+  r <- terra::rast(out$classif)
+  expect_true(terra::same.crs(r, terra::rast(A$classif)))
+  expect_true(any(terra::values(r) == 3, na.rm = TRUE))
+  expect_true(any(terra::values(r) == 1, na.rm = TRUE))
+})
+
+test_that("masque OSO : brut non nul hors masque, masques a 0, identique a l'etape Python d'IOTA2", {
+  skip_if_terra_write_broken()
+  d <- withr::local_tempdir()
+  T1 <- nc_tuile_bandes(file.path(d, "T"), "t", list(rep(2, 24), rep(3, 24), rep(4, 24)),
+                        840000, nb = 3L)
+  msk <- file.path(d, "oso.tif")
+  terra::writeRaster(nc_raster(rep(c(1, 1, 0, 0), 6), nr = 6, nc = 4), msk, datatype = "INT1U")
+  # Reference : l'etape Python d'IOTA2 sur la carte de probabilites brute (si l'env. existe)
+  attendu <- NULL
+  py <- path.expand("~/miniforge3/envs/nemeton-reconfort/bin/python")
+  script <- file.path(getwd(), "..", "..", "inst", "python", "reconfort")
+  if (file.exists(py) && file.exists(file.path(script, "mask_and_compress_rasters.py"))) {
+    out_py <- file.path(d, "py_proba.tif")
+    cmd <- sprintf("import sys; sys.path.insert(0, '%s'); import mask_and_compress_rasters as m; m.mask_rasters('%s', '%s', '%s', 'int16')",
+                   normalizePath(script), T1$probability_masked, msk, out_py)
+    st <- suppressWarnings(system2(py, c("-I", "-c", shQuote(cmd)), stdout = FALSE, stderr = FALSE))
+    if (identical(st, 0L) && file.exists(out_py)) {
+      attendu <- terra::values(terra::rast(out_py)); attendu[is.na(attendu)] <- 0
+    }
+  }
+  r <- .reconfort_natif_appliquer_masque(T1, msk)
+  cl <- terra::values(terra::rast(r$classif_masked))[, 1]
+  col <- rep(1:4, 6)
+  expect_true(all(cl[col > 2] %in% c(0, NA)))      # hors masque : 0
+  expect_true(all(cl[col <= 2] == 2))              # dans le masque : garde
+  # la carte brute n'est pas touchee : non nulle hors masque
+  expect_true(all(terra::values(terra::rast(r$classif))[, 1] == 2))
+  expect_true(all(terra::values(terra::rast(r$probability))[, 3] == 4))
+  if (!is.null(attendu)) {
+    obtenu <- terra::values(terra::rast(r$probability_masked)); obtenu[is.na(obtenu)] <- 0
+    expect_equal(unname(as.matrix(obtenu)), unname(as.matrix(attendu)))
+  }
+})
+
+test_that("natif de bout en bout : carte brute classee hors masque OSO, sorties masquees a 0", {
+  skip_if_terra_write_broken()
+  skip_if_not_installed("RSQLite")
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  withr::defer(DBI::dbDisconnect(con))
+  nc_mocks_pipeline(environment(), "T31TFN")
+  testthat::local_mocked_bindings(
+    ensure_reconfort_oso_mask = function(...) {
+      p <- tempfile(fileext = ".tif")
+      v <- rep(c(rep(1, 4), rep(0, 16)), 6)       # seules les 4 premieres colonnes dans le masque
+      terra::writeRaster(nc_raster(v, nr = 6, nc = 20), p, datatype = "INT1U")
+      p
+    })
+  res <- suppressWarnings(run_reconfort_dieback(
+    con = con, zone_id = 7L, cache_dir = withr::local_tempdir(), s2_year = 2025L,
+    tiles = "T31TFN", quiet = TRUE, moteur = "natif"))
+  brut <- terra::values(terra::rast(res$rasters$classif))[, 1]
+  mk <- terra::values(terra::rast(res$rasters$classif_masked))[, 1]
+  brut[is.na(brut)] <- 0; mk[is.na(mk)] <- 0
+  col <- rep(1:8, 6)
+  expect_true(all(brut > 0))                          # toute l'image classee
+  expect_true(all(mk[col <= 4] == brut[col <= 4]))    # dans le masque : identique
+  expect_true(all(mk[col > 4] == 0))                  # hors masque : 0
+})
+
+test_that("natif multi-tuiles : natif_tuiles/ nettoye apres assemblage", {
+  skip_if_terra_write_broken()
+  skip_if_not_installed("RSQLite")
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  withr::defer(DBI::dbDisconnect(con))
+  nc_mocks_pipeline(environment(), c("T31TFN", "T31TGN"))
+  res <- suppressWarnings(run_reconfort_dieback(
+    con = con, zone_id = 7L, cache_dir = withr::local_tempdir(), s2_year = 2025L,
+    tiles = c("T31TFN", "T31TGN"), quiet = TRUE, moteur = "natif"))
+  expect_false(dir.exists(file.path(res$workdir, "natif_tuiles")))
 })

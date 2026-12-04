@@ -1333,14 +1333,18 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
       final_natif <- file.path(workdir, "results",
                                sprintf("iota2_results_classif_labels-%s-S2_%s", label, s2_year),
                                "final")
+      # Carte BRUTE comme IOTA2 (decision de Pascal du 2026-12-04) : toute l'image dans
+      # l'empreinte, sans masque OSO ; le masque s'applique ensuite (etape ci-dessous).
       par_tuile <- lapply(seq_along(tiles), function(i) {
         ex_i <- extracted[basename(extracted) == tiles[[i]]]
-        if (!length(ex_i)) ex_i <- extracted[[i]]
+        if (length(ex_i) != 1L) {
+          cli::cli_abort("No single extracted directory for tile {.val {tiles[[i]]}}.")
+        }
         sc <- .reconfort_natif_scenes(ex_i)
         .reconfort_carte_natif(
           scenes = sc, modele = modele_rf,
           grille = .reconfort_natif_fichier_bande(sc$dossier[[1L]], "B2"),
-          masque_path = if (do_mask) mask_path else NULL,
+          masque_path = NULL,
           s2_year = s2_year, v_model = v_model,
           # Erosion de l'empreinte de 4 pixels comme IOTA2 ; l'option interne ne sert
           # qu'aux tests sur de minuscules grilles synthetiques.
@@ -1349,8 +1353,15 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
             file.path(workdir, "natif_tuiles", tiles[[i]]),
           quiet = quiet)
       })
+      names(par_tuile) <- tiles
       rasters_sc <- if (length(tiles) == 1L) par_tuile[[1L]] else
         .reconfort_natif_assembler(par_tuile, final_natif)
+      # Les cartes par tuile ne servent plus une fois la zone assemblee.
+      if (length(tiles) > 1L) {
+        unlink(file.path(workdir, "natif_tuiles"), recursive = TRUE, force = TRUE)
+      }
+      # Masque OSO : meme regle que l'etape de masquage d'IOTA2 (phase 7), deux moteurs.
+      if (do_mask) rasters_sc <- .reconfort_natif_appliquer_masque(rasters_sc, mask_path)
     }
     if (voie_sen2cor) {
       if (is.null(aoi)) {
@@ -1468,7 +1479,10 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     racine_scenes <- if (voie_natif) file.path(s2_dl_root, "extracted") else
       file.path(workdir, "S2_data")
     features_bundle <- if (voie_sen2cor) NA_character_ else tryCatch({
-      scenes <- .enumerate_reconfort_s2_scenes(racine_scenes)
+      # Natif : bornee aux tuiles du run (l'arbre `extracted/` peut en porter d'autres).
+      scenes <- if (voie_natif) {
+        do.call(c, lapply(file.path(racine_scenes, tiles), .enumerate_reconfort_s2_scenes))
+      } else .enumerate_reconfort_s2_scenes(racine_scenes)
       if (!length(scenes)) {
         cli::cli_warn("RECONFORT persist: no S2 scene enumerable under {.path {racine_scenes}} \u2014 pixel diagnostic skipped.")
         NA_character_
