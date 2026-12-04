@@ -49,7 +49,7 @@ nodata dans le **fichier**, pas dans le `raster:bands.nodata = 0` du STAC ; la l
 seulement (les tests synthétiques couvrent l'accrochage). (2) Une seule scène en baseline ≥ 04.00 (2019-03-16) :
 le décalage est mesuré sur elle seule ; le reste est couvert par les tests synthétiques. (3) Pile lue sur la copie
 locale 1 372 px, pas sur le flux `/vsicurl/`. (4) La règle du masque géométrique suit GDAL (centre de cellule) ;
-les cas de centre exactement sur le bord ne sont pas testés.
+les cas de centre exactement sur le bord sont couverts par 60 cas (`etape2_masque_geometrie`).
 
 ## Étape 2 — CRSWIR et masques par date (mission 152, 2026-12-04)
 
@@ -63,11 +63,11 @@ Calcul natif (`R/fordead_natif_masques.R`) à partir de la lecture de l'étape 1
 | `INVALID_INDEX_MASK` | 51 765 560 | 0 |
 | `INVALID_PIXEL_MASK` | 51 765 560 | 0 |
 | `STOP_MASK` | 51 765 560 | 0 |
-| `CRSWIR` (\|Δ\| > 1e-5) | 51 765 560 | 0 (NA différents : 0 ; **écart maximal 2,53e-7**) |
+| `CRSWIR` (identique après arrondi float32 ; non-finis comparés) | 51 765 560 | 0 (NA différents : 0 ; écart maximal avant arrondi 2,53e-7) |
 
 - **Écart de CRSWIR** : la couche de fordead est écrite en float32 (Float32 dans le GeoTIFF) alors que le calcul
   (et les masques de fordead, évalués en mémoire) est en float64 ; 2,53e-7 est l'arrondi float32 (≈ 6e-8 relatif
-  sur des valeurs ≤ 2 + marge), très en deçà de 1e-5.
+  sur des valeurs jusqu'à 9,39 : le CRSWIR n'est pas borné à 2, seul le masque l'exclut), très en deçà de 1e-5.
 - **Formule** : `.fordead_natif_crswir()` garde l'ordre d'opérations de la formule Python
   (`B11/(B8A+((B12-B8A)/(2185.7-864))*(1610.4-864))`), double précision ; division par zéro → ±Inf / NaN sans erreur
   (numpy), NA propagé. Distincte de `rust_cr_swir` de RECONFORT (constantes 864 / 1610,4 / 2185,7 contre les siennes,
@@ -82,8 +82,7 @@ Calcul natif (`R/fordead_natif_masques.R`) à partir de la lecture de l'étape 1
   test synthétique sur un triangle (calcul à la main) **et comparaison à rioxarray** : 300 cas aléatoires
   (rectangles et polygones tournés, bords sur multiples de 5 m), `mesures/etape2_masque_geometrie.py` (fordead
   2.1.1 : `clip_box` puis `rio.clip`) et `.R` : **300 cas, 0 différent, 94 540 cellules dont 22 370 à NaN, 0 cellule
-  différente** (fenêtre et masque). Limite : un centre de cellule exactement sur le bord du polygone n'est pas
-  cherché (cas où les deux règles pourraient différer).
+  différente** (fenêtre et masque). Le centre de cellule exactement sur le bord du polygone est couvert par 60 cas ; limite levée.
 - **Mesure** : `mesures/etape2_masques.R` (≈ 53 s), sortie brute `mesures/etape2_masques.tsv`. Rejouer : depuis la
   racine du dépôt, `Rscript specs/075-fordead-moteur-natif/mesures/etape2_masques.R`.
 - **Tests** : `tests/testthat/test-fordead-natif-masques.R` (synthétiques : formule à la main, division par zéro,
@@ -106,3 +105,61 @@ du Jura (0 désaccord) mais divergent pour une scène retraitée après le 2022-
   chaînes : « N0400 » (> « 04.00 » lexicographiquement) serait corrigée par fordead. Écart assumé et documenté ; il ne
   se produit pas avec les baselines que le catalogue STAC publie (« NN.NN »), mais le natif qui lirait le cache de
   nemeton (où la baseline n'est pas gardée) devra la fournir (étape 6).
+
+## Étape 3 — noyau par pixel (mission 153)
+
+Mesure : `mesures/etape3_noyau.R` (≈ 55 s ; lecture et masques natifs des étapes 1-2, CRSWIR en float64, apprentissage
+2017-01-01 → 2018-12-31, suivi 2019, 43 dates), sortie brute `mesures/etape3_noyau.tsv`. Rejouer : depuis la racine,
+`Rscript specs/075-fordead-moteur-natif/mesures/etape3_noyau.R [REFERENCE] [SORTIE] [r|rust|auto] [RELECTURE_F32]`.
+Pixels : 470 596 × 43 dates = 20 235 628 par couche. Résultat **avec `relecture_f32 = TRUE`** (seuils du § 7 tenus) :
+
+| Couche | Pixels différents | Écart max |
+|---|---|---|
+| `ANOMALY_FLAG`, `ANOMALY_COUNT`, `ANOMALY_CONFIRMED` | 0 | — |
+| `STOP_COUNT`, `STOP_CONFIRMED`, `CONSECUTIVE_DETECTIONS` | 0 | — |
+| `PREDICTION` | 0 | 0 (identique bit à bit) |
+| `DEVIATION` | 0 | 0 (identique bit à bit) |
+| `ANOMALY_INDEX` | 0 | 0 (identique bit à bit) |
+| coefficients (`fit/model.tif`, 5 bandes) | 0 (> 1e-5) | 8,21e-7 |
+| drapeaux à ±1e-5 du seuil | 0 comptés | — |
+
+NA différents : 0 partout. Repli R et Rust donnent **le même fichier de mesure** (`cmp` identique).
+
+**Ce que la mesure a appris (à ne pas perdre) : fordead ajuste et prédit sur des valeurs float32.** Sans
+`relecture_f32`, avec le CRSWIR float64 de la 152, le seuil tombe : 1 pixel de coefficients à 1,05e-5 (> 1e-5), 39 pixels
+de `PREDICTION` et 44 de `DEVIATION` jusqu'à 2,5e-5, et **2 drapeaux** différents (donc 2 `ANOMALY_COUNT`), tous deux à
+moins de 1e-5 du seuil (autorisés par le § 7, comptés). Cause : fordead écrit `CRSWIR` en float32 puis le relit pour
+ajuster le modèle (`fordead/config.py:340`) et relit le modèle float32 pour prédire ; sur les pixels mal conditionnés
+(coefficients jusqu'à ±25, annulations dans la somme harmonique) l'arrondi float32 de l'entrée change le résultat de
+1e-5 à 2,5e-5. Arrondir le CRSWIR (et les coefficients pour la prédiction) en float32 **avant** l'ajustement supprime
+tout écart. **Correction (relecture de la PR #760)** : la chaîne est float32 de bout en bout, **masques compris**. Dans fordead,
+chaque couche écrite est relue aussitôt (`export_layer` → `append_assets(update=True)` → `update_ds`,
+`workflow.py:258-428` ; liste `write` par défaut, `R/fordead_stac.R:155-190`) : CRSWIR relu en float32 **avant**
+`compute_masks` (`:492-541`), PREDICTION relue en float32, DEVIATION = CRSWIR f32 − PREDICTION f32 relue en float32,
+`ANOMALY_FLAG = DEVIATION > 0.16` sur cette DEVIATION. Le « masques calculés sur le float64 (acquis 152) » écrit
+d'abord ici était faux : l'erreur venait de la relecture de la 152. Avec `relecture_f32 = TRUE` le noyau arrondit
+CRSWIR, coefficients (pour prédire), PREDICTION et DEVIATION ; `etape3_noyau.R` calcule les masques sur le CRSWIR f32
+(`INVALID_INDEX_MASK` sur la valeur arrondie). Résultat : PREDICTION, DEVIATION, ANOMALY_INDEX **identiques bit à bit**,
+coefficients 8,21e-7 (float32 du modèle de référence), couches entières 0 différent. C'est le piège 3 étendu à toute la chaîne.
+Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'acceptation passent du double et exigent
+1e-8) ; **la chaîne de production (mission 155) doit appeler le noyau avec `relecture_f32 = TRUE` et des masques calculés sur le CRSWIR f32** pour équivaloir à fordead. Test de verrouillage : `test-fordead-natif-noyau-rust.R` (« relecture_f32 : chaîne float32 complète »), fichier d'acceptation inchangé.
+**Mémoire** : pic de 4,5 Go (`/usr/bin/time -v`, 686² × 110 dates, matrices entières en mémoire) ; la 155 lira par blocs.
+
+- **Ajustement** : équations normales 5 × 5 résolues par pixel (`np.linalg.solve` de `censored_lstsq`,
+  `modeling.py:236-372`), pas un QR ; `Nmin = max(Nmin, 5)`, un NA de CRSWIR est écarté (`skip_nan`) ; B05 > 700 en
+  apprentissage n'entre pas dans l'ajustement.
+- **Drapeau** : `DEVIATION > seuil` strict, NaN → FALSE (numpy), évalué même sous masque, donc un pixel non modélisé
+  (déviation NaN) décrémente son compteur (reste à 0) et un pixel masqué à drapeau levé garde un compteur inchangé.
+- **Compteurs** : v2, bornés à [0, 3] ; `Nmax` = 3 fixe, `nmax_anomaly` / `nmax_stop` ne sont pas des paramètres
+  (piège 9) ; statut d'anomalie non définitif, sol nu définitif (`definitive_stop = True`, `config.py:157-160`) ; le
+  suivi du sol nu d'un pixel non modélisé fonctionne.
+- **`CONSECUTIVE_DETECTIONS`** : uint8 comme fordead (255 + 1 → 0, comme numpy) ; testé sur 260 détections.
+- **Rust** : `src/rust/src/fordead.rs` (`rust_fordead_suivi`) porte le suivi récursif ; l'ajustement harmonique reste
+  en R. Forcer un moteur : argument `moteur = "r" | "rust" | "auto"`, ou `options(nemeton.rust = FALSE)` pour le repli R.
+  Test `tests/testthat/test-fordead-natif-noyau-rust.R` (identité stricte sur 400 pixels × 70 dates aléatoires avec
+  NA, masques et sol nu ; float32 ; uint8). **Gain mesuré : faible** (noyau complet 22,9 s Rust contre 25,7 s R sur le
+  Jura) : le temps est dans l'ajustement (résolution pixel par pixel) et les produits matriciels, restés en R. Reste
+  éventuellement à porter en Rust (suite) : `.fordead_ajuster_r()` (équations normales par pixel).
+- **Tests** : `tests/testthat/test-fordead-natif-noyau-acceptation.R` (testeur, 21 cas, copié tel quel) et
+  `test-fordead-natif-noyau-rust.R`. Non sélectionnés par `.claude/test-command` :
+  `devtools::test(filter = "fordead-natif")`.
