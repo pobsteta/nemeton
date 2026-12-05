@@ -120,7 +120,7 @@
   crs <- terra::crs(terra::rast(tous[1L]))
   # meme aller-retour que la voie Python : zone -> EPSG:4326 (GeoSeries) -> CRS des scenes
   geo <- sf::st_transform(sf::st_transform(sf::st_union(sf::st_geometry(aoi)), 4326), sf::st_crs(crs))
-  grille <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(tous), res = 10, geometrie = geo,
+  grille <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(tous, crs), res = 10, geometrie = geo,
                                        crs = crs)
   nx <- grille$nx; ny <- grille$ny
   lignes_par_bloc <- if (is.null(lignes_par_bloc)) .fordead_natif_lignes_budget(nx, nt) else

@@ -166,8 +166,9 @@ test_that("moteur = 'natif' : aucun appel Python, run_meta porte le moteur", {
   expect_match(meta$mention_moteur, "portage de FORDEAD 2.1.1", fixed = TRUE)
 })
 
-test_that("moteur : valeur inconnue refusee, defaut python", {
-  expect_identical(eval(formals(run_fordead_dieback)$moteur)[1], "python")
+test_that("moteur : valeur inconnue refusee, defaut natif", {
+  expect_identical(eval(formals(run_fordead_dieback)$moteur)[1], "natif")
+  expect_identical(eval(formals(run_fordead_dieback)$moteur)[2], "python")
   expect_error(run_fordead_dieback(con = NULL, zone_id = 1L, cache_dir = "x", moteur = "autre"),
                "should be one of")
 })

@@ -25,8 +25,20 @@
 
 # Bornes (xmin, ymin, xmax, ymax) de l'union des emprises des fichiers : emprise de sortie de
 # stackstac quand `bounds` n'est pas donne (stackstac/prepare.py:335-353).
-.fordead_natif_bornes_sources <- function(chemins) {
-  e <- lapply(chemins, function(f) as.vector(terra::ext(terra::rast(f))))
+# `crs` (optionnel) : CRS de sortie ; l'emprise d'un fichier d'un autre CRS est reprojetee par ses quatre
+# coins (`geom_utils.reproject_bounds`, stackstac/geom_utils.py:42-53) puis unie aux autres.
+.fordead_natif_bornes_sources <- function(chemins, crs = NULL) {
+  e <- lapply(chemins, function(f) {
+    r <- terra::rast(f)
+    b <- as.vector(terra::ext(r))
+    if (!is.null(crs) && !isTRUE(terra::same.crs(r, crs))) {
+      p <- cbind(c(b[["xmin"]], b[["xmin"]], b[["xmax"]], b[["xmax"]]),
+                 c(b[["ymax"]], b[["ymin"]], b[["ymin"]], b[["ymax"]]))
+      q <- terra::project(p, from = terra::crs(r), to = crs)
+      b <- c(xmin = min(q[, 1]), xmax = max(q[, 1]), ymin = min(q[, 2]), ymax = max(q[, 2]))
+    }
+    b
+  })
   c(xmin = min(vapply(e, `[[`, 0, "xmin")), ymin = min(vapply(e, `[[`, 0, "ymin")),
     xmax = max(vapply(e, `[[`, 0, "xmax")), ymax = max(vapply(e, `[[`, 0, "ymax")))
 }
@@ -83,8 +95,14 @@
 .fordead_natif_lire_bande <- function(chemin, grille, decalage = 0, echelle = 1,
                                       nodata = NULL, lignes_par_bloc = 256L) {
   r <- terra::rast(chemin)
+  # Bande dans un autre CRS que la grille (zone a cheval sur deux fuseaux UTM) : reprojection au plus
+  # proche voisin sur la grille cible, comme stackstac (WarpedVRT, resampling nearest, centres de
+  # cellules de la grille cible). Voir `.fordead_natif_lire_bande_reprojetee()`.
   if (!is.null(grille$crs) && !isTRUE(terra::same.crs(r, grille$crs))) {
-    cli::cli_abort("CRS de la bande different de la grille cible : reprojection non geree par la lecture native.")
+    out <- .fordead_natif_lire_bande_reprojetee(r, grille, lignes_par_bloc)
+    if (!is.null(nodata)) out[!is.na(out) & out == nodata] <- NA_real_
+    if (!is.null(grille$masque)) out[!grille$masque] <- NA_real_
+    return(out * echelle + decalage)
   }
   terra::readStart(r)
   on.exit(terra::readStop(r), add = TRUE)
@@ -116,6 +134,29 @@
   # masque de la geometrie (rio.clip) : cellules dont le centre sort du polygone -> NA
   if (!is.null(grille$masque)) out[!grille$masque] <- NA_real_
   out * echelle + decalage
+}
+
+# Lecture d'une bande d'un autre CRS : par blocs de lignes, la grille du bloc est reprojetee depuis la
+# source (GDAL warp, plus proche voisin, nodata du fichier -> NA). Retourne la matrice (ny x nx).
+.fordead_natif_lire_bande_reprojetee <- function(r, grille, lignes_par_bloc = 256L) {
+  out <- matrix(NA_real_, nrow = grille$ny, ncol = grille$nx)
+  for (i0 in seq(1L, grille$ny, by = lignes_par_bloc)) {
+    nr <- min(lignes_par_bloc, grille$ny - i0 + 1L)
+    y1 <- grille$y0 - (i0 - 1L) * grille$res
+    cible <- terra::rast(nrows = nr, ncols = grille$nx, xmin = grille$x0,
+                         xmax = grille$x0 + grille$nx * grille$res, ymin = y1 - nr * grille$res,
+                         ymax = y1, crs = grille$crs)
+    # emprise du bloc dans le CRS source : on ne lit que la fenetre utile
+    p <- terra::project(terra::as.polygons(cible, extent = TRUE), terra::crs(r))
+    e <- terra::ext(p)
+    marge <- 2 * max(terra::xres(r), terra::yres(r))
+    fen <- terra::intersect(terra::ext(e$xmin - marge, e$xmax + marge, e$ymin - marge, e$ymax + marge),
+                            terra::ext(r))
+    if (is.null(fen)) next
+    v <- terra::project(terra::crop(r, fen), cible, method = "near")
+    out[i0:(i0 + nr - 1L), ] <- terra::as.matrix(v, wide = TRUE)
+  }
+  out
 }
 
 # Lit les bandes d'UNE date (un dossier de scene contenant <bande>.tif) sur la grille :

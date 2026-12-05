@@ -25,7 +25,7 @@ run_fordead_dieback(
   progress_callback = NULL,
   cancel_path = NULL,
   source_s2 = NULL,
-  moteur = c("python", "natif")
+  moteur = c("natif", "python")
 )
 }
 \arguments{
@@ -131,11 +131,18 @@ phase reached. The Python subprocess is **not** force-killed
 entry is ignored as a stale leftover — the caller must delete it
 before each call. A `fordead:cancelled` progress event is emitted.}
 
-\item{moteur}{`"python"` (default, unchanged: FORDEAD through reticulate) or `"natif"`
-(spec 075: native R/Rust port of FORDEAD 2.1.1, no Python and no reticulate call; blocks
-of rows, same scenes, dates and threshold; output layers in the fordead format; `run_meta.json`
-carries `moteur = "natif"` and `mention_moteur = "portage de FORDEAD 2.1.1"`). The default does
-not change before the real-run trial (mission 156). Experimental.}
+\item{moteur}{`"natif"` (default since mission 156, spec 075 section 10 bis: native R/Rust port of
+FORDEAD 2.1.1, no Python and no reticulate call; blocks of rows, same scenes, dates and
+threshold; output layers in the fordead format; `run_meta.json` carries `moteur = "natif"` and
+`mention_moteur = "portage de FORDEAD 2.1.1"`) or `"python"` (FORDEAD itself through
+reticulate; still available, no deprecation warning). The default changed from `"python"` to
+`"natif"`: pass `moteur = "python"` to get the previous behaviour. Real-run trial on the Jura
+(470,596 pixels): classes, first-dieback dates and alerts identical between both engines.
+**Scenes in several CRSs** (an area straddling two UTM zones, e.g. the 6 deg E border: Jura,
+Vosges, Alps): the native engine takes the CRS of the first scene (by date) as the target grid and
+reprojects the bands of other CRSs onto it, nearest neighbour, on the cell centres of the target
+grid (as `stackstac.stack(epsg = ...)` does). The python engine does not handle this case (stackstac
+refuses mixed CRSs without `epsg=`).}
 
 \item{source_s2}{Sentinel-2 reflectance source (mission 096): `NULL`
 (default: nothing changes, same search, same cache, same outputs as before),
