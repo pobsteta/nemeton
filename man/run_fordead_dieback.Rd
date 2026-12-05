@@ -137,7 +137,10 @@ threshold; output layers in the fordead format; `run_meta.json` carries `moteur 
 `mention_moteur = "portage de FORDEAD 2.1.1"`) or `"python"` (FORDEAD itself through
 reticulate; still available, no deprecation warning). The default changed from `"python"` to
 `"natif"`: pass `moteur = "python"` to get the previous behaviour. Real-run trial on the Jura
-(470,596 pixels): classes, first-dieback dates and alerts identical between both engines.}
+(470,596 pixels): classes, first-dieback dates and alerts identical between both engines.
+**Limit**: the native engine does not reproject; if the scenes are not all in the same CRS
+(an area straddling two UTM zones, e.g. the 6 deg E border: Jura, Vosges, Alps), it stops early
+with an error naming the CRS found. Use `moteur = "python"` for such areas.}
 
 \item{source_s2}{Sentinel-2 reflectance source (mission 096): `NULL`
 (default: nothing changes, same search, same cache, same outputs as before),

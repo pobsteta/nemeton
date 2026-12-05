@@ -173,7 +173,7 @@ test_that("the orchestration tests never start a Python interpreter (audit 1.0)"
   helpers$.ensure_fordead_python <- function(env_name = "x", verbose = FALSE) fk$fd
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -299,7 +299,7 @@ test_that("fin de suivi NA acceptée et dates `Date` normalisées dès la valida
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
   # 1. Fin de suivi NA (« ouverte », documentée) : acceptée.
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con = make_fake_con(), zone_id = 1L, cache_dir = make_cache_dir(),
     dates_training   = c("2016-01-01", "2017-12-31"),
     dates_monitoring = c("2018-01-01", NA),
@@ -308,7 +308,7 @@ test_that("fin de suivi NA acceptée et dates `Date` normalisées dès la valida
   expect_true(is.na(seen[[1]]$mon[2]))
 
   # 2. Vecteurs `Date` : acceptés en entrée ET transmis en ISO texte.
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con = make_fake_con(), zone_id = 1L, cache_dir = make_cache_dir(),
     dates_training   = as.Date(c("2016-01-01", "2017-12-31")),
     dates_monitoring = as.Date(c("2018-01-01", "2018-12-31")),
@@ -319,7 +319,7 @@ test_that("fin de suivi NA acceptée et dates `Date` normalisées dès la valida
 
   # 3. Une fin illisible (≠ NA) reste refusée d'emblée.
   expect_error(
-    run_fordead_dieback(moteur = "python", 
+    run_fordead_dieback(moteur = "python",
       con = make_fake_con(), zone_id = 1L, cache_dir = make_cache_dir(),
       dates_training   = c("2016-01-01", "2017-12-31"),
       dates_monitoring = c("2018-01-01", "pas-une-date"),
@@ -343,7 +343,7 @@ test_that("l'élagage replace ne supprime pas les sorties d'un run plus récent 
   dir.create(ancien, recursive = TRUE)
   dir.create(recent, recursive = TRUE)
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con = make_fake_con(), zone_id = 1L, cache_dir = make_cache_dir(),
     mask_cache_dir   = mcd,
     dates_training   = c("2016-01-01", "2017-12-31"),
@@ -368,7 +368,7 @@ test_that("runs the 6 phases in order on the success path", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -406,7 +406,7 @@ test_that("a run without alert still calls the insert (pending purge); a failed 
       0L
     }
     testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
-    out <- run_fordead_dieback(moteur = "python", 
+    out <- run_fordead_dieback(moteur = "python",
       con              = make_fake_con(),
       zone_id          = 1L,
       cache_dir        = make_cache_dir(),
@@ -441,7 +441,7 @@ test_that("a failed post-process or alert insertion is not reported as success (
     }
     events <- list()
     testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
-    out <- run_fordead_dieback(moteur = "python", 
+    out <- run_fordead_dieback(moteur = "python",
       con               = make_fake_con(),
       zone_id           = 1L,
       cache_dir         = make_cache_dir(),
@@ -501,7 +501,7 @@ test_that("cooperative cancel stops the run after fit, before predict", {
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
   events <- list()
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -538,7 +538,7 @@ test_that("a stale cancel flag at entry is ignored; the FORDEAD run completes", 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
   expect_warning(
-    out <- run_fordead_dieback(moteur = "python", 
+    out <- run_fordead_dieback(moteur = "python",
       con              = make_fake_con(),
       zone_id          = 1L,
       cache_dir        = make_cache_dir(),
@@ -569,7 +569,7 @@ test_that("model bundle persist is best-effort: a failure warns, run succeeds", 
   # warning condition — project-wide convention); capture cli output.
   out  <- NULL
   msgs <- cli::cli_fmt(
-    out <- run_fordead_dieback(moteur = "python", 
+    out <- run_fordead_dieback(moteur = "python",
       con              = make_fake_con(),
       zone_id          = 1L,
       cache_dir        = make_cache_dir(),
@@ -607,7 +607,7 @@ test_that("persist phase writes the categorical dieback mask to mask_cache_dir",
 
   mask_dir <- tempfile("fordead-mask-")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 7L,
     cache_dir        = make_cache_dir(),
@@ -654,7 +654,7 @@ test_that("mask_cache_dir defaults to the 'fordead' sibling of cache_dir", {
   cache_dir <- file.path(root, "layers", "sentinel2")
   dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = cache_dir,
@@ -680,7 +680,7 @@ test_that("keep_output = TRUE runs FORDEAD inside the project cache", {
 
   mask_dir <- tempfile("fordead-mask-")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 3L,
     cache_dir        = make_cache_dir(),
@@ -708,7 +708,7 @@ test_that("propagates Python errors as status='error' with message", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -742,7 +742,7 @@ test_that("aborts when no scene falls in the training window (v0.25.7)", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -776,7 +776,7 @@ test_that("aborts when no scene falls in the monitoring window (v0.25.7)", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -804,7 +804,7 @@ test_that("aborts when ingest returns 0 scenes", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con       = make_fake_con(),
     zone_id   = 1L,
     cache_dir = make_cache_dir(),
@@ -835,7 +835,7 @@ test_that("progress_callback receives ordered fordead:* events for all 6 phases"
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -893,7 +893,7 @@ test_that("ingest phase propagates s2:* events verbatim to the user callback", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con      = make_fake_con(),
     zone_id  = 1L,
     cache_dir = make_cache_dir(),
@@ -942,7 +942,7 @@ test_that("persist phase re-inserts pixel alerts (Phase B)", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 42L,
     cache_dir        = make_cache_dir(),
@@ -977,7 +977,7 @@ test_that("progress_callback receives a 'fordead:error' event on failure", {
 
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
-  out <- run_fordead_dieback(moteur = "python", 
+  out <- run_fordead_dieback(moteur = "python",
     con              = make_fake_con(),
     zone_id          = 1L,
     cache_dir        = make_cache_dir(),
@@ -1017,7 +1017,7 @@ test_that("a buggy progress_callback does not abort the pipeline", {
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton")
 
   out <- suppressMessages(
-    run_fordead_dieback(moteur = "python", 
+    run_fordead_dieback(moteur = "python",
       con              = make_fake_con(),
       zone_id          = 1L,
       cache_dir        = make_cache_dir(),
@@ -1107,7 +1107,7 @@ test_that("FORDEAD completion message uses qty() (no 'Multiple quantities')", {
   testthat::local_mocked_bindings(!!!helpers, .package = "nemeton",
                                   .env = parent.frame())
   vu$cache <- make_cache_dir()
-  vu$out <- run_fordead_dieback(moteur = "python", 
+  vu$out <- run_fordead_dieback(moteur = "python",
     con = make_fake_con(), zone_id = 1L, cache_dir = vu$cache,
     dates_training = c("2016-01-01", "2017-12-31"),
     dates_monitoring = c("2018-01-01", "2018-12-31"),

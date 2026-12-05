@@ -192,3 +192,25 @@
   eclater(f_inv, "INVALID_PIXEL_MASK", seq_len(nt), TRUE)
   list(grille = grille, dates = dates, n_dates = nt, n_suivi = ns, lignes_par_bloc = lignes_par_bloc)
 }
+
+# Garde de la voie native : toutes les dates doivent avoir le meme CRS (la lecture native ne reprojette
+# pas, `.fordead_natif_lire_bande()`). Detectee ici, sur les en-tetes de la premiere bande de chaque
+# date, avant toute lecture lourde. Une zone a cheval sur deux fuseaux UTM (6 deg E) peut changer de
+# fuseau d'une date a l'autre (`.fordead_mosaic_same_date()` garde la scene la plus etendue).
+.fordead_natif_verifier_crs <- function(items) {
+  if (length(items) < 2L) return(invisible(TRUE))
+  crs <- vapply(items, function(s) {
+    r <- terra::rast(s$band_paths[[1L]])
+    d <- terra::crs(r, describe = TRUE)
+    if (!is.na(d$code) && nzchar(d$code)) paste0(d$authority, ":", d$code) else terra::crs(r, proj = TRUE)
+  }, character(1))
+  trouves <- unique(crs)
+  if (length(trouves) > 1L) {
+    cli::cli_abort(c(
+      "The native FORDEAD engine needs all scenes in the same CRS, found {length(trouves)}: {.val {trouves}}.",
+      i = "The area probably straddles two UTM zones; the native reading does not reproject.",
+      i = "Use {.code moteur = \"python\"}, which reprojects."
+    ), class = "nemeton_fordead_natif_crs")
+  }
+  invisible(TRUE)
+}

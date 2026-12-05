@@ -63,7 +63,7 @@ test_that("FORDEAD 2.x pipeline runs end-to-end on a registered zone and emits A
   cache_dir <- Sys.getenv("NEMETON_FORDEAD_TEST_CACHE_DIR")
   out_dir   <- withr::local_tempdir()
 
-  res <- run_fordead_dieback(moteur = "python", 
+  res <- run_fordead_dieback(moteur = "python",
     con              = con,
     zone_id          = zone_id,
     cache_dir        = cache_dir,
@@ -97,7 +97,7 @@ test_that("FORDEAD 2.x reports a clear error when zone_id is unknown", {
 
   # Use a deliberately-impossible zone id. The pipeline must surface a
   # typed error via .get_zone_aoi(), never an opaque Python crash.
-  res <- run_fordead_dieback(moteur = "python", 
+  res <- run_fordead_dieback(moteur = "python",
     con        = con,
     zone_id    = 999999L,
     cache_dir  = cache_dir,
