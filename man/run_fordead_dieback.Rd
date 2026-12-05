@@ -138,15 +138,18 @@ threshold; output layers in the fordead format; `run_meta.json` carries `moteur 
 reticulate; still available, no deprecation warning). The default changed from `"python"` to
 `"natif"`: pass `moteur = "python"` to get the previous behaviour. Real-run trial on the Jura
 (470,596 pixels): classes, first-dieback dates and alerts identical between both engines.
-**Grid CRS** (mission 162): the native engine fixes the grid CRS from the area, not from the
-scenes: northern UTM zone of the centre of the area's bounding box (EPSG 326NN, zone =
-`floor((lon + 180) / 6) + 1`), so the same area always gets the same grid whatever the dates.
-Bands of another CRS are reprojected onto it, nearest neighbour, on the cell centres (exact PROJ
-transform; `stackstac.stack(epsg = ...)` uses GDAL's approximate transformer, tolerance 0.125 px,
-so a pixel close to a source-cell edge may differ). No change for an area whose scenes all lie in
-the zone of its centre (Jura). An area straddling 6 deg E whose scenes are all in 31T but whose
-centre lies in zone 32 is entirely reprojected. The python engine does not handle mixed CRSs
-(stackstac refuses them without `epsg=`).}
+**Grid CRS** (mission 162): if all the retained scenes (training and monitoring) share one CRS,
+the grid takes that CRS (no reprojection: same behaviour as before mission 160 and as the python
+engine, e.g. the Jura, all in T31TGM, even though its centre is at 6.08 deg E). If the CRSs are
+mixed (area straddling the 6 deg E border), the grid takes the northern UTM zone of the centre of
+the area's bounding box (EPSG 326NN, zone = `floor((lon + 180) / 6) + 1`), so it no longer
+depends on which scene comes first, and bands of other CRSs are reprojected onto it, nearest
+neighbour, on the cell centres (exact PROJ transform; `stackstac.stack(epsg = ...)` uses GDAL's
+approximate transformer, tolerance 0.125 px, so a pixel close to a source-cell edge may differ).
+Limit: an area that is almost always in one zone changes grid if one period contains a scene of
+the other zone. Southern hemisphere and UTM exceptions (32V, 31X-37X) are not handled
+(outside France). The python engine does not handle mixed CRSs (stackstac refuses them without
+`epsg=`).}
 
 \item{source_s2}{Sentinel-2 reflectance source (mission 096): `NULL`
 (default: nothing changes, same search, same cache, same outputs as before),
