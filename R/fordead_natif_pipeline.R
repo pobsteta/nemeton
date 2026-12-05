@@ -93,6 +93,49 @@
   r
 }
 
+#' Fuseau UTM nord du centre de la zone (CRS de repli de la grille native)
+#'
+#' Le centre est celui de l'emprise de la zone en EPSG:4326 (milieu de la boite, independant de la
+#' forme du polygone). Fuseau = `floor((lon + 180) / 6) + 1` (1 a 60), hemisphere nord, EPSG
+#' `32600 + fuseau`. Hors perimetre, non traite (zone hors France) : hemisphere sud (EPSG 327NN) et
+#' exceptions UTM (32V en Norvege, 31X-37X au Svalbard).
+#'
+#' @param aoi `sf`/`sfc` (n'importe quel CRS ; sans CRS : EPSG:4326 suppose).
+#' @return Chaine `"EPSG:326NN"`.
+#' @noRd
+.fordead_natif_crs_zone <- function(aoi) {
+  g <- sf::st_geometry(aoi)
+  if (is.na(sf::st_crs(g))) sf::st_crs(g) <- 4326
+  bb <- sf::st_bbox(sf::st_transform(sf::st_union(g), 4326))
+  lon <- (unname(bb["xmin"]) + unname(bb["xmax"])) / 2
+  zone <- min(60L, max(1L, as.integer(floor((lon + 180) / 6)) + 1L))
+  paste0("EPSG:", 32600L + zone)
+}
+
+#' CRS de la grille native (mission 162)
+#'
+#' Regle : si toutes les scenes retenues (apprentissage et suivi, toutes bandes) ont le meme CRS, la
+#' grille prend ce CRS (aucune reprojection : comportement d'avant la mission 160 et de la voie python) ;
+#' si les CRS sont melanges, la grille prend le fuseau UTM du centre de la zone
+#' (`.fordead_natif_crs_zone()`), donc la meme grille quelle que soit la premiere scene. Limite : une
+#' zone presque toujours d'un seul fuseau change de grille si une periode contient une scene de l'autre
+#' fuseau.
+#'
+#' @param chemins Chemins de toutes les bandes de toutes les scenes retenues.
+#' @param aoi Zone (voir `.fordead_natif_crs_zone()`).
+#' @return Liste : `crs` (WKT de la scene si uniforme, sinon `"EPSG:326NN"`), `melange` (logique).
+#' @noRd
+.fordead_natif_crs_grille <- function(chemins, aoi) {
+  crs0 <- NULL; melange <- FALSE
+  for (f in chemins) {
+    c1 <- terra::crs(terra::rast(f))
+    if (is.null(crs0)) { crs0 <- c1; next }
+    if (!isTRUE(terra::same.crs(crs0, c1))) { melange <- TRUE; break }
+  }
+  if (melange) list(crs = .fordead_natif_crs_zone(aoi), melange = TRUE)
+  else list(crs = crs0, melange = FALSE)
+}
+
 #' Moteur natif : lit, calcule et ecrit les couches de fordead, par blocs de lignes
 #'
 #' @param items Resultat de `.fordead_natif_scenes()`, deja restreint aux fenetres d'apprentissage et
@@ -117,7 +160,9 @@
     cli::cli_abort("The native engine needs at least one training date and one monitoring date.")
   }
   tous <- unlist(lapply(items, function(s) s$band_paths[.FORDEAD_NATIF_BANDES]), use.names = FALSE)
-  crs <- terra::crs(terra::rast(tous[1L]))
+  # CRS uniforme des scenes si elles en ont toutes le meme ; sinon fuseau UTM du centre de la zone
+  # (mission 162) : la grille ne depend plus de la premiere scene
+  crs <- .fordead_natif_crs_grille(tous, aoi)$crs
   # meme aller-retour que la voie Python : zone -> EPSG:4326 (GeoSeries) -> CRS des scenes
   geo <- sf::st_transform(sf::st_transform(sf::st_union(sf::st_geometry(aoi)), 4326), sf::st_crs(crs))
   grille <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(tous, crs), res = 10, geometrie = geo,

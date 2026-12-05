@@ -356,6 +356,18 @@ fordead sur la référence (110 dates, 0 différence) reste celle de l'étape 5.
 - **Mesure** : bande synthétique 32632 (17 x 18 px) sur une grille 32631 de 12 x 12 px à 5,95° E ; référence stackstac
   (`epsg=32631, bounds=<grille>, snap_bounds=False, xy_coords="center", rescale=False`) : **0 pixel différent**, y compris une
   variante à source partielle (57 NA aux bords, identiques). Valeurs écrites en dur dans `test-fordead-natif-lecture.R`.
+- **CRS de la grille (mission 162, décision de Pascal du 2026-12-05)** : règle exacte (`.fordead_natif_crs_grille()`) :
+  si **toutes** les scènes retenues (apprentissage et suivi, toutes bandes) ont le même CRS, la grille prend ce CRS, sans
+  reprojection (comportement d'avant la 160 et de python ; Jura : toutes en T31TGM, grille identique alors que le centre de
+  la zone est à 6,08° E, vérifié par test) ; si les CRS sont **mélangés**, la grille prend le fuseau UTM nord du centre de
+  la zone (`.fordead_natif_crs_zone()` : milieu de l'emprise en EPSG:4326, `floor((lon + 180) / 6) + 1`, EPSG 32600 + zone),
+  donc la même grille quelle que soit la première scène. (Une première version de la 162, fuseau du centre en toutes
+  circonstances, reprojetait tout le Jura : écartée à la relecture.) **Limite** : une zone presque toujours d'un seul
+  fuseau change de grille si une période contient une scène de l'autre fuseau. **Non traité** (hors France, non codé) :
+  hémisphère sud (EPSG 327NN) et exceptions UTM (32V en Norvège, 31X-37X au Svalbard).
+- **Précision de la reprojection** : la reprojection native est exacte (PROJ, centre de cellule) ; stackstac emploie la
+  transformation approchée de GDAL (tolérance 0,125 px), donc un pixel proche d'un bord de cellule source peut différer de
+  `stackstac(epsg=)`. Les 0 pixel d'écart ci-dessous valent pour les deux cas synthétiques mesurés.
 - **Pas d'essai python/natif possible sur une zone à deux fuseaux** : la voie python échoue sur ce cas ; le critère de
   comparaison « python contre natif » du § 7 ne peut s'appliquer qu'aux dates d'un seul fuseau (déjà fait : Jura, 91 alertes).
 
