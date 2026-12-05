@@ -530,7 +530,7 @@ R/utils_i18n.R                → Traductions FR/EN (liste TRANSLATIONS, source 
 <li>
 <strong>Démarrage du cycle dev</strong> : bumper DESCRIPTION → <code>AAAA.M.N.9000</code>. NEWS.md et CITATION.cff <strong>restent</strong> sur <code>AAAA.M.N</code> (la dernière release).</li>
 <li>
-<strong>Pendant le dev</strong> : DESCRIPTION reste <code>AAAA.M.N.9000</code>.</li>
+<strong>Pendant le dev</strong> : DESCRIPTION reste <code>AAAA.M.N.9000</code> ; jamais <code>.9001</code>, <code>.9002</code>, etc. : le suffixe <code>.9000</code> est réservé au développement (règle de Pascal du 2026-12-05, commune à tous les projets).</li>
 <li>
 <strong>Release suivante</strong> : poser la version stable du jour (<code>AAAA.M.(N+1)</code> dans le même mois, <code>AAAA.M'.1</code> un autre mois) dans DESCRIPTION <strong>et</strong> NEWS <strong>et</strong> CITATION, merger.</li>
 </ul><p><code>release.yml</code> <strong>ignore</strong> les versions <code>.9000+</code> (gate « stable only »), et le garde-fou <code>version-consistency</code> <strong>saute</strong> quand DESCRIPTION est en cycle dev (il ne compare DESCRIPTION = NEWS = CITATION que pour une version stable à trois composantes). Un push de cycle dev ne déclenche donc ni release ni échec CI.</p>
