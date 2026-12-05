@@ -172,23 +172,3 @@ test_that("moteur : valeur inconnue refusee, defaut natif", {
   expect_error(run_fordead_dieback(con = NULL, zone_id = 1L, cache_dir = "x", moteur = "autre"),
                "should be one of")
 })
-
-test_that("natif : CRS differents entre dates -> arret precoce, message clair vers moteur = 'python'", {
-  skip_if_not_installed("terra")
-  d <- withr::local_tempdir()
-  fait <- function(nom, crs) {
-    f <- file.path(d, paste0(nom, ".tif"))
-    terra::writeRaster(terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 20, ymin = 0, ymax = 20,
-                                   crs = crs, vals = 1), f)
-    f
-  }
-  a <- fait("a", "EPSG:32631"); b <- fait("b", "EPSG:32632"); c2 <- fait("c", "EPSG:32631")
-  items <- function(...) lapply(c(...), function(p) list(band_paths = c(B02 = p)))
-  expect_true(.fordead_natif_verifier_crs(items(a, c2)))
-  expect_true(.fordead_natif_verifier_crs(items(a)))
-  err <- expect_error(.fordead_natif_verifier_crs(items(a, b, c2)), class = "nemeton_fordead_natif_crs")
-  msg <- cli::ansi_strip(conditionMessage(err))
-  expect_match(msg, "EPSG:32631", fixed = TRUE)
-  expect_match(msg, "EPSG:32632", fixed = TRUE)
-  expect_match(msg, "moteur = \"python\"", fixed = TRUE)
-})

@@ -93,10 +93,11 @@ test_that("une date a la fois, ordre chronologique, 6 bandes par defaut", {
   expect_equal(vapply(res, `[[`, 0, "v"), c(1500, 500))
 })
 
-test_that("CRS different de la grille : erreur explicite", {
+test_that("CRS different de la grille : plus d'erreur, la bande est reprojetee (mission 160)", {
   f <- fn_bande(1:4, nr = 2, nc = 2, res = 10)
   g <- .fordead_natif_grille(700000, 5100000, 10, 2, 2, crs = "EPSG:2154")
-  expect_error(.fordead_natif_lire_bande(f, g), "CRS")
+  expect_no_error(m <- .fordead_natif_lire_bande(f, g))
+  expect_equal(dim(m), c(2L, 2L))
 })
 
 # --- grille d'arrivee calculee comme fordead : snapped_bounds + clip_box + clip ------------------
@@ -149,4 +150,71 @@ test_that("piege 4 : COG 20 m decale d'un demi-pixel (10 m) puis de 5 m, lu sur 
 
 test_that("decalage BOA : comparaison numerique, independante de la locale", {
   expect_identical(.fordead_natif_decalage_boa(c("10.00", "9.99", "abc")), c(-1000, -1000, 0))
+})
+
+# ---- Reprojection native (mission 160) : bande dans un autre fuseau UTM que la grille cible ----
+# Reference : stackstac (`stack(epsg = 32631, resolution = 10, bounds = <grille>, snap_bounds = FALSE,
+# xy_coords = "center", rescale = FALSE)`, plus proche voisin) sur la meme bande 32632, calculee UNE FOIS
+# (mission 160) puis ecrite en dur : pas de Python en CI. Ecart mesure : 0.
+# NB : stackstac refuse seul des items de CRS differents sans `epsg=` (prepare.py:195-202) ; la
+# reference fixe donc epsg = CRS du premier item, la regle du natif.
+fn_zone_deux_fuseaux <- function(env = parent.frame()) {
+  pt <- terra::project(cbind(5.95, 46.5), from = "EPSG:4326", to = "EPSG:32631")
+  x0 <- floor(pt[1] / 10) * 10; y0 <- floor(pt[2] / 10) * 10
+  e <- terra::ext(terra::project(terra::as.polygons(terra::ext(x0, x0 + 120, y0 - 120, y0),
+                                                    crs = "EPSG:32631"), "EPSG:32632"))
+  bx0 <- floor(e$xmin / 10) * 10 - 20; by1 <- ceiling(e$ymax / 10) * 10 + 20
+  nxb <- ceiling((e$xmax - bx0) / 10) + 2; nyb <- ceiling((by1 - e$ymin) / 10) + 2
+  b <- terra::rast(nrows = nyb, ncols = nxb, xmin = bx0, xmax = bx0 + nxb * 10,
+                   ymin = by1 - nyb * 10, ymax = by1, crs = "EPSG:32632",
+                   vals = 100 + (seq_len(nxb * nyb) * 37) %% 4900)
+  f <- withr::local_tempfile(fileext = ".tif", .local_envir = env)
+  terra::writeRaster(b, f, datatype = "INT2U", NAflag = 0)
+  # variante qui ne couvre qu'une partie de la grille (bords -> NA)
+  b2 <- terra::crop(b, terra::ext(bx0 + 60, bx0 + nxb * 10, by1 - nyb * 10, by1 - 50))
+  f2 <- withr::local_tempfile(fileext = ".tif", .local_envir = env)
+  terra::writeRaster(b2, f2, datatype = "INT2U", NAflag = 0)
+  list(x0 = x0, y0 = y0, f = f, f2 = f2,
+       grille = .fordead_natif_grille(x0, y0, 10, 12, 12, crs = "EPSG:32631"))
+}
+
+test_that("reprojection native : bande 32632 sur grille 32631 = stackstac (plus proche voisin), ecart 0", {
+  skip_if_not_installed("terra")
+  z <- fn_zone_deux_fuseaux()
+  attendu <- matrix(c(
+    2135,2172,2209,2246,2283,2320,2357,2394,2431,3097,3134,3171,2764,2801,2838,2875,2912,2949,2986,3023,3060,3726,3763,3800,3393,3430,3467,3504,3541,3578,3615,3652,3689,4355,4392,4429,4022,4059,4096,4133,4170,4207,4244,4281,4318,4984,121,158,4651,4688,4725,4762,4799,4836,4873,4910,4947,713,750,787,380,417,454,491,528,528,565,602,639,1305,1342,1379,972,1009,1046,1083,1120,1157,1194,1231,1268,1934,1971,2008,1601,1638,1675,1712,1749,1786,1823,1860,1897,2563,2600,2637,2230,2267,2304,2341,2378,2415,2452,2489,2526,2563,3229,3266,2859,2896,2933,2970,3007,3044,3081,3118,3155,3192,3858,3895,3488,3525,3562,3599,3636,3673,3710,3747,3784,3821,4487,4524,4117,4154,4191,4228,4265,4302,4339,4376,4413,4450,216,253
+  ), 12, 12, byrow = TRUE)
+  expect_identical(.fordead_natif_lire_bande(z$f, z$grille), attendu)
+  # decalage applique apres la reprojection, comme pour une bande dans le CRS de la grille
+  expect_identical(.fordead_natif_lire_bande(z$f, z$grille, decalage = -1000), attendu - 1000)
+  # blocs de lignes : meme resultat quelle que soit la taille de bloc
+  expect_identical(.fordead_natif_lire_bande(z$f, z$grille, lignes_par_bloc = 5L), attendu)
+})
+
+test_that("reprojection native : source partielle -> NA aux bords comme stackstac, masque applique", {
+  skip_if_not_installed("terra")
+  z <- fn_zone_deux_fuseaux()
+  attendu <- matrix(c(
+    NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,3726,3763,3800,NA,NA,NA,3504,3541,3578,3615,3652,3689,4355,4392,4429,NA,NA,NA,4133,4170,4207,4244,4281,4318,4984,121,158,NA,NA,NA,4762,4799,4836,4873,4910,4947,713,750,787,NA,NA,NA,491,528,528,565,602,639,1305,1342,1379,NA,NA,NA,NA,1120,1157,1194,1231,1268,1934,1971,2008,NA,NA,NA,NA,1749,1786,1823,1860,1897,2563,2600,2637,NA,NA,NA,NA,2378,2415,2452,2489,2526,2563,3229,3266,NA,NA,NA,NA,3007,3044,3081,3118,3155,3192,3858,3895,NA,NA,NA,NA,3636,3673,3710,3747,3784,3821,4487,4524,NA,NA,NA,NA,4265,4302,4339,4376,4413,4450,216,253
+  ), 12, 12, byrow = TRUE)
+  m <- .fordead_natif_lire_bande(z$f2, z$grille)
+  expect_equal(m, attendu)
+  expect_equal(sum(is.na(m)), 57L)
+  g <- z$grille; g$masque <- matrix(FALSE, 12, 12); g$masque[3:4, 3:4] <- TRUE
+  expect_equal(sum(!is.na(.fordead_natif_lire_bande(z$f, g))), 4L)
+})
+
+test_that("bornes des sources : l'emprise d'un autre CRS est reprojetee par ses 4 coins (stackstac)", {
+  skip_if_not_installed("terra")
+  z <- fn_zone_deux_fuseaux()
+  r <- terra::rast(z$f)
+  b <- .fordead_natif_bornes_sources(z$f, crs = "EPSG:32631")
+  coins <- terra::project(cbind(c(rep(terra::xmin(r), 2), rep(terra::xmax(r), 2)),
+                                c(terra::ymax(r), terra::ymin(r), terra::ymin(r), terra::ymax(r))),
+                          from = "EPSG:32632", to = "EPSG:32631")
+  expect_equal(unname(b[c("xmin", "ymin", "xmax", "ymax")]),
+               c(min(coins[, 1]), min(coins[, 2]), max(coins[, 1]), max(coins[, 2])))
+  # sans CRS demande : emprise brute
+  expect_equal(unname(.fordead_natif_bornes_sources(z$f)[c("xmin", "xmax")]),
+               c(terra::xmin(r), terra::xmax(r)))
 })
