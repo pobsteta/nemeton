@@ -371,11 +371,13 @@ NULL
 #' res$rasters
 #' }
 #'
-#' @param moteur `"python"` (default, unchanged: FORDEAD through reticulate) or `"natif"`
-#'   (spec 075: native R/Rust port of FORDEAD 2.1.1, no Python and no reticulate call; blocks
-#'   of rows, same scenes, dates and threshold; output layers in the fordead format; `run_meta.json`
-#'   carries `moteur = "natif"` and `mention_moteur = "portage de FORDEAD 2.1.1"`). The default does
-#'   not change before the real-run trial (mission 156). Experimental.
+#' @param moteur `"natif"` (default since mission 156, spec 075 section 10 bis: native R/Rust port of
+#'   FORDEAD 2.1.1, no Python and no reticulate call; blocks of rows, same scenes, dates and
+#'   threshold; output layers in the fordead format; `run_meta.json` carries `moteur = "natif"` and
+#'   `mention_moteur = "portage de FORDEAD 2.1.1"`) or `"python"` (FORDEAD itself through
+#'   reticulate; still available, no deprecation warning). The default changed from `"python"` to
+#'   `"natif"`: pass `moteur = "python"` to get the previous behaviour. Real-run trial on the Jura
+#'   (470,596 pixels): classes, first-dieback dates and alerts identical between both engines.
 #' @param source_s2 Sentinel-2 reflectance source (mission 096): `NULL`
 #'   (default: nothing changes, same search, same cache, same outputs as before),
 #'   `"theia"` (MAJA, THEIA STAC catalogue, cache `<cache_dir>_theia`) or
@@ -409,7 +411,7 @@ run_fordead_dieback <- function(con,
                                 progress_callback = NULL,
                                 cancel_path = NULL,
                                 source_s2 = NULL,
-                                moteur = c("python", "natif")) {
+                                moteur = c("natif", "python")) {
   t0 <- Sys.time()
   moteur <- match.arg(moteur)
   natif <- identical(moteur, "natif")

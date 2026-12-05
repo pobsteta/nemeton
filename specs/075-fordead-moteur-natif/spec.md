@@ -330,6 +330,11 @@ L'application reçoit un brief (`specs/075-…/brief-nemetonshiny.md`, jamais d'
 `nemetonshiny`). Si la mesure montre que le seuil 1e-5 ne tient pas, on revient à Pascal avec les
 chiffres avant de toucher au seuil (décision Q2).
 
+**Fait (mission 156, 2026-12-05).** Essai nemeton sur le Jura, deux fois : classes, dates et 91 alertes identiques
+(`equivalence.md`, rapport (iv)). Le défaut est désormais `moteur = c("natif", "python")` ; `moteur = "python"` reste disponible,
+sans avertissement de dépréciation ; nom affiché « portage de FORDEAD 2.1.1 ». Le natif est plus lent de bout en bout à
+cache plein sur cette zone (182 s contre 148 s), plus bas en mémoire ; la cause n'est pas mesurée.
+
 *Proposition à soumettre à Pascal au moment du retrait, **hors décision** :* retirer
 `R/fordead_python.R`, `inst/python/requirements.txt` et le virtualenv au premier terme atteint entre
 3 mois de dépréciation (spec 057 § 8) et l'absence d'appelant dans `nemetonshiny` et
