@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.4.9000 (development)
+
 ## nemeton 2026.12.4 (2026-12-05)
 
 Resume : les moteurs natifs (R et Rust, sans Python ni IOTA2) deviennent
