@@ -156,7 +156,8 @@ STAC `ItemCollection` over local hrefs, and runs FORDEAD `fit()` +
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  progress_callback <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cancel_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  moteur <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"python"</span>, <span class="st">"natif"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -300,6 +301,14 @@ phase reached. The Python subprocess is **not** force-killed
 (reticulate has no reliable interrupt). A flag already present at
 entry is ignored as a stale leftover — the caller must delete it
 before each call. A `fordead:cancelled` progress event is emitted.</p></dd>
+
+
+<dt id="arg-moteur">moteur<a class="anchor" aria-label="anchor" href="#arg-moteur"></a></dt>
+<dd><p>`"python"` (default, unchanged: FORDEAD through reticulate) or `"natif"`
+(spec 075: native R/Rust port of FORDEAD 2.1.1, no Python and no reticulate call; blocks
+of rows, same scenes, dates and threshold; output layers in the fordead format; `run_meta.json`
+carries `moteur = "natif"` and `mention_moteur = "portage de FORDEAD 2.1.1"`). The default does
+not change before the real-run trial (mission 156). Experimental.</p></dd>
 
 
 <dt id="arg-source-s-">source_s2<a class="anchor" aria-label="anchor" href="#arg-source-s-"></a></dt>

@@ -2,6 +2,27 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD, etape 5 :
+  `run_fordead_dieback(moteur = "natif")`, lecture et calcul par blocs**
+  (mission 155, spec 075 section 8). Nouvel argument
+  `moteur = c("python", "natif")` (defaut `"python"` **inchange** ; la
+  voie Python reste intacte, bascule decidee apres l’essai reel, mission
+  156). Avec `"natif"` : aucun appel Python ni reticulate, memes scenes,
+  dates et seuil, lecture/masques/noyau/ecriture par blocs de lignes
+  (`R/fordead_natif_pipeline.R`, pic memoire independant de la taille de
+  la zone), `run_meta.json` avec `moteur = "natif"` et « portage de
+  FORDEAD 2.1.1 ». Sorties reduites aux couches lues par nemeton
+  (`CONSECUTIVE_DETECTIONS`, `STOP_CONFIRMED`, `ANOMALY_INDEX` a la
+  derniere date seulement). `CONSECUTIVE_DETECTIONS` a 255 relu NA comme
+  fordead. Mesure sur le Jura (`mesures/etape5_pipeline.R`) : classes et
+  dates a 0 difference, blocs de 64 lignes 137,6 s / 1,53 Go, 256 lignes
+  120,1 s / 3,34 Go (pic proportionnel a lignes x largeur x dates) ; la
+  date de premier deperissement se calcule par blocs et la taille de
+  bloc vient d’un budget en pixels x dates
+  (`.fordead_natif_lignes_budget()`), copies du noyau reduites ;
+  decalage BOA : meme regle nemeton que la voie python. Pas de bump de
+  version (argument experimental, defaut inchange).
+
 - **docs: RECONFORT natif, l’int16 de la serie interpolee examine**
   (mission 158, spec 074). Lecture du code d’IOTA2
   (`sensors/sentinel2.py`) : les bandes reechantillonnees sont bien

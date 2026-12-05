@@ -17604,9 +17604,43 @@ separee de la voie Python (le choix du moteur est a la 155) ;
 NaN) laisse au noyau, signale dans `equivalence.md`. Etape suivante :
 mission 155 (`run_fordead_dieback(moteur = )`, lecture par blocs).
 
-**Journal** — *2026-12-04* (mission 158, branche `mission/158`) : spec
-074, int16 de la serie interpolee. Lecture d’IOTA2 : bandes int16 par
-date avant l’interpolation (fidele), serie interpolee non convertie
+**Journal** — *2026-12-04* (mission 155, branche `mission/155`) : spec
+075 etape 5. `R/fordead_natif_pipeline.R` (scenes -\> couches fordead
+par blocs de lignes, ecriture par `writeStart`, eclatement une couche a
+la fois) et `moteur = c("python", "natif")` dans
+[`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md)
+(defaut `"python"` inchange, aucun appel Python en natif, test qui les
+fait echouer). Sorties reduites (3 couches a la derniere date). Test :
+blocs de 1, 4 et 1000 lignes identiques. Choix (delegation du
+2026-11-18) : bloc 128 lignes par defaut, option interne ;
+`python_env = NA` et `fordead_version = "2.1.1"` pour le natif ; NEWS
+sans bump de version ; 255 de `CONSECUTIVE_DETECTIONS` ecrit comme
+fordead (relu NA), bouclage suivant documente comme ecart connu. Mesure
+Jura non lancee (charge 6, `commun.sh` absent) : commande dans
+`mesures/etape5_pipeline.R`. Etape suivante : mesure par
+l’orchestrateur, puis mission 156 (essai reel sur base).
+
+**Journal** — *2026-12-04* (mission 155, reprise 1 apres relecture de la
+PR \#763) : `.compute_first_dieback_date_natif()` lit par blocs de
+lignes (plus de pile entiere en memoire), bloc par defaut 64, test blocs
+= sans blocs ; zone passee par EPSG:4326 comme la voie python ;
+`equivalence.md` : decalage BOA = regle nemeton pour tous les moteurs
+(decision seconde de Pascal, trace de la premiere), mesures 64/256
+lignes et TSV versionnes, limites (CRS de tuiles differents, emprise
+sans B04). Mesure lourde a relancer par l’orchestrateur (commande dans
+`equivalence.md`).
+
+**Journal** — *2026-12-04* (mission 155, reprise 2 apres relecture de
+94284a305) : bloc dimensionne par un budget en pixels x dates
+(`.fordead_natif_lignes_budget()`, 66 lignes sur le Jura), CRSWIR f32
+arrondi une fois, `sorties_completes = FALSE` au noyau (moins de
+copies), chiffres de 94284a305 dans `equivalence.md` et les TSV (64
+lignes 137,6 s / 1,53 Go ; 256 lignes 120,1 s / 3,34 Go), limites (une
+ligne \> budget, socle a l echelle de la zone). Mesure lourde (bloc
+automatique) a relancer par l orchestrateur. **Journal** — *2026-12-04*
+(mission 158, branche `mission/158`) : spec 074, int16 de la serie
+interpolee. Lecture d’IOTA2 : bandes int16 par date avant
+l’interpolation (fidele), serie interpolee non convertie
 (`write_outputs = False`) ; le defaut du natif (`"aucune"`) et la carte
 complete sont deja ce cas ; `natif_sans_int16` ne portait que sur la
 sortie du gap-filling. Choix (delegation du 2026-11-18) : aucun
