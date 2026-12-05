@@ -180,13 +180,23 @@ run_fordead_dieback(
   warning). The default changed from \`"python"\` to \`"natif"\`: pass
   \`moteur = "python"\` to get the previous behaviour. Real-run trial on
   the Jura (470,596 pixels): classes, first-dieback dates and alerts
-  identical between both engines. \*\*Scenes in several CRSs\*\* (an
-  area straddling two UTM zones, e.g. the 6 deg E border: Jura, Vosges,
-  Alps): the native engine takes the CRS of the first scene (by date) as
-  the target grid and reprojects the bands of other CRSs onto it,
-  nearest neighbour, on the cell centres of the target grid (as
-  \`stackstac.stack(epsg = ...)\` does). The python engine does not
-  handle this case (stackstac refuses mixed CRSs without \`epsg=\`).
+  identical between both engines. \*\*Grid CRS\*\* (mission 162): if all
+  the retained scenes (training and monitoring) share one CRS, the grid
+  takes that CRS (no reprojection: same behaviour as before mission 160
+  and as the python engine, e.g. the Jura, all in T31TGM, even though
+  its centre is at 6.08 deg E). If the CRSs are mixed (area straddling
+  the 6 deg E border), the grid takes the northern UTM zone of the
+  centre of the area's bounding box (EPSG 326NN, zone =
+  \`floor((lon + 180) / 6) + 1\`), so it no longer depends on which
+  scene comes first, and bands of other CRSs are reprojected onto it,
+  nearest neighbour, on the cell centres (exact PROJ transform;
+  \`stackstac.stack(epsg = ...)\` uses GDAL's approximate transformer,
+  tolerance 0.125 px, so a pixel close to a source-cell edge may
+  differ). Limit: an area that is almost always in one zone changes grid
+  if one period contains a scene of the other zone. Southern hemisphere
+  and UTM exceptions (32V, 31X-37X) are not handled (outside France).
+  The python engine does not handle mixed CRSs (stackstac refuses them
+  without \`epsg=\`).
 
 - source_s2:
 

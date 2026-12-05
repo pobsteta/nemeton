@@ -133,5 +133,5 @@ d <- file.path(tempdir(), "cache", "layers")
 dir.create(file.path(d, "sentinel2"), recursive = TRUE)
 s2_migrer_dossiers_source(d, force = TRUE)[, c("dossier", "vers", "action")]
 #>     dossier                                           vers  action
-#> 1 sentinel2 /tmp/RtmpZ8PSEF/cache/layers/sentinel2_sen2cor renomme
+#> 1 sentinel2 /tmp/RtmpeF0myg/cache/layers/sentinel2_sen2cor renomme
 ```

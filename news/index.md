@@ -2,6 +2,28 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD : CRS de la grille (CRS commun des scenes,
+  sinon fuseau du centre de la zone)** (mission 162, spec 075, decision
+  de Pascal du 2026-12-05). `.fordead_natif_crs_grille()` (interne) : si
+  toutes les scenes retenues (apprentissage et suivi) ont le meme CRS,
+  la grille prend ce CRS, sans reprojection (comportement d’avant la 160
+  et de python : le Jura, tout en T31TGM, garde sa grille bien que son
+  centre soit a 6,08 deg E ; test) ; si les CRS sont melanges, la grille
+  prend le fuseau UTM nord du centre de la zone
+  (`.fordead_natif_crs_zone()` : milieu de l’emprise en EPSG:4326, zone
+  = `floor((lon + 180) / 6) + 1`, EPSG 32600 + zone) a la place du CRS
+  de la premiere scene par date (mission 160), donc la meme grille
+  quelle que soit la premiere scene (test sur deux periodes). **Limite**
+  : une zone presque toujours d’un seul fuseau change de grille si une
+  periode contient une scene de l’autre fuseau. **Non traite** (hors
+  France, non code) : hemisphere sud et exceptions UTM (32V, 31X-37X).
+  Precision (releve de la relecture de la 160) : la reprojection native
+  est exacte (PROJ, centre de cellule) ; stackstac emploie la
+  transformation approchee de GDAL (tolerance 0,125 px), donc un pixel
+  proche d’un bord de cellule source peut differer de
+  `stackstac(epsg=)`. Choix : centre = milieu de l’emprise (pas le
+  centroide du polygone). Tests : `test-fordead-natif-crs-zone.R`.
+
 - **Moteur natif FORDEAD : reprojection des scenes d’un autre fuseau
   UTM** (mission 160, spec 075). `.fordead_natif_lire_bande()`
   reprojette au plus proche voisin, sur la grille cible, une bande dont
