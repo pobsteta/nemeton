@@ -273,3 +273,29 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
   que les cinq bandes utiles ; fordead calcule l'emprise sur les six) : sans effet si les six bandes ont la même emprise,
   ce que le cache de nemeton garantit.
 - **Zone** : le natif fait le même aller-retour EPSG:4326 que la voie python avant de passer au CRS des scènes.
+
+### Mesures de l'orchestrateur sur 87f7681da (mission 155, reprise 2) — reportées par la mission 156
+
+Référence du Jura (686 px, 110 dates, 470 596 pixels), bloc dimensionné en pixels × dates ; classes 0-4 et dates de premier
+dépérissement : **0 différence** dans tous les cas. Les TSV versionnés `etape5_pipeline_bloc*.tsv` portent encore les chiffres
+de 94284a305.
+
+| Run | Durée | Pic mémoire |
+|---|---|---|
+| natif, budget (66 lignes), 87f7681da | 146,8 s | 1,50 Go |
+| natif, 256 lignes, 87f7681da | 118,7 s | 2,65 Go |
+| fordead, `write = ALL` | 243 s | 1,5 Go |
+| fordead, couches utiles | 264 s | 2,8 Go |
+
+### Étape 6 — essai nemeton, niveau (iv) : script prêt, essai à lancer
+
+`mesures/etape6_run_nemeton.R` (base de **test** seulement : refus si `NEMETON_DB_URL_TEST` est absent ou égal à
+`NEMETON_DB_URL`, ou si la base porte les tables applicatives). Deux zones (une par moteur, pour que `replace` d'un run
+n'efface pas les alertes de l'autre), même cache S2, chaque run dans `run_memory_capped()` ; compare classes 0-4, dates de
+premier dépérissement (`first_anomaly.tif`), alertes en base, clés communes de `run_meta.json`. Commande de l'essai complet :
+
+```bash
+Rscript specs/075-fordead-moteur-natif/mesures/etape6_run_nemeton.R ~/.cache/nemeton/etape6_jura
+```
+
+Rapport (iv) et bascule : passe 2, avec les chiffres de l'essai. Rien n'est basculé ici (défaut `moteur` inchangé).
