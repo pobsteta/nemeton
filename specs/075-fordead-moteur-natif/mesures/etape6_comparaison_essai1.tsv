@@ -1,0 +1,12 @@
+controle	valeur
+pixels	470596
+classes 0-4 differentes	0
+dates de premier deperissement differentes	0
+alertes python (nb)	91
+alertes natif (nb)	91
+alertes identiques (tol 1e-5)	TRUE
+run_meta : cles communes differentes	
+duree python (s)	438.9
+duree natif (s)	169.9
+pic python (Go, echantillonne)	1.54
+pic natif (Go, echantillonne)	1.14

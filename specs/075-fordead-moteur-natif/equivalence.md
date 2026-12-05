@@ -273,3 +273,81 @@ Choix : `.fordead_natif_noyau(relecture_f32 = FALSE)` par défaut (les tests d'a
   que les cinq bandes utiles ; fordead calcule l'emprise sur les six) : sans effet si les six bandes ont la même emprise,
   ce que le cache de nemeton garantit.
 - **Zone** : le natif fait le même aller-retour EPSG:4326 que la voie python avant de passer au CRS des scènes.
+
+### Mesures de l'orchestrateur sur 87f7681da (mission 155, reprise 2) — reportées par la mission 156
+
+Référence du Jura (686 px, 110 dates, 470 596 pixels), bloc dimensionné en pixels × dates ; classes 0-4 et dates de premier
+dépérissement : **0 différence** dans tous les cas. Les TSV versionnés `etape5_pipeline_bloc*.tsv` portent encore les chiffres
+de 94284a305.
+
+| Run | Durée | Pic mémoire |
+|---|---|---|
+| natif, budget (66 lignes), 87f7681da | 146,8 s | 1,50 Go |
+| natif, 256 lignes, 87f7681da | 118,7 s | 2,65 Go |
+| fordead, `write = ALL` | 243 s | 1,5 Go |
+| fordead, couches utiles | 264 s | 2,8 Go |
+
+### Étape 6 — essai nemeton, niveau (iv) : script prêt, essai à lancer
+
+`mesures/etape6_run_nemeton.R` (base de **test** seulement : refus si `NEMETON_DB_URL_TEST` est absent ou égal à
+`NEMETON_DB_URL`, ou si la base porte les tables applicatives). Deux zones (une par moteur, pour que `replace` d'un run
+n'efface pas les alertes de l'autre), même cache S2, chaque run dans `run_memory_capped()` ; compare classes 0-4, dates de
+premier dépérissement (`first_anomaly.tif`), alertes en base, clés communes de `run_meta.json`. Commande de l'essai complet :
+
+```bash
+Rscript specs/075-fordead-moteur-natif/mesures/etape6_run_nemeton.R ~/.cache/nemeton/etape6_jura
+```
+
+Rapport (iv) et bascule : passe 2, avec les chiffres de l'essai. Rien n'est basculé ici (défaut `moteur` inchangé).
+
+## Rapport d'équivalence, niveau (iv) : `run_fordead_dieback()`, python contre natif (mission 156, passe 2)
+
+Essai de l'orchestrateur sur 40a26b62c, `mesures/etape6_run_nemeton.R` aux défauts (zone de 686 px sur 46,55 N 6,08 E,
+apprentissage 2017-2018, suivi 2019, base de test, plafond 12G). TSV : `mesures/etape6_comparaison_essai1.tsv` et `_essai2.tsv`.
+
+| | Essai 1 (cache vide) | Essai 2 (cache plein) |
+|---|---|---|
+| Pixels | 470 596 | 470 596 |
+| Classes 0-4 différentes | **0** | **0** |
+| Dates de premier dépérissement différentes | **0** | **0** |
+| Alertes en base (python / natif) | 91 / 91, identiques (voir ci-dessous) | 91 / 91, identiques (voir ci-dessous) |
+| `run_meta.json`, clés communes différentes | aucune | aucune |
+| Durée python | 438,9 s (paie le téléchargement) | 147,9 s |
+| Durée natif | 169,9 s | 182,3 s |
+| Pic échantillonné python / natif | 1,54 / 1,14 Go | 1,61 / 1,22 Go |
+
+**Verdict du critère du § 7 : tenu de bout en bout** (couches entières identiques à 100 %, alertes identiques, deux
+essais). Le pic mémoire échantillonné (minorant, échantillon à 1 s) du natif est plus bas que celui de python dans les deux essais.
+
+**Durée, honnêtement.** À cache plein, sur cette zone, le natif est **plus lent de bout en bout** : 182,3 s contre 147,9 s
+(essai 2), alors que l'étape 5 le donnait plus rapide sur le calcul seul (146,8 s contre 243-264 s pour fordead, sur la
+référence). L'essai 1 n'est pas une comparaison de moteurs : le run python y paie le téléchargement du cache partagé. Les
+journaux des enfants (`enfant.log`, 4 lignes chacun : un doublon de retraitement écarté, une barre de progression, l'échec du
+backend STAC « cdse » HTTP 400) **ne portent aucun temps par phase** : où passe la différence (lecture des scènes, blocs,
+écriture, post-traitement, persistance des alertes) **n'est pas mesuré** ici, et je n'en tire pas de cause. Pour le savoir : un
+essai avec `progress_callback` ou un `Rprof` du run natif. Les durées d'un seul essai à cache plein ne donnent pas non plus
+de dispersion. Le temps n'est pas l'objectif de la spec (§ 6 : retirer Python, borner la mémoire) ; la mémoire est bornée par
+bloc et le pic natif est plus bas.
+
+**« Alertes identiques », définition exacte** : même nombre (91), écart relatif moyen par colonne numérique ≤ 1e-5
+(`all.equal(tolerance = 1e-5)`), géométries (centroïdes WKT) identiques.
+
+**Comparaison avec la référence (ii).** La référence compte 110 dates ; le cache de l'essai contient 114 scènes, toutes de la
+tuile T31TGM, et chaque run a écarté un doublon de retraitement. L'écart 110 / 114 pourrait venir de la sélection des scènes
+(nébulosité `< 20` côté STAC de la référence contre `max_cloud = 20` de nemeton, source de téléchargement autre avec repli après
+l'échec de « cdse ») : **hypothèse, non vérifiée** (aucune comparaison scène à scène n'a été faite). Les deux moteurs de l'essai
+lisent le même cache : cet écart ne peut pas expliquer une différence entre eux. La comparaison niveau (ii) du natif contre
+fordead sur la référence (110 dates, 0 différence) reste celle de l'étape 5.
+
+**Limite connue (décision de Pascal du 2026-12-05)** : le natif ne reprojette pas ; des scènes de CRS différents (zone à cheval
+sur deux fuseaux UTM, frontière 31/32 à 6° E : Jura, Vosges, Alpes) arrêtent le run tôt, avec une erreur qui nomme les CRS et
+renvoie vers `moteur = "python"` (`.fordead_natif_verifier_crs()`, test synthétique). La reprojection native fera l'objet d'une
+mission suivante, avant la release.
+
+**Note sur les TSV `etape5_pipeline_bloc64.tsv` et `_bloc256.tsv`** : ils portent les chiffres de **94284a305** (avant le
+budget en pixels × dates), non ceux de 87f7681da ; ceux-ci sont dans le tableau ci-dessus et non versionnés en TSV.
+
+**Chiffres de la 155 (commentaire de l'orchestrateur sur #763, 87f7681da)** : budget (66 lignes) 146,8 s / 1,50 Go ;
+256 lignes 118,7 s / 2,65 Go ; classes et dates à 0 différence.
+
+**Bascule** : le critère étant tenu, le défaut passe à `moteur = "natif"` (décision Q4, § 10 bis de la spec).

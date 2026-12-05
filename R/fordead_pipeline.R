@@ -371,11 +371,16 @@ NULL
 #' res$rasters
 #' }
 #'
-#' @param moteur `"python"` (default, unchanged: FORDEAD through reticulate) or `"natif"`
-#'   (spec 075: native R/Rust port of FORDEAD 2.1.1, no Python and no reticulate call; blocks
-#'   of rows, same scenes, dates and threshold; output layers in the fordead format; `run_meta.json`
-#'   carries `moteur = "natif"` and `mention_moteur = "portage de FORDEAD 2.1.1"`). The default does
-#'   not change before the real-run trial (mission 156). Experimental.
+#' @param moteur `"natif"` (default since mission 156, spec 075 section 10 bis: native R/Rust port of
+#'   FORDEAD 2.1.1, no Python and no reticulate call; blocks of rows, same scenes, dates and
+#'   threshold; output layers in the fordead format; `run_meta.json` carries `moteur = "natif"` and
+#'   `mention_moteur = "portage de FORDEAD 2.1.1"`) or `"python"` (FORDEAD itself through
+#'   reticulate; still available, no deprecation warning). The default changed from `"python"` to
+#'   `"natif"`: pass `moteur = "python"` to get the previous behaviour. Real-run trial on the Jura
+#'   (470,596 pixels): classes, first-dieback dates and alerts identical between both engines.
+#'   **Limit**: the native engine does not reproject; if the scenes are not all in the same CRS
+#'   (an area straddling two UTM zones, e.g. the 6 deg E border: Jura, Vosges, Alps), it stops early
+#'   with an error naming the CRS found. Use `moteur = "python"` for such areas.
 #' @param source_s2 Sentinel-2 reflectance source (mission 096): `NULL`
 #'   (default: nothing changes, same search, same cache, same outputs as before),
 #'   `"theia"` (MAJA, THEIA STAC catalogue, cache `<cache_dir>_theia`) or
@@ -409,7 +414,7 @@ run_fordead_dieback <- function(con,
                                 progress_callback = NULL,
                                 cancel_path = NULL,
                                 source_s2 = NULL,
-                                moteur = c("python", "natif")) {
+                                moteur = c("natif", "python")) {
   t0 <- Sys.time()
   moteur <- match.arg(moteur)
   natif <- identical(moteur, "natif")
@@ -678,6 +683,7 @@ run_fordead_dieback <- function(con,
       dans_suivi <- dts >= mon_start & dts <= .mon_end
       dans_appr <- dts >= .train_start & dts <= train_end
       items_natif <- items_natif[dans_appr | dans_suivi]
+      .fordead_natif_verifier_crs(items_natif)  # limite : pas de reprojection native
     } else {
     collection <- .build_stac_collection_for_aoi(
       aoi            = aoi,
