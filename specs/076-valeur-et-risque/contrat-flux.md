@@ -30,8 +30,8 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 | `exporte_le` | date-heure ISO 8601 | obligatoire |
 | `foret_id` | UUID | identifiant de la forêt chez le producteur |
 | `monnaie` | `"EUR"` | obligatoire, seule valeur acceptée en 1.0 |
-| `regime_tva` | `ht` / `ttc` / `inconnu` | **déclaré par forêt**, obligatoire ; `inconnu` → avertissement `nemeton_vr_tva_inconnue` (les montants d'un propriétaire assujetti et d'un non-assujetti ne sont pas comparables). Référence : BOFiP, BOI-TVA-SECT-80 (régime des exploitations forestières) — **citée d'après la critique du contradicteur, non relue hors ligne**, à vérifier à la rédaction du code |
-| `statut_foret` | `privee` / `publique` | facultatif ; proposition seulement, le paramètre de l'appel fait foi (spec § 6) |
+| `regime_tva` | `ht` / `ttc` / `inconnu` | **déclaré par forêt** dans `sommieR`, `inconnu` par défaut ; `inconnu` → avertissement `nemeton_vr_tva_inconnue` (les montants d'un propriétaire assujetti et d'un non-assujetti ne sont pas comparables). Référence : BOFiP, BOI-TVA-SECT-80 (régime des exploitations forestières) — **citée d'après la critique du contradicteur, non relue hors ligne**, à vérifier à la rédaction du code |
+| `statut_foret` | `privee` / `publique` | lu quand il y a un sommier ; le paramètre explicite de l'appel l'emporte s'il est donné (spec § 6) |
 
 ## 3. Table `flux.csv` (une ligne = une entrée du registre 7)
 
@@ -44,17 +44,22 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 | `poste` | texte | | oui | l'un des 19 postes de `SOMMIER_POSTES_COMPTABLES` (`registre7.R:30-60`) ; un poste inconnu de sens valide est accepté avec avertissement (§ 5) |
 | `sens` | `recette` / `depense` | | oui | doit correspondre au poste ; contradiction = erreur |
 | `rubrique` | texte | | non | `produits`, `travaux_entretien`, `travaux_neufs`, `autres_frais` ; informatif |
-| `date_evenement` | date ISO | | oui | `entree_sommier.date_evenement` (`001_schema.sql:118`, `NOT NULL`) : **date du fait enregistré**, distincte de `date_saisie` (moment de l'inscription au registre, non exportée) ; elle fixe la période (spec § 4.6) et l'année de déflation. Sa signification exacte pour le registre 7 (pièce ? paiement ?) est en question ouverte Q3 de la spec |
+| `date_evenement` | date ISO | | oui | `entree_sommier.date_evenement` (`001_schema.sql:118`, `NOT NULL`) : **date du fait enregistré**, distincte de `date_saisie` (moment de l'inscription au registre, non exportée) ; elle fixe la période (spec § 4.6) et l'année de déflation. Sa signification exacte pour le registre 7 (pièce ? paiement ?) est à fixer par la mission `sommieR` n° 12 (spec § 13) |
 | `exercice` | entier | année | oui | 1500 ≤ exercice ≤ 2999 ; contrôle de cohérence avec `date_evenement`, sinon avertissement |
 | `montant_eur` | numérique ≥ 0 | euro | oui | toujours positif ou nul ; le sens vient de `sens` (convention de `registre7_ecriture()`). Négatif = erreur, jamais lu comme un sens inverse. Hors taxe ou TTC selon `regime_tva` |
 | `quantite` | numérique ≥ 0 | selon `unite` | non | |
 | `unite` | texte | | si `quantite` | `m3` pour un volume de bois |
+| `essence` | texte | | non | code d'essence à quatre lettres ; ventes futures seulement (ci-dessous) |
 | `ug_uuid` | UUID | | non | `entree_sommier.ug_uuid` (`001_schema.sql:115`) ; **vide = échelle forêt** ; relié à l'UGF de l'inventaire par `correspondance_ugf.csv` |
 | `reference`, `libelle`, `dispositif_fiscal` | texte | | non | comme `registre7_ecriture()` ; `dispositif_fiscal` ∈ `defi_travaux`, `defi_foret`, `defi_contrat`, `monichon`, `ifi`, `autre` |
 
-**Pas de colonne `essence` dans `flux.csv`.** Le registre 7 n'en porte pas (`registre7.R:114-123`). Conséquence : une vente `bois_sur_pied` ne donne un prix par essence que si ses lots sont décrits dans `prelevements.csv` (§ 4) ; sans cela, le niveau « ventes réelles » du prix ne s'active pas pour cette vente (spec § 6, Q1).
+**Essence.** Le registre 7 actuel n'en porte pas (`registre7.R:114-123`) ; `sommieR` l'ajoutera, avec le volume, aux **futures** écritures de vente (spec annexe B, mission 12). La colonne `essence` (code à quatre lettres, § 5) de `flux.csv` est donc **facultative** : vide pour l'historique. Pour une vente sans essence, l'essence est déduite en appoint de ses lots dans `prelevements.csv` et le prix est marqué « prix réel estimé » (spec § 6) ; sans l'une ni l'autre, la vente ne contribue à aucun prix.
 
-**Pas de colonne parcelle** : le registre 7 n'en a pas (Q4 de la spec). Rattachement possible : forêt (`ug_uuid` vide) ou UGF.
+**Pas de colonne parcelle** : le registre 7 n'en a pas (spec § 12). Rattachement possible : forêt (`ug_uuid` vide) ou UGF.
+
+**Postes dédiés (à créer dans `sommieR`).** `assurances`, `desserte_equipements`, `foncier`, `reboisement_investissement` : tant qu'ils n'existent pas, `nemeton` les range par repli avec avertissement `nemeton_vr_poste_de_repli` (spec § 4.1). Un poste ajouté ne change pas la version majeure (§ 5).
+
+**Affouage.** `bois_delivres` : `montant_eur` = taxe encaissée (à confirmer, spec § 13), `quantite` en `m3` = volume délivré.
 
 **Sens des montants.** Tous positifs ; la classification en recettes de gestion, subventions, bois délivrés, dépenses de gestion et investissements durables est faite par `nemeton` (spec § 4.1), pas par le producteur.
 
@@ -121,4 +126,4 @@ id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,re
 
 ## Journal des versions
 
-* **1.0** (2026-12-05) : première version. Révision 2 : Frictionless Data Package, `date_evenement`, `ug_uuid`, `corrige_id`, `ndp`, `reprise`, `regime_tva`, lien vente ↔ lot et `date_exploitation` ; retrait de `essence` et `id_parcelle` de `flux.csv`.
+* **1.0** (2026-12-05) : première version. Révision 3 : `essence` facultative sur `flux.csv`, postes dédiés, affouage, `regime_tva` et `statut_foret` précisés. Révision 2 : Frictionless Data Package, `date_evenement`, `ug_uuid`, `corrige_id`, `ndp`, `reprise`, `regime_tva`, lien vente ↔ lot et `date_exploitation` ; retrait de `essence` et `id_parcelle` de `flux.csv`.

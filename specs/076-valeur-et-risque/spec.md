@@ -1,6 +1,7 @@
 # Spec 076 — Onglet « Valeur & risque », lot 1 : sommier et capital
 
-* **Statut** : brouillon, révision 2 (mission 161, 2026-12-05) après critique du contradicteur et cinq décisions de Pascal du même jour (Q1 à Q5 de la critique, § 12). À valider par Pascal (porte n° 1). Aucun code.
+* **Statut** : brouillon, révision 3 (mission 161, 2026-12-05) après critique du contradicteur et décisions du même jour. À valider par Pascal (porte n° 1). Aucun code.
+* **Provenance des décisions** : « *Pascal* » = tranché par Pascal ; « *orchestrateur (délégation)* » = réponse donnée par l'orchestrateur sur la délégation de Pascal du 2026-12-05 (« je te laisse répondre aux questions restantes du mieux possible »), **soumise à Pascal avec cette spec à la porte n° 1**. Liste au § 12.
 * **Source** : brief `nemetonplateforme/pilotage/briefs/brief-nemetonplateforme-onglet-economique.md`, section 0 (existant P4) et section **11 bis** (neuf décisions du 2026-12-05, citées « décision N »).
 * **Compagnon** : `contrat-flux.md` (contrat d'échange des flux `sommieR` → `nemeton`).
 * **Portée** : lot 1 seulement. Lots 2 à 4 : § 11.
@@ -11,7 +12,7 @@ Donner à la plateforme un **bilan de gestion complet** : ce que la forêt a rap
 
 Décision 1 : onglet distinct « Valeur & risque » (affichage dans `nemetonshiny`, hors de cette spec).
 
-**Place du bilan dans les lots (écart à signaler).** Le brief § 11 range le *bilan périodique* au lot 2 et laisse au lot 1 la saisie, la grille de prix, `Vc` et la vue Capital ; la fiche de mission 161 et Pascal placent le bilan complet au lot 1. Cette spec suit la fiche : le **lot 1 porte le bilan comptable** (flux + variation du capital). Le lot 2 garde δ, la décomposition prix/volume et le taux de prélèvement. Voir Q7.
+**Place du bilan dans les lots (écart à signaler).** Le brief § 11 range le *bilan périodique* au lot 2 et laisse au lot 1 la saisie, la grille de prix, `Vc` et la vue Capital ; la fiche de mission 161 et Pascal placent le bilan complet au lot 1. Cette spec suit la fiche : le **lot 1 porte le bilan comptable** (flux + variation du capital). Le lot 2 garde δ, la décomposition prix/volume et le taux de prélèvement. Ordre retenu : bilan complet au lot 1 (*orchestrateur (délégation)* ; le brief § 11 nomme les lots, la spec dit l'ordre retenu).
 
 ## 2. Ce qui existe
 
@@ -52,20 +53,21 @@ Périmètre de lecture : **registre 7 seulement** (pas `travaux_reprise.R`).
 
 ### 4.1 Classement des postes
 
-Table de référence : nomenclature de `sommieR/R/registre7.R:30-60`. Le classement est **côté `nemeton`** (la nomenclature reste celle du producteur ; un poste inconnu de sens valide est géré § 4.6).
+Table de référence : nomenclature de `sommieR/R/registre7.R:30-60`. Le classement est **côté `nemeton`** (décisions *Pascal* Q2, Q10, Q9). Un poste inconnu de sens valide est géré § 4.6.
 
 | Poste du registre 7 | Sens | Ligne du bilan |
 |---|---|---|
 | `bois_sur_pied`, `bois_faconnes`, `chasse_peche`, `concessions`, `autres_produits` | recette | **Recettes de gestion** (bois, chasse, concessions, autres produits) |
+| `bois_delivres` (taxe d'affouage encaissée) | recette | **Recettes de gestion** (§ 4.5) |
 | `subventions` | recette | **Subventions**, ligne à part : bilan *avec* et *sans* aide |
-| `bois_delivres` (affouage) | recette | **Bois délivrés**, montrés à part, **hors du bilan de gestion** (§ 4.5) |
-| `entretien_peuplements`, `entretien_infrastructure`, `entretien_tourisme`, `entretien_chasse_peche`, `exploitation_regie` | dépense | **Travaux** (dépenses de gestion) |
-| `honoraires`, `frais_garderie` | dépense | **Gestion** (dépenses de gestion) |
-| `impots_fonciers` | dépense | **Impôts** (dépenses de gestion) |
-| `autres_frais` | dépense | **Assurances et autres frais** (dépenses de gestion) ; le registre 7 n'a **pas de poste « assurances »** : elles s'y rangent (Q8) |
-| `equipement`, `tourisme_neuf` | dépense | **Investissements durables**, affichés à part, **hors du bilan de gestion** |
-| `reboisement` | dépense | provisoirement **Travaux** (dépense de gestion) ; Pascal n'a pas classé le reboisement parmi les investissements (Q9) |
-| *(desserte neuve, achats fonciers)* | dépense | **Investissements durables** ; **aucun poste dédié** dans le registre 7, donc rien à lire aujourd'hui (Q8) |
+| `entretien_peuplements`, `entretien_infrastructure`, `entretien_tourisme`, `entretien_chasse_peche`, `exploitation_regie` | dépense | **Travaux** (gestion) |
+| `honoraires`, `frais_garderie` | dépense | **Gestion** |
+| `impots_fonciers` | dépense | **Impôts** (gestion) |
+| `assurances` *(poste à créer dans `sommieR`)* | dépense | **Assurances** (gestion) ; repli : `autres_frais` avec avertissement `nemeton_vr_poste_de_repli` |
+| `equipement`, `tourisme_neuf`, `reboisement` | dépense | **Investissements durables**, à part, **hors du bilan de gestion** (le reboisement en est un : décision *Pascal* Q9) |
+| `desserte_equipements`, `foncier`, `reboisement_investissement` *(postes à créer dans `sommieR`)* | dépense | **Investissements durables** ; en attendant, repli sur `equipement` / `autres_frais` avec avertissement |
+
+Noms des postes à créer : propositions, arrêtés par la mission `sommieR` n° 11 (annexe B). Postes dédiés à créer : *orchestrateur (délégation)*.
 
 ### 4.2 Formule
 
@@ -83,8 +85,8 @@ duree_ans          = (t1 − t0) en jours / 365,25
 bilan_eur_ha_an    = bilan / S / duree_ans
 ```
 
-Rendus à part, hors du bilan : `bois_delivres_eur`, `investissements_durables_eur`.
-Aucune somme « tout compris » n'est faite : la réconciliation avec `solde_eur` du sommier est testée (T17) : `solde_sommier = solde_gestion_sans_aide + subventions + bois_delivres − investissements_durables` (sur les mêmes flux, avant déflation).
+Rendus à part, hors du bilan : `investissements_durables_eur` et `avantage_habitants_eur` (§ 4.5).
+Aucune somme « tout compris » n'est faite : la réconciliation avec `solde_eur` du sommier est testée (T17) : `solde_sommier = solde_gestion_sans_aide + subventions − investissements_durables` (la taxe d'affouage est dans les recettes de gestion) (sur les mêmes flux, avant déflation).
 
 **Pas de double compte.** Une vente sort du bois du capital et entre en recette : les deux se compensent, il est donc juste de les additionner.
 
@@ -119,9 +121,12 @@ ouverture (Vc_t0)
 
 Les reclassements et ajustements du SEEA n'ont pas de contrepartie au lot 1. La croissance résiduelle n'est **pas** δ (lot 2). `variation_capital = clôture − ouverture` à prix constants (hors réévaluation) ; l'effet des cours est affiché à part.
 
-### 4.5 Bois délivrés (affouage)
+### 4.5 Affouage (décision *Pascal* Q10, qui remplace la décision Q3 antérieure)
 
-Montrés à part, hors du bilan de gestion : c'est la lecture que fait déjà `sommieR` (`bois_delivres_eur` isolé, `comptabilite.R:52-54`, `002_vues.sql:603`). Le volume délivré, s'il est prélevé (`prelevements.csv`), diminue quand même le capital (c'est un prélèvement) : la variation du capital l'inclut, la recette de gestion non. Q10 : faut-il le valoriser en « recette en nature » ?
+* La **taxe d'affouage encaissée** (poste `bois_delivres`) est une **recette du bilan de gestion**.
+* Le **volume délivré** est un **prélèvement qui sort du capital** : pas de neutralisation ; il entre dans le terme « prélèvements » du compte d'actifs (§ 4.4).
+* L'écart **« valeur sur pied − taxe »** est affiché **à part** comme **« avantage aux habitants »** : `avantage_habitants_eur = Σ volume délivré × prix de la grille − taxe encaissée`. Il n'entre pas dans le bilan ; négatif, il est rendu tel quel.
+* Le volume délivré vient de `quantite` (`m3`) de l'écriture `bois_delivres` ou, à défaut, de `prelevements.csv` ; sans volume, `avantage_habitants_eur = NA` et avertissement. Ce que `montant_eur` représente exactement (taxe encaissée ou valeur estimée) est à confirmer par la mission `sommieR` n° 12 ; la spec le lit comme la taxe encaissée.
 
 ### 4.6 Période, surfaces, cas dégradés
 
@@ -136,6 +141,8 @@ Montrés à part, hors du bilan de gestion : c'est la lecture que fait déjà `s
 ### 4.7 Vente sur pied non exploitée à `t1`
 
 Un lot **vendu sur pied dont l'exploitation n'a pas eu lieu à `t1`** est encore dans l'inventaire à `t1` alors que la recette est déjà perçue : le compter deux fois (recette + capital) surévaluerait le bilan. Règle (décision Q4) : les lots vendus et non exploités sont **retirés du capital à `t1`** (valorisés à la grille, par essence) et comptés comme prélèvement. Le contrat porte, par lot, le lien vente ↔ lot (`id_flux`) et la date d'exploitation (vide = non exploité, `prelevements.csv`). Un lot non exploité dont le volume dépasse le volume de son essence à `t1` : avertissement `nemeton_vr_vente_non_exploitee_excedent`, retrait plafonné au volume présent.
+
+**Ventes sans lot rattaché** (décision *Pascal*) : une vente `bois_sur_pied` sans lot dans `prelevements.csv` est **supposée exploitée avant `t1`** (aucun retrait du capital). Si une telle vente tombe dans les **deux ans précédant `t1`** (`t1 − 2 ans < date_evenement ≤ t1`), le bilan est marqué **`indicatif`** et ces ventes sont listées, car le bois a pu rester sur pied.
 
 ### 4.8 Échantillonnage : fourchette (décision Q5)
 
@@ -159,14 +166,14 @@ Un lot **vendu sur pied dont l'exploitation n'a pas eu lieu à `t1`** est encore
 Pour chaque essence (et classe de diamètre si la source l'a), ordre de priorité :
 
 1. **Saisie libre**, qui l'emporte toujours ;
-2. **Ventes réelles de la forêt** : lignes `bois_sur_pied` avec volume `m3` **et essence connue** ; essence connue seulement par `prelevements.csv` (lien `id_flux`) : `flux.csv` n'a pas de colonne essence. Prix = Σ montant / Σ volume (montants déflatés en euros de `t1`) ; fenêtre : Q2. Sans essence (le registre 7 n'en porte pas), ce niveau **ne s'active pas** ;
+2. **Ventes réelles de la forêt** (*orchestrateur (délégation)*) : lignes `bois_sur_pied` avec volume `m3` **et essence**, sur les **trois ans glissants précédant `t1`** (`t1 − 3 ans < date_evenement ≤ t1`). Prix = Σ montants déflatés (euros de `t1`) / Σ volumes (moyenne pondérée par le volume) ; il faut **au moins deux ventes** de l'essence, sinon retour au niveau 3. L'essence vient de la colonne `essence` des ventes **futures** (que `sommieR` ajoutera au registre 7, annexe B) ; pour l'**historique**, elle est **déduite en appoint** des lots de `prelevements.csv` rattachés à la vente, et le prix est alors marqué **« prix réel estimé »**. Une vente sans essence connue ne contribue à aucun prix ;
 3. **Référence publique** `p4_prix_reference()` via `p4_prix_par_essence()` (France Bois Forêt en forêt privée, ONF en forêt publique), **repli par défaut**, marquée **provisoire** (décision 4 du brief ; correction de C4, voir § 12).
 
 Granularité : **par classe de diamètre quand la source l'a** (ONF) ; sinon prix **par essence**, avec avertissement `nemeton_vr_prix_moyen_toutes_classes` (« prix moyen appliqué à toutes les classes »). La grille de ventes réelles n'a de classe que si `prelevements.csv` donne `classe_diametre_cm`.
 
 Essence sans prix à aucun niveau : `NA`, jamais zéro ni prix moyen inventé (§ 4.6).
 
-**Statut privé / public** : paramètre explicite `statut_foret` (`privee`/`publique`) de l'appel ; `sommieR` ne le porte pas dans le registre 7. Le champ facultatif du `datapackage.json` ne sert que de valeur proposée (Q11). Sans statut, pas de référence publique (avertissement, prix `NA`).
+**Statut privé / public** (*orchestrateur (délégation)*) : lu du descripteur (`statut_foret`) quand il y a un sommier, sinon **paramètre explicite** `statut_foret` de l'appel (`nemetonshiny` le tire du projet) ; le paramètre explicite l'emporte s'il est donné. Sans statut, pas de référence publique (avertissement, prix `NA`).
 
 **Codes d'essence** : le registre 7 n'a pas d'essence ; le contrat utilise les codes à quatre lettres de `species`. Une **table de correspondance nommée** `correspondance_essences.csv` (`essence_producteur`, `code_essence`) accompagne l'export si le producteur utilise d'autres libellés ; une essence sans correspondance → `NA` + avertissement.
 
@@ -178,7 +185,7 @@ La source (`saisie`, `ventes_foret`, `reference_ffb`, `reference_onf`), l'année
 * Classes de 5 cm, bornes inférieures incluses (choix C6).
 * Mode par UGF et par inventaire ; `t0` en plein et `t1` échantillonné admis : comparaison à la classe, tableau comparable seulement s'il couvre la même surface.
 
-Tableau d'inventaire (interne à `nemeton`, hors contrat des flux) :
+Tableau d'inventaire : **fourni par l'appelant** (`nemetonshiny` le tire du projet) ; `nemeton` ne lit ni `sommieR` ni la base de l'application (*orchestrateur (délégation)*). Hors contrat des flux :
 
 | Colonne | Type | Unité | Règle |
 |---|---|---|---|
@@ -214,7 +221,7 @@ Fixtures synthétiques en `data.frame`, sans réseau ni base (modèle : `tests/t
 | T3 | Un seul inventaire | `bilan = NA`, `sans_second_inventaire`, `Vc_t1` rendu, solde « de trésorerie » |
 | T4 | `flux = NULL` | pas d'erreur, `sans_flux`, capital rendu |
 | T5 | `date_evenement` aux bornes | `t0` exclu, `t1` inclus |
-| T6 | Postes : un flux par poste | recettes de gestion, subventions, bois délivrés, travaux/gestion/impôts/autres frais, investissements durables chacun à sa ligne ; bilan avec ≠ sans aide |
+| T6 | Postes : un flux par poste | recettes de gestion (dont taxe d'affouage), subventions, travaux/gestion/impôts/assurances, investissements durables (dont reboisement) chacun à sa ligne ; bilan avec ≠ sans aide ; reboisement hors du bilan de gestion |
 | T7 | Priorité des prix : saisie, ventes (essence connue), référence | bonne source par essence |
 | T8 | Essence sans prix, **un seul inventaire** | `Vc = NA`, `vc_partiel_eur` et `essences_sans_prix` rendus |
 | T9 | Capital contre `p4_capital` | `p4_capital × surface_ha` = `Vc` à 1e-6 relatif, mêmes unités (€) |
@@ -241,6 +248,12 @@ Fixtures synthétiques en `data.frame`, sans réseau ni base (modèle : `tests/t
 | T30 | Volume incohérent flux ↔ prélèvements | avertissement `nemeton_vr_contrat_volume_incoherent` |
 | T31 | Prix par essence sans classe | avertissement « prix moyen appliqué à toutes les classes » ; ONF : prix par classe |
 | T32 | Statut privé/public absent | pas de référence publique, avertissement |
+| T34 | Affouage : taxe 1 000 €, 50 m³ délivrés, prix 40 €/m³ | taxe dans les recettes de gestion ; 50 m³ sortis du capital ; `avantage_habitants_eur = 50 × 40 − 1 000 = 1 000`, hors bilan ; sans volume, `NA` + avertissement |
+| T35 | Vente sans lot à plus de deux ans de `t1` / à moins de deux ans | aucun retrait, bilan `complet` / bilan `indicatif` et vente listée |
+| T36 | Prix réel : trois ventes de l'essence dans les trois ans / une seule / hors fenêtre | moyenne pondérée par le volume en euros de `t1` / repli sur la référence / repli |
+| T37 | Essence déduite des prélèvements (historique) | prix marqué « prix réel estimé » |
+| T38 | Poste dédié absent (assurances, foncier…) | repli sur le poste existant, avertissement `nemeton_vr_poste_de_repli` |
+| T39 | Statut : descripteur seul / paramètre seul / les deux | paramètre explicite prioritaire ; sans statut, avertissement |
 | T33 | Décomposition SEEA | `ouverture + croissance − prélèvements − pertes + réévaluation = clôture` à 1e-9 |
 
 Un `testeur` écrit les tests d'acceptation à partir de cette spec, sans lire l'implémentation.
@@ -251,58 +264,71 @@ Un `testeur` écrit les tests d'acceptation à partir de cette spec, sans lire l
 * **Lot 3 — Risque** : capital exposé, règle `δ/Vc > r + λ(1 − s)` en fourchette, calage IFN puis sinistres constatés (décisions 6, 7) ; alimente le terme « pertes ».
 * **Lot 4 — Scénarios** : coefficient climatique, test de crise, simulation, tableau de regret, bilan élargi (décision 9).
 
-## 12. Choix tranchés par la mission (réversibles)
+## 12. Décisions et choix
 
-Pascal a délégué les détails le 2026-11-18 ; valeur prudente et réversible.
+### Décisions de Pascal (2026-12-05)
 
-* **C1** nom `bilan_valeur_risque()` proposé, non figé.
-* **C2 (remplacé)** : `date_evenement` obligatoire dans le contrat (elle existe dans le sommier, `001_schema.sql:118`) ; plus de règle « exercice entier ».
-* **C3** taux propriétaire : paramètre d'appel, pas une clé de `p4_parametres.yml`.
-* **C4 (corrigé)** : la **référence publique, marquée provisoire, est le repli par défaut** du prix (décision 4 du brief) ; elle n'est plus « sur demande ». Elle reste hors de `p4_parametres.yml` (`par_essence: {}` inchangé) et exige un `statut_foret` explicite.
-* **C5** seul `bois_sur_pied` donne un prix sur pied.
-* **C6** classes de 5 cm.
-* **C7 (remplacé)** : Frictionless Data Package (`contrat-flux.md`).
-* **C8** déflateur annuel moyen par année civile.
-* **C9** `Vc_t0` et `Vc_t1` indépendants dans l'intervalle (prudent).
-* **C10** une essence sans prix rend `NA`, jamais zéro.
-* **C11** le reboisement reste, en attendant Pascal, une dépense de gestion (Q9).
+* **Q1** bilan en euros constants, corrigés de l'inflation (§ 4.3).
+* **Q2** postes et lignes du bilan (§ 4.1) ; subventions à part, bilan avec et sans aide ; investissements durables à part ; déflateur IPC de l'INSEE par défaut, affiché et modifiable.
+* **Affouage (Q3 puis Q10)** affouage (§ 4.5) : taxe en recette de gestion, volume délivré sorti du capital, « avantage aux habitants » à part.
+* **Q4** vente sur pied non exploitée à `t1` : lots retirés du capital (§ 4.7).
+* **Q5** bilan en fourchette si plan d'échantillonnage connu, « indicatif » sinon (§ 4.8).
+* **Q9** reboisement = investissement durable.
+* **Ventes sans lot** : supposées exploitées avant `t1` ; `indicatif` si l'une tombe dans les deux ans avant `t1`.
 
-## 13. Questions ouvertes (non tranchées)
+### Réponses de l'orchestrateur, par délégation (à soumettre à Pascal à la porte n° 1)
 
-* **Q1 — Essence des ventes** : ajouter un champ essence à `registre7_ecriture()` (API stable de `sommieR`) ou la déduire des prélèvements liés ? Sans réponse, le niveau « ventes réelles » du prix ne s'active que par `prelevements.csv`.
-* **Q2 — Fenêtre des ventes** pour le prix (dernière campagne, trois ans glissants) ?
-* **Q3 — Sémantique de `date_evenement`** pour le registre 7 : date de la pièce, du paiement, de la saisie ? Elle décide de la période d'un flux.
-* **Q4 — Parcelle** : le registre 7 n'a pas de parcelle ; le bilan reste à l'UGF et à la forêt.
-* **Q5 — Origine du tableau d'inventaire** (§ 7) : export de l'application, de `sommieR`, import de fichier ?
-* **Q6 — Monnaie** : euro seulement (`EUR`) ; hors zone euro non prévu.
-* **Q7 — Bilan au lot 1 ou 2** : la fiche et Pascal le placent au lot 1, le brief § 11 au lot 2 ; à confirmer pour que NEWS et PLAN suivent la même numérotation.
-* **Q8 — Assurances, desserte neuve, foncier** : aucun poste dans le registre 7 (assurances rangées en `autres_frais`). Faut-il en créer dans `sommieR` ?
-* **Q9 — Reboisement** : dépense de gestion (C11) ou investissement durable ?
-* **Q10 — Affouage en nature** : valoriser le volume délivré en recette en nature, ou le laisser hors bilan ?
-* **Q11 — Statut privé/public** : valeur du manifeste proposée ou paramètre seul ; qui le saisit ?
-* **Q12 — Régime TVA** (`ht`/`ttc`/`inconnu`, contrat § 2) : qui le déclare dans `sommieR` ?
-* **Q13 — Transport des fichiers `sommieR` → `nemetonshiny`** : dossier partagé, import manuel, API ? Hors contrat ; à trancher avant la mission de relecture de l'export dans `nemetonshiny`.
-* **Q14 — Identifiant de la série IPC** de l'INSEE : à lire et dater (§ 4.3).
+* **Essence des ventes** : ajoutée, avec le volume, aux futures écritures de vente du registre 7 de `sommieR` ; historique déduit des prélèvements, « prix réel estimé ».
+* **Fenêtre du prix réel** : trois ans glissants avant `t1`, moyenne pondérée par le volume, au moins deux ventes de l'essence, sinon référence publique provisoire.
+* **Bilan complet au lot 1**.
+* **Postes dédiés à créer dans `sommieR`** : assurances, desserte et équipements, foncier, reboisement (investissement) ; repli avec avertissement.
+* **Inventaire** fourni par l'appelant ; `nemeton` ne lit ni `sommieR` ni la base de l'application.
+* **TVA** : déclarée par forêt dans `sommieR`, portée par le descripteur ; `inconnu` par défaut avec avertissement.
+* **Statut privé / public** : du descripteur s'il y a un sommier, sinon paramètre explicite.
+* **Monnaie** : euro seulement, `EUR` ; hors zone euro non prévu.
+* **Parcelle** : constat, pas une question : le registre 7 n'a pas de parcelle, le bilan reste à l'UGF et à la forêt.
 
-## Annexe — Découpage proposé du lot 1 en missions d'une phrase
+### Choix de la mission (réversibles)
 
-Ordre de release (décision 3) : `nemeton`, puis `sommieR`, puis `nemetonshiny`.
+**C1** nom `bilan_valeur_risque()` proposé, non figé. **C3** taux propriétaire : paramètre d'appel, pas une clé de `p4_parametres.yml`. **C4** la référence publique, provisoire, est le repli par défaut du prix (décision 4 du brief) ; hors de `p4_parametres.yml` (`par_essence: {}` inchangé) ; exige un statut. **C5** seul `bois_sur_pied` donne un prix sur pied. **C6** classes de 5 cm. **C7** Frictionless Data Package. **C8** déflateur annuel moyen par année civile. **C9** `Vc_t0` et `Vc_t1` indépendants dans l'intervalle. **C10** essence sans prix : `NA`, jamais zéro. **C12** `date_evenement` obligatoire (`001_schema.sql:118`).
+
+## 13. Questions ouvertes
+
+**Aucune question ne revient à Pascal**, au-delà de la ratification, à la porte n° 1, des réponses déléguées du § 12. Restent des points **à régler en mission** :
+
+| Point | Mission qui le règle |
+|---|---|
+| Sens de `date_evenement` pour le registre 7 (pièce, paiement ?) ; ce que représente `montant_eur` de `bois_delivres` | `sommieR` n° 12 |
+| Transport des fichiers `sommieR` → `nemetonshiny` | `nemetonshiny` n° 16 |
+| Série IPC de l'INSEE : identifiant à lire et dater (§ 4.3) | `nemeton` n° 2 |
+| Régime de TVA par forêt dans `sommieR` ; référence BOFiP BOI-TVA-SECT-80 à relire | `sommieR` n° 13 |
+| Noms définitifs des postes dédiés | `sommieR` n° 11 |
+
+## Annexe A — Découpage proposé du lot 1 : `nemeton` et `nemetonshiny`
+
+Ordre de release (décision 3) : `nemeton`, puis `sommieR` (annexe B), puis `nemetonshiny`.
 
 **`nemeton`**
-1. Lire et valider le paquet de données du contrat (`datapackage.json`, tables, corrections, versions) avec les erreurs `nemeton_vr_contrat_*` (T14, T15, T24, T25, T29, T30).
+1. Lire et valider le paquet du contrat (`datapackage.json`, tables, corrections, versions), erreurs `nemeton_vr_contrat_*` (T14, T15, T24, T25, T29, T30).
 2. Fournir le déflateur (fichier de paramètres IPC daté, série citée, série de l'appelant) et la mise en euros de `t1` (T18).
-3. Calculer la grille de prix à trois niveaux, par classe quand la source l'a, avec source affichée (T7, T8, T22, T31, T32).
+3. Calculer la grille de prix à trois niveaux (fenêtre de trois ans, deux ventes minimum, « prix réel estimé », par classe quand la source l'a) (T7, T8, T22, T31, T32, T36, T37, T39).
 4. Calculer le capital `Vc` à l'arbre ou à la classe et sa cohérence avec P4 (T9, T12, T16).
-5. Classer les postes et calculer le solde de gestion avec et sans aide, bois délivrés et investissements à part (T6, T17).
-6. Calculer la variation du capital en comptes d'actifs SEEA, ventes non exploitées comprises (T13, T21, T33).
-7. Assembler le bilan, ses statuts, la période, les surfaces et le taux propriétaire (T1–T5, T10, T11, T19, T20, T23, T26).
-8. Calculer la fourchette d'échantillonnage (T27, T28).
-9. Documenter, NEWS/PLAN, puis écrire les briefs `sommieR` et `nemetonshiny`.
+5. Classer les postes, calculer le solde de gestion avec et sans aide, investissements à part, replis de postes (T6, T17, T38).
+6. Calculer l'affouage et l'avantage aux habitants (T34).
+7. Calculer la variation du capital en comptes d'actifs, ventes non exploitées et ventes sans lot comprises (T13, T21, T33, T35).
+8. Assembler le bilan, ses statuts, la période, les surfaces et le taux propriétaire (T1–T5, T10, T11, T19, T20, T23, T26).
+9. Calculer la fourchette d'échantillonnage (T27, T28).
+10. Documenter, NEWS/PLAN, écrire les briefs `sommieR` et `nemetonshiny`.
 
-**`sommieR`** (après `nemeton` ; la mission **lit d'abord le `CLAUDE.md` et les règles de `sommieR`** — le dépôt n'en porte pas à la racine au moment de la lecture, le registre haché en ajout seul étant décrit dans `inst/sql/001_schema.sql:112-137` — et ne réécrit jamais une entrée existante)
-10. Exporter les écritures du registre 7 au format du contrat (`flux.csv`, `datapackage.json`), `corrige_id` et drapeau de reprise compris, sans dépendre de `nemeton`.
-11. Exporter les prélèvements avec lien vente ↔ lot et date d'exploitation, et la table `correspondance_ugf.csv` ; décider de l'essence (Q1) en ajout seul.
+**`nemetonshiny`** (en dernier ; les missions `sommieR` 11 à 14 sont en annexe B)
+15. Créer l'onglet « Valeur & risque » (Capital, taux saisissable et affiché, prix avec source, bilan avec et sans aide, affouage et investissements à part), textes par i18n, inventaire tiré du projet.
+16. Relire l'export de `sommieR` (transport à arrêter), appeler `nemeton`, masquer le bilan sans sommier.
 
-**`nemetonshiny`**
-12. Créer l'onglet « Valeur & risque » (Capital, taux saisissable et affiché, prix avec source, bilan avec et sans aide), textes par i18n.
-13. Relire l'export de `sommieR` (transport : Q13), appeler `nemeton`, masquer le bilan sans sommier.
+## Annexe B — Missions de `sommieR` qui en découlent (après `nemeton`, avant `nemetonshiny`)
+
+Chaque mission **lit d'abord le `CLAUDE.md` et les règles de `sommieR`** (le dépôt n'en porte pas à la racine à la date de lecture ; le registre haché en ajout seul est décrit dans `inst/sql/001_schema.sql:112-137`). Règle commune : **nouveaux champs et nouveaux postes seulement, jamais de réécriture ni de modification d'une entrée existante** ; les entrées passées gardent leur hachage ; toute correction passe par `corrige_id`. Aucune dépendance de `sommieR` envers `nemeton` à l'exécution.
+
+11. **Postes dédiés** : créer `assurances`, `desserte_equipements`, `foncier`, `reboisement_investissement` dans `SOMMIER_POSTES_COMPTABLES` (lignes ajoutées, sens et rubrique), sans toucher aux entrées passées.
+12. **Essence, volume, lien vente ↔ lot, date d'exploitation** : ajouter `essence` et volume aux futures écritures de vente du registre 7 (`registre7_ecriture()`), exporter les lots avec lien vente ↔ lot et date d'exploitation, fixer la sémantique de `date_evenement` et de `montant_eur` pour `bois_delivres`.
+13. **Régime de TVA par forêt** : champ déclaré par forêt (`ht`/`ttc`/`inconnu`, défaut `inconnu`), porté dans le descripteur.
+14. **Export du paquet** : `flux.csv`, `correspondance_ugf.csv`, `datapackage.json` (corrections, drapeau de reprise, `ndp`, statut de la forêt) au format du contrat 1.0.
