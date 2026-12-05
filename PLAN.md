@@ -17647,3 +17647,23 @@ sortie du gap-filling. Choix (delegation du 2026-11-18) : aucun
 changement de code (regle d’arret et point 5 de la fiche), preuve dans
 `equivalence.md`, aucune carte relancee. Etape suivante : relecture,
 puis confirmation par l’orchestrateur si souhaitee.
+
+**Journal** — *2026-12-05* (mission 156, passe 2) : essai de
+l’orchestrateur (sha 40a26b62c), deux fois : classes, dates et 91
+alertes identiques, `run_meta` sans écart ; durées à cache plein python
+147,9 s / natif 182,3 s (cause non mesurée : les journaux des enfants
+n’ont pas de temps par phase), pics 1,61 / 1,22 Go. Rapport (iv) dans
+`equivalence.md`, TSV `etape6_comparaison_essai1/2.tsv`. Critère tenu :
+défaut `moteur = c("natif", "python")`, NEWS, doc (roxygen + Rd de cette
+fonction seule), spec § 10 bis ; tests de la voie python passent
+`moteur = "python"`. Choix : pas de dépréciation de python ; pas de bump
+de version (cycle dev, NEWS en tête).
+
+**Journal** — *2026-12-05* (mission 156, reprise apres relecture de
+\#765) : garde `.fordead_natif_verifier_crs()` (voie native, avant toute
+lecture lourde : CRS differents entre dates -\> erreur claire vers
+`moteur = "python"`, classe `nemeton_fordead_natif_crs`), limite ecrite
+dans NEWS, `@param moteur`/Rd, equivalence.md ; hypothese 110/114
+scenes, definition de « alertes identiques », note sur les TSV etape5
+(94284a305) ; espaces de fin de ligne retires des tests. Decision de
+Pascal : reprojection native = mission suivante, avant la release.

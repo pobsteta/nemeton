@@ -2,6 +2,28 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD par defaut** (mission 156, spec 075 sections 8
+  et 10 bis, decision Q4 de Pascal).
+  [`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md)
+  : `moteur = c("natif", "python")`, le natif est le defaut. Essai sur
+  le Jura (686 px, 470 596 pixels, deux fois) : classes 0-4, dates de
+  premier deperissement et 91 alertes identiques entre les deux moteurs
+  ; pic memoire echantillonne 1,14-1,22 Go (natif) contre 1,54-1,61 Go
+  (python). A cache plein le natif est plus lent de bout en bout sur
+  cette zone (182 s contre 148 s ; cause non mesuree). **Changement de
+  comportement** : un appel sans `moteur` calcule desormais en natif,
+  sans Python ; pour retrouver l’ancien comportement, passer
+  `moteur = "python"`. La voie python reste disponible, **sans
+  avertissement de deprecation** ; son retrait est une decision de
+  Pascal. **Limite connue** : le natif ne reprojette pas ; si les scenes
+  ne sont pas toutes dans le meme CRS (zone a cheval sur deux fuseaux
+  UTM, frontiere 31/32 a 6 deg E : Jura, Vosges, Alpes), il s’arrete tot
+  avec une erreur qui nomme les CRS trouves (classe
+  `nemeton_fordead_natif_crs`) ; contournement : `moteur = "python"`. La
+  reprojection native fait l’objet d’une mission suivante, avant la
+  release. Nom affiche : « portage de FORDEAD 2.1.1 ». Tests : defaut
+  verifie ; les tests de la voie python passent `moteur = "python"`.
+
 - **Moteur natif FORDEAD, etape 5 :
   `run_fordead_dieback(moteur = "natif")`, lecture et calcul par blocs**
   (mission 155, spec 075 section 8). Nouvel argument
