@@ -87,13 +87,16 @@
 #'   ajustement, prediction depuis les coefficients arrondis, PREDICTION et DEVIATION arrondies
 #'   (`coeff` rendu reste en double). Les masques doivent venir du CRSWIR float32.
 #'   `FALSE` par defaut (entree prise telle quelle). La chaine de production l'active.
+#' @param sorties_completes Si `FALSE`, ne rend pas `prediction`, `deviation` ni `anomaly_flag` (la chaine par
+#'   blocs ne les lit pas) et libere ces matrices des qu'elles ne servent plus : moins de memoire au pic.
 #' @return Liste : `coeff` (pixels x 5), `modelise`, puis des matrices pixels x dates suivies :
 #'   `prediction`, `deviation`, `anomaly_flag`, `anomaly_count`, `anomaly_confirmed`, `stop_count`,
 #'   `stop_confirmed`, `consecutive_detections`, `anomaly_index`.
 #' @noRd
 .fordead_natif_noyau <- function(crswir, invalide, stop_mask, dates, date_fin_apprentissage,
                                  seuil_anomalie = 0.16, nmin = 10L,
-                                 moteur = c("auto", "r", "rust"), relecture_f32 = FALSE) {
+                                 moteur = c("auto", "r", "rust"), relecture_f32 = FALSE,
+                                 sorties_completes = TRUE) {
   moteur <- match.arg(moteur)
   crswir <- as.matrix(crswir)
   # fordead ecrit puis relit chaque couche en float32 (CRSWIR, modele, PREDICTION, DEVIATION ; piege 3) :
@@ -136,6 +139,10 @@
     suivi_res <- .fordead_natif_suivi_rust(flag, inv, stp, dev)
   } else {
     suivi_res <- .fordead_suivi_r(flag, inv, stp, dev)
+  }
+  if (!sorties_completes) {
+    rm(pred, dev, flag, inv, stp)
+    return(c(list(coeff = coeff, modelise = aj$modelise), suivi_res))
   }
   c(list(coeff = coeff, modelise = aj$modelise, prediction = pred, deviation = dev,
          anomaly_flag = flag), suivi_res)

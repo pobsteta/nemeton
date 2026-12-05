@@ -123,9 +123,10 @@
 #' `first_dieback_date`, jours depuis 1970-01-01) ; la voie Python reste inchangee.
 #'
 #' @param output_dir Dossier racine (couches `ANOMALY_CONFIRMED/fordead_<AAAAMMJJ>_...tif`).
+#' @param lignes_par_bloc Lignes lues a la fois (interne ; resultat independant de ce parametre).
 #' @return Un `SpatRaster`, ou `NULL` (avec avertissement) sans couche `ANOMALY_CONFIRMED`.
 #' @noRd
-.compute_first_dieback_date_natif <- function(output_dir) {
+.compute_first_dieback_date_natif <- function(output_dir, lignes_par_bloc = 64L) {
   files <- .list_layer_files(output_dir, "ANOMALY_CONFIRMED")
   if (!length(files)) {
     cli::cli_warn("No {.val ANOMALY_CONFIRMED} layer found in {.path {output_dir}} for first-dieback-date computation.")
@@ -133,10 +134,20 @@
   }
   dates <- as.Date(regmatches(basename(files), regexpr("[0-9]{8}", basename(files))), format = "%Y%m%d")
   st <- terra::rast(files)
-  # terra::values() : pixels en ordre de lignes (cellule = (ligne-1)*ncol + colonne), comme la sortie
-  v <- terra::values(st)
-  v[v == 255] <- NA   # valeur de remplissage uint8 si la lecture ne l'a pas deja traduite
-  jours <- .fordead_natif_backward_start(v, dates)
+  # Lecture PAR BLOCS DE LIGNES : la pile (pixels x dates) n'est jamais entiere en memoire, le pic ne depend
+  # donc pas de la taille de la zone. `backward_start` est independant d'un pixel a l'autre : meme resultat
+  # qu'en un seul passage (test). terra::readValues : pixels en ordre de lignes, comme la sortie.
+  lignes_par_bloc <- max(1L, as.integer(lignes_par_bloc))
+  terra::readStart(st)
+  on.exit(terra::readStop(st), add = TRUE)
+  jours <- rep(NA_real_, terra::ncell(st))
+  nc <- terra::ncol(st)
+  for (i0 in seq(1L, terra::nrow(st), by = lignes_par_bloc)) {
+    nr <- min(lignes_par_bloc, terra::nrow(st) - i0 + 1L)
+    v <- terra::readValues(st, row = i0, nrows = nr, mat = TRUE)
+    v[v == 255] <- NA   # valeur de remplissage uint8 si la lecture ne l'a pas deja traduite
+    jours[((i0 - 1L) * nc + 1L):((i0 - 1L + nr) * nc)] <- .fordead_natif_backward_start(v, dates)
+  }
   out <- terra::rast(st[[1]])
   terra::values(out) <- jours
   names(out) <- "first_dieback_date"

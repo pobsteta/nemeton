@@ -371,6 +371,11 @@ NULL
 #' res$rasters
 #' }
 #'
+#' @param moteur `"python"` (default, unchanged: FORDEAD through reticulate) or `"natif"`
+#'   (spec 075: native R/Rust port of FORDEAD 2.1.1, no Python and no reticulate call; blocks
+#'   of rows, same scenes, dates and threshold; output layers in the fordead format; `run_meta.json`
+#'   carries `moteur = "natif"` and `mention_moteur = "portage de FORDEAD 2.1.1"`). The default does
+#'   not change before the real-run trial (mission 156). Experimental.
 #' @param source_s2 Sentinel-2 reflectance source (mission 096): `NULL`
 #'   (default: nothing changes, same search, same cache, same outputs as before),
 #'   `"theia"` (MAJA, THEIA STAC catalogue, cache `<cache_dir>_theia`) or
@@ -403,8 +408,11 @@ run_fordead_dieback <- function(con,
                                 verbose = TRUE,
                                 progress_callback = NULL,
                                 cancel_path = NULL,
-                                source_s2 = NULL) {
+                                source_s2 = NULL,
+                                moteur = c("python", "natif")) {
   t0 <- Sys.time()
+  moteur <- match.arg(moteur)
+  natif <- identical(moteur, "natif")
   source_s2 <- .s2_source_valider(source_s2)
 
   dates_ok <- .validate_fordead_args(dates_training, dates_monitoring,
@@ -436,7 +444,8 @@ run_fordead_dieback <- function(con,
   # Polled at phase boundaries only — see .signal_cancel_fordead().
   cancelled <- .make_cancel_checker(cancel_path)
 
-  env_name <- if (is.null(python_env)) .fordead_default_env() else python_env
+  env_name <- if (natif) NA_character_ else
+    if (is.null(python_env)) .fordead_default_env() else python_env
 
   # Resolve the FORDEAD persistent cache root. By convention it is the
   # sibling of the Sentinel-2 cache: `cache_dir` is typically
@@ -507,22 +516,26 @@ run_fordead_dieback <- function(con,
   }
 
   result <- tryCatch({
-    fd <- .ensure_fordead_python(env_name = env_name, verbose = verbose)
+    fd <- if (natif) NULL else .ensure_fordead_python(env_name = env_name, verbose = verbose)
 
     # `fordead.version` is a *function* (not a string) and `__version__`
     # is unreliable across fordead releases; read the installed
     # distribution version through the same canonical probe the
     # installer uses (`importlib.metadata.version`).
-    fordead_version <- .fordead_python_version(env_name)
+    fordead_version <- if (natif) "2.1.1" else .fordead_python_version(env_name)
     if (is.null(fordead_version) || !is.character(fordead_version) ||
         length(fordead_version) != 1L) {
       fordead_version <- NA_character_
     }
 
     if (verbose) {
-      cli::cli_alert_info(
-        "FORDEAD pipeline starting (env={.val {env_name}}, fordead={.val {fordead_version}})."
-      )
+      if (natif) {
+        cli::cli_alert_info("FORDEAD pipeline starting (native engine, port of FORDEAD {fordead_version}, no Python).")
+      } else {
+        cli::cli_alert_info(
+          "FORDEAD pipeline starting (env={.val {env_name}}, fordead={.val {fordead_version}})."
+        )
+      }
     }
 
     emit(list(current         = "fordead:start",
@@ -657,6 +670,15 @@ run_fordead_dieback <- function(con,
 
     # 1. STAC assembly
     begin_phase("stac_assembly")
+    if (natif) {
+      # Moteur natif (spec 075) : mêmes scènes, mêmes fenêtres, aucun appel Python. Les dates
+      # entre la fin de l'apprentissage et le début du suivi sont écartées comme fordead.
+      items_natif <- .fordead_natif_scenes(scenes_df, cache_dir, FORDEAD_BANDS)
+      dts <- as.Date(vapply(items_natif, function(s) format(s$dt), character(1)))
+      dans_suivi <- dts >= mon_start & dts <= .mon_end
+      dans_appr <- dts >= .train_start & dts <= train_end
+      items_natif <- items_natif[dans_appr | dans_suivi]
+    } else {
     collection <- .build_stac_collection_for_aoi(
       aoi            = aoi,
       scenes_df      = scenes_df,
@@ -670,6 +692,7 @@ run_fordead_dieback <- function(con,
       vegetation_index  = vegetation_index,
       threshold_anomaly = threshold_anomaly
     )
+    }
     end_phase("stac_assembly")
 
     # 2. fit
@@ -684,20 +707,31 @@ run_fordead_dieback <- function(con,
     # collection → rioxarray.NoDataInBounds during fit().
     # fp lives only inside this tryCatch scope; reticulate handles
     # cleanup when R unbinds the reference.
-    fp <- fd$workflow$FordeadProcess(
-      collection = collection,
-      output_dir = output_dir,
-      bbox       = NULL,
-      geometry   = geom_py,
-      config     = cfg
-    )
-    .capture("fit", { fp$fit() })
+    if (natif) {
+      # Lecture, ajustement, prédiction et écriture par blocs de lignes (un seul passage) ;
+      # la phase « predict » ci-dessous est vide pour ce moteur.
+      if (verbose) cli::cli_alert_info("Step: native fit + predict")
+      natif_res <- .fordead_natif_executer(
+        items_natif, aoi, output_dir,
+        date_fin_apprentissage = train_end,
+        seuil_anomalie         = threshold_anomaly,
+        lignes_par_bloc        = getOption("nemeton.fordead_natif_lignes_par_bloc", NULL))
+    } else {
+      fp <- fd$workflow$FordeadProcess(
+        collection = collection,
+        output_dir = output_dir,
+        bbox       = NULL,
+        geometry   = geom_py,
+        config     = cfg
+      )
+      .capture("fit", { fp$fit() })
+    }
     end_phase("fit")
     .signal_cancel_fordead(cancelled, "fit", nrow(scenes_df))
 
     # 3. predict
     begin_phase("predict")
-    .capture("predict", { fp$predict() })
+    if (!natif) .capture("predict", { fp$predict() })
     end_phase("predict")
     .signal_cancel_fordead(cancelled, "predict", nrow(scenes_df))
 
@@ -719,7 +753,7 @@ run_fordead_dieback <- function(con,
     # drops every staging row (NA trigger_date) — a real run with
     # confirmed dieback can report "0 alerts" for that reason alone.
     # So a failed import must WARN loudly, not pass in silence.
-    fd_utils <- tryCatch(
+    fd_utils <- if (natif) NULL else tryCatch(
       reticulate::import("fordead.utils", convert = FALSE),
       error = function(e) {
         cli::cli_alert_warning(c(
@@ -733,7 +767,8 @@ run_fordead_dieback <- function(con,
       }
     )
     fdd_raster   <- tryCatch(
-      if (is.null(fd_utils)) NULL else
+      if (natif) .compute_first_dieback_date_natif(output_dir)
+      else if (is.null(fd_utils)) NULL else
         .compute_first_dieback_date(output_dir, fd_utils),
       error = function(e) {
         cli::cli_alert_warning(
@@ -835,7 +870,9 @@ run_fordead_dieback <- function(con,
           fordead_version   = fordead_version,
           crs_epsg          = crs_epsg,
           n_scenes          = nrow(scenes_df)
-        ), if (!is.null(sel_s2)) {
+        ), if (natif) {
+          list(moteur = "natif", mention_moteur = "portage de FORDEAD 2.1.1")
+        }, if (!is.null(sel_s2)) {
           .s2_meta_source("fordead", src_effective,
                           demandee = sel_s2$demandee, repli = repli_s2,
                           cause = cause_s2)
@@ -932,6 +969,7 @@ run_fordead_dieback <- function(con,
     )
     # Source inscrite seulement quand l'appelant l'a choisie (mission 096).
     if (!is.null(source_s2)) out$source_s2 <- src_effective
+    if (natif) out$moteur <- "natif"
     out
   }, nemeton_cancelled = function(cnd) {
     # Cooperative cancellation requested at a phase boundary. The
