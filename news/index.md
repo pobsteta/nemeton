@@ -2,6 +2,23 @@
 
 ## nemeton 2026.12.3.9000 (development)
 
+- **Moteur natif FORDEAD : reprojection des scenes d’un autre fuseau
+  UTM** (mission 160, spec 075). `.fordead_natif_lire_bande()`
+  reprojette au plus proche voisin, sur la grille cible, une bande dont
+  le CRS differe de celui de la grille (zone a cheval sur 6 deg E :
+  Jura, Vosges, Alpes) ; l’emprise des sources d’un autre CRS est
+  reprojetee par ses quatre coins
+  (`.fordead_natif_bornes_sources(chemins, crs)`). CRS cible = celui de
+  la premiere scene par date. **La limite de la mission 156 disparait**
+  : l’arret `nemeton_fordead_natif_crs` et
+  `.fordead_natif_verifier_crs()` sont retires. Regle de reference lue
+  dans stackstac : sans `epsg=`, `stackstac.stack` refuse des items de
+  CRS differents (`prepare.py:195-202`) et fordead ne passe pas `epsg` :
+  **la voie python ne traite pas non plus ce cas**, il n’y a donc pas de
+  comportement fordead a reproduire ; le natif suit stackstac avec
+  `epsg=` (ecart 0 au pixel sur deux cas synthetiques, bords NA compris,
+  valeurs de reference ecrites en dur). Aucun changement d’API publique.
+
 - **Moteur natif FORDEAD par defaut** (mission 156, spec 075 sections 8
   et 10 bis, decision Q4 de Pascal).
   [`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md)

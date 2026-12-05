@@ -180,11 +180,13 @@ run_fordead_dieback(
   warning). The default changed from \`"python"\` to \`"natif"\`: pass
   \`moteur = "python"\` to get the previous behaviour. Real-run trial on
   the Jura (470,596 pixels): classes, first-dieback dates and alerts
-  identical between both engines. \*\*Limit\*\*: the native engine does
-  not reproject; if the scenes are not all in the same CRS (an area
-  straddling two UTM zones, e.g. the 6 deg E border: Jura, Vosges,
-  Alps), it stops early with an error naming the CRS found. Use \`moteur
-  = "python"\` for such areas.
+  identical between both engines. \*\*Scenes in several CRSs\*\* (an
+  area straddling two UTM zones, e.g. the 6 deg E border: Jura, Vosges,
+  Alps): the native engine takes the CRS of the first scene (by date) as
+  the target grid and reprojects the bands of other CRSs onto it,
+  nearest neighbour, on the cell centres of the target grid (as
+  \`stackstac.stack(epsg = ...)\` does). The python engine does not
+  handle this case (stackstac refuses mixed CRSs without \`epsg=\`).
 
 - source_s2:
 
