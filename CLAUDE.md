@@ -384,7 +384,7 @@ Entre deux releases, `DESCRIPTION` porte une version de **dév**
   `vAAAA.M.N` posé par le CI.
 - **Démarrage du cycle dev** : bumper DESCRIPTION → `AAAA.M.N.9000`. NEWS.md
   et CITATION.cff **restent** sur `AAAA.M.N` (la dernière release).
-- **Pendant le dev** : DESCRIPTION reste `AAAA.M.N.9000`.
+- **Pendant le dev** : DESCRIPTION reste `AAAA.M.N.9000` ; jamais `.9001`, `.9002`, etc. : le suffixe `.9000` est réservé au développement (règle de Pascal du 2026-12-05, commune à tous les projets).
 - **Release suivante** : poser la version stable du jour (`AAAA.M.(N+1)` dans
   le même mois, `AAAA.M'.1` un autre mois) dans DESCRIPTION **et** NEWS
   **et** CITATION, merger.
