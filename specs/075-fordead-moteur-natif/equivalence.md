@@ -339,10 +339,25 @@ l'échec de « cdse ») : **hypothèse, non vérifiée** (aucune comparaison sc�
 lisent le même cache : cet écart ne peut pas expliquer une différence entre eux. La comparaison niveau (ii) du natif contre
 fordead sur la référence (110 dates, 0 différence) reste celle de l'étape 5.
 
-**Limite connue (décision de Pascal du 2026-12-05)** : le natif ne reprojette pas ; des scènes de CRS différents (zone à cheval
-sur deux fuseaux UTM, frontière 31/32 à 6° E : Jura, Vosges, Alpes) arrêtent le run tôt, avec une erreur qui nomme les CRS et
-renvoie vers `moteur = "python"` (`.fordead_natif_verifier_crs()`, test synthétique). La reprojection native fera l'objet d'une
-mission suivante, avant la release.
+**Limite levée (mission 160, 2026-12-05)** : le natif reprojette les bandes d'un autre fuseau UTM sur la grille cible
+(`.fordead_natif_lire_bande_reprojetee()`, plus proche voisin, centres de cellules de la grille d'arrivée ; l'arrêt
+`.fordead_natif_verifier_crs()` est retiré).
+- **Règle de stackstac** : `stackstac.stack(items)` SANS `epsg=` lève `ValueError: Cannot pick a common CRS` dès que deux assets
+  ont des EPSG différents (`stackstac/prepare.py:195-202` ; l'EPSG du premier asset devient `out_epsg` à `:195-196`). fordead ne
+  passe pas `epsg` (`fordead/workflow.py:442-460` → `simplestac/utils.py:153-207`, `stackstac.stack(self, xy_coords=..., **kwargs)`).
+  **La voie python ne sait donc pas non plus traiter des dates de fuseaux différents** (elle échouerait dans stackstac ; seule la
+  mosaïque d'une même date garde la scène la plus étendue, `.fordead_mosaic_same_date()`). Il n'existe pas de comportement
+  fordead à reproduire pour ce cas : le natif adopte la règle de stackstac quand `epsg=` est fourni et que l'on prend l'EPSG
+  du premier asset, soit **le CRS de la première scène par date** (déterministe).
+- **Grille** : emprise = union des emprises des sources, celles d'un autre CRS reprojetées par leurs quatre coins
+  (`stackstac/geom_utils.py:42-53`, `reproject_bounds`), puis `snapped_bounds` (`:71-80`) et `xy_coords = "center"` comme avant.
+  Rééchantillonnage : `Resampling.nearest` (défaut de `stackstac.stack`) via WarpedVRT (`rio_reader.py:158-174, :202-204`) ;
+  côté natif : `terra::project(method = "near")` bloc par bloc.
+- **Mesure** : bande synthétique 32632 (17 x 18 px) sur une grille 32631 de 12 x 12 px à 5,95° E ; référence stackstac
+  (`epsg=32631, bounds=<grille>, snap_bounds=False, xy_coords="center", rescale=False`) : **0 pixel différent**, y compris une
+  variante à source partielle (57 NA aux bords, identiques). Valeurs écrites en dur dans `test-fordead-natif-lecture.R`.
+- **Pas d'essai python/natif possible sur une zone à deux fuseaux** : la voie python échoue sur ce cas ; le critère de
+  comparaison « python contre natif » du § 7 ne peut s'appliquer qu'aux dates d'un seul fuseau (déjà fait : Jura, 91 alertes).
 
 **Note sur les TSV `etape5_pipeline_bloc64.tsv` et `_bloc256.tsv`** : ils portent les chiffres de **94284a305** (avant le
 budget en pixels × dates), non ceux de 87f7681da ; ceux-ci sont dans le tableau ci-dessus et non versionnés en TSV.
