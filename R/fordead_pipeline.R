@@ -378,11 +378,15 @@ NULL
 #'   reticulate; still available, no deprecation warning). The default changed from `"python"` to
 #'   `"natif"`: pass `moteur = "python"` to get the previous behaviour. Real-run trial on the Jura
 #'   (470,596 pixels): classes, first-dieback dates and alerts identical between both engines.
-#'   **Scenes in several CRSs** (an area straddling two UTM zones, e.g. the 6 deg E border: Jura,
-#'   Vosges, Alps): the native engine takes the CRS of the first scene (by date) as the target grid and
-#'   reprojects the bands of other CRSs onto it, nearest neighbour, on the cell centres of the target
-#'   grid (as `stackstac.stack(epsg = ...)` does). The python engine does not handle this case (stackstac
-#'   refuses mixed CRSs without `epsg=`).
+#'   **Grid CRS** (mission 162): the native engine fixes the grid CRS from the area, not from the
+#'   scenes: northern UTM zone of the centre of the area's bounding box (EPSG 326NN, zone =
+#'   `floor((lon + 180) / 6) + 1`), so the same area always gets the same grid whatever the dates.
+#'   Bands of another CRS are reprojected onto it, nearest neighbour, on the cell centres (exact PROJ
+#'   transform; `stackstac.stack(epsg = ...)` uses GDAL's approximate transformer, tolerance 0.125 px,
+#'   so a pixel close to a source-cell edge may differ). No change for an area whose scenes all lie in
+#'   the zone of its centre (Jura). An area straddling 6 deg E whose scenes are all in 31T but whose
+#'   centre lies in zone 32 is entirely reprojected. The python engine does not handle mixed CRSs
+#'   (stackstac refuses them without `epsg=`).
 #' @param source_s2 Sentinel-2 reflectance source (mission 096): `NULL`
 #'   (default: nothing changes, same search, same cache, same outputs as before),
 #'   `"theia"` (MAJA, THEIA STAC catalogue, cache `<cache_dir>_theia`) or

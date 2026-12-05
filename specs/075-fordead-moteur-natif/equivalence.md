@@ -356,6 +356,14 @@ fordead sur la référence (110 dates, 0 différence) reste celle de l'étape 5.
 - **Mesure** : bande synthétique 32632 (17 x 18 px) sur une grille 32631 de 12 x 12 px à 5,95° E ; référence stackstac
   (`epsg=32631, bounds=<grille>, snap_bounds=False, xy_coords="center", rescale=False`) : **0 pixel différent**, y compris une
   variante à source partielle (57 NA aux bords, identiques). Valeurs écrites en dur dans `test-fordead-natif-lecture.R`.
+- **CRS de la grille fixé par la zone (mission 162, 2026-12-05)** : le CRS cible n'est plus « la première scène par date »
+  mais le fuseau UTM nord du centre de la zone (`.fordead_natif_crs_zone()` : milieu de l'emprise en EPSG:4326,
+  `floor((lon + 180) / 6) + 1`, EPSG 32600 + zone). Une même zone garde la même grille (CRS, origine, taille) quelles que
+  soient les dates. Sans effet pour une zone d'un seul fuseau dont le centre est dans ce fuseau (Jura : 31T) ; une zone
+  dont toutes les scènes sont en 31T mais dont le centre dépasse 6° E est reprojetée en entier en 32632.
+- **Précision de la reprojection** : la reprojection native est exacte (PROJ, centre de cellule) ; stackstac emploie la
+  transformation approchée de GDAL (tolérance 0,125 px), donc un pixel proche d'un bord de cellule source peut différer de
+  `stackstac(epsg=)`. Les 0 pixel d'écart ci-dessous valent pour les deux cas synthétiques mesurés.
 - **Pas d'essai python/natif possible sur une zone à deux fuseaux** : la voie python échoue sur ce cas ; le critère de
   comparaison « python contre natif » du § 7 ne peut s'appliquer qu'aux dates d'un seul fuseau (déjà fait : Jura, 91 alertes).
 

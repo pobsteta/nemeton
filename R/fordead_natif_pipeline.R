@@ -93,6 +93,26 @@
   r
 }
 
+#' CRS de la grille native : fuseau UTM nord du centre de la zone
+#'
+#' Le centre est celui de l'emprise de la zone en EPSG:4326 (milieu de la boite, independant de la
+#' forme du polygone). Fuseau = `floor((lon + 180) / 6) + 1` (1 a 60), hemisphere nord, EPSG
+#' `32600 + fuseau`. Une zone dont toutes les scenes sont dans l'autre fuseau que celui de son centre
+#' (zone a cheval sur 6 deg E) est donc reprojetee en entier par le natif. Regle de la mission 162
+#' (avant : CRS de la premiere scene par date).
+#'
+#' @param aoi `sf`/`sfc` (n'importe quel CRS ; sans CRS : EPSG:4326 suppose).
+#' @return Chaine `"EPSG:326NN"`.
+#' @noRd
+.fordead_natif_crs_zone <- function(aoi) {
+  g <- sf::st_geometry(aoi)
+  if (is.na(sf::st_crs(g))) sf::st_crs(g) <- 4326
+  bb <- sf::st_bbox(sf::st_transform(sf::st_union(g), 4326))
+  lon <- (unname(bb["xmin"]) + unname(bb["xmax"])) / 2
+  zone <- min(60L, max(1L, as.integer(floor((lon + 180) / 6)) + 1L))
+  paste0("EPSG:", 32600L + zone)
+}
+
 #' Moteur natif : lit, calcule et ecrit les couches de fordead, par blocs de lignes
 #'
 #' @param items Resultat de `.fordead_natif_scenes()`, deja restreint aux fenetres d'apprentissage et
@@ -117,7 +137,9 @@
     cli::cli_abort("The native engine needs at least one training date and one monitoring date.")
   }
   tous <- unlist(lapply(items, function(s) s$band_paths[.FORDEAD_NATIF_BANDES]), use.names = FALSE)
-  crs <- terra::crs(terra::rast(tous[1L]))
+  # CRS de la grille fixe par la zone (fuseau UTM nord de son centre), pas par la premiere scene :
+  # une meme zone garde la meme grille quelles que soient les dates (mission 162)
+  crs <- .fordead_natif_crs_zone(aoi)
   # meme aller-retour que la voie Python : zone -> EPSG:4326 (GeoSeries) -> CRS des scenes
   geo <- sf::st_transform(sf::st_transform(sf::st_union(sf::st_geometry(aoi)), 4326), sf::st_crs(crs))
   grille <- .fordead_natif_grille_zone(.fordead_natif_bornes_sources(tous, crs), res = 10, geometrie = geo,
