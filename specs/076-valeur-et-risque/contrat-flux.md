@@ -1,113 +1,124 @@
-# Contrat d'échange des flux — `sommieR` → `nemeton` (version 1.0)
+# Contrat d'échange des flux — `sommieR` → `nemeton` (version 1.0, révision 2)
 
-* **Spec** : 076 (`spec.md`), décision 3 de Pascal (2026-12-05).
-* **Statut** : brouillon, à valider avec la spec.
-* **Principe** : `sommieR` **exporte**, `nemeton` **lit**. Le contrat est un fichier, pas une API : `nemeton` ne dépend pas de `sommieR` (ni `Imports`, ni `Suggests`, ni appel), et `sommieR` peut exporter sans `nemeton` installé. N'importe quel autre producteur (tableur, autre logiciel de gestion) peut fournir le même fichier.
-* **Cible de l'existant** : `sommieR/R/comptabilite.R:63` (`sommier_bilan_financier()`), `sommieR/R/registre7.R:30` (postes) et `:114` (`registre7_ecriture()`). Les noms de postes et de sens sont repris tels quels.
+* **Spec** : 076 (`spec.md`), décision 3 de Pascal (2026-12-05). Brouillon, à valider avec la spec.
+* **Principe** : `sommieR` **exporte**, `nemeton` **lit**. Le contrat est un paquet de fichiers, pas une API : `nemeton` ne dépend pas de `sommieR` (ni `Imports`, ni `Suggests`, ni appel) ; `sommieR` exporte sans `nemeton` ; tout autre producteur peut fournir le même paquet.
+* **Périmètre de lecture** : le **registre 7** de `sommieR` seulement (pas `travaux_reprise.R`). Références : `R/registre7.R:30-60` (postes), `:114-123` (écriture), `R/comptabilite.R:52-63`, `inst/sql/001_schema.sql:112-137` (`entree_sommier`), `inst/sql/002_vues.sql:603-625`.
 
-## 1. Format de fichier
+## 1. Format : Frictionless Data Package
 
-Ouvert, texte, sans outil propriétaire :
+Standard ouvert (Frictionless Data, *Data Package* et *Table Schema*), texte, sans outil propriétaire. Un répertoire (ou `.zip` à plat) contient :
 
 | Fichier | Contenu | Obligatoire |
 |---|---|---|
-| `flux.csv` | recettes et dépenses (§ 3) | oui (sinon pas de bilan, spec § 8) |
-| `prelevements.csv` | volumes prélevés par essence (§ 4) | non au lot 1 ; requis par le prix réel par essence |
-| `sinistres.csv` | sinistres constatés | **réservé**, lot 3 ; le lecteur v1.0 l'ignore avec un avertissement |
-| `manifeste.json` | version, métadonnées (§ 2) | oui |
+| `datapackage.json` | descripteur : ressources, schémas de tables, métadonnées du contrat (§ 2) | oui |
+| `flux.csv` | écritures de recettes et de dépenses (§ 3) | oui pour un bilan (sinon spec § 8) |
+| `prelevements.csv` | lots de bois prélevés ou vendus (§ 4) | non |
+| `correspondance_ugf.csv` | `ug_uuid` ↔ clé d'UGF de l'inventaire (§ 5) | oui dès qu'un flux porte `ug_uuid` |
+| `correspondance_essences.csv` | libellé du producteur ↔ code d'essence (§ 5) | non |
+| `sinistres.csv` | **réservé** au lot 3 ; ignoré en 1.0 avec avertissement | non |
 
-Un seul répertoire ou une archive `.zip` contenant ces fichiers à la racine.
+Les schémas (types, `required`, `enum`, `minimum`, `unique`, clés étrangères) sont déclarés dans les **Table Schema** du descripteur. Le paquet R CRAN `frictionless` sert à lire et écrire le descripteur ; il est en **Suggests** de `nemeton` (jamais en Imports). **Les classes d'erreur `nemeton_vr_contrat_*` (§ 7) restent côté lecteur** : `nemeton` valide lui-même, que `frictionless` soit installé ou non, et ne s'en remet pas à lui pour décider de refuser un fichier (choix C7).
 
-Règles communes aux CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; fin de ligne `\n` ou `\r\n` ; première ligne = en-tête (noms ci-dessous, snake_case sans accent, convention NMT) ; texte entre guillemets doubles si besoin ; valeur manquante = champ vide (jamais `NA`, `null`, `0` ou `-`) ; dates `AAAA-MM-JJ` (ISO 8601).
+Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête snake_case sans accent (convention NMT) ; valeur manquante = champ vide (jamais `NA`, `null`, `0`) ; dates `AAAA-MM-JJ`.
 
-## 2. Manifeste (`manifeste.json`)
+## 2. Métadonnées du contrat (`datapackage.json`, objet `contrat`)
 
 | Clé | Type | Règle |
 |---|---|---|
-| `contrat_version` | texte `MAJEUR.MINEUR` | `"1.0"` ; obligatoire |
-| `producteur` | texte | par exemple `"sommieR 2026.11.2"` ; informatif |
+| `contrat_version` | `MAJEUR.MINEUR` | `"1.0"` ; obligatoire |
+| `producteur` | texte | ex. `"sommieR 2026.11.2"` ; informatif |
 | `exporte_le` | date-heure ISO 8601 | obligatoire |
-| `foret_id` | UUID | identifiant de la forêt dans le producteur |
-| `foret_nom` | texte | facultatif |
+| `foret_id` | UUID | identifiant de la forêt chez le producteur |
 | `monnaie` | `"EUR"` | obligatoire, seule valeur acceptée en 1.0 |
-| `statut_foret` | `"privee"` ou `"publique"` | facultatif ; choisit la référence de prix publique (spec § 6) |
-| `fichiers` | liste de noms | fichiers présents |
+| `regime_tva` | `ht` / `ttc` / `inconnu` | **déclaré par forêt**, obligatoire ; `inconnu` → avertissement `nemeton_vr_tva_inconnue` (les montants d'un propriétaire assujetti et d'un non-assujetti ne sont pas comparables). Référence : BOFiP, BOI-TVA-SECT-80 (régime des exploitations forestières) — **citée d'après la critique du contradicteur, non relue hors ligne**, à vérifier à la rédaction du code |
+| `statut_foret` | `privee` / `publique` | facultatif ; proposition seulement, le paramètre de l'appel fait foi (spec § 6) |
 
-## 3. Table `flux.csv` (une ligne = une écriture)
+## 3. Table `flux.csv` (une ligne = une entrée du registre 7)
 
 | Colonne | Type | Unité | Obligatoire | Règle |
 |---|---|---|---|---|
-| `id_flux` | texte | | oui | unique dans le fichier ; stable d'un export à l'autre (l'identifiant d'entrée du registre convient) |
-| `poste` | texte | | oui | l'un des 19 postes de `SOMMIER_POSTES_COMPTABLES` : recettes `bois_sur_pied`, `bois_faconnes`, `bois_delivres`, `chasse_peche`, `concessions`, `subventions`, `autres_produits` ; dépenses `entretien_peuplements`, `entretien_infrastructure`, `entretien_tourisme`, `entretien_chasse_peche`, `exploitation_regie`, `reboisement`, `equipement`, `tourisme_neuf`, `impots_fonciers`, `frais_garderie`, `honoraires`, `autres_frais` |
-| `sens` | `recette` / `depense` | | oui | doit **correspondre au poste** (table ci-dessus) ; une contradiction est une erreur, jamais corrigée |
-| `rubrique` | texte | | non | `produits`, `travaux_entretien`, `travaux_neufs`, `autres_frais` ; informatif, déduit du poste si absent |
-| `exercice` | entier | année | oui | 1500 ≤ exercice ≤ 2999 |
-| `date_operation` | date ISO | | non | si présente, elle prime sur `exercice` pour le calcul de période ; son année doit être celle de `exercice` (± 1 pour une écriture de clôture), sinon avertissement |
-| `montant_eur` | numérique ≥ 0 | euro | oui | **toujours positif ou nul** ; le sens vient de `sens` (convention de `registre7_ecriture()`). Un montant négatif est une erreur, jamais interprété comme un sens inverse |
+| `id_flux` | UUID | | oui | `entree_sommier.id` de **l'entrée courante** ; unique ; stable d'un export à l'autre |
+| `corrige_id` | UUID | | non | `entree_sommier.corrige_id` : entrée que celle-ci **remplace** (`001_schema.sql:120`) ; règles § 6 |
+| `reprise` | booléen | | non | `true` si l'entrée vient d'une reprise (transcription) et non d'une saisie au fil de l'eau ; défaut `false` |
+| `ndp` | entier ≥ 0 | | non | `entree_sommier.ndp` (`001_schema.sql:121`) : niveau de précision de l'entrée, informatif au lot 1 |
+| `poste` | texte | | oui | l'un des 19 postes de `SOMMIER_POSTES_COMPTABLES` (`registre7.R:30-60`) ; un poste inconnu de sens valide est accepté avec avertissement (§ 5) |
+| `sens` | `recette` / `depense` | | oui | doit correspondre au poste ; contradiction = erreur |
+| `rubrique` | texte | | non | `produits`, `travaux_entretien`, `travaux_neufs`, `autres_frais` ; informatif |
+| `date_evenement` | date ISO | | oui | `entree_sommier.date_evenement` (`001_schema.sql:118`, `NOT NULL`) : **date du fait enregistré**, distincte de `date_saisie` (moment de l'inscription au registre, non exportée) ; elle fixe la période (spec § 4.6) et l'année de déflation. Sa signification exacte pour le registre 7 (pièce ? paiement ?) est en question ouverte Q3 de la spec |
+| `exercice` | entier | année | oui | 1500 ≤ exercice ≤ 2999 ; contrôle de cohérence avec `date_evenement`, sinon avertissement |
+| `montant_eur` | numérique ≥ 0 | euro | oui | toujours positif ou nul ; le sens vient de `sens` (convention de `registre7_ecriture()`). Négatif = erreur, jamais lu comme un sens inverse. Hors taxe ou TTC selon `regime_tva` |
 | `quantite` | numérique ≥ 0 | selon `unite` | non | |
-| `unite` | texte | | si `quantite` | `m3` pour un volume de bois ; obligatoire dès que `quantite` est renseignée |
-| `essence` | texte | | non | code d'essence (quatre lettres de `species`, ex. `QUPE`) ; requis pour qu'une vente `bois_sur_pied` fournisse un prix par essence |
-| `id_foret` | UUID | | oui | rattachement forêt ; égal à `foret_id` du manifeste |
-| `id_ugf` | texte | | non | rattachement à l'UGF, même clé que le tableau d'inventaire de la spec § 7 |
-| `id_parcelle` | texte | | non | rattachement cadastral ; si `id_ugf` est vide, le flux est compté à l'échelle forêt |
-| `reference` | texte | | non | pièce (titre de recette, facture, mandat) |
-| `libelle` | texte | | non | |
-| `dispositif_fiscal` | texte | | non | `defi_travaux`, `defi_foret`, `defi_contrat`, `monichon`, `ifi`, `autre` |
+| `unite` | texte | | si `quantite` | `m3` pour un volume de bois |
+| `ug_uuid` | UUID | | non | `entree_sommier.ug_uuid` (`001_schema.sql:115`) ; **vide = échelle forêt** ; relié à l'UGF de l'inventaire par `correspondance_ugf.csv` |
+| `reference`, `libelle`, `dispositif_fiscal` | texte | | non | comme `registre7_ecriture()` ; `dispositif_fiscal` ∈ `defi_travaux`, `defi_foret`, `defi_contrat`, `monichon`, `ifi`, `autre` |
 
-**Sens des montants.** Tous les montants sont positifs ; `recettes_eur = Σ montant_eur (sens = recette)`, `depenses_eur = Σ montant_eur (sens = depense)`, `solde_eur = recettes_eur − depenses_eur`. Cette arithmétique est celle de `v_bilan_financier` : le lecteur doit retrouver, pour chaque exercice complet, les mêmes totaux que `sommier_bilan_financier()`.
+**Pas de colonne `essence` dans `flux.csv`.** Le registre 7 n'en porte pas (`registre7.R:114-123`). Conséquence : une vente `bois_sur_pied` ne donne un prix par essence que si ses lots sont décrits dans `prelevements.csv` (§ 4) ; sans cela, le niveau « ventes réelles » du prix ne s'active pas pour cette vente (spec § 6, Q1).
 
-**Données personnelles.** La colonne `tiers` du registre 7 (acheteur, affouagiste, entreprise) **n'est pas exportée** : `nemeton` n'en a pas besoin pour calculer, et le minimum de données suit le principe de `sommieR` (registre7, note sur les données personnelles). Un fichier qui la contient est accepté mais la colonne est ignorée et jamais conservée.
+**Pas de colonne parcelle** : le registre 7 n'en a pas (Q4 de la spec). Rattachement possible : forêt (`ug_uuid` vide) ou UGF.
 
-## 4. Table `prelevements.csv` (une ligne = un lot de bois prélevé)
+**Sens des montants.** Tous positifs ; la classification en recettes de gestion, subventions, bois délivrés, dépenses de gestion et investissements durables est faite par `nemeton` (spec § 4.1), pas par le producteur.
 
-Lie les flux au capital (volume sorti du sommier) et porte l'essence quand l'écriture de vente ne la porte pas.
+**Données personnelles.** `tiers` n'est **pas exporté**. Un fichier qui le contient est accepté, la colonne est ignorée et jamais conservée.
+
+## 4. Table `prelevements.csv` (un lot de bois = une ligne)
 
 | Colonne | Type | Unité | Obligatoire | Règle |
 |---|---|---|---|---|
 | `id_prelevement` | texte | | oui | unique |
-| `id_flux` | texte | | non | écriture de vente associée (`flux.csv`) |
-| `date_prelevement` | date ISO | | non | |
-| `exercice` | entier | année | oui | |
-| `essence` | texte | | oui | code quatre lettres |
-| `classe_diametre_cm` | numérique | cm | non | borne inférieure de classe, pas de 5 cm |
-| `volume_m3` | numérique > 0 | m³ | oui | volume prélevé, bois fort tige |
-| `id_ugf`, `id_parcelle` | texte | | non | comme § 3 |
+| `id_flux` | UUID | | non | **lien vente ↔ lot** : entrée de vente de `flux.csv` |
+| `essence` | texte | | oui | code à quatre lettres (§ 5) |
+| `classe_diametre_cm` | numérique | cm | non | borne inférieure, pas de 5 cm |
+| `volume_m3` | numérique > 0 | m³ | oui | bois fort tige |
+| `date_exploitation` | date ISO | | non | date de l'exploitation effective ; **vide = lot non exploité** |
+| `ug_uuid` | UUID | | non | comme § 3 |
 
-Si `id_flux` est renseigné, la somme des `volume_m3` des lots liés à une écriture `bois_sur_pied` doit égaler la `quantite` (en `m3`) de l'écriture à 1 % près ; sinon avertissement `nemeton_vr_contrat_volume_incoherent` (jamais corrigé en silence). La ventilation par essence d'un flux sans `essence` vient de ces lots.
+Règles :
+* un lot **vendu et non exploité** à la date du second inventaire (`id_flux` renseigné, `date_exploitation` vide ou postérieure) est **retiré du capital** à `t1` (spec § 4.7) ;
+* pour une vente `bois_sur_pied`, Σ `volume_m3` des lots liés = `quantite` (`m3`) de l'écriture à 1 % près ; sinon avertissement `nemeton_vr_contrat_volume_incoherent`, rien n'est corrigé.
 
-## 5. Version du contrat
+## 5. Correspondances, valeurs inconnues et versions
 
-* `contrat_version` = `MAJEUR.MINEUR`. **Mineur** : ajout de colonnes facultatives ou de valeurs autorisées ; le lecteur v1.x lit tout fichier 1.y, ignore les colonnes inconnues (avertissement) et refuse rien. **Majeur** : changement de sens, de type ou d'unité d'une colonne, retrait ou ajout d'une colonne obligatoire ; le lecteur v1.x **refuse** un fichier 2.x (erreur `nemeton_vr_contrat_version`) plutôt que de le lire de travers.
-* Toute évolution est notée dans ce fichier (journal ci-dessous) et dans la NEWS de `nemeton` et de `sommieR`.
+* **`correspondance_ugf.csv`** : `ug_uuid`, `id_ugf` (clé de l'UGF dans le tableau d'inventaire, spec § 7). Un `ug_uuid` absent de la table → erreur `nemeton_vr_contrat_ugf`.
+* **`correspondance_essences.csv`** : `essence_producteur`, `code_essence` (code à quatre lettres de `species`). Une essence sans correspondance donne un prix `NA` et un avertissement. Table **nommée et versionnée avec le paquet** ; non lue de `sommieR` (`R/especes.R` non examiné, à vérifier par la mission `sommieR`).
+* **Versionnement** (`contrat_version`) : *mineur* = ajout d'une colonne ou d'une valeur autorisée facultative ; le lecteur 1.x lit tout 1.y et ignore les colonnes inconnues (avertissement). *Majeur* = changement de sens, de type ou d'unité d'une colonne, ajout d'une colonne obligatoire, **ou nouvelle valeur de `sens`** ; le lecteur 1.x **refuse** un 2.x (`nemeton_vr_contrat_version`).
+* **Poste inconnu de `sens` valide** (poste ajouté par le producteur) : **avertissement** (`nemeton_vr_contrat_poste_inconnu`), l'écriture est comptée par son `sens` dans les dépenses ou recettes de gestion ; ce n'est pas un changement majeur.
 
-## 6. Règles de validation (côté `nemeton`)
+## 6. Corrections et reprises
 
-Le lecteur valide tout avant de calculer et rend des erreurs de classe nommée ; il ne corrige jamais une valeur.
+Le registre est haché et en ajout seul : on ne modifie pas une entrée, on en ajoute une qui la remplace (`corrige_id`).
+* Une entrée dont l'`id_flux` est cité comme `corrige_id` par une autre est **écartée** (remplacée) ; seule l'entrée courante compte.
+* `corrige_id` pointant vers une entrée absente du fichier : avertissement ; une même entrée corrigée par deux entrées différentes : erreur `nemeton_vr_contrat_correction` ; cycle : erreur.
+* Le drapeau `reprise` ne change pas le calcul ; il est rendu à l'affichage avec le `ndp`.
+
+## 7. Règles de validation (côté `nemeton`)
+
+Le lecteur valide tout avant de calculer et ne corrige jamais une valeur.
 
 | Classe d'erreur | Cas |
 |---|---|
-| `nemeton_vr_contrat_version` | `contrat_version` absente, mal formée ou de majeur inconnu |
+| `nemeton_vr_contrat_version` | version absente, mal formée ou de majeur inconnu |
 | `nemeton_vr_contrat_colonne` | colonne obligatoire absente ou type non convertible |
-| `nemeton_vr_contrat_poste` | `poste` inconnu |
-| `nemeton_vr_contrat_sens` | `sens` ne correspond pas au poste, ou valeur hors `recette`/`depense` |
+| `nemeton_vr_contrat_sens` | `sens` ≠ celui du poste connu, ou hors `recette`/`depense` |
 | `nemeton_vr_contrat_montant` | `montant_eur` négatif, non fini ou manquant |
-| `nemeton_vr_contrat_monnaie` | `monnaie` autre que `EUR` |
+| `nemeton_vr_contrat_monnaie` | `monnaie` ≠ `EUR` |
 | `nemeton_vr_contrat_unite` | `quantite` sans `unite` |
 | `nemeton_vr_contrat_doublon` | `id_flux` ou `id_prelevement` dupliqué |
-| `nemeton_vr_contrat_date` | date non ISO ou hors bornes (`exercice` hors 1500–2999) |
-| `nemeton_vr_contrat_foret` | `id_foret` différent de `foret_id` du manifeste |
+| `nemeton_vr_contrat_date` | date non ISO ; `exercice` hors 1500–2999 |
+| `nemeton_vr_contrat_foret` | `foret_id` incohérent entre descripteur et données |
+| `nemeton_vr_contrat_correction` | correction en double ou cyclique |
+| `nemeton_vr_contrat_ugf` | `ug_uuid` sans correspondance |
 
-Avertissements (le calcul continue, le message est rendu à l'appelant) : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; volume incohérent entre flux et prélèvements ; `date_operation` hors de l'exercice.
+Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` ; `corrige_id` orphelin.
 
-## 7. Exemple minimal (`flux.csv`)
+## 8. Exemple minimal (`flux.csv`)
 
 ```
-id_flux,poste,sens,exercice,date_operation,montant_eur,quantite,unite,essence,id_foret,id_ugf,reference
-f001,bois_sur_pied,recette,2026,2026-03-12,18400,320,m3,QUPE,0b9f0c1e-0000-4000-8000-000000000001,ugf_01,TR-2026-014
-f002,reboisement,depense,2026,,3200,,,,0b9f0c1e-0000-4000-8000-000000000001,ugf_02,F-118
-f003,impots_fonciers,depense,2026,,640,,,,0b9f0c1e-0000-4000-8000-000000000001,,
+id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,reference
+6f1c…01,bois_sur_pied,recette,2026,2026-03-12,18400,320,m3,3a9e…10,TR-2026-014
+6f1c…02,reboisement,depense,2026,2026-04-02,3200,,,3a9e…11,F-118
+6f1c…03,impots_fonciers,depense,2026,2026-10-15,640,,,,
 ```
 
 ## Journal des versions
 
-* **1.0** (2026-12-05) : première version, flux + prélèvements ; `sinistres.csv` réservé au lot 3.
+* **1.0** (2026-12-05) : première version. Révision 2 : Frictionless Data Package, `date_evenement`, `ug_uuid`, `corrige_id`, `ndp`, `reprise`, `regime_tva`, lien vente ↔ lot et `date_exploitation` ; retrait de `essence` et `id_parcelle` de `flux.csv`.
