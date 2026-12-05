@@ -1,6 +1,21 @@
 # Changelog
 
-## nemeton 2026.12.3.9000 (development)
+## nemeton 2026.12.4 (2026-12-05)
+
+Resume : les moteurs natifs (R et Rust, sans Python ni IOTA2) deviennent
+le defaut de
+[`run_fordead_dieback()`](https://pobsteta.github.io/nemeton/reference/run_fordead_dieback.md)
+(`moteur = "natif"`, `"python"` reste disponible) et de
+[`run_reconfort_dieback()`](https://pobsteta.github.io/nemeton/reference/run_reconfort_dieback.md)
+(`moteur = "natif"`, `"iota2"` reste disponible). FORDEAD natif :
+classes, dates et 91 alertes identiques a python sur le Jura (470 596
+px), plus rapide (162 s contre 189 s) et plus econome (1,24 Go contre
+1,45 Go) ; il reprojette les scenes d’un autre fuseau UTM (CRS commun
+des scenes, sinon fuseau du centre de la zone), cas que la voie python
+ne traite pas. RECONFORT natif : valide sur deux tuiles-annees (accord
+99,2 a 100 % selon l’etape). Aussi :
+[`metrics_microclimat()`](https://pobsteta.github.io/nemeton/reference/metrics_microclimat.md)
+et le modele de pente de Gril et al. (2023), experimentaux.
 
 - **Moteur natif FORDEAD : CRS de la grille (CRS commun des scenes,
   sinon fuseau du centre de la zone)** (mission 162, spec 075, decision
