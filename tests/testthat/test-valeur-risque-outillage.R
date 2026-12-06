@@ -3,7 +3,8 @@ source(testthat::test_path("fixtures", "valeur_risque", "outils.R"), local = TRU
 
 test_that("outillage : l'en-tete de chaque CSV egale la liste des champs de son schema, dans l'ordre", {
   skip_if_not_installed("jsonlite")
-  dir <- vr_paquet(list(vr_recette("autres_produits", "2023-01-01", 100, ug = "U1"),
+  dir <- vr_paquet(list(vr_recette("autres_produits", "2023-01-01", 100, ug = "U1",
+                                   id = "20000000-0000-4000-8000-000000000001"),
                         vr_depense("honoraires", "2023-02-01", 40)),
                    prelevements = vr_lot("L1", id_flux = "20000000-0000-4000-8000-000000000001"))
   d <- jsonlite::read_json(file.path(dir, "datapackage.json"))

@@ -107,13 +107,18 @@ Le lecteur valide tout avant de calculer et ne corrige jamais une valeur.
 | `nemeton_vr_contrat_montant` | `montant_eur` négatif, non fini ou manquant |
 | `nemeton_vr_contrat_monnaie` | `monnaie` ≠ `EUR` |
 | `nemeton_vr_contrat_unite` | `quantite` sans `unite` |
-| `nemeton_vr_contrat_doublon` | `id_flux` ou `id_prelevement` dupliqué |
+| `nemeton_vr_contrat_doublon` | `id_flux` ou `id_prelevement` dupliqué ; `ug_uuid` dupliqué dans `correspondance_ugf` |
 | `nemeton_vr_contrat_date` | date non ISO ; `exercice` hors 1500–2999 |
 | `nemeton_vr_contrat_foret` | `foret_id` incohérent entre descripteur et données |
 | `nemeton_vr_contrat_correction` | correction en double ou cyclique |
 | `nemeton_vr_contrat_ugf` | `ug_uuid` sans correspondance |
+| `nemeton_vr_contrat_lot_orphelin` | **(amendement 2026-12-06)** `id_flux` d'un lot absent de `flux` (clé étrangère du descripteur violée) |
 
-Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` ; `corrige_id` orphelin.
+**Cas rangés dans une classe existante** (amendement 2026-12-06) : paquet introuvable, ni répertoire ni `.zip`, chemin de ressource invalide (`..`, absolu, URL), ressource déclarée dont le fichier manque, CSV vide, valeur vide d'un champ `required` du descripteur (hors `montant_eur`, `sens`, `date_evenement`, qui ont leur classe), `exporte_le` non ISO 8601, `regime_tva` hors `ht`/`ttc`/`inconnu` (sensible à la casse), `statut_foret` hors `privee`/`publique`, `ndp` non entier ou négatif : `nemeton_vr_contrat_colonne` ; descripteur absent, illisible ou sans objet `contrat` : `nemeton_vr_contrat_version`. Aucune valeur fausse n'est remplacée par `inconnu`.
+
+**Règles ajoutées** (amendement 2026-12-06) : (1) un lot dont l'`id_flux` est absent de `flux` est **refusé** (erreur ci-dessus), comme le ferait Frictionless ; (3) un lot rattaché à une entrée remplacée par correction **suit l'entrée courante**, sans avertissement (cas normal d'une correction) ; (4) une ressource (dont `sinistres`) n'est reconnue que si le descripteur la déclare, jamais par un nom de fichier.
+
+Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` (`nemeton_vr_contrat_exercice_incoherent`) ; `corrige_id` orphelin ; lot rattaché à un flux qui n'est pas une sortie de bois (`bois_sur_pied`, `bois_faconnes` ou `bois_delivres`) (`nemeton_vr_contrat_lot_hors_vente`).
 
 ## 8. Exemple minimal (`flux.csv`)
 
@@ -125,5 +130,7 @@ id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,re
 ```
 
 ## Journal des versions
+
+* **1.0, révision 4 (2026-12-06)** : amendement du § 7 (mission 168). Ajoute l'erreur `nemeton_vr_contrat_lot_orphelin` (lot dont `id_flux` est absent de `flux`) ; range `ug_uuid` dupliqué dans `doublon` ; classe les cas sans classe propre (introuvable, chemin invalide, ressource absente, CSV vide, champ `required` vide, `exporte_le`/`regime_tva`/`statut_foret`/`ndp` invalides → `colonne` ; descripteur absent, illisible ou sans `contrat` → `version`) ; nomme les avertissements `exercice_incoherent` et `lot_hors_vente` (lot rattaché à un poste autre que `bois_sur_pied`, `bois_faconnes`, `bois_delivres`) ; règles : lot orphelin refusé, lot d'une entrée corrigée suit l'entrée courante, ressources reconnues par le descripteur seul. Aucune colonne ni valeur de `sens` ajoutée : version mineure inchangée (1.0).
 
 * **1.0** (2026-12-05) : première version. Révision 3 : `essence` facultative sur `flux.csv`, postes dédiés, affouage, `regime_tva` et `statut_foret` précisés. Révision 2 : Frictionless Data Package, `date_evenement`, `ug_uuid`, `corrige_id`, `ndp`, `reprise`, `regime_tva`, lien vente ↔ lot et `date_exploitation` ; retrait de `essence` et `id_parcelle` de `flux.csv`.
