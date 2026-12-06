@@ -17704,6 +17704,23 @@ testeur) : 43 `test_that` couvrant T1 à T39 de la spec 076
 (`tests/testthat/test-valeur-risque-{bilan,contrat,prix,fourchette}.R`),
 jeux d’essai et `INTERFACE.md` dans
 `tests/testthat/fixtures/valeur_risque/`. Aucun fichier de `R/`. Tests
-sautés tant que `bilan_valeur_risque()` / `lire_paquet_flux()`
+sautés tant que `bilan_valeur_risque()` /
+[`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
 n’existent pas ; contrôlés rouges contre des bouchons. Pour défaire :
 supprimer ces fichiers.
+
+**Journal** — *2026-12-06* (mission 168, branche `mission/168`, reprise
+1 après relecture) :
+[`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
+(`R/vr_contrat.R`), lecteur du contrat 1.0 qui suit le descripteur
+Frictionless. Corrige une affirmation fausse du premier journal : **T24
+et T25 sont sautés** (leur partie lecteur est couverte par
+`test-vr_contrat.R`, nouveau, exécuté) ; T14, T15, T29, T30 verts ;
+**m14 n’était pas fait** (corrigé à cette reprise, ainsi que m13).
+Décisions de l’orchestrateur : lot orphelin = erreur ; `frictionless` en
+Suggests (test avec `skip_if_not_installed`) ; lot d’une entrée corrigée
+suit l’entrée courante ; `sinistres` seulement par descripteur ; contrat
+§ 7 et INTERFACE.md amendés. Choix : `autres_frais` et les 4 postes
+dédiés tenus pour connus. Pour défaire : supprimer `R/vr_contrat.R`,
+`man/lire_paquet_flux.Rd`, l’export, l’entrée pkgdown et
+`test-vr_contrat.R`.
