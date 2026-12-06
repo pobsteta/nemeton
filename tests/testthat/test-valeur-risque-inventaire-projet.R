@@ -297,3 +297,99 @@ test_that("valider_inventaire_vr : CSV importe (tout en texte)", {
   expect_equal(v$poids, 5)
   expect_identical(v$nb_tiges, 2L)
 })
+
+# ---- Vrai schema (inventaire_video.schema.json) : mission 191, reprise 2 ----------------
+
+carre <- function(x0, y0, cote = 1000) {
+  sf::st_polygon(list(rbind(c(x0, y0), c(x0 + cote, y0), c(x0 + cote, y0 + cote),
+                            c(x0, y0 + cote), c(x0, y0))))
+}
+projet_video <- function(dir) {
+  ugf_sf <- sf::st_sf(ug_id = c("U1", "U2"), libelle = c("a", "b"), surface_m2 = c(80000, 120000),
+                      geometry = sf::st_sfc(carre(0, 0), carre(2000, 0), crs = 2154))
+  dh <- as.POSIXct("2024-05-10 09:00:00", tz = "UTC")
+  pl <- sf::st_sf(
+    plot_id = c("P1", "P2", "P3", "P4", "P5"),
+    date_visite = rep(dh, 5),
+    objet = c("inventaire", "inventaire", "inventaire", "calibration_lidar", "inventaire"),
+    rayon_m = 15, rayon_perches_m = c(5, 5, NA, 5, 5),
+    stratum = c("S1", "S2", "S1", "S1", "S1"), wgt = c(11, 22, 33, 44, 55),
+    geometry = sf::st_sfc(sf::st_point(c(500, 500)), sf::st_point(c(2500, 500)),
+                          sf::st_point(c(2600, 600)), sf::st_point(c(500, 600)),
+                          sf::st_point(c(9000, 9000)), crs = 2154))
+  ar <- data.frame(
+    plot_id = c("P1", "P1", "P1", "P1", "P2", "P3"),
+    tree_id = as.character(1:6),
+    espece = "essence_chenaie",
+    essence_arbre = c("chene_sessile", "hetre", "chene_sessile", "chene_sessile", "douglas", "hetre"),
+    dbh_cm = c(32, 41, 33, 9, 44, 30), volume_m3 = c(1, 1.5, 1.1, 0.05, 2, 1),
+    statut = "vivant",
+    etat_detection = c("definitif", "a_verifier", "faux_positif", "definitif", "definitif", "definitif"),
+    sous_placette = c(NA, NA, NA, "perches", NA, NA), stringsAsFactors = FALSE)
+  f <- file.path(dir, "p.gpkg")
+  sf::st_write(ugf_sf, f, layer = "ugf", quiet = TRUE)
+  sf::st_write(pl, f, layer = "placettes", quiet = TRUE)
+  sf::st_write(sf::st_sf(ar, geometry = sf::st_sfc(rep(list(sf::st_point(c(0, 0))), nrow(ar)), crs = 2154)),
+               f, layer = "arbres", quiet = TRUE)
+  f
+}
+
+test_that("vrai schema : essence_arbre, faux positifs, perches, calibration, UGF spatiale, fuseau", {
+  skip_if_not_installed("sf")
+  withr::with_tempdir({
+    f <- projet_video(getwd())
+    # P5 est hors UGF, P4 est une calibration, P3 n'a pas de rayon de perches.
+    r <- suppressWarnings(inventaire_depuis_projet(f))
+    t1 <- r$t1
+    expect_setequal(r$ecartes$motif[r$ecartes$type == "placette"], c("calibration_lidar", "hors_ugf"))
+    expect_setequal(r$ecartes$id[r$ecartes$motif == "calibration_lidar"], "P4")
+    # Essence reelle traduite, jamais la classe de peuplement.
+    expect_setequal(t1$essence, c("QUPE", "FASY", "PSME"))
+    expect_false(any(grepl("essence_", t1$essence)))
+    # Faux positif ecarte, a_verifier garde.
+    expect_equal(r$ecartes$id[r$ecartes$motif == "faux_positif"], "3")
+    expect_true(any(t1$essence == "FASY" & t1$id_placette == "P1"))
+    # Perches rapportees a leur sous-placette (rayon 5 m), pas a la placette (15 m).
+    perches <- t1[t1$id_placette == "P1" & t1$classe_diametre_cm == 5, ]
+    expect_equal(perches$surface_placette_m2, pi * 5^2)
+    expect_equal(t1$surface_placette_m2[t1$id_placette == "P2"], pi * 15^2)
+    # UGF par jointure spatiale et surface depuis surface_m2 / 10000.
+    expect_equal(unique(t1$surface_ugf_ha[t1$id_ugf == "U1"]), 8)
+    expect_equal(unique(t1$surface_ugf_ha[t1$id_ugf == "U2"]), 12)
+    expect_equal(unique(t1$id_ugf[t1$id_placette == "P2"]), "U2")
+    # wgt ignore : poids egaux dans l'UGF (autopondere) ; stratum -> strate.
+    expect_equal(unique(t1$poids[t1$id_ugf == "U2"]), 12 / 2)
+    expect_equal(unique(t1$strate[t1$id_placette == "P2"]), "S2")
+    expect_equal(r$dates$t1, as.Date("2024-05-10"))
+  })
+})
+
+test_that("perches sans rayon de sous-placette : ecartees, jamais rapportees a la placette", {
+  skip_if_not_installed("sf")
+  withr::with_tempdir({
+    f <- projet_video(getwd())
+    p <- sf::st_read(f, layer = "placettes", quiet = TRUE)
+    p$rayon_perches_m <- NA_real_
+    sf::st_write(p, f, layer = "placettes", delete_layer = TRUE, quiet = TRUE)
+    r <- suppressWarnings(inventaire_depuis_projet(f))
+    expect_true("perches_sans_surface" %in% r$ecartes$motif)
+    expect_false(any(r$t1$classe_diametre_cm == 5 & r$t1$id_placette == "P1"))
+  })
+})
+
+test_that("date : un POSIXct est lu dans son fuseau, Europe/Paris sans attribut", {
+  tard <- as.POSIXct("2024-05-10 23:30:00", tz = "UTC")
+  expect_equal(nemeton:::.vr_inv_date(tard), as.Date("2024-05-10"))
+  paris <- as.POSIXct("2024-05-10 23:30:00", tz = "Europe/Paris")
+  expect_equal(nemeton:::.vr_inv_date(paris), as.Date("2024-05-10"))
+  sans <- tard
+  attr(sans, "tzone") <- ""
+  expect_equal(nemeton:::.vr_inv_date(sans), as.Date("2024-05-11"))  # 23h30 UTC = 1h30 a Paris
+})
+
+test_that("espece (classe de peuplement) sans correspondance : NA et avertissement", {
+  a <- arbres(esp = c("essence_chenaie", "essence_hetraie", "essence_chenaie"))
+  expect_warning(r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1),
+                 class = "nemeton_vr_essence_sans_correspondance")
+  expect_true(all(is.na(r$t1$essence)))
+})

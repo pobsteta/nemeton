@@ -6,7 +6,7 @@
 \usage{
 inventaire_depuis_projet(
   projet,
-  ugf,
+  ugf = NULL,
   mode = c("echantillon", "plein"),
   tarif = NULL,
   surface_placette_m2 = NULL,
@@ -18,7 +18,9 @@ inventaire_depuis_projet(
 \item{projet}{Path of a GeoPackage, or a list with data frames
 \code{placettes} and \code{arbres} (singular names accepted).}
 
-\item{ugf}{Data frame with \code{id_ugf} and \code{surface_ugf_ha} (> 0).}
+\item{ugf}{\code{NULL} (default) or a data frame with \code{id_ugf} and
+\code{surface_ugf_ha} (> 0); missing UGF are read from layer \code{ugf}
+of the project (\code{surface_m2 / 10000}).}
 
 \item{mode}{\code{"echantillon"} (default, the plots are a sample) or
 \code{"plein"} (every tree of the UGF is in the layer).}
@@ -54,9 +56,41 @@ a tree without species or diameter, a stand without surface are reported,
 never guessed. The function reads the layers only; it never reads the
 application database or \code{sommieR}, and writes nothing.
 }
+\section{Video inventory and project layers (real schema)}{
+
+\itemize{
+  \item Trees with \code{etat_detection = "faux_positif"} are set aside
+    (reason \code{faux_positif}); \code{a_verifier} trees are kept.
+  \item Trees of the \code{perches} sub-plot (\code{sous_placette}) are
+    related to the surface of that sub-plot, \code{pi * rayon_perches_m^2},
+    never to the main plot's; without \code{rayon_perches_m} they are set
+    aside (\code{perches_sans_surface}). They keep the plot's
+    \code{id_placette}.
+  \item Plots with \code{objet = "calibration_lidar"} are not part of the
+    sampling plan: set aside (\code{calibration_lidar}).
+  \item GRTS design: \code{stratum} gives \code{strate}; \code{wgt} is
+    \strong{ignored} (its unit is not sourced), the weights stay equal
+    (self-weighting) unless a \code{poids} column exists.
+  \item UGF of a plot: column \code{id_ugf} / \code{ug_id} if present, else
+    spatial join of the plot centre on layer \code{ugf} of the GeoPackage;
+    the UGF surface is \code{ugf$surface_ugf_ha} or else \code{surface_m2 /
+    10000} of that layer. A plot outside every UGF is set aside
+    (\code{hors_ugf}).
+  \item \code{date_visite} as a \code{POSIXct} is converted in the visit's own
+    time zone (attribute \code{tzone}, else \code{Europe/Paris}).
+}
+\code{t0}: a second inventory of the same GeoPackage (another campaign by
+\code{date_visite}) if there is one, otherwise \code{NULL} (the caller then
+imports one). The error \code{nemeton_vr_inventaire_ambigu} is raised only
+when dates cannot separate two campaigns for a plot that has trees without
+their own \code{date_visite}. Layers \code{*_alternatives} are ignored.
+}
+
 \section{Species codes}{
 
-The code of the tree layer (\code{espece}) is resolved by
+The tree layer's real species \code{essence_arbre} (\code{chene_sessile},
+\code{hetre}...) is read first, else \code{espece}, which is a stand class.
+The code is resolved by
 \code{\link{resoudre_espar}} (IFN code, four-letter code, Latin name or
 French label), then translated to the four-letter code (\code{code_p1}) of
 \code{\link{ifn_espar_correspondance}}; a known four-letter code passes
