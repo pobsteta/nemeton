@@ -155,6 +155,9 @@
 #' column; without it the call stops (\code{nemeton_vr_inventaire_ambigu}).
 #'
 #' @section Column by column:
+#' See also the sections \emph{Species codes} and \emph{Video inventory and
+#' project layers} for the real-schema rules (\code{essence_arbre},
+#' \code{etat_detection}, perches, \code{stratum}, UGF join).
 #' \itemize{
 #'   \item \code{id_ugf}: column \code{id_ugf} (or \code{ug_id}) of the plot
 #'     layer, else the only \code{id_ugf} of \code{ugf} when it has one row.
@@ -269,7 +272,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     .vr_avertir("nemeton_vr_inventaire_vide", "The project has no plot inventory.")
     list(t0 = NULL, t1 = .vr_inv_vide(), dates = list(t0 = as.Date(NA), t1 = as.Date(NA)),
          campagnes = data.frame(campagne = integer(0), date_inventaire = as.Date(character(0))),
-         ecartes = ecartes)
+         ecartes = ecartes, a_verifier = list(t0 = NULL, t1 = NULL))
   }
   if (is.null(pl) || !nrow(pl) || is.null(ar) || !nrow(ar)) return(vide())
   if (!all(c("plot_id", "date_visite") %in% names(pl)) || !"plot_id" %in% names(ar)) {

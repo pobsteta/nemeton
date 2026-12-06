@@ -104,8 +104,12 @@ tarif_schaeffer_ifn <- function(ser = NULL, type = NULL) {
 #' \code{..._date} (more than one \code{date_inventaire}, or missing or not
 #' ISO), \code{..._volume} (negative volume), \code{..._tiges}
 #' (\code{nb_tiges} not an integer >= 1, or not 1 in \code{plein}),
-#' \code{..._echantillon} (plot columns missing or empty in \code{echantillon}
-#' mode). A volume \code{NA} (unknown) and an \code{essence} \code{NA} are
+#' \code{..._echantillon} (\code{id_placette} missing in \code{echantillon}
+#' mode: no plot can be counted). In \code{echantillon} mode a missing
+#' \code{poids} or \code{surface_placette_m2} is not an error but the warning
+#' \code{nemeton_vr_plan_inconnu}: without \code{poids} the result is
+#' indicative with equal weights; without \code{surface_placette_m2}, \code{Vc}
+#' will be \code{NA}. A volume \code{NA} (unknown) and an \code{essence} \code{NA} are
 #' accepted: the caller reports them.
 #'
 #' @param inventaire Data frame, one inventory (one date).
@@ -164,7 +168,7 @@ valider_inventaire_vr <- function(inventaire) {
   if (!nrow(inv)) return(inv[, .vr_inv_colonnes, drop = FALSE])
 
   if (anyNA(inv$date_inventaire)) {
-    .vr_inv_err("date", "`date_inventaire` is required and must be an ISO date (AAAA-MM-JJ).")
+    .vr_inv_err("date", "`date_inventaire` is required and must be an ISO date (YYYY-MM-DD).")
   }
   if (length(unique(inv$date_inventaire)) > 1L) {
     .vr_inv_err("date", "A table holds one inventory: `date_inventaire` must be unique.")
@@ -199,12 +203,19 @@ valider_inventaire_vr <- function(inventaire) {
     if (any(is.na(inv$classe_diametre_cm[ech]) | inv$classe_diametre_cm[ech] < 0)) {
       .vr_inv_err("type", "`classe_diametre_cm` is required (>= 0) in `echantillon` mode.")
     }
-    if (anyNA(inv$id_placette[ech]) || anyNA(inv$surface_placette_m2[ech]) || anyNA(inv$poids[ech])) {
-      .vr_inv_err("echantillon",
-                  "`id_placette`, `surface_placette_m2` and `poids` are required in `echantillon` mode.")
+    # Sans id_placette on ne peut compter aucune placette : erreur.
+    if (anyNA(inv$id_placette[ech]) || any(!nzchar(inv$id_placette[ech]))) {
+      .vr_inv_err("echantillon", "`id_placette` is required in `echantillon` mode.")
     }
-    if (any(inv$surface_placette_m2[ech] <= 0) || any(inv$poids[ech] <= 0)) {
+    if (any(inv$surface_placette_m2[ech] <= 0, na.rm = TRUE) || any(inv$poids[ech] <= 0, na.rm = TRUE)) {
       .vr_inv_err("surface", "`surface_placette_m2` and `poids` must be > 0.")
+    }
+    # Plan incomplet : avertissement, jamais d'erreur (alignee sur la mission 171).
+    if (anyNA(inv$poids[ech]) || anyNA(inv$surface_placette_m2[ech])) {
+      .vr_avertir("nemeton_vr_plan_inconnu", paste0(
+        "Incomplete sampling plan (",
+        if (anyNA(inv$surface_placette_m2[ech])) "`surface_placette_m2` missing: Vc will be NA" else
+          "`poids` missing: equal weights, indicative result", ")."))
     }
   }
   inv$nb_tiges <- as.integer(inv$nb_tiges)

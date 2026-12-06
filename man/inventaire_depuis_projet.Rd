@@ -117,6 +117,9 @@ column; without it the call stops (\code{nemeton_vr_inventaire_ambigu}).
 
 \section{Column by column}{
 
+See also the sections \emph{Species codes} and \emph{Video inventory and
+project layers} for the real-schema rules (\code{essence_arbre},
+\code{etat_detection}, perches, \code{stratum}, UGF join).
 \itemize{
   \item \code{id_ugf}: column \code{id_ugf} (or \code{ug_id}) of the plot
     layer, else the only \code{id_ugf} of \code{ugf} when it has one row.

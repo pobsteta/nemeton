@@ -27,8 +27,12 @@ UGF), \code{..._surface} (UGF surface, plot surface or weight not > 0),
 \code{..._date} (more than one \code{date_inventaire}, or missing or not
 ISO), \code{..._volume} (negative volume), \code{..._tiges}
 (\code{nb_tiges} not an integer >= 1, or not 1 in \code{plein}),
-\code{..._echantillon} (plot columns missing or empty in \code{echantillon}
-mode). A volume \code{NA} (unknown) and an \code{essence} \code{NA} are
+\code{..._echantillon} (\code{id_placette} missing in \code{echantillon}
+mode: no plot can be counted). In \code{echantillon} mode a missing
+\code{poids} or \code{surface_placette_m2} is not an error but the warning
+\code{nemeton_vr_plan_inconnu}: without \code{poids} the result is
+indicative with equal weights; without \code{surface_placette_m2}, \code{Vc}
+will be \code{NA}. A volume \code{NA} (unknown) and an \code{essence} \code{NA} are
 accepted: the caller reports them.
 }
 \section{Lifecycle}{

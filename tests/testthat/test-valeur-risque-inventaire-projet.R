@@ -287,7 +287,9 @@ test_that("valider_inventaire_vr : erreurs declarees", {
   err(inv_plein(nb_tiges = 2), "nemeton_vr_inventaire_tiges")
   err(inv_ech(nb_tiges = 0), "nemeton_vr_inventaire_tiges")
   err(inv_ech(id_placette = NA_character_), "nemeton_vr_inventaire_echantillon")
-  err(inv_ech(poids = NA_real_), "nemeton_vr_inventaire_echantillon")
+  # Plan incomplet : plus une erreur (avertissement, voir ci-dessous).
+  expect_warning(v <- valider_inventaire_vr(inv_ech(poids = NA_real_)), class = "nemeton_vr_plan_inconnu")
+  expect_true(is.na(v$poids))
 })
 
 test_that("valider_inventaire_vr : CSV importe (tout en texte)", {
@@ -404,4 +406,19 @@ test_that("a_verifier : arbres comptes, nombre et part du volume rendus", {
   expect_null(r$a_verifier$t0)
   r0 <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres()), ugf1)
   expect_equal(r0$a_verifier$t1$n_arbres, 0L)
+})
+
+test_that("plan incomplet : avertissement nemeton_vr_plan_inconnu, jamais une erreur", {
+  expect_warning(v <- valider_inventaire_vr(inv_ech(surface_placette_m2 = NA_real_)),
+                 "Vc will be NA", class = "nemeton_vr_plan_inconnu")
+  expect_equal(nrow(v), 1L)
+  sans_poids <- inv_ech()
+  sans_poids$poids <- NULL
+  expect_warning(valider_inventaire_vr(sans_poids), "equal weights", class = "nemeton_vr_plan_inconnu")
+  expect_no_warning(valider_inventaire_vr(inv_ech()))
+})
+
+test_that("resultat vide : l'element a_verifier existe", {
+  r <- suppressWarnings(inventaire_depuis_projet(list(), ugf1))
+  expect_true("a_verifier" %in% names(r))
 })
