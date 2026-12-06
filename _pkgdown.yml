@@ -566,6 +566,9 @@ reference:
     - s2_disposition_projet
     - s2_dossiers_par_source
     - s2_migrer_dossiers_source
+    - s2_dossier_methode
+    - s2_disposition_methode
+    - s2_migrer_dossiers_methode
     - reconfort_resultat_existant
     - reconfort_reprise_possible
     - build_ndvi_season_composite

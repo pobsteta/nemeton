@@ -37,6 +37,19 @@ NULL
 # source vivent dans `<dossier>_sen2cor` ou `<dossier>_theia`.
 .S2_SUFFIXES <- c(sen2cor = "_sen2cor", theia = "_theia")
 
+# Methodes qui ont un dossier a elles dans `cache/layers` (mission 188), et
+# sous-dossiers de FAST : `alert` (resultat), `alert_mask` (masque de l'app),
+# `mask` (masque par defaut du coeur, ancien `fast_<s>`), `raster` (raster continu,
+# ancien `fast_raster_<s>`).
+.S2_METHODES <- c("fast", "fordead", "reconfort", "icd")
+.S2_FAST_SOUS <- c("alert", "alert_mask", "mask", "raster")
+# Nom a plat (sans suffixe) -> couple (methode, sous-dossier).
+.S2_METHODE_NOMS <- list(
+  fast_alert_mask = c("fast", "alert_mask"), fast_alert = c("fast", "alert"),
+  fast_raster = c("fast", "raster"), fast = c("fast", "mask"),
+  fordead = c("fordead", NA), icd = c("icd", NA), reconfort = c("reconfort", NA))
+.MIGRATION_MARQUEUR_METHODE <- ".migration_methode.json"
+
 # Valide `source_s2` : NULL (defaut par methode) ou `"theia"` / `"sen2cor"`.
 .s2_source_valider <- function(source_s2) {
   if (is.null(source_s2)) return(NULL)
@@ -177,7 +190,8 @@ s2_dossiers_par_source <- function(actif) {
 #'   `<project>/cache/layers/sentinel2`.
 #' @param source `"sen2cor"` or `"theia"`.
 #' @return The folder path with the source suffix.
-#' @seealso [s2_source_resoudre()], [s2_dossiers_par_source()]
+#' @seealso [s2_source_resoudre()], [s2_dossiers_par_source()],
+#'   [s2_dossier_methode()]
 #' @export
 #' @examples
 #' s2_dossier_source("/p/cache/layers/sentinel2", "sen2cor")
@@ -211,12 +225,21 @@ s2_dossier_source <- function(dossier, source) {
   if (is.null(dossier) || length(dossier) != 1L || is.na(dossier)) return(NULL)
   base <- .s2_sans_barre(dossier)
   for (s in .S2_SOURCES) if (endsWith(base, .S2_SUFFIXES[[s]])) return(s)
+  # Disposition par methode (mission 188) : `<L>/<methode>/<source>`.
+  if (.s2_est_source_imbriquee(base)) return(.s2_nom(base))
   NULL
+}
+
+# `<...>/<methode>/<source>` (nom nu `theia` / `sen2cor` DONT le parent est un
+# dossier de methode) : `/p/theia` n'est pas une source (mission 188).
+.s2_est_source_imbriquee <- function(base) {
+  .s2_nom(base) %in% .S2_SOURCES && .s2_nom(dirname(base)) %in% .S2_METHODES
 }
 
 # Le dossier sans son suffixe de source, sans barre finale.
 .s2_sans_suffixe <- function(dossier) {
   base <- .s2_sans_barre(dossier)
+  if (.s2_est_source_imbriquee(base)) return(dirname(base))
   for (s in .S2_SOURCES) {
     suf <- .S2_SUFFIXES[[s]]
     if (endsWith(base, suf)) return(substr(base, 1L, nchar(base) - nchar(suf)))
@@ -245,7 +268,7 @@ s2_dossier_source <- function(dossier, source) {
       !nzchar(dossier)) {
     return(dossier)
   }
-  s2_dossier_source(.s2_sans_suffixe(dossier), source)
+  .s2_chemin_methode(s2_dossier_source(.s2_sans_suffixe(dossier), source))
 }
 
 # Dossier a LIRE (interrupteur allume ; eteint, le dossier est rendu tel quel).
@@ -260,17 +283,24 @@ s2_dossier_source <- function(dossier, source) {
     return(dossier)
   }
   if (!is.null(source)) {
-    # Avec une source : son dossier s'il existe, sinon l'ancien emplacement (le
-    # dossier sans suffixe, d'avant la migration), sinon le dossier de la source
-    # (qui n'existe pas : le lecteur rend NULL).
+    # Avec une source : son dossier s'il existe (nouvel emplacement par methode,
+    # puis nom a plat), sinon l'ancien emplacement (le dossier sans suffixe,
+    # d'avant la migration), sinon le dossier de la source (qui n'existe pas : le
+    # lecteur rend NULL).
     cand <- .s2_dossier_si_source(dossier, source)
     if (dir.exists(cand)) return(cand)
+    plat <- s2_dossier_source(.s2_sans_suffixe(dossier), source)
+    if (dir.exists(plat)) return(plat)
     ancien <- .s2_sans_suffixe(dossier)
     return(if (dir.exists(ancien)) ancien else cand)
   }
-  if (!is.null(.s2_source_du_dossier(dossier))) return(dossier)
-  cand <- s2_dossier_source(dossier, .S2_CALEE_SUR[[methode]])
-  if (dir.exists(cand)) cand else dossier
+  if (!is.null(.s2_source_du_dossier(dossier))) {
+    nouveau <- .s2_chemin_methode(dossier)
+    return(if (dir.exists(nouveau)) nouveau else dossier)
+  }
+  plat <- s2_dossier_source(dossier, .S2_CALEE_SUR[[methode]])
+  cand <- .s2_chemin_methode(plat)
+  if (dir.exists(cand)) cand else if (dir.exists(plat)) plat else dossier
 }
 
 # --- Repli sur l'autre source (mission 124) ------------------------------------
@@ -297,7 +327,8 @@ s2_dossier_source <- function(dossier, source) {
     return(FALSE)
   }
   base <- .s2_sans_suffixe(dossier)
-  couches <- c(dirname(base), file.path(base, "layers"))
+  couches <- c(dirname(base), file.path(base, "layers"),
+               dirname(dirname(base)))   # `<L>/fast/alert_<s>` (mission 188)
   any(vapply(couches, function(L) identical(s2_disposition_projet(L), "par_source"),
              logical(1)))
 }
@@ -318,8 +349,15 @@ s2_dossier_source <- function(dossier, source) {
   declaree <- .s2_source_declaree(dossier, source, methode)
   autre <- setdiff(.S2_SOURCES, declaree)
   base <- .s2_sans_suffixe(dossier)
-  out <- list(list(dossier = s2_dossier_source(base, declaree), source = declaree),
-              list(dossier = s2_dossier_source(base, autre), source = autre))
+  # Pour chaque source : le nouvel emplacement par methode (mission 188), puis le
+  # nom a plat s'il en differe.
+  par_source <- function(s) {
+    plat <- s2_dossier_source(base, s)
+    nouveau <- .s2_chemin_methode(plat)
+    c(list(list(dossier = nouveau, source = s)),
+      if (!identical(nouveau, plat)) list(list(dossier = plat, source = s)))
+  }
+  out <- c(par_source(declaree), par_source(autre))
   if (!is.null(source) || is.null(.s2_source_du_dossier(dossier))) {
     out <- c(out, list(list(dossier = base, source = NA_character_)))
   }
@@ -355,6 +393,95 @@ s2_dossier_source <- function(dossier, source) {
   x
 }
 
+# --- Disposition par methode (mission 188) -------------------------------------
+#
+# `<L>/fast/alert_<s>`, `<L>/fordead/<s>`, `<L>/icd/<s>`, `<L>/reconfort/<s>` au
+# lieu de `<L>/fast_alert_<s>`, `<L>/fordead_<s>`, ... Le coeur ne l'applique que
+# dans un projet portant le marqueur `<L>/.migration_methode.json` (ecrit par
+# `s2_migrer_dossiers_methode()`) ou quand le nouveau dossier existe deja ; sans
+# cela il fait exactement ce qu'il faisait avant.
+
+# Le projet du chemin porte-t-il le marqueur 188 ? `<L>` est le parent du dossier
+# a plat, ou `<parent>/layers` (RECONFORT lance avec `cache_dir = <projet>/cache`).
+.s2_marqueur_methode <- function(base) {
+  couches <- c(dirname(base), file.path(dirname(base), "layers"))
+  any(file.exists(file.path(couches, .MIGRATION_MARQUEUR_METHODE)))
+}
+
+# Traducteur central : un nom a plat suffixe (`fordead_theia`,
+# `fast_alert_mask_sen2cor`, `reconfort_theia`, ...) devient le chemin par
+# methode. Tout autre chemin (bandes `sentinel2_*`, `fast_sampling`, deja
+# imbrique, interrupteur eteint, projet non migre) est rendu tel quel.
+.s2_chemin_methode <- function(d) {
+  if (!.s2_dossiers_actifs() || is.null(d) || length(d) != 1L || is.na(d) ||
+      !nzchar(d)) {
+    return(d)
+  }
+  base <- .s2_sans_barre(d)
+  nom <- .s2_nom(base)
+  m <- regmatches(nom, regexec(
+    "^(fast_alert_mask|fast_alert|fast_raster|fast|fordead|icd|reconfort)_(sen2cor|theia)$",
+    nom))[[1]]
+  if (length(m) != 3L) return(d)
+  info <- .S2_METHODE_NOMS[[m[[2]]]]
+  nouveau <- file.path(dirname(base), info[[1]],
+                       if (is.na(info[[2]])) m[[3]] else paste0(info[[2]], "_", m[[3]]))
+  if (.s2_marqueur_methode(base) || dir.exists(nouveau)) nouveau else d
+}
+
+#' Folder of a health-monitoring method in the per-method layout
+#'
+#' Since mission 188 the caches and results of FAST, FORDEAD, RECONFORT and ICD
+#' live in one folder per method, then per source, under the project
+#' `cache/layers`: `fast/alert_<source>`, `fordead/<source>`, `icd/<source>`,
+#' `reconfort/<source>`. This is the single rule that builds those paths (the
+#' flat names of [s2_dossier_source()] are unchanged). The raw band caches
+#' `sentinel2_<source>` stay at the root of `cache/layers` and do not go through
+#' this function. See [s2_migrer_dossiers_methode()].
+#'
+#' @param couches The project `cache/layers` folder.
+#' @param methode `"fast"`, `"fordead"`, `"reconfort"` or `"icd"`.
+#' @param source `NULL` (the root of the method, which for RECONFORT also holds
+#'   the files shared by both sources) or `"sen2cor"` / `"theia"`.
+#' @param sous Only for FAST (required when `source` is given): `"alert"`,
+#'   `"alert_mask"`, `"mask"` or `"raster"`.
+#' @return A folder path.
+#' @seealso [s2_migrer_dossiers_methode()], [s2_disposition_methode()]
+#' @export
+#' @examples
+#' s2_dossier_methode("/p/cache/layers", "fordead", "theia")
+#' s2_dossier_methode("/p/cache/layers", "fast", "sen2cor", sous = "alert_mask")
+s2_dossier_methode <- function(couches, methode, source = NULL, sous = NULL) {
+  if (!is.character(methode) || length(methode) != 1L || is.na(methode) ||
+      !methode %in% .S2_METHODES) {
+    cli::cli_abort(
+      "{.arg methode} must be one of {.val {(.S2_METHODES)}}.",
+      class = "nemeton_s2_methode_invalide")
+  }
+  if (!is.null(source) &&
+      (!is.character(source) || length(source) != 1L || is.na(source) ||
+       !source %in% .S2_SOURCES)) {
+    cli::cli_abort("{.arg source} must be {.val theia} or {.val sen2cor}.",
+                   class = "nemeton_s2_source_invalide")
+  }
+  if (!is.character(couches) || length(couches) != 1L || is.na(couches) ||
+      !nzchar(couches)) {
+    cli::cli_abort("{.arg couches} must be a single path.")
+  }
+  racine <- file.path(.s2_sans_barre(couches), methode)
+  if (is.null(source)) return(racine)
+  if (identical(methode, "fast")) {
+    if (is.null(sous) || !is.character(sous) || length(sous) != 1L ||
+        !sous %in% .S2_FAST_SOUS) {
+      cli::cli_abort(
+        "{.arg sous} must be one of {.val {(.S2_FAST_SOUS)}} for FAST.",
+        class = "nemeton_s2_methode_invalide")
+    }
+    return(file.path(racine, paste0(sous, .S2_SUFFIXES[[source]])))
+  }
+  file.path(racine, source)
+}
+
 # Dossier frere de `cache_dir` (meme parent), de nom `nom`.
 #   * Interrupteur eteint : `file.path(dirname(cache_dir), nom)`, comme en 2026.11.49.
 #   * Allume : il porte le suffixe de source de `cache_dir` quand il en a un :
@@ -363,7 +490,7 @@ s2_dossier_source <- function(dossier, source) {
   if (!.s2_dossiers_actifs()) return(file.path(dirname(cache_dir), nom))
   src <- .s2_source_du_dossier(cache_dir)
   d <- file.path(dirname(.s2_sans_barre(cache_dir)), nom)
-  if (is.null(src)) d else s2_dossier_source(d, src)
+  if (is.null(src)) d else .s2_chemin_methode(s2_dossier_source(d, src))
 }
 
 # Choisit la source EFFECTIVE d'un lancement qui va chercher des scenes (reseau).

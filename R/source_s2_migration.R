@@ -510,7 +510,10 @@ s2_migrer_dossiers_source <- function(cache_layers_dir, source_fast = NULL,
   source_fast <- .s2_source_valider(source_fast)
   L <- .s2_sans_barre(cache_layers_dir)
   marqueur <- file.path(L, .MIGRATION_MARQUEUR)
-  if (file.exists(marqueur) && !isTRUE(refaire)) {
+  # Projet deja migre par methode (mission 188) : jamais retravaille, meme avec
+  # `refaire = TRUE` (il classerait `reconfort/<s>` en `inconnu`).
+  if (file.exists(file.path(L, .MIGRATION_MARQUEUR_METHODE)) ||
+      (file.exists(marqueur) && !isTRUE(refaire))) {
     out <- .migration_journal_vide()
     attr(out, "deja_fait") <- TRUE
     return(out)
@@ -554,4 +557,183 @@ s2_disposition_projet <- function(cache_layers_dir) {
   }
   L <- .s2_sans_barre(cache_layers_dir)
   if (file.exists(file.path(L, .MIGRATION_MARQUEUR))) "par_source" else "ancienne"
+}
+
+# --- Disposition par methode (mission 188) -------------------------------------
+
+.MIGRATION_JOURNAL_METHODE <- ".migration_methode_journal.json"
+
+# Plan : chaque dossier a plat `<methode>_<source>` de `<L>` (et le
+# `reconfort_<source>` du dossier `cache` du projet) vers `<methode>/<source>`.
+# Les noms sont comparés exactement ; bandes `sentinel2_*`, `fast_sampling` et
+# marqueurs ne sont jamais touchés.
+.migration_plan_methode <- function(L) {
+  plan <- list()
+  rx <- "^(fast_alert_mask|fast_alert|fast_raster|fast|fordead|icd|reconfort)_(sen2cor|theia)$"
+  ajouter <- function(racine, nom, seulement = NULL) {
+    m <- regmatches(nom, regexec(rx, nom))[[1]]
+    if (length(m) != 3L || (!is.null(seulement) && !identical(m[[2]], seulement))) return()
+    info <- .S2_METHODE_NOMS[[m[[2]]]]
+    vers <- file.path(racine, info[[1]],
+                      if (is.na(info[[2]])) m[[3]] else paste0(info[[2]], "_", m[[3]]))
+    plan[[length(plan) + 1L]] <<- .migration_element(
+      file.path(racine, nom), vers, m[[3]], TRUE, nom)
+  }
+  for (nom in list.files(L, all.files = TRUE, no.. = TRUE)) {
+    de <- file.path(L, nom)
+    if (dir.exists(de) || .migration_est_lien(de)) ajouter(L, nom)
+  }
+  cache <- dirname(L)
+  for (nom in list.files(cache, pattern = "^reconfort_(sen2cor|theia)$")) {
+    if (dir.exists(file.path(cache, nom))) ajouter(cache, nom, "reconfort")
+  }
+  plan
+}
+
+# Ajoute une ligne au journal reprenable (JSON Lines).
+.migration_journal_ecrire <- function(f, ...) {
+  cat(jsonlite::toJSON(list(...), auto_unbox = TRUE, null = "null", na = "null"),
+      "\n", file = f, sep = "", append = TRUE)
+}
+
+# Lignes « debut » sans « fin » : un deplacement interrompu. Rend celles dont
+# `de` a disparu et `vers` est present (le renommage a eu lieu avant la coupure).
+.migration_journal_repris <- function(f) {
+  if (!file.exists(f)) return(.migration_journal_vide())
+  l <- readLines(f, warn = FALSE)
+  l <- l[nzchar(l)]
+  e <- lapply(l, function(x) tryCatch(jsonlite::fromJSON(x), error = function(err) NULL))
+  e <- e[!vapply(e, is.null, logical(1))]
+  fin <- vapply(e, function(x) if (identical(x$etape, "fin")) x$de else NA_character_,
+                character(1))
+  out <- .migration_journal_vide()
+  for (x in e) {
+    if (!identical(x$etape, "debut") || x$de %in% fin) next
+    if (!.migration_existe(x$de) && .migration_existe(x$vers)) {
+      out <- rbind(out, .migration_ligne(x$dossier, x$de, x$vers, x$source,
+                                         "renomme", "resumed after an interruption"))
+    }
+  }
+  out
+}
+
+#' Migrate the health-monitoring folders to the per-method layout
+#'
+#' Moves, **without copying and without recomputing anything**, the flat folders
+#' of `cache/layers` into one folder per method (mission 188, see
+#' [s2_dossier_methode()]): `fast_alert_<s>` and `fast_alert_mask_<s>` go to
+#' `fast/alert_<s>` and `fast/alert_mask_<s>`, the core defaults `fast_<s>` and
+#' `fast_raster_<s>` to `fast/mask_<s>` and `fast/raster_<s>`, `fordead_<s>` to
+#' `fordead/<s>`, `icd_<s>` to `icd/<s>` and `reconfort_<s>` (also the one of the
+#' project `cache` folder) to `reconfort/<s>`. `<L>/reconfort` stays the home of
+#' the files shared by both sources. The raw band caches `sentinel2_<s>`,
+#' `fast_sampling` and the markers are never touched.
+#'
+#' Rules: a move is a `file.rename`; a failure (another file system) leaves
+#' everything in place (`action = "echec"`). When the target exists the content
+#' is merged child by child; a collision keeps the old entry in place
+#' (`"conflit"`), nothing is overwritten. A folder emptied by a merge is removed
+#' (only when empty). A symbolic link is renamed itself (`"lien"` when the target
+#' exists); a live `.lock` or a `.tmp` file leaves the folder in place
+#' (`"occupe"`).
+#'
+#' The journal `<L>/.migration_methode_journal.json` (JSON Lines) gets a line
+#' before and after each move, so an interrupted run resumes: the plan is
+#' recomputed from the disk and a move already done is reported as resumed. The
+#' marker `<L>/.migration_methode.json` is written **only when no line is
+#' `"echec"`, `"conflit"`, `"occupe"` or `"lien"`**. Until it exists the core
+#' keeps its previous layout (readers find the old folders as long as they
+#' exist). Once it exists the migration of mission 108
+#' ([s2_migrer_dossiers_source()]) never reworks the project.
+#'
+#' @param cache_layers_dir The project `cache/layers` folder.
+#' @param refaire Redo even when the marker exists.
+#' @param force Run even when the per-source layout is off
+#'   ([s2_dossiers_par_source()]).
+#' @return A `data.frame` with the columns of [s2_migrer_dossiers_source()]
+#'   and the attribute `deja_fait`.
+#' @seealso [s2_dossier_methode()], [s2_disposition_methode()]
+#' @export
+#' @examples
+#' d <- file.path(tempdir(), "cache", "layers")
+#' dir.create(d, recursive = TRUE, showWarnings = FALSE)
+#' file.create(file.path(d, ".migration_source_s2.json"))
+#' s2_migrer_dossiers_methode(d, force = TRUE)
+s2_migrer_dossiers_methode <- function(cache_layers_dir, refaire = FALSE,
+                                       force = FALSE) {
+  if (!.s2_dossiers_actifs() && !isTRUE(force)) {
+    cli::cli_abort(
+      c("The per-source folder layout is off.",
+        i = "Switch it on with {.code s2_dossiers_par_source(TRUE)}, or pass {.code force = TRUE}."),
+      class = "nemeton_s2_dossiers_desactives")
+  }
+  if (!is.character(cache_layers_dir) || length(cache_layers_dir) != 1L ||
+      is.na(cache_layers_dir) || !dir.exists(cache_layers_dir)) {
+    cli::cli_abort("{.arg cache_layers_dir} must be an existing folder.")
+  }
+  L <- .s2_sans_barre(cache_layers_dir)
+  if (!file.exists(file.path(L, .MIGRATION_MARQUEUR))) {
+    cli::cli_abort(
+      c("The per-source migration of mission 108 has not been done.",
+        i = "Run {.fn s2_migrer_dossiers_source} first."),
+      class = "nemeton_s2_migration_source_requise")
+  }
+  marqueur <- file.path(L, .MIGRATION_MARQUEUR_METHODE)
+  if (file.exists(marqueur) && !isTRUE(refaire)) {
+    out <- .migration_journal_vide()
+    attr(out, "deja_fait") <- TRUE
+    return(out)
+  }
+  fj <- file.path(L, .MIGRATION_JOURNAL_METHODE)
+  repris <- .migration_journal_repris(fj)
+  lignes <- list(repris)
+  for (el in .migration_plan_methode(L)) {
+    .migration_journal_ecrire(fj, etape = "debut", dossier = el$label, de = el$de,
+                              vers = el$vers, source = el$source)
+    r <- .migration_appliquer(el)
+    # Ancien dossier vide apres une fusion : retire (jamais un dossier non vide).
+    if (dir.exists(el$de) && !.migration_est_lien(el$de) &&
+        !length(list.files(el$de, all.files = TRUE, no.. = TRUE)) &&
+        any(r$action %in% c("fusionne", "conforme"))) {
+      file.remove(el$de)   # `file.remove` ne retire qu'un dossier VIDE
+    }
+    .migration_journal_ecrire(fj, etape = "fin", dossier = el$label, de = el$de,
+                              vers = el$vers, action = paste(r$action, collapse = ","))
+    lignes[[length(lignes) + 1L]] <- r
+  }
+  journal <- do.call(rbind, lignes)
+  rownames(journal) <- NULL
+  if (!any(journal$action %in% c("echec", "conflit", "occupe", "lien"))) {
+    entree <- list(fait_le = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
+                   journal = .MIGRATION_JOURNAL_METHODE)
+    writeLines(jsonlite::toJSON(entree, auto_unbox = TRUE, pretty = TRUE), marqueur)
+  }
+  attr(journal, "deja_fait") <- FALSE
+  journal
+}
+
+#' Tell whether a project uses the per-method folder layout
+#'
+#' Extends [s2_disposition_projet()]: `"par_methode"` when the marker
+#' `.migration_methode.json` written by [s2_migrer_dossiers_methode()] exists in
+#' `cache/layers`, otherwise the value of [s2_disposition_projet()]
+#' (`"par_source"` or `"ancienne"`). [s2_disposition_projet()] itself is
+#' unchanged.
+#'
+#' @param cache_layers_dir The project `cache/layers` folder.
+#' @return `"par_methode"`, `"par_source"` or `"ancienne"`.
+#' @seealso [s2_migrer_dossiers_methode()], [s2_disposition_projet()]
+#' @export
+#' @examples
+#' d <- file.path(tempdir(), "cache", "layers")
+#' dir.create(d, recursive = TRUE, showWarnings = FALSE)
+#' s2_disposition_methode(d)
+s2_disposition_methode <- function(cache_layers_dir) {
+  if (!is.character(cache_layers_dir) || length(cache_layers_dir) != 1L ||
+      is.na(cache_layers_dir)) {
+    cli::cli_abort("{.arg cache_layers_dir} must be a single path.")
+  }
+  L <- .s2_sans_barre(cache_layers_dir)
+  if (file.exists(file.path(L, .MIGRATION_MARQUEUR_METHODE))) return("par_methode")
+  s2_disposition_projet(L)
 }
