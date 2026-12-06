@@ -17698,3 +17698,12 @@ l’orchestrateur, natif seul (python ne peut pas servir de reference).
 reponses de l’orchestrateur par delegation integrees et marquees ;
 questions fermees ; annexe B missions sommieR ; plus aucune question
 pour Pascal hors ratification a la porte 1.
+
+**Journal** — *2026-12-06* (mission 166, branche `mission/166`, rôle
+testeur) : 43 `test_that` couvrant T1 à T39 de la spec 076
+(`tests/testthat/test-valeur-risque-{bilan,contrat,prix,fourchette}.R`),
+jeux d’essai et `INTERFACE.md` dans
+`tests/testthat/fixtures/valeur_risque/`. Aucun fichier de `R/`. Tests
+sautés tant que `bilan_valeur_risque()` / `lire_paquet_flux()`
+n’existent pas ; contrôlés rouges contre des bouchons. Pour défaire :
+supprimer ces fichiers.
