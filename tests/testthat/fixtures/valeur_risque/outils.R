@@ -41,9 +41,10 @@ vr_inv_plein <- function(date, vol = c(U1 = 400, U2 = 600), surf = c(U1 = 10, U2
   do.call(rbind, lapply(names(vol), function(u) {
     n <- as.integer(vol[[u]])
     if (n == 0L) return(NULL)
-    data.frame(id_ugf = u, vocation = "production", surface_ugf_ha = surf[[u]], date_inventaire = as.character(date),
-               mode_inventaire = "plein", essence = essence, diametre_cm = diametre,
-               volume_m3 = 1, nb_tiges = 1L, stringsAsFactors = FALSE)
+    d <- data.frame(id_ugf = u, vocation = "production", surface_ugf_ha = surf[[u]], date_inventaire = as.character(date),
+                    mode_inventaire = "plein", essence = essence, diametre_cm = diametre,
+                    volume_m3 = 1, nb_tiges = 1L, stringsAsFactors = FALSE)
+    d[rep(1L, n), , drop = FALSE]   # une ligne par tige (mission 171 : une seule ligne etait rendue)
   }))
 }
 
