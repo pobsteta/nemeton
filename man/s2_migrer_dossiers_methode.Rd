@@ -16,7 +16,7 @@ s2_migrer_dossiers_methode(cache_layers_dir, refaire = FALSE, force = FALSE)
 }
 \value{
 A `data.frame` with the columns of [s2_migrer_dossiers_source()]
-and the attribute `deja_fait`.
+  and the attribute `deja_fait`.
 }
 \description{
 Moves, **without copying and without recomputing anything**, the flat folders
@@ -34,15 +34,21 @@ Rules: a move is a `file.rename`; a failure (another file system) leaves
 everything in place (`action = "echec"`). When the target exists the content
 is merged child by child; a collision keeps the old entry in place
 (`"conflit"`), nothing is overwritten. A folder emptied by a merge is removed
-(only when empty). A symbolic link is renamed itself (`"lien"` when the target
-exists); a live `.lock` or a `.tmp` file leaves the folder in place
-(`"occupe"`).
+(only when empty). A symbolic link is never moved as is, because a relative
+target would break one level deeper: its target is resolved from the old
+location and checked, the new link is created with the ABSOLUTE target (logged
+`"renomme"`, the detail gives the target), then the old link is removed (never
+the target). A missing target, or an existing target folder, gives
+`"lien"`: nothing is removed and the marker is not written. A live `.lock` or a
+`.tmp` file leaves the folder in place (`"occupe"`).
 
 The journal `<L>/.migration_methode_journal.json` (JSON Lines) gets a line
-before and after each move, so an interrupted run resumes. The marker
-`<L>/.migration_methode.json` is written **only when no line is `"echec"`,
-`"conflit"`, `"occupe"` or `"lien"`**. Until it exists the core keeps its
-previous layout. Once it exists the migration of mission 108
+before and after each move, so an interrupted run resumes: the plan is
+recomputed from the disk and a move already done is reported as resumed. The
+marker `<L>/.migration_methode.json` is written **only when no line is
+`"echec"`, `"conflit"`, `"occupe"` or `"lien"`**. Until it exists the core
+keeps its previous layout (readers find the old folders as long as they
+exist). Once it exists the migration of mission 108
 ([s2_migrer_dossiers_source()]) never reworks the project.
 }
 \examples{

@@ -35,5 +35,6 @@ s2_dossier_source("/p/cache/layers/sentinel2", "sen2cor")
 s2_dossier_source("/p/cache/layers/fordead", "theia")
 }
 \seealso{
-[s2_source_resoudre()], [s2_dossiers_par_source()]
+[s2_source_resoudre()], [s2_dossiers_par_source()],
+  [s2_dossier_methode()]
 }

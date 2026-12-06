@@ -590,6 +590,44 @@ s2_disposition_projet <- function(cache_layers_dir) {
   plan
 }
 
+
+# Lien symbolique d'un dossier a deplacer d'un niveau : un lien RELATIF serait
+# casse par la descente (`fordead_theia -> ailleurs` deviendrait
+# `fordead/theia -> ailleurs`). Sa cible est resolue depuis l'ancien emplacement et
+# verifiee existante ; le nouveau lien est cree en ABSOLU, puis l'ancien retire
+# (le lien seulement, jamais la cible). Cible introuvable : action `lien`, rien
+# n'est retire (le marqueur n'est donc pas pose). Succes : action `renomme` (une
+# action `lien` bloquerait le marqueur a jamais), detail `link recreated ...`
+# avec la cible absolue. Un verrou vivant dans la cible : `occupe`.
+.migration_lien_methode <- function(el) {
+  de <- el$de; vers <- el$vers
+  ligne <- function(action, detail = NA_character_) {
+    .migration_ligne(el$label, de, vers, el$source, action, detail)
+  }
+  cible <- Sys.readlink(de)
+  est_abs <- startsWith(cible, "/") || grepl("^[A-Za-z]:", cible)
+  absolue <- if (est_abs) cible else file.path(dirname(de), cible)
+  if (!file.exists(absolue)) {
+    return(ligne("lien", sprintf("link target not found: %s, left in place", absolue)))
+  }
+  absolue <- normalizePath(absolue, mustWork = TRUE)
+  if (.migration_occupe(de)) {
+    return(ligne("occupe", "a live .lock or a .tmp file is present in the link target, left in place"))
+  }
+  if (.migration_existe(vers)) {
+    return(ligne("lien", "symbolic link and target exists, never merged"))
+  }
+  dir.create(dirname(vers), recursive = TRUE, showWarnings = FALSE)
+  if (!isTRUE(suppressWarnings(file.symlink(absolue, vers)))) {
+    return(ligne("echec", "link creation failed, left in place"))
+  }
+  if (!file.remove(de)) {
+    unlink(vers)
+    return(ligne("echec", "old link could not be removed, left in place"))
+  }
+  ligne("renomme", sprintf("link recreated as absolute, target %s", absolue))
+}
+
 # Ajoute une ligne au journal reprenable (JSON Lines).
 .migration_journal_ecrire <- function(f, ...) {
   cat(jsonlite::toJSON(list(...), auto_unbox = TRUE, null = "null", na = "null"),
@@ -612,6 +650,9 @@ s2_disposition_projet <- function(cache_layers_dir) {
     if (!.migration_existe(x$de) && .migration_existe(x$vers)) {
       out <- rbind(out, .migration_ligne(x$dossier, x$de, x$vers, x$source,
                                          "renomme", "resumed after an interruption"))
+      # Rapproche : ligne « fin » pour qu'elle ne soit pas signalee une seconde fois.
+      .migration_journal_ecrire(f, etape = "fin", dossier = x$dossier, de = x$de,
+                                vers = x$vers, action = "renomme,repris")
     }
   }
   out
@@ -633,9 +674,13 @@ s2_disposition_projet <- function(cache_layers_dir) {
 #' everything in place (`action = "echec"`). When the target exists the content
 #' is merged child by child; a collision keeps the old entry in place
 #' (`"conflit"`), nothing is overwritten. A folder emptied by a merge is removed
-#' (only when empty). A symbolic link is renamed itself (`"lien"` when the target
-#' exists); a live `.lock` or a `.tmp` file leaves the folder in place
-#' (`"occupe"`).
+#' (only when empty). A symbolic link is never moved as is, because a relative
+#' target would break one level deeper: its target is resolved from the old
+#' location and checked, the new link is created with the ABSOLUTE target (logged
+#' `"renomme"`, the detail gives the target), then the old link is removed (never
+#' the target). A missing target, or an existing target folder, gives
+#' `"lien"`: nothing is removed and the marker is not written. A live `.lock` or a
+#' `.tmp` file leaves the folder in place (`"occupe"`).
 #'
 #' The journal `<L>/.migration_methode_journal.json` (JSON Lines) gets a line
 #' before and after each move, so an interrupted run resumes: the plan is
@@ -690,7 +735,7 @@ s2_migrer_dossiers_methode <- function(cache_layers_dir, refaire = FALSE,
   for (el in .migration_plan_methode(L)) {
     .migration_journal_ecrire(fj, etape = "debut", dossier = el$label, de = el$de,
                               vers = el$vers, source = el$source)
-    r <- .migration_appliquer(el)
+    r <- if (.migration_est_lien(el$de)) .migration_lien_methode(el) else .migration_appliquer(el)
     # Ancien dossier vide apres une fusion : retire (jamais un dossier non vide).
     if (dir.exists(el$de) && !.migration_est_lien(el$de) &&
         !length(list.files(el$de, all.files = TRUE, no.. = TRUE)) &&

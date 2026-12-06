@@ -489,7 +489,12 @@ s2_dossier_methode <- function(couches, methode, source = NULL, sous = NULL) {
 .s2_dossier_frere <- function(cache_dir, nom) {
   if (!.s2_dossiers_actifs()) return(file.path(dirname(cache_dir), nom))
   src <- .s2_source_du_dossier(cache_dir)
-  d <- file.path(dirname(.s2_sans_barre(cache_dir)), nom)
+  base <- .s2_sans_barre(cache_dir)
+  # Toujours un frere a la racine `<L>`, meme depuis un chemin imbrique
+  # (`<L>/fordead/theia`, `<L>/fast/alert_theia`) (mission 188).
+  parent <- dirname(base)
+  if (!is.null(src) && .s2_nom(parent) %in% .S2_METHODES) parent <- dirname(parent)
+  d <- file.path(parent, nom)
   if (is.null(src)) d else .s2_chemin_methode(s2_dossier_source(d, src))
 }
 

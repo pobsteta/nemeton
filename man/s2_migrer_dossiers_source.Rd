@@ -68,10 +68,8 @@ Rules, folder by folder (`<L>` is `cache_layers_dir`):
     The old RECONFORT band caches `s2_bands` and `s2_bands_sen2cor` are
     **merged**, scene by scene and without overwriting, into the common
     Sen2Cor band cache `<L>/sentinel2_sen2cor`: a scene already present
-    there keeps its version and the old copy stays where it is, so nothing is
-    lost. When both copies hold the same files (same names, sizes and md5
-    sums) the old one is a duplicate (`action = "doublon"`); when they
-    differ it is a collision (`action = "conflit"`). One line per scene. What
+    there keeps its version, the old copy stays where it is and is reported
+    (`action = "conflit"`, one line per scene), so nothing is lost. What
     cannot be placed is left in place and reported (`action = "inconnu"`).
   \item `<L>/../zone_<id>` (RECONFORT copies kept at the project cache root)
     move to `<L>/../reconfort_<source>/zone_<id>`.
@@ -106,5 +104,5 @@ s2_migrer_dossiers_source(d, force = TRUE)[, c("dossier", "vers", "action")]
 }
 \seealso{
 [s2_dossier_source()], [s2_dossiers_par_source()],
-[s2_disposition_projet()]
+  [s2_disposition_projet()]
 }

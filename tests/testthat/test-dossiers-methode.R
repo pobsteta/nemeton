@@ -362,3 +362,163 @@ test_that("prune_orphan_zone_caches : voit les dossiers de zones imbriques", {
   expect_true("fast/alert_theia/zone_1" %in% chemins)
   expect_false(any(grepl("^reconfort", chemins)))
 })
+
+# --- B1 : liens symboliques recrees en absolu ----------------------------------
+
+test_that("migration : lien relatif recree en absolu, cible absente en echec", {
+  skip_on_os("windows")
+  actif()
+  L <- nouveau_projet()
+  writeLines("{}", file.path(L, ".migration_source_s2.json"))
+  touch(L, "ailleurs", "zone_1", "a.tif")
+  # relatif : resolu depuis l'ancien emplacement
+  file.symlink("ailleurs", file.path(L, "fordead_theia"))
+  # absolu
+  cible <- withr::local_tempdir()
+  touch(cible, "zone_1", "b.tif")
+  file.symlink(cible, file.path(L, "icd_theia"))
+  j <- s2_migrer_dossiers_methode(L)
+  expect_true(all(j$action == "renomme"))
+  expect_true(all(grepl("absolute", j$detail)))
+  expect_true(file.exists(file.path(L, "fordead", "theia", "zone_1", "a.tif")))
+  expect_equal(Sys.readlink(file.path(L, "fordead", "theia")),
+               normalizePath(file.path(L, "ailleurs")))
+  expect_true(startsWith(Sys.readlink(file.path(L, "icd", "theia")), "/"))
+  expect_true(file.exists(file.path(L, "icd", "theia", "zone_1", "b.tif")))
+  expect_true(is.na(Sys.readlink(file.path(L, "fordead_theia"))) ||
+                !nzchar(Sys.readlink(file.path(L, "fordead_theia"))))
+  expect_false(file.exists(file.path(L, "fordead_theia")))
+  expect_true(file.exists(file.path(cible, "zone_1", "b.tif")))   # cible intacte
+  expect_true(file.exists(file.path(L, ".migration_methode.json")))
+})
+
+test_that("migration : lien a cible absente, rien retire, pas de marqueur", {
+  skip_on_os("windows")
+  actif()
+  L <- nouveau_projet()
+  writeLines("{}", file.path(L, ".migration_source_s2.json"))
+  file.symlink("introuvable", file.path(L, "fordead_theia"))
+  j <- s2_migrer_dossiers_methode(L)
+  expect_equal(j$action, "lien")
+  expect_match(j$detail, "not found")
+  expect_equal(Sys.readlink(file.path(L, "fordead_theia")), "introuvable")
+  expect_false(file.exists(file.path(L, "fordead", "theia")))
+  expect_false(file.exists(file.path(L, ".migration_methode.json")))
+})
+
+# --- Reprise, refaire, journal -------------------------------------------------
+
+test_that("reprise : `de` encore present, le deplacement est rejoue", {
+  actif()
+  L <- faux_projet()
+  writeLines(jsonlite::toJSON(list(etape = "debut", dossier = "fordead_theia",
+                                   de = file.path(L, "fordead_theia"),
+                                   vers = file.path(L, "fordead", "theia"),
+                                   source = "theia"), auto_unbox = TRUE),
+             file.path(L, ".migration_methode_journal.json"))
+  j <- s2_migrer_dossiers_methode(L)
+  expect_false(any(grepl("resumed", j$detail)))
+  expect_true(file.exists(file.path(L, "fordead", "theia", "zone_1", "a.tif")))
+  expect_false(dir.exists(file.path(L, "fordead_theia")))
+  expect_true(file.exists(file.path(L, ".migration_methode.json")))
+})
+
+test_that("reprise : une ligne orpheline rapprochee n'est signalee qu'une fois", {
+  actif()
+  L <- faux_projet()
+  vers <- file.path(L, "fordead", "theia")
+  dir.create(dirname(vers), recursive = TRUE)
+  file.rename(file.path(L, "fordead_theia"), vers)
+  fj <- file.path(L, ".migration_methode_journal.json")
+  writeLines(jsonlite::toJSON(list(etape = "debut", dossier = "fordead_theia",
+                                   de = file.path(L, "fordead_theia"), vers = vers,
+                                   source = "theia"), auto_unbox = TRUE), fj)
+  expect_equal(nrow(.migration_journal_repris(fj)), 1L)
+  expect_equal(nrow(.migration_journal_repris(fj)), 0L)
+  s2_migrer_dossiers_methode(L)
+  j <- s2_migrer_dossiers_methode(L, refaire = TRUE)
+  expect_false(any(grepl("resumed", j$detail)))
+})
+
+test_that("`refaire = TRUE` sur la 188 : sans effet sur un projet deja migre", {
+  actif()
+  L <- faux_projet()
+  s2_migrer_dossiers_methode(L)
+  avant <- empreinte(L)
+  j <- s2_migrer_dossiers_methode(L, refaire = TRUE)
+  expect_equal(nrow(j), 0L)
+  expect_equal(empreinte(L), avant)
+  expect_true(dir.exists(file.path(L, "fordead", "theia", "zone_1")))
+  expect_true(file.exists(file.path(L, ".migration_methode.json")))
+})
+
+# --- .s2_dossier_frere depuis un chemin imbrique ------------------------------
+
+test_that(".s2_dossier_frere : frere a la racine <L> meme depuis un chemin imbrique", {
+  actif()
+  L <- nouveau_projet()
+  writeLines("{}", file.path(L, ".migration_methode.json"))
+  expect_equal(.s2_dossier_frere(file.path(L, "fordead", "theia"), "icd"),
+               file.path(L, "icd", "theia"))
+  expect_equal(.s2_dossier_frere(file.path(L, "fast", "alert_sen2cor"), "fast_raster"),
+               file.path(L, "fast", "raster_sen2cor"))
+  expect_equal(.s2_dossier_frere(file.path(L, "icd", "sen2cor"), "sentinel2"),
+               file.path(L, "sentinel2_sen2cor"))
+  expect_equal(.s2_dossier_frere(file.path(L, "sentinel2_theia"), "fordead"),
+               file.path(L, "fordead", "theia"))
+})
+
+# --- 12 : vrais lecteurs, avant et apres migration -----------------------------
+
+# Faux resultats lisibles par les vrais lecteurs, aux anciens noms.
+faux_resultats <- function(L) {
+  r <- terra::rast(nrows = 2, ncols = 2, vals = 1:4, crs = "EPSG:2154",
+                   xmin = 0, xmax = 20, ymin = 0, ymax = 20)
+  ecrire <- function(f, x = r) {
+    dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    terra::writeRaster(x, f, overwrite = TRUE)
+  }
+  ri <- r; names(ri) <- "niveau"
+  ecrire(file.path(L, "icd_sen2cor", "zone_1", "annuel", "2024.tif"), ri)
+  ecrire(file.path(L, "fordead_theia", "zone_1", "model_r1", "first_anomaly.tif"))
+  ecrire(file.path(L, "fast_alert_mask_theia", "zone_1", "fast_alert_r1.tif"))
+  f <- file.path(L, "reconfort_theia", "zone_1", "reconfort_run_r1.json")
+  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  writeLines(jsonlite::toJSON(list(run_id = "r1", s2_year = 2024, source_s2 = "theia"),
+                              auto_unbox = TRUE), f)
+}
+lire_tout <- function(L) {
+  list(
+    icd = read_icd_raster(1, 2024, file.path(L, "icd"), source_s2 = "sen2cor"),
+    fordead = read_fordead_layer(NULL, 1, "first_anomaly", cache_dir = file.path(L, "fordead"),
+                                 apply_zone_mask = FALSE, source_s2 = "theia"),
+    fast = read_fast_alert_mask(NULL, 1, cache_dir = file.path(L, "fast_alert_mask"),
+                                apply_zone_mask = FALSE, source_s2 = "theia"),
+    reconfort = reconfort_resultat_existant(file.path(L, "reconfort"), 1, 2024, "theia"))
+}
+
+test_that("lecteurs reels : anciens emplacements sans migration, nouveaux apres", {
+  skip_if_not_installed("terra")
+  actif()
+  L <- faux_projet()
+  faux_resultats(L)
+  avant <- lire_tout(L)
+  v_avant <- lapply(avant[c("fordead", "fast", "icd")], function(x) terra::values(x))
+  for (n in names(avant)) expect_false(is.null(avant[[n]]), info = paste("avant", n))
+  expect_equal(avant$reconfort$run_id, "r1")
+
+  s2_migrer_dossiers_methode(L)
+  expect_true(file.exists(file.path(L, "fast", "alert_mask_theia", "zone_1", "fast_alert_r1.tif")))
+  expect_false(dir.exists(file.path(L, "fast_alert_mask_theia")))
+  apres <- lire_tout(L)
+  for (n in names(apres)) expect_false(is.null(apres[[n]]), info = paste("apres", n))
+  expect_equal(terra::values(apres$fordead), v_avant$fordead)
+  expect_equal(terra::values(apres$fast), v_avant$fast)
+  expect_equal(terra::values(apres$icd), v_avant$icd)
+  expect_equal(apres$reconfort$run_id, "r1")
+  expect_equal(apres$reconfort$source, "theia")
+  expect_match(apres$reconfort$dossier, "reconfort/theia/zone_1")
+  # un appelant qui passe encore le nom a plat est traduit
+  expect_false(is.null(read_fast_alert_mask(
+    NULL, 1, cache_dir = file.path(L, "fast_alert_mask_theia"), apply_zone_mask = FALSE)))
+})
