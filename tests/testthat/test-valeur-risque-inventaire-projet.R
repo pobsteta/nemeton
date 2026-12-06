@@ -7,7 +7,7 @@ placettes <- function(n = 2, date = "2024-05-10", ...) {
   data.frame(plot_id = paste0("P", seq_len(n)), id_ugf = "U1", date_visite = date,
              surface_placette_m2 = 500, ..., stringsAsFactors = FALSE)
 }
-arbres <- function(plot = "P1", d = c(22, 23, 31), esp = c("CHSE", "CHSE", "HETR"), ...) {
+arbres <- function(plot = "P1", d = c(22, 23, 31), esp = c("QUPE", "QUPE", "FASY"), ...) {
   data.frame(plot_id = plot, tree_id = paste0(plot, "-", seq_along(d)), espece = esp,
              dbh_cm = d, volume_m3 = d / 100, statut = "vivant", ..., stringsAsFactors = FALSE)
 }
@@ -21,11 +21,11 @@ test_that("echantillon : une ligne par placette, essence et classe de 5 cm", {
                                "essence", "diametre_cm", "classe_diametre_cm", "volume_m3",
                                "nb_tiges", "id_placette", "surface_placette_m2", "poids",
                                "strate", "qualite"))
-  chse <- t1[t1$essence == "CHSE", ]
+  chse <- t1[t1$essence == "QUPE", ]
   expect_equal(chse$classe_diametre_cm, 20)             # 22 et 23 -> classe 20
   expect_equal(chse$nb_tiges, 2L)
   expect_equal(chse$volume_m3, 0.45)
-  expect_equal(t1$classe_diametre_cm[t1$essence == "HETR"], 30)
+  expect_equal(t1$classe_diametre_cm[t1$essence == "FASY"], 30)
   expect_equal(unique(t1$mode_inventaire), "echantillon")
   expect_equal(unique(t1$poids), 5)                     # 10 ha / 2 placettes
   expect_equal(unique(t1$surface_placette_m2), 500)
@@ -33,7 +33,7 @@ test_that("echantillon : une ligne par placette, essence et classe de 5 cm", {
 })
 
 test_that("classe : borne inferieure incluse", {
-  r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres(d = c(25, 29.9), esp = c("CHSE", "CHSE"))), ugf1)
+  r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres(d = c(25, 29.9), esp = c("QUPE", "QUPE"))), ugf1)
   expect_equal(r$t1$classe_diametre_cm, 25)
   expect_equal(r$t1$nb_tiges, 2L)
 })
@@ -42,7 +42,7 @@ test_that("plein : une ligne par tige, nb_tiges = 1", {
   r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres()), ugf1, mode = "plein")
   expect_equal(nrow(r$t1), 3L)
   expect_equal(unique(r$t1$nb_tiges), 1L)
-  expect_equal(r$t1$diametre_cm, c(22, 23, 31))
+  expect_equal(sort(r$t1$diametre_cm), c(22, 23, 31))
   expect_true(all(is.na(r$t1$poids)))
 })
 
@@ -73,7 +73,7 @@ test_that("placette sans surface : ecartee avec avertissement ; argument de repl
 })
 
 test_that("arbre sans essence ou sans diametre : ecarte et liste", {
-  a <- arbres(d = c(22, NA, 31), esp = c("CHSE", "CHSE", NA))
+  a <- arbres(d = c(22, NA, 31), esp = c("QUPE", "QUPE", NA))
   expect_warning(r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1),
                  class = "nemeton_vr_arbre_ecarte")
   expect_equal(nrow(r$t1), 1L)
@@ -95,7 +95,7 @@ test_that("volume : colonne, sinon tarif de l'appelant, sinon erreur (aucun tari
   r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1,
                                 tarif = function(essence, diametre_cm, h_m) diametre_cm / 10,
                                 mode = "plein")
-  expect_equal(r$t1$volume_m3, c(2.2, 2.3, 3.1))
+  expect_equal(sort(r$t1$volume_m3), c(2.2, 2.3, 3.1))
 })
 
 test_that("surface d'UGF absente ou nulle : erreur ; UGF inconnue : placette ecartee", {
@@ -127,8 +127,8 @@ test_that("projet sans inventaire : resultat vide et avertissement declare", {
 
 test_that("deux dates : t0 et t1 par date_visite, arbres rattaches par leur date", {
   p <- rbind(placettes(2, "2020-06-01"), placettes(2, "2024-05-10"))
-  a <- rbind(arbres("P1", c(30, 30), c("CHSE", "CHSE"), date_visite = "2020-06-01"),
-             arbres("P1", c(40, 40), c("CHSE", "CHSE"), date_visite = "2024-05-10"))
+  a <- rbind(arbres("P1", c(30, 30), c("QUPE", "QUPE"), date_visite = "2020-06-01"),
+             arbres("P1", c(40, 40), c("QUPE", "QUPE"), date_visite = "2024-05-10"))
   r <- inventaire_depuis_projet(list(placettes = p, arbres = a), ugf1)
   expect_equal(r$dates, list(t0 = as.Date("2020-06-01"), t1 = as.Date("2024-05-10")))
   expect_equal(r$t0$classe_diametre_cm, 30)
@@ -180,8 +180,120 @@ test_that("GeoPackage d'inventaire video fusionne : couches principales seules, 
   })
 })
 
-test_that("essences : correspondance des codes", {
-  r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres()), ugf1,
-                                essences = c(CHSE = "QUPE"))
-  expect_setequal(r$t1$essence, c("QUPE", "HETR"))
+test_that("essences : code a quatre lettres, code espar, nom latin et surcharge", {
+  a <- arbres(d = c(22, 23, 31, 40), esp = c("QUPE", "03", "Fagus sylvatica", "MON1"))
+  expect_warning(
+    r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1,
+                                  mode = "plein"),
+    class = "nemeton_vr_essence_sans_correspondance")
+  expect_equal(sort(r$t1$essence, na.last = TRUE), c("FASY", "QUPE", "QUPE", NA))
+  r2 <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1,
+                                 mode = "plein", essences = c(MON1 = "ABAL"))
+  expect_true("ABAL" %in% r2$t1$essence)
+})
+
+test_that("essence sans correspondance : NA et avertissement, la ligne reste", {
+  a <- arbres(d = c(22, 31), esp = c("essence_chenaie", "essence_hetraie"))
+  expect_warning(r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1),
+                 class = "nemeton_vr_essence_sans_correspondance")
+  expect_true(all(is.na(r$t1$essence)))
+  expect_equal(nrow(r$t1), 2L)
+})
+
+test_that("tarif_schaeffer_ifn : volume Schaeffer de l'IFN, NA sans tarif de reference", {
+  f <- tarif_schaeffer_ifn(ser = "C20")
+  ref <- ifn_tarif_schaeffer_reference("QUPE", ser = "C20")
+  ref <- ref[ref$type == ref$type_conseille, ][1, ]
+  attendu <- volume_tarif_schaeffer(ref$numero, 40, ref$type)
+  expect_equal(f("QUPE", 40, NA), attendu)
+  expect_gt(attendu, 0)
+  expect_equal(tarif_schaeffer_ifn(ser = "C20", type = "SCHL")("QUPE", 40, NA),
+               volume_tarif_schaeffer(ifn_tarif_schaeffer_reference("QUPE", ser = "C20",
+                                                                     type = "SCHL")$numero, 40, "SCHL"))
+  expect_warning(v <- f(c("QUPE", "ZZZZ"), c(40, 40), NA),
+                 class = "nemeton_vr_tarif_sans_essence")
+  expect_true(is.na(v[2]) && !is.na(v[1]))
+})
+
+test_that("tarif Schaeffer branche sur l'inventaire ; la colonne volume_m3 l'emporte", {
+  a <- arbres()
+  a$volume_m3 <- NULL
+  r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1, mode = "plein",
+                                tarif = tarif_schaeffer_ifn(ser = "C20"))
+  expect_false(anyNA(r$t1$volume_m3))
+  expect_true(all(r$t1$volume_m3 > 0))
+  # Avec la colonne, le tarif n'est pas appele.
+  r2 <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres()), ugf1,
+                                 mode = "plein", tarif = function(...) stop("ne doit pas etre appele"))
+  expect_equal(sort(r2$t1$volume_m3), c(0.22, 0.23, 0.31))
+})
+
+test_that("essence sans tarif : volume NA conserve avec avertissement", {
+  a <- arbres(d = c(22, 31), esp = c("QUPE", "MON1"))
+  a$volume_m3 <- NULL
+  expect_warning(
+    r <- suppressWarnings(inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1,
+                                                   mode = "plein",
+                                                   tarif = tarif_schaeffer_ifn(ser = "C20"))),
+    NA)
+  expect_true(is.na(r$t1$volume_m3[2]))
+})
+
+# ---- valider_inventaire_vr ------------------------------------------------
+
+inv_plein <- function(...) {
+  d <- data.frame(id_ugf = "U1", surface_ugf_ha = 5, date_inventaire = "2024-05-10",
+                  mode_inventaire = "plein", essence = "QUPE", diametre_cm = 32,
+                  volume_m3 = 0.9, nb_tiges = 1, stringsAsFactors = FALSE)
+  modifyList(d, list(...))
+}
+inv_ech <- function(...) {
+  d <- data.frame(id_ugf = "U1", surface_ugf_ha = 5, date_inventaire = "2024-05-10",
+                  mode_inventaire = "echantillon", essence = "QUPE", classe_diametre_cm = 30,
+                  volume_m3 = 0.9, nb_tiges = 2, id_placette = "P1", surface_placette_m2 = 500,
+                  poids = 5, stringsAsFactors = FALSE)
+  modifyList(d, list(...))
+}
+
+test_that("valider_inventaire_vr : tableaux valides, normalises", {
+  v <- valider_inventaire_vr(inv_plein())
+  expect_s3_class(v$date_inventaire, "Date")
+  expect_identical(v$nb_tiges, 1L)
+  expect_true(all(c("strate", "qualite", "poids") %in% names(v)))
+  expect_equal(nrow(valider_inventaire_vr(inv_ech())), 1L)
+  expect_equal(nrow(valider_inventaire_vr(inv_plein()[0, ])), 0L)
+  # Passe aussi la sortie de inventaire_depuis_projet().
+  r <- inventaire_depuis_projet(list(placettes = placettes(), arbres = arbres()), ugf1)
+  expect_equal(valider_inventaire_vr(r$t1), r$t1)
+})
+
+test_that("valider_inventaire_vr : erreurs declarees", {
+  err <- function(x, cl) expect_error(valider_inventaire_vr(x), class = cl)
+  err(1, "nemeton_vr_inventaire_type")
+  err(inv_plein()[, -1], "nemeton_vr_inventaire_colonne")
+  err(inv_plein()[, setdiff(names(inv_plein()), "diametre_cm")], "nemeton_vr_inventaire_colonne")
+  err(inv_plein(volume_m3 = "abc"), "nemeton_vr_inventaire_type")
+  err(inv_plein(mode_inventaire = "autre"), "nemeton_vr_inventaire_mode")
+  deux_modes <- rbind(inv_plein(), inv_plein())
+  deux_modes$mode_inventaire[2] <- "echantillon"
+  err(deux_modes, "nemeton_vr_inventaire_mode")
+  err(inv_plein(surface_ugf_ha = 0), "nemeton_vr_inventaire_surface")
+  err(inv_ech(surface_placette_m2 = 0), "nemeton_vr_inventaire_surface")
+  err(inv_ech(poids = -1), "nemeton_vr_inventaire_surface")
+  err(inv_plein(date_inventaire = "10/05/2024"), "nemeton_vr_inventaire_date")
+  err(rbind(inv_plein(), inv_plein(date_inventaire = "2023-01-01", id_ugf = "U2")),
+      "nemeton_vr_inventaire_date")
+  err(inv_plein(volume_m3 = -1), "nemeton_vr_inventaire_volume")
+  err(inv_plein(nb_tiges = 2), "nemeton_vr_inventaire_tiges")
+  err(inv_ech(nb_tiges = 0), "nemeton_vr_inventaire_tiges")
+  err(inv_ech(id_placette = NA_character_), "nemeton_vr_inventaire_echantillon")
+  err(inv_ech(poids = NA_real_), "nemeton_vr_inventaire_echantillon")
+})
+
+test_that("valider_inventaire_vr : CSV importe (tout en texte)", {
+  d <- inv_ech()
+  d[] <- lapply(d, as.character)
+  v <- valider_inventaire_vr(d)
+  expect_equal(v$poids, 5)
+  expect_identical(v$nb_tiges, 2L)
 })

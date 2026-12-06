@@ -71,6 +71,17 @@
 #' never guessed. The function reads the layers only; it never reads the
 #' application database or \code{sommieR}, and writes nothing.
 #'
+#' @section Species codes:
+#' The code of the tree layer (\code{espece}) is resolved by
+#' \code{\link{resoudre_espar}} (IFN code, four-letter code, Latin name or
+#' French label), then translated to the four-letter code (\code{code_p1}) of
+#' \code{\link{ifn_espar_correspondance}}; a known four-letter code passes
+#' unchanged. The stand classes of \code{\link{list_species_classes}}
+#' (\code{essence_chenaie}...) are not species and have no correspondence. A
+#' code without correspondence gives \code{NA} and the warning
+#' \code{nemeton_vr_essence_sans_correspondance}; the row is kept with
+#' \code{essence = NA}. \code{essences} overrides.
+#'
 #' @section Choice of \code{t0} and \code{t1} (by \code{date_visite}):
 #' The visit dates of the plots are sorted; a gap larger than
 #' \code{ecart_max_jours} days starts a new inventory (campaign). The date of
@@ -117,11 +128,13 @@
 #' @param mode \code{"echantillon"} (default, the plots are a sample) or
 #'   \code{"plein"} (every tree of the UGF is in the layer).
 #' @param tarif Function \code{(essence, diametre_cm, h_m)} returning the
-#'   volume in m3 per tree; used only when the tree layer has no
-#'   \code{volume_m3}.
+#'   volume in m3 per tree (e.g. \code{\link{tarif_schaeffer_ifn}}); used only
+#'   when the tree layer has no \code{volume_m3}, which always wins. \code{NA}
+#'   volumes from the tariff are kept as \code{NA}.
 #' @param surface_placette_m2 Surface (m2) for plots that have none;
 #'   \code{NULL} (default) sets them aside.
-#' @param essences Named character vector \code{c(code_projet = "CODE")}.
+#' @param essences Named character vector \code{c(code_projet = "CODE")}
+#'   overriding the default correspondence (section Species codes).
 #' @param ecart_max_jours Gap (days) between two inventories. Default 180.
 #'
 #' @return A list: \code{t0} and \code{t1} (data frames with the columns of
@@ -263,23 +276,24 @@ inventaire_depuis_projet <- function(projet, ugf, mode = c("echantillon", "plein
     a <- a[garde, , drop = FALSE]
     ess <- ess[garde]
     d <- d[garde]
-    if (!is.null(essences)) {
-      m <- match(ess, names(essences))
-      ess[!is.na(m)] <- unname(essences[m[!is.na(m)]])
-    }
+    ess_orig <- ess
+    ess <- .vr_inv_code_essence(ess, essences)
     if (!nrow(a)) return(.vr_inv_vide())
 
     # Volume par tige : colonne du projet, sinon tarif de l'appelant, sinon arret.
     v <- if ("volume_m3" %in% names(a)) as.numeric(a$volume_m3) else NULL
+    tarif_utilise <- FALSE
     if (is.null(v)) {
       if (is.null(tarif)) {
         .vr_inv_erreur("tarif_manquant",
                        "Trees have no `volume_m3` and no `tarif` was given: no volume is invented.")
       }
       h <- if ("h_m" %in% names(a)) as.numeric(a$h_m) else rep(NA_real_, nrow(a))
-      v <- as.numeric(tarif(ess, d, h))
+      # Le tarif recoit le code du par. 7 s'il existe, sinon le code d'origine.
+      v <- as.numeric(tarif(ifelse(is.na(ess), ess_orig, ess), d, h))
+      tarif_utilise <- TRUE
     }
-    if (anyNA(v) || any(v < 0)) {
+    if (any(v < 0, na.rm = TRUE) || (anyNA(v) && !tarif_utilise)) {
       .vr_inv_erreur("volume_invalide", "Tree volumes must be >= 0 and not missing.")
     }
     classe <- floor(d / 5) * 5
@@ -302,7 +316,7 @@ inventaire_depuis_projet <- function(projet, ugf, mode = c("echantillon", "plein
       auto <- ugf$surface_ugf_ha[match(p$.ugf, ugf$id_ugf)] / as.numeric(n_ug[p$.ugf])
       poids_p[is.na(poids_p)] <- auto[is.na(poids_p)]
       strate_p <- if ("strate" %in% names(p)) as.character(p$strate) else rep(NA_character_, nrow(p))
-      cle <- paste(a$plot_id, ess, classe, sep = "|")
+      cle <- paste(a$plot_id, ifelse(is.na(ess), ess_orig, ess), classe, sep = "|")
       g <- split(seq_along(cle), cle)
       out <- do.call(rbind, lapply(g, function(i) {
         j <- i[1]
@@ -318,7 +332,7 @@ inventaire_depuis_projet <- function(projet, ugf, mode = c("echantillon", "plein
     out <- out[order(out$id_ugf, out$id_placette, out$essence, out$classe_diametre_cm), ,
                drop = FALSE]
     rownames(out) <- NULL
-    out
+    valider_inventaire_vr(out)
   }
 
   t1 <- construire(c1)

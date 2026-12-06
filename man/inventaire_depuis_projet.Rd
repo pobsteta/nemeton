@@ -24,13 +24,15 @@ inventaire_depuis_projet(
 \code{"plein"} (every tree of the UGF is in the layer).}
 
 \item{tarif}{Function \code{(essence, diametre_cm, h_m)} returning the
-volume in m3 per tree; used only when the tree layer has no
-\code{volume_m3}.}
+volume in m3 per tree (e.g. \code{\link{tarif_schaeffer_ifn}}); used only
+when the tree layer has no \code{volume_m3}, which always wins. \code{NA}
+volumes from the tariff are kept as \code{NA}.}
 
 \item{surface_placette_m2}{Surface (m2) for plots that have none;
 \code{NULL} (default) sets them aside.}
 
-\item{essences}{Named character vector \code{c(code_projet = "CODE")}.}
+\item{essences}{Named character vector \code{c(code_projet = "CODE")}
+overriding the default correspondence (section Species codes).}
 
 \item{ecart_max_jours}{Gap (days) between two inventories. Default 180.}
 }
@@ -52,6 +54,19 @@ a tree without species or diameter, a stand without surface are reported,
 never guessed. The function reads the layers only; it never reads the
 application database or \code{sommieR}, and writes nothing.
 }
+\section{Species codes}{
+
+The code of the tree layer (\code{espece}) is resolved by
+\code{\link{resoudre_espar}} (IFN code, four-letter code, Latin name or
+French label), then translated to the four-letter code (\code{code_p1}) of
+\code{\link{ifn_espar_correspondance}}; a known four-letter code passes
+unchanged. The stand classes of \code{\link{list_species_classes}}
+(\code{essence_chenaie}...) are not species and have no correspondence. A
+code without correspondence gives \code{NA} and the warning
+\code{nemeton_vr_essence_sans_correspondance}; the row is kept with
+\code{essence = NA}. \code{essences} overrides.
+}
+
 \section{Choice of \code{t0} and \code{t1} (by \code{date_visite})}{
 
 The visit dates of the plots are sorted; a gap larger than
@@ -81,7 +96,7 @@ column; without it the call stops (\code{nemeton_vr_inventaire_ambigu}).
   \item \code{volume_m3}: column \code{volume_m3} of the tree layer if
     present, else \code{tarif(essence, diametre_cm, h_m)} (m3 per tree); with
     neither the call stops (\code{nemeton_vr_tarif_manquant}). No tariff
-    is built in. In \code{"echantillon"} mode the volume is summed per plot,
+    is built in; see \code{\link{tarif_schaeffer_ifn}}. In \code{"echantillon"} mode the volume is summed per plot,
     species and class.
   \item \code{surface_placette_m2}: column of the plot layer, else
     \code{pi * rayon_m^2} when the plot has a radius, else the
