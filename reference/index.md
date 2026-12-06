@@ -841,6 +841,8 @@ Frictionless Data Package)
 
 - [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
   : Read a flux package (contract 1.0)
+- [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md)
+  : Read the CPI deflator (spec 076)
 
 ### Modeles de fondation et N5 (spec 064)
 

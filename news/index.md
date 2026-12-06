@@ -3,6 +3,26 @@
 ## nemeton 2026.12.4.9000 (development)
 
 - **feat:
+  [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md),
+  déflateur IPC daté, et mise en euros de l’année de `t1`** (mission
+  169, spec 076 lot 1, § 4.3). Série livrée
+  `inst/extdata/deflateur_ipc.csv` : IPC annuel moyen de l’Insee, idBank
+  001764363, base 2015 = 100, ensemble des ménages, France, 1990-2025
+  (36 années, relues contre l’API de l’Insee par la mission 167 ; source
+  et licence dans `inst/extdata/deflateur_ipc_SOURCES.md`). Le lecteur
+  refuse un fichier sans `serie_id` ou `source`, un indice non
+  strictement positif ou une année en double ; l’appelant peut fournir
+  sa propre série. Mise en euros (interne) :
+  `montant × indice(année de t1) / indice(année du fait)` ; année sans
+  indice → erreur `nemeton_vr_deflateur_manquant`, jamais
+  d’extrapolation. **Limite** : la série s’arrête en décembre 2025 ;
+  pour `t1` ≥ 2026, l’erreur persiste jusqu’à la moyenne 2026
+  (janvier 2027) et au raccord en base 2025 publié par l’Insee, jamais
+  calculé ici. Tests : `test-valeur-risque-deflateur.R` (T18 côté
+  déflateur) ; la partie de T18 qui passe par `bilan_valeur_risque()`
+  reste sautée.
+
+- **feat:
   [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md),
   lecteur du paquet de flux au contrat 1.0** (mission 168, spec 076 lot
   1). Lit et valide un Frictionless Data Package (`datapackage.json`,
