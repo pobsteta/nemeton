@@ -645,6 +645,13 @@ reference:
     - tarif_schaeffer_local
     - exporter_tarifs_marculus
 
+  - subtitle: "Valeur et risque (spec 076)"
+    desc: >
+      Lecture et validation du paquet de flux au contrat 1.0 (sommier,
+      Frictionless Data Package)
+    contents:
+    - lire_paquet_flux
+
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
       Embeddings de modeles de fondation (AlphaEarth, fournis par le paquet
