@@ -655,6 +655,9 @@ reference:
     contents:
     - lire_paquet_flux
     - lire_deflateur_ipc
+    - inventaire_depuis_projet
+    - tarif_schaeffer_ifn
+    - valider_inventaire_vr
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
