@@ -2,14 +2,17 @@
 # (spec 076 par. 4.5, mission 173, T34). Fonction interne : bilan_valeur_risque()
 # (autre mission) l'appellera. nemeton ne depend jamais de sommieR.
 
-# Classe de 5 cm de chaque ligne d'inventaire (meme regle que .vr_prix_classes_inventaire()).
+# Classe de 5 cm de chaque ligne d'inventaire.
 .vr_affouage_classes <- function(inv) {
-  cl <- if ("classe_diametre_cm" %in% names(inv)) as.numeric(inv$classe_diametre_cm) else rep(NA_real_, nrow(inv))
-  if ("diametre_cm" %in% names(inv)) {
-    d <- .vr_prix_pas_classe_cm * floor(as.numeric(inv$diametre_cm) / .vr_prix_pas_classe_cm + 0.5)
-    cl <- ifelse(is.na(cl), d, cl)
-  }
-  cl
+  # la regle de classe est celle de .vr_prix_classes_inventaire() (mission 170), appelee une fois
+  # par couple (diametre, classe) distinct puis reportee sur les lignes.
+  cle <- do.call(paste, c(inv[intersect(c("diametre_cm", "classe_diametre_cm"), names(inv))], sep = "|"))
+  uniques <- !duplicated(cle)
+  cl <- vapply(which(uniques), function(i) {
+    r <- .vr_prix_classes_inventaire(inv[i, , drop = FALSE])$classe_diametre_cm
+    if (length(r)) r[1] else NA_real_
+  }, numeric(1))
+  unname(cl[match(cle, cle[uniques])])
 }
 
 # Prix de la grille pour une essence et une classe. Ordre : classe exacte ; sinon ligne de
