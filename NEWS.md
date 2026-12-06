@@ -1,6 +1,6 @@
 # nemeton 2026.12.5 (2026-12-06)
 
-Resume : le cache des couches de chaque projet se range par methode (`fast/`, `fordead/`, `icd/`, `reconfort/`, puis par source), avec une migration par deplacement, reprenable et journalisee ; premieres briques du bilan « Valeur & risque » (spec 076, lot 1) : lecteur du paquet de flux au contrat 1.0 et deflateur IPC de l'Insee. Le bilan lui-meme (`bilan_valeur_risque()`) viendra dans une release suivante.
+Resume : le cache des couches de chaque projet se range par methode (`fast/`, `fordead/`, `icd/`, `reconfort/`, puis par source), avec une migration par deplacement, reprenable et journalisee ; premieres briques du bilan « Valeur & risque » (spec 076, lot 1) : lecteur du paquet de flux au contrat 1.0, deflateur IPC de l'Insee, classement des postes et solde de gestion. Le bilan lui-meme (`bilan_valeur_risque()`) viendra dans une release suivante.
 
 - **feat: classement des postes et solde de gestion avec et sans aide** (mission 172, spec 076 lot 1, T6/T17/T38). `R/vr_postes.R` (interne) : `.vr_classer_postes()` range chaque poste du contrat dans sa ligne (recettes de gestion dont taxe d'affouage, subventions, travaux, gestion, impôts, assurances, autres, investissements durables dont reboisement) ; `.vr_solde_postes()` rend recettes, dépenses de gestion, solde avec et sans aide, investissements durables à part (réconciliation sommier : T17). Repli de poste : `autres_frais` (reste en gestion) et `equipement` (investissement) donnent l'avertissement `nemeton_vr_poste_de_repli` ; poste inconnu classé par son sens.
 
