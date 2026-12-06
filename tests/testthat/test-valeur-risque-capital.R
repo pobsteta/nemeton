@@ -63,11 +63,48 @@ test_that("essence sans prix : Vc NA, partiel et liste rendus, jamais zero", {
   expect_identical(r$essences_sans_prix, "ZZZZ")
 })
 
-test_that("plan d'echantillonnage inconnu : pas d'extrapolation inventee, avertissement", {
-  ech <- vr_inv_echantillon(VR_T1, plan_connu = FALSE)
+test_that("estimateur : S x moyenne ponderee, independant de la somme des poids (poids = 2, 4 placettes, 20 ha)", {
+  ech <- vr_inv_echantillon(VR_T1)
+  ech$poids <- 2   # somme des poids 8 ha != 20 ha de l'UGF
+  r <- .vr_capital(ech, grille80(ech))
+  expect_equal(r$vc_eur, 20 * 110 * 80, tolerance = 1e-9)
+  expect_equal(r$par_ugf$volume_m3, 20 * 110, tolerance = 1e-9)
+  expect_false(r$indicatif)
+  # poids inegaux : moyenne ponderee des volumes a l'hectare (80, 100, 120, 140)
+  ech$poids <- c(1, 1, 1, 5)
+  attendu <- 20 * sum(c(1, 1, 1, 5) * c(80, 100, 120, 140)) / 8 * 80
+  expect_equal(.vr_capital(ech, grille80(ech))$vc_eur, attendu, tolerance = 1e-9)
+  # la fonction interne reutilisable (fourchette, mission 175)
+  pl <- .vr_capital_placettes(ech)
+  expect_equal(pl$vol_ha, c(80, 100, 120, 140))
+  expect_equal(sum(.vr_capital_estimer(pl$vol_ha, pl$poids, pl$id_placette, 20)) * 80, attendu, tolerance = 1e-9)
+})
+
+test_that("plan sans poids mais avec surface de placette : poids egaux, Vc calcule, indicatif", {
+  ech <- vr_inv_echantillon(VR_T1)
+  ech$poids <- NULL
   expect_warning(r <- .vr_capital(ech, grille80(ech)), class = "nemeton_vr_plan_inconnu")
+  expect_equal(r$vc_eur, 110 * 20 * 80, tolerance = 1e-9)
+  expect_true(r$indicatif)
   expect_false(r$plan_connu)
+})
+
+test_that("surface de placette inconnue : Vc NA et avertissement", {
+  ech <- vr_inv_echantillon(VR_T1)
+  ech$surface_placette_m2 <- NULL
+  expect_warning(r <- .vr_capital(ech, grille80(ech)), class = "nemeton_vr_plan_inconnu")
   expect_true(is.na(r$vc_eur))
+  expect_false(r$plan_connu)
+  expect_false(r$indicatif)
+  ech2 <- vr_inv_echantillon(VR_T1, plan_connu = FALSE)   # aucune colonne de plan
+  expect_warning(r2 <- .vr_capital(ech2, grille80(ech2)), class = "nemeton_vr_plan_inconnu")
+  expect_true(is.na(r2$vc_eur))
+})
+
+test_that("la classe de prix vient de .vr_prix_classes_inventaire()", {
+  inv <- vr_inv_plein(VR_T1, c(U1 = 3), c(U1 = 10), diametre = 40)
+  inv$diametre_cm <- c(22.4, 22.5, 27.5)
+  expect_equal(.vr_capital_classe_prix(inv), c(20, 25, 30))
 })
 
 test_that("colonnes manquantes : erreur typee", {
