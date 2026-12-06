@@ -292,6 +292,8 @@ s2_dossier_source <- function(dossier, source) {
     plat <- s2_dossier_source(.s2_sans_suffixe(dossier), source)
     if (dir.exists(plat)) return(plat)
     ancien <- .s2_sans_suffixe(dossier)
+    migre <- .s2_chemin_ancien(ancien)
+    if (!identical(migre, ancien) && dir.exists(migre)) return(migre)
     return(if (dir.exists(ancien)) ancien else cand)
   }
   if (!is.null(.s2_source_du_dossier(dossier))) {
@@ -300,7 +302,10 @@ s2_dossier_source <- function(dossier, source) {
   }
   plat <- s2_dossier_source(dossier, .S2_CALEE_SUR[[methode]])
   cand <- .s2_chemin_methode(plat)
-  if (dir.exists(cand)) cand else if (dir.exists(plat)) plat else dossier
+  if (dir.exists(cand)) return(cand)
+  if (dir.exists(plat)) return(plat)
+  migre <- .s2_chemin_ancien(dossier)
+  if (!identical(migre, dossier) && dir.exists(migre)) migre else dossier
 }
 
 # --- Repli sur l'autre source (mission 124) ------------------------------------
@@ -359,6 +364,10 @@ s2_dossier_source <- function(dossier, source) {
   }
   out <- c(par_source(declaree), par_source(autre))
   if (!is.null(source) || is.null(.s2_source_du_dossier(dossier))) {
+    migre <- .s2_chemin_ancien(base)
+    if (!identical(migre, base)) {
+      out <- c(out, list(list(dossier = migre, source = NA_character_)))
+    }
     out <- c(out, list(list(dossier = base, source = NA_character_)))
   }
   out
@@ -426,6 +435,24 @@ s2_dossier_source <- function(dossier, source) {
   info <- .S2_METHODE_NOMS[[m[[2]]]]
   nouveau <- file.path(dirname(base), info[[1]],
                        if (is.na(info[[2]])) m[[3]] else paste0(info[[2]], "_", m[[3]]))
+  if (.s2_marqueur_methode(base) || dir.exists(nouveau)) nouveau else d
+}
+
+# Emplacement, apres la migration 188, d'un ancien dossier SANS suffixe (d'avant
+# la mission 108, source inconnue) : `fast_alert` -> `fast/alert`,
+# `fast_alert_mask` -> `fast/alert_mask`, `fast` -> `fast/mask`, `fast_raster` ->
+# `fast/raster`, `fordead` -> `fordead/ancien`, `icd` -> `icd/ancien`. Meme regle
+# que le traducteur (marqueur 188 ou nouveau dossier present) ; sinon, ou pour tout
+# autre nom, le chemin tel quel. Aucune source n'est devinee.
+.s2_chemin_ancien <- function(d) {
+  if (!.s2_dossiers_actifs() || is.null(d) || length(d) != 1L || is.na(d) ||
+      !nzchar(d)) {
+    return(d)
+  }
+  base <- .s2_sans_barre(d)
+  info <- .S2_METHODE_NOMS[[.s2_nom(base)]]
+  if (is.null(info)) return(d)
+  nouveau <- file.path(dirname(base), info[[1]], if (is.na(info[[2]])) "ancien" else info[[2]])
   if (.s2_marqueur_methode(base) || dir.exists(nouveau)) nouveau else d
 }
 

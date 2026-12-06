@@ -412,7 +412,8 @@ prune_orphan_zone_caches <- function(con, cache_root,
       vapply(.S2_SOURCES, function(s) paste0(n, .S2_SUFFIXES[[s]]), character(1))
     }), use.names = FALSE))
     # Disposition par methode (mission 188) : `fordead/<s>`, `fast/alert_<s>`, ...
-    subdirs <- c(subdirs, file.path("fordead", .S2_SOURCES),
+    subdirs <- c(subdirs, file.path("fordead", c(.S2_SOURCES, "ancien")),
+                 file.path("fast", .S2_FAST_SOUS),
                  unlist(lapply(.S2_FAST_SOUS, function(x) {
                    file.path("fast", paste0(x, .S2_SUFFIXES[.S2_SOURCES]))
                  }), use.names = FALSE))

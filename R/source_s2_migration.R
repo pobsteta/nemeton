@@ -587,6 +587,49 @@ s2_disposition_projet <- function(cache_layers_dir) {
   for (nom in list.files(cache, pattern = "^reconfort_(sen2cor|theia)$")) {
     if (dir.exists(file.path(cache, nom))) ajouter(cache, nom, "reconfort")
   }
+  c(plan, .migration_plan_anciens(L))
+}
+
+# Anciens dossiers SANS suffixe (d'avant la mission 108, source inconnue : on n'en
+# devine aucune) : `fast_alert`, `fast_alert_mask`, `fast_raster` vont dans
+# `fast/alert`, `fast/alert_mask`, `fast/raster` ; le contenu ancien de `fast`
+# (`zone_<id>`...) va dans `fast/mask`, celui de `fordead` et `icd` dans
+# `<methode>/ancien`. `fast`, `fordead`, `icd` sont aussi les racines du nouveau
+# rangement : seuls leurs enfants qui n'appartiennent pas au nouveau rangement
+# sont deplaces, un a un (une collision donne `conflit`). `reconfort/` reste la
+# racine commune, hors sujet.
+.migration_plan_anciens <- function(L) {
+  plan <- list()
+  for (nom in c("fast_alert_mask", "fast_alert", "fast_raster")) {
+    d <- file.path(L, nom)
+    if (dir.exists(d) || .migration_est_lien(d)) {
+      plan[[length(plan) + 1L]] <- .migration_element(
+        d, file.path(L, "fast", sub("^fast_", "", nom)), NA_character_, TRUE, nom)
+    }
+  }
+  racines <- list(
+    fast = list(sous = "mask",
+                nouveau = "^(alert|alert_mask|mask|raster)(_(sen2cor|theia))?$"),
+    fordead = list(sous = "ancien", nouveau = "^(sen2cor|theia|ancien)$"),
+    icd = list(sous = "ancien", nouveau = "^(sen2cor|theia|ancien)$"))
+  for (m in names(racines)) {
+    x <- file.path(L, m)
+    if (!dir.exists(x)) next
+    vieux <- list.files(x, all.files = TRUE, no.. = TRUE)
+    vieux <- vieux[!grepl(racines[[m]]$nouveau, vieux)]
+    if (!length(vieux)) next
+    if (.migration_est_lien(x)) {
+      plan[[length(plan) + 1L]] <- .migration_element(
+        x, NA_character_, NA_character_, TRUE, m, refus = "lien",
+        detail = "symbolic link holding old content, not split")
+      next
+    }
+    for (e in vieux) {
+      plan[[length(plan) + 1L]] <- .migration_element(
+        file.path(x, e), file.path(x, racines[[m]]$sous, e), NA_character_, FALSE,
+        paste0(m, " (ancien)"))
+    }
+  }
   plan
 }
 
@@ -669,6 +712,15 @@ s2_disposition_projet <- function(cache_layers_dir) {
 #' project `cache` folder) to `reconfort/<s>`. `<L>/reconfort` stays the home of
 #' the files shared by both sources. The raw band caches `sentinel2_<s>`,
 #' `fast_sampling` and the markers are never touched.
+#'
+#' Old folders **without a suffix** (from before mission 108, source unknown) are
+#' moved too, without guessing any source: `fast_alert` to `fast/alert`,
+#' `fast_alert_mask` to `fast/alert_mask`, `fast_raster` to `fast/raster`, the old
+#' content of `fast` to `fast/mask`, and the old content of `fordead` and `icd` to
+#' `fordead/ancien` and `icd/ancien` (`fast`, `fordead`, `icd` are also the method
+#' roots, so only the children outside the new layout move, one by one; a
+#' collision is a `"conflit"`). The readers find them at the new place, and at the
+#' old one as long as it exists. `reconfort/` is not concerned.
 #'
 #' Rules: a move is a `file.rename`; a failure (another file system) leaves
 #' everything in place (`action = "echec"`). When the target exists the content

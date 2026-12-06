@@ -30,6 +30,15 @@ the files shared by both sources. The raw band caches `sentinel2_<s>`,
 `fast_sampling` and the markers are never touched.
 }
 \details{
+Old folders **without a suffix** (from before mission 108, source unknown) are
+moved too, without guessing any source: `fast_alert` to `fast/alert`,
+`fast_alert_mask` to `fast/alert_mask`, `fast_raster` to `fast/raster`, the old
+content of `fast` to `fast/mask`, and the old content of `fordead` and `icd` to
+`fordead/ancien` and `icd/ancien` (`fast`, `fordead`, `icd` are also the method
+roots, so only the children outside the new layout move, one by one; a
+collision is a `"conflit"`). The readers find them at the new place, and at the
+old one as long as it exists. `reconfort/` is not concerned.
+
 Rules: a move is a `file.rename`; a failure (another file system) leaves
 everything in place (`action = "echec"`). When the target exists the content
 is merged child by child; a collision keeps the old entry in place

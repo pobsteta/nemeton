@@ -522,3 +522,90 @@ test_that("lecteurs reels : anciens emplacements sans migration, nouveaux apres"
   expect_false(is.null(read_fast_alert_mask(
     NULL, 1, cache_dir = file.path(L, "fast_alert_mask_theia"), apply_zone_mask = FALSE)))
 })
+
+# --- Anciens dossiers sans suffixe (d'avant la mission 108) -----------------------
+
+faux_anciens <- function(env = parent.frame()) {
+  L <- faux_projet(env)
+  touch(L, "fast_alert", "zone_76", "fast_NDVI_count_2024.tif")
+  touch(L, "fast_alert_mask", "zone_76", "fast_alert_r1.tif")
+  touch(L, "fast_raster", "zone_76", "r.tif")
+  touch(L, "fast", "zone_76", "m.tif")
+  touch(L, "fordead", "zone_76", "model_r1", "first_anomaly.tif")
+  touch(L, "icd", "zone_76", "annuel", "2024.tif")
+  L
+}
+
+test_that("migration : les anciens dossiers sans suffixe vont dans la methode, sans source devinee", {
+  actif()
+  L <- faux_anciens()
+  avant <- empreinte(L)
+  j <- s2_migrer_dossiers_methode(L)
+  expect_true(all(j$action == "renomme"))
+  expect_equal(empreinte(L), avant)
+  for (n in c("fast_alert", "fast_alert_mask", "fast_raster")) {
+    expect_false(dir.exists(file.path(L, n)), info = n)
+  }
+  expect_true(file.exists(file.path(L, "fast", "alert", "zone_76", "fast_NDVI_count_2024.tif")))
+  expect_true(file.exists(file.path(L, "fast", "alert_mask", "zone_76", "fast_alert_r1.tif")))
+  expect_true(file.exists(file.path(L, "fast", "raster", "zone_76", "r.tif")))
+  expect_true(file.exists(file.path(L, "fast", "mask", "zone_76", "m.tif")))
+  expect_true(file.exists(file.path(L, "fordead", "ancien", "zone_76", "model_r1", "first_anomaly.tif")))
+  expect_true(file.exists(file.path(L, "icd", "ancien", "zone_76", "annuel", "2024.tif")))
+  # les dossiers par source, eux, sont a leur place ; reconfort/ reste la racine commune
+  expect_true(dir.exists(file.path(L, "fordead", "theia", "zone_1")))
+  expect_true(dir.exists(file.path(L, "fast", "alert_theia", "zone_1")))
+  expect_true(file.exists(file.path(L, "reconfort", "oso_broadleaf_zone_1.tif")))
+  expect_false(dir.exists(file.path(L, "reconfort", "ancien")))
+  expect_true(file.exists(file.path(L, ".migration_methode.json")))
+  # idempotent : un second appel ne fait rien, rien n'est remis en cause
+  expect_true(attr(s2_migrer_dossiers_methode(L), "deja_fait"))
+  expect_equal(nrow(s2_migrer_dossiers_methode(L, refaire = TRUE)), 0L)
+  expect_equal(empreinte(L), avant)
+})
+
+test_that("migration : un projet deja migre (fast/, fordead/ racines) ne bouge pas d'ancien", {
+  actif()
+  L <- faux_projet()
+  s2_migrer_dossiers_methode(L)
+  expect_false(dir.exists(file.path(L, "fordead", "ancien")))
+  expect_false(dir.exists(file.path(L, "fast", "mask")))
+})
+
+test_that("migration : collision dans un ancien dossier, conflit et pas de marqueur", {
+  actif()
+  L <- faux_anciens()
+  touch(L, "fordead", "ancien", "zone_76", "deja.tif")
+  j <- s2_migrer_dossiers_methode(L)
+  expect_true("conflit" %in% j$action)
+  expect_true(dir.exists(file.path(L, "fordead", "zone_76")))   # ancien garde
+  expect_false(file.exists(file.path(L, ".migration_methode.json")))
+})
+
+test_that("lecteurs : anciens dossiers trouves a l'ancien puis au nouvel emplacement", {
+  skip_if_not_installed("terra")
+  actif()
+  L <- faux_projet()
+  r <- terra::rast(nrows = 2, ncols = 2, vals = 1:4, crs = "EPSG:2154",
+                   xmin = 0, xmax = 20, ymin = 0, ymax = 20)
+  ecrire <- function(f) {
+    dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    terra::writeRaster(r, f, overwrite = TRUE)
+  }
+  ecrire(file.path(L, "fast_alert_mask", "zone_76", "fast_alert_r1.tif"))
+  ecrire(file.path(L, "fordead", "zone_76", "model_r1", "first_anomaly.tif"))
+  lire <- function() list(
+    fast = read_fast_alert_mask(NULL, 76, cache_dir = file.path(L, "fast_alert_mask"),
+                                apply_zone_mask = FALSE, source_s2 = "theia"),
+    fordead = read_fordead_layer(NULL, 76, "first_anomaly", cache_dir = file.path(L, "fordead"),
+                                 apply_zone_mask = FALSE, source_s2 = "theia"))
+  av <- lire()
+  expect_false(is.null(av$fast)); expect_false(is.null(av$fordead))
+  v <- lapply(av, terra::values)
+  s2_migrer_dossiers_methode(L)
+  expect_false(dir.exists(file.path(L, "fast_alert_mask")))
+  ap <- lire()
+  expect_false(is.null(ap$fast)); expect_false(is.null(ap$fordead))
+  expect_equal(terra::values(ap$fast), v$fast)
+  expect_equal(terra::values(ap$fordead), v$fordead)
+})
