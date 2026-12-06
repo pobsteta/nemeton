@@ -17762,3 +17762,16 @@ suit l’entrée courante ; `sinistres` seulement par descripteur ; contrat
 dédiés tenus pour connus. Pour défaire : supprimer `R/vr_contrat.R`,
 `man/lire_paquet_flux.Rd`, l’export, l’entrée pkgdown et
 `test-vr_contrat.R`.
+
+**Journal** — *2026-12-06* (mission 172, branche `mission/172`) :
+`R/vr_postes.R` (interne) classe les postes du contrat (recettes de
+gestion dont taxe d affouage, subventions,
+travaux/gestion/impots/assurances/autres, investissements durables dont
+reboisement) et calcule le solde de gestion avec et sans aide (T6, T17,
+T38). Choix tranches (prudents, reversibles) : replis = `autres_frais`
+(reste en gestion) et `equipement` (investissement) avec
+`nemeton_vr_poste_de_repli`, conforme a INTERFACE.md ;
+`reboisement`/`tourisme_neuf` sans avertissement ; poste inconnu classe
+par son sens sans nouvel avertissement (le lecteur l a deja emis).
+Fonctions internes : `bilan_valeur_risque()` (autre mission) les
+appellera.

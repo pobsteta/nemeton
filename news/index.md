@@ -2,6 +2,17 @@
 
 ## nemeton 2026.12.4.9000 (development)
 
+- **feat: classement des postes et solde de gestion avec et sans aide**
+  (mission 172, spec 076 lot 1, T6/T17/T38). `R/vr_postes.R` (interne) :
+  `.vr_classer_postes()` range chaque poste du contrat dans sa ligne
+  (recettes de gestion dont taxe d’affouage, subventions, travaux,
+  gestion, impôts, assurances, autres, investissements durables dont
+  reboisement) ; `.vr_solde_postes()` rend recettes, dépenses de
+  gestion, solde avec et sans aide, investissements durables à part
+  (réconciliation sommier : T17). Repli de poste : `autres_frais` (reste
+  en gestion) et `equipement` (investissement) donnent l’avertissement
+  `nemeton_vr_poste_de_repli` ; poste inconnu classé par son sens.
+
 - **feat:
   [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md),
   déflateur IPC daté, et mise en euros de l’année de `t1`** (mission
