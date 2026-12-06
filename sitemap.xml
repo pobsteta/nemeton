@@ -346,6 +346,7 @@
 <url><loc>https://pobsteta.github.io/nemeton/reference/ingest_knowledge_document.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/ingest_knowledge_reference.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/ingest_sentinel2_timeseries.html</loc></url>
+<url><loc>https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/inventaire_video.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/invert_indicator.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/is_conifer.html</loc></url>
@@ -526,6 +527,7 @@
 <url><loc>https://pobsteta.github.io/nemeton/reference/surmortalite_finn.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/synthetic_inventory.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/tag_field_data_sources.html</loc></url>
+<url><loc>https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_local.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/temporal.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/texture_to_erosion_resistance.html</loc></url>
@@ -540,6 +542,7 @@
 <url><loc>https://pobsteta.github.io/nemeton/reference/validate_knowledge_manifest.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/valider_catalogue_itineraires.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/valider_inventaire_video.html</loc></url>
+<url><loc>https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/volume_mobilisable.html</loc></url>
 <url><loc>https://pobsteta.github.io/nemeton/reference/write_knowledge_manifest.html</loc></url>
 </urlset>

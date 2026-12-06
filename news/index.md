@@ -2,6 +2,69 @@
 
 ## nemeton 2026.12.5.9000 (development)
 
+- **feat:
+  [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md),
+  inventaire de placettes du projet -\> tableau d’inventaire de la spec
+  076 par. 7** (mission 191). Lit les couches `placettes`/`arbres` (ou
+  `placette`/`arbre`, GeoPackage ou liste, inventaire video fusionne
+  compris, couches `*_alternatives` ignorees) et rend `t0`/`t1` : une
+  ligne par tige (`plein`) ou par placette x essence x classe de 5 cm
+  (`echantillon`, defaut). `t0`/`t1` choisis par `date_visite` : un
+  ecart de plus de `ecart_max_jours` (180) ouvre une campagne, date =
+  dernier jour, `t1` = la derniere, `t0` = la precedente. Rien n’est
+  invente : volume par tige = colonne `volume_m3` ou `tarif` de
+  l’appelant (sinon `nemeton_vr_tarif_manquant`), surface de placette =
+  colonne, ou pi x rayon_m^2, ou argument (sinon placette ecartee,
+  `nemeton_vr_placette_sans_surface`), surface d’UGF fournie par
+  l’appelant ; poids par defaut = surface d’UGF partagee entre ses
+  placettes. Arbre sans essence ni diametre ecarte
+  (`nemeton_vr_arbre_ecarte`), projet vide
+  (`nemeton_vr_inventaire_vide`), arbres de deux campagnes sans date
+  (`nemeton_vr_inventaire_ambigu`). Tests :
+  `test-valeur-risque-inventaire-projet.R`. **Reprise 1 (reponses de
+  l’orchestrateur).** Noms definitifs, exportes :
+  [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md),
+  `tarif_schaeffer_ifn(ser, type = NULL)` (fabrique de tarif) et
+  `valider_inventaire_vr(inventaire)` (validateur du tableau par. 7).
+  [`tarif_schaeffer_ifn()`](https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.md)
+  rend la fonction `(essence, diametre_cm, h_m)` du tarif Schaeffer de
+  reference de l’IFN par essence et SER
+  ([`ifn_tarif_schaeffer_reference()`](https://pobsteta.github.io/nemeton/reference/ifn_tarif_schaeffer_reference.md),
+  [`volume_tarif_schaeffer()`](https://pobsteta.github.io/nemeton/reference/numero_tarif_schaeffer.md),
+  spec 062, IGN Licence Ouverte Etalab 2.0, meme table que Marculus) ;
+  essence sans tarif : volume `NA` et avertissement
+  `nemeton_vr_tarif_sans_essence`. Le `tarif` de l’appelant reste
+  possible et une colonne `volume_m3` l’emporte. Codes d’essence : le
+  code de la couche est resolu
+  ([`resoudre_espar()`](https://pobsteta.github.io/nemeton/reference/resoudre_espar.md))
+  puis traduit en code a quatre lettres de
+  [`ifn_espar_correspondance()`](https://pobsteta.github.io/nemeton/reference/ifn_espar_correspondance.md)
+  ; sans correspondance (dont les classes de peuplement de
+  [`list_species_classes()`](https://pobsteta.github.io/nemeton/reference/list_species_classes.md))
+  : `NA` et `nemeton_vr_essence_sans_correspondance` ; `essences`
+  surcharge. Validateur : erreurs
+  `nemeton_vr_inventaire_{colonne,type,mode,surface,date,volume,tiges,echantillon}`,
+  deja appele par
+  [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
+  (une seule regle). **Reprise 3.** Plan d’echantillonnage incomplet :
+  [`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+  n’echoue plus quand `poids` ou `surface_placette_m2` manquent, il
+  avertit (`nemeton_vr_plan_inconnu` : poids egaux et resultat indicatif
+  sans `poids` ; `Vc` vaudra `NA` sans surface) ; l’erreur
+  `nemeton_vr_inventaire_echantillon` ne reste que pour `id_placette`
+  manquant. Element `a_verifier` aussi dans le resultat vide.
+  **Complement.** Les arbres `a_verifier` restent comptes ; le resultat
+  rend `a_verifier` (`t0`, `t1` : `n_arbres`, `volume_m3`,
+  `part_volume`). **Reprise 2 (vrai schema).** `essence_arbre` lu
+  d’abord (essence reelle), `espece` (classe de peuplement) seulement a
+  defaut ; arbres `faux_positif` ecartes ; perches rapportees a
+  `pi * rayon_perches_m^2` ; placettes `calibration_lidar` ecartees ;
+  `stratum` -\> `strate`, `wgt` ignore (unite non sourcee, poids egaux)
+  ; `ugf` facultatif : UGF par jointure spatiale du centre de la
+  placette sur la couche `ugf`, surface `surface_m2 / 10000` ; `t0` =
+  autre campagne du meme GeoPackage sinon `NULL` (import) ; `POSIXct` lu
+  dans son fuseau (sinon Europe/Paris).
+
 - **feat: capital sur pied Vc a l’arbre ou a la classe (interne)**
   (mission 171, spec 076 lot 1, T9/T12/T16). `R/vr_capital.R` :
   `.vr_capital()` valorise un inventaire a la grille de prix

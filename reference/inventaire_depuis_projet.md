@@ -1,0 +1,197 @@
+# Inventory table of the "Value & risk" tab, from a project's plots
+
+Converts the plot inventory of a project (layers `placettes` and
+`arbres`, or `placette` and `arbre`, video inventory merged included)
+into the inventory table of spec 076 section 7, one row per tree
+(`mode = "plein"`) or per plot, species and 5 cm class
+(`mode = "echantillon"`). Nothing is invented: a plot without surface, a
+tree without species or diameter, a stand without surface are reported,
+never guessed. The function reads the layers only; it never reads the
+application database or `sommieR`, and writes nothing.
+
+## Usage
+
+``` r
+inventaire_depuis_projet(
+  projet,
+  ugf = NULL,
+  mode = c("echantillon", "plein"),
+  tarif = NULL,
+  surface_placette_m2 = NULL,
+  essences = NULL,
+  ecart_max_jours = 180
+)
+```
+
+## Arguments
+
+- projet:
+
+  Path of a GeoPackage, or a list with data frames `placettes` and
+  `arbres` (singular names accepted).
+
+- ugf:
+
+  `NULL` (default) or a data frame with `id_ugf` and `surface_ugf_ha`
+  (\> 0); missing UGF are read from layer `ugf` of the project
+  (`surface_m2 / 10000`).
+
+- mode:
+
+  `"echantillon"` (default, the plots are a sample) or `"plein"` (every
+  tree of the UGF is in the layer).
+
+- tarif:
+
+  Function `(essence, diametre_cm, h_m)` returning the volume in m3 per
+  tree (e.g.
+  [`tarif_schaeffer_ifn`](https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.md));
+  used only when the tree layer has no `volume_m3`, which always wins.
+  `NA` volumes from the tariff are kept as `NA`.
+
+- surface_placette_m2:
+
+  Surface (m2) for plots that have none; `NULL` (default) sets them
+  aside.
+
+- essences:
+
+  Named character vector `c(code_projet = "CODE")` overriding the
+  default correspondence (section Species codes).
+
+- ecart_max_jours:
+
+  Gap (days) between two inventories. Default 180.
+
+## Value
+
+A list: `t0` and `t1` (data frames with the columns of section 7, `t0`
+`NULL` without an earlier inventory), `dates` (`t0`, `t1`), `campagnes`
+(all inventories found) and `ecartes` (data frame `type`, `id`, `motif`
+of what was set aside) and `a_verifier` (for `t0` and `t1`: `n_arbres`,
+`volume_m3`, `part_volume` of the trees with
+`etat_detection = "a_verifier"`, which are counted). A project without
+inventory gives an empty `t1` and the warning
+`nemeton_vr_inventaire_vide`.
+
+## Video inventory and project layers (real schema)
+
+- Trees with `etat_detection = "faux_positif"` are set aside (reason
+  `faux_positif`); `a_verifier` trees are kept.
+
+- Trees of the `perches` sub-plot (`sous_placette`) are related to the
+  surface of that sub-plot, `pi * rayon_perches_m^2`, never to the main
+  plot's; without `rayon_perches_m` they are set aside
+  (`perches_sans_surface`). They keep the plot's `id_placette`.
+
+- Plots with `objet = "calibration_lidar"` are not part of the sampling
+  plan: set aside (`calibration_lidar`).
+
+- GRTS design: `stratum` gives `strate`; `wgt` is **ignored** (its unit
+  is not sourced), the weights stay equal (self-weighting) unless a
+  `poids` column exists.
+
+- UGF of a plot: column `id_ugf` / `ug_id` if present, else spatial join
+  of the plot centre on layer `ugf` of the GeoPackage; the UGF surface
+  is `ugf$surface_ugf_ha` or else `surface_m2 / 10000` of that layer. A
+  plot outside every UGF is set aside (`hors_ugf`).
+
+- `date_visite` as a `POSIXct` is converted in the visit's own time zone
+  (attribute `tzone`, else `Europe/Paris`).
+
+`t0`: a second inventory of the same GeoPackage (another campaign by
+`date_visite`) if there is one, otherwise `NULL` (the caller then
+imports one). The error `nemeton_vr_inventaire_ambigu` is raised only
+when dates cannot separate two campaigns for a plot that has trees
+without their own `date_visite`. Layers `*_alternatives` are ignored.
+
+## Species codes
+
+The tree layer's real species `essence_arbre` (`chene_sessile`,
+`hetre`...) is read first, else `espece`, which is a stand class. The
+code is resolved by
+[`resoudre_espar`](https://pobsteta.github.io/nemeton/reference/resoudre_espar.md)
+(IFN code, four-letter code, Latin name or French label), then
+translated to the four-letter code (`code_p1`) of
+[`ifn_espar_correspondance`](https://pobsteta.github.io/nemeton/reference/ifn_espar_correspondance.md);
+a known four-letter code passes unchanged. The stand classes of
+[`list_species_classes`](https://pobsteta.github.io/nemeton/reference/list_species_classes.md)
+(`essence_chenaie`...) are not species and have no correspondence. A
+code without correspondence gives `NA` and the warning
+`nemeton_vr_essence_sans_correspondance`; the row is kept with
+`essence = NA`. `essences` overrides.
+
+## Choice of `t0` and `t1` (by `date_visite`)
+
+The visit dates of the plots are sorted; a gap larger than
+`ecart_max_jours` days starts a new inventory (campaign). The date of an
+inventory is the **last** visit date of its campaign. `t1` is the latest
+campaign and `t0` the campaign just before it (`NULL` when there is only
+one). A plot with no `date_visite` is set aside (reason `sans_date`).
+When a `plot_id` is visited in two campaigns, its trees are attributed
+by their own `date_visite` column; without it the call stops
+(`nemeton_vr_inventaire_ambigu`).
+
+## Column by column
+
+See also the sections *Species codes* and *Video inventory and project
+layers* for the real-schema rules (`essence_arbre`, `etat_detection`,
+perches, `stratum`, UGF join).
+
+- `id_ugf`: column `id_ugf` (or `ug_id`) of the plot layer, else the
+  only `id_ugf` of `ugf` when it has one row.
+
+- `surface_ugf_ha`: `ugf$surface_ugf_ha` (required, \> 0).
+
+- `date_inventaire`: see above; `mode_inventaire`: the `mode` argument.
+
+- `essence`: `espece` of the tree layer, translated by `essences` (named
+  vector) when given. Trees without species are set aside
+  (`sans_essence`).
+
+- `diametre_cm` / `classe_diametre_cm`: `dbh_cm`; class = lower bound of
+  the 5 cm class, bounds included. A tree without diameter (or \<= 0) is
+  set aside (`sans_diametre`).
+
+- `volume_m3`: column `volume_m3` of the tree layer if present, else
+  `tarif(essence, diametre_cm, h_m)` (m3 per tree); with neither the
+  call stops (`nemeton_vr_tarif_manquant`). No tariff is built in; see
+  [`tarif_schaeffer_ifn`](https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.md).
+  In `"echantillon"` mode the volume is summed per plot, species and
+  class.
+
+- `surface_placette_m2`: column of the plot layer, else `pi * rayon_m^2`
+  when the plot has a radius, else the `surface_placette_m2` argument;
+  none: plot set aside (`sans_surface`, warning
+  `nemeton_vr_placette_sans_surface`).
+
+- `poids` (ha represented): column of the plot layer, else the UGF
+  surface shared equally between its plots (self-weighting plan).
+
+- `strate`: kept when present; `qualite`: in `"plein"` mode only.
+
+Only living trees are kept (`statut` `"vivant"` or missing). Only the
+main layers are read, never `*_alternatives`.
+
+## Lifecycle
+
+Experimental (spec 076, lot 1).
+
+## Examples
+
+``` r
+projet <- list(
+  placettes = data.frame(plot_id = c("P1", "P2"), id_ugf = "U1",
+                         date_visite = "2024-05-10", surface_placette_m2 = 706.9),
+  arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "CHSE",
+                      dbh_cm = 32, volume_m3 = 0.9))
+inv <- inventaire_depuis_projet(projet, ugf = data.frame(id_ugf = "U1", surface_ugf_ha = 5))
+#> Warning: No four-letter code for species: CHSE.
+inv$t1
+#>   id_ugf surface_ugf_ha date_inventaire mode_inventaire essence diametre_cm
+#> 1     U1              5      2024-05-10     echantillon    <NA>          NA
+#>   classe_diametre_cm volume_m3 nb_tiges id_placette surface_placette_m2 poids
+#> 1                 30       0.9        1          P1               706.9   2.5
+#>   strate qualite
+#> 1   <NA>    <NA>
+```

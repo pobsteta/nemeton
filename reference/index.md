@@ -849,6 +849,13 @@ Frictionless Data Package)
   : Read a flux package (contract 1.0)
 - [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md)
   : Read the CPI deflator (spec 076)
+- [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
+  : Inventory table of the "Value & risk" tab, from a project's plots
+- [`tarif_schaeffer_ifn()`](https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.md)
+  : Schaeffer tariff of the IFN as a volume function (spec 076, spec
+  062)
+- [`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+  : Validate an inventory table (spec 076, section 7)
 
 ### Modeles de fondation et N5 (spec 064)
 
