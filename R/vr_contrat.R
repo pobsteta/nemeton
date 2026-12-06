@@ -2,7 +2,7 @@
 # nemeton lit, ne depend jamais de sommieR. Valide tout, ne corrige aucune valeur.
 
 # Postes du registre 7 (sommieR/R/registre7.R:30-60, 19 postes) et postes
-# dedies a creer cote producteur (contrat § 3) : poste -> sens.
+# dedies a creer cote producteur (contrat par. 3) : poste -> sens.
 .vr_postes <- function() {
   recettes <- c("bois_sur_pied", "bois_faconnes", "chasse_peche", "concessions",
                 "autres_produits", "bois_delivres", "subventions")
@@ -51,7 +51,7 @@
 .vr_lire_csv <- function(chemin) {
   d <- utils::read.csv(chemin, colClasses = "character", na.strings = "", check.names = FALSE,
                        fileEncoding = "UTF-8", stringsAsFactors = FALSE)
-  names(d) <- sub("^﻿", "", names(d))
+  names(d) <- sub("^\ufeff", "", names(d))
   d
 }
 
@@ -293,7 +293,7 @@ lire_paquet_flux <- function(chemin) {
   invisible()
 }
 
-# Corrections (§ 6) : une entree citee par une autre est ecartee ; double
+# Corrections (par. 6) : une entree citee par une autre est ecartee ; double
 # correction et cycle = erreur ; orpheline = avertissement.
 .vr_corrections <- function(flux) {
   cible <- flux$corrige_id
@@ -335,7 +335,7 @@ lire_paquet_flux <- function(chemin) {
   lots
 }
 
-# Σ volume des lots d'une vente bois_sur_pied = quantite (m3) a 1 % pres, sinon avertissement.
+# Somme volume des lots d'une vente bois_sur_pied = quantite (m3) a 1 % pres, sinon avertissement.
 .vr_verifier_volumes <- function(flux, lots) {
   ventes <- flux[flux$poste == "bois_sur_pied" & !is.na(flux$quantite) & flux$unite %in% "m3", ,
                  drop = FALSE]
