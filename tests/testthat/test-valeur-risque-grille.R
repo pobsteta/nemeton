@@ -128,7 +128,7 @@ test_that("T36 : annee de deflateur manquante -> nemeton_vr_deflateur_manquant",
   d <- vr_deflateur_plat(); d <- d[d$annee != 2022, ]
   expect_error(.vr_grille_prix(inv("QURO"), VR_T1, d, flux = pk$flux, statut_foret = "privee"),
                class = "nemeton_vr_deflateur_manquant")
-  # la reference 2025 est deflatee vers t1 2025 sans lookup ; vers t1 2026 sans indice 2026 : erreur
+  # t1 en 2027 sans indice 2027 : erreur, meme pour la reference (jamais de facteur 1 sans verifier t1)
   expect_error(.vr_grille_prix(inv("QURO"), as.Date("2027-01-01"), vr_deflateur_plat(), statut_foret = "privee"),
                class = "nemeton_vr_deflateur_manquant")
 })
@@ -206,4 +206,16 @@ test_that("ventes reelles par classe quand prelevements.csv donne la classe, sin
   g2 <- suppressWarnings(.vr_grille_prix(inv(rep("QURO", 2), c(42, 21)), VR_T1, vr_deflateur_plat(),
                                          flux = pk2$flux, lots = pk2$prelevements, statut_foret = "privee")$prix)
   expect_equal(g2$prix_eur_m3, c(12000 / 400, 12000 / 400))
+})
+
+test_that("libelle de lot absent de correspondance_essences : NA et avertissement", {
+  id <- sprintf("50000000-0000-4000-8000-%012d", 1:2)
+  pk <- lire(list(vente(NA, "2023-03-01", 6000, 100, id[1]), vente(NA, "2024-03-01", 4000, 50, id[2])),
+             prelevements = rbind(vr_lot("L1", "lot_inconnu", 100, id[1]), vr_lot("L2", "lot_inconnu", 50, id[2])))
+  corr <- data.frame(essence_producteur = "chene_p", code_essence = "QURO")
+  expect_warning(r <- .vr_grille_prix(inv("ZZZZ"), VR_T1, vr_deflateur_plat(), flux = pk$flux,
+                                      lots = pk$prelevements, statut_foret = "privee",
+                                      correspondance_essences = corr),
+                 class = "nemeton_vr_essence_sans_correspondance")
+  expect_true(is.na(r$prix$prix_eur_m3))   # essence du lot sans correspondance : aucun prix de vente
 })

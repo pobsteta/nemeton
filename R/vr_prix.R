@@ -116,7 +116,10 @@
   v$estime <- FALSE
   v$classe <- NA_real_
   if (!is.null(lots) && nrow(lots)) {
-    lots$code <- .vr_prix_code_essence(lots$essence, correspondance)
+    # seuls les lots des ventes de la fenetre comptent : un libelle sans correspondance
+    # donne NA et l'avertissement, comme pour les ventes
+    lots <- lots[!is.na(lots$id_flux) & lots$id_flux %in% v$id_flux, , drop = FALSE]
+    lots$code <- .vr_prix_code_essence(lots$essence, correspondance, avertir = TRUE)
     for (i in seq_len(nrow(v))) {
       l <- lots[!is.na(lots$id_flux) & lots$id_flux == v$id_flux[i], , drop = FALSE]
       if (!nrow(l)) next
