@@ -41,6 +41,18 @@ et le modele de pente de Gril et al. (2023), experimentaux.
   `stackstac(epsg=)`. Choix : centre = milieu de l’emprise (pas le
   centroide du polygone). Tests : `test-fordead-natif-crs-zone.R`.
 
+- **docs: spec 076 « Valeur & risque », lot 1 (sommier et capital)**
+  (mission 161). `specs/076-valeur-et-risque/spec.md` : bilan complet =
+  recettes − dépenses + évolution du capital entre deux inventaires,
+  taux, prix, niveau de calcul, cas sans sommier, tests d’acceptation,
+  questions ouvertes ; `contrat-flux.md` : contrat d’échange des flux
+  `sommieR` → `nemeton` (version 1.0). Aucun code. Révision 2 : euros
+  constants (IPC), comptes d’actifs SEEA, classement des postes, vente
+  sur pied non exploitée, fourchette d’échantillonnage, contrat en
+  Frictionless Data Package. Révision 3 : affouage (taxe en recette,
+  avantage aux habitants à part), reboisement en investissement, ventes
+  sans lot, prix réel sur trois ans, annexe des missions `sommieR`.
+
 - **Moteur natif FORDEAD : reprojection des scenes d’un autre fuseau
   UTM** (mission 160, spec 075). `.fordead_natif_lire_bande()`
   reprojette au plus proche voisin, sur la grille cible, une bande dont

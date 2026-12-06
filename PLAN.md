@@ -17648,6 +17648,19 @@ changement de code (regle d’arret et point 5 de la fiche), preuve dans
 `equivalence.md`, aucune carte relancee. Etape suivante : relecture,
 puis confirmation par l’orchestrateur si souhaitee.
 
+**Journal** — *2026-12-05* (mission 161, branche `mission/161`) : spec
+076 lot 1, sans code. `specs/076-valeur-et-risque/spec.md` +
+`contrat-flux.md` (v1.0). Choix C1 à C7 de la spec § 12 (prudents,
+réversibles) ; questions Q1 à Q6 laissées à Pascal (essence et date
+absentes du registre 7 de sommieR en tête).
+
+**Journal** — *2026-12-05* (mission 161, reprise 1 apres critique et
+decisions Q1-Q5 de Pascal) : spec 076 revision 2 et contrat v1.0
+revision 2 (euros constants, SEEA, postes, affouage a part, vente non
+exploitee, fourchette, Frictionless, corrections de la critique). Choix
+C8 a C11 ; questions Q7 a Q14 ouvertes (serie IPC non citee faute de
+lecture hors ligne).
+
 **Journal** — *2026-12-05* (mission 156, passe 2) : essai de
 l’orchestrateur (sha 40a26b62c), deux fois : classes, dates et 91
 alertes identiques, `run_meta` sans écart ; durées à cache plein python
@@ -17679,3 +17692,9 @@ ce cas ; choix tranche (prudent, reversible) : CRS cible = celui de la
 premiere scene par date. Ecart 0 au pixel contre stackstac (epsg=32631)
 sur deux cas synthetiques. Essai reel sur zone 31T/32T : a lancer par
 l’orchestrateur, natif seul (python ne peut pas servir de reference).
+
+**Journal** — *2026-12-05* (mission 161, reprise 2) : spec 076 revision
+3 : decisions Pascal (affouage Q10, reboisement Q9, ventes sans lot) et
+reponses de l’orchestrateur par delegation integrees et marquees ;
+questions fermees ; annexe B missions sommieR ; plus aucune question
+pour Pascal hors ratification a la porte 1.
