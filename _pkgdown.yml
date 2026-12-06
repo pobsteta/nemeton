@@ -655,6 +655,7 @@ reference:
     contents:
     - lire_paquet_flux
     - lire_deflateur_ipc
+    - inventaire_depuis_projet
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
