@@ -95,8 +95,8 @@ vr_cle_etrangere <- function(champ, ressource, vers = champ) {
 }
 
 # Les trois ressources du descripteur, avec Table Schema et cles etrangeres (contrat § 1).
-vr_ressources <- function() {
-  list(
+vr_ressources <- function(avec_sinistres = FALSE) {
+  res <- list(
     vr_ressource("flux", "flux.csv", list(
       vr_champ("id_flux", "string", TRUE), vr_champ("corrige_id", "string"),
       vr_champ("reprise", "boolean"), vr_champ("ndp", "integer"),
@@ -118,6 +118,12 @@ vr_ressources <- function() {
     vr_ressource("correspondance_ugf", "correspondance_ugf.csv", list(
       vr_champ("ug_uuid", "string", TRUE), vr_champ("id_ugf", "string", TRUE)), "ug_uuid")
   )
+  # sinistres : ressource declaree seulement a la demande (T29) ; jamais devinee par nom de fichier
+  if (avec_sinistres) {
+    res <- c(res, list(vr_ressource("sinistres", "sinistres.csv",
+                                    list(vr_champ("id", "string"), vr_champ("date", "string")), "id")))
+  }
+  res
 }
 vr_noms_champs <- function(ressource) {
   r <- Filter(function(x) x$name == ressource, vr_ressources())[[1]]
@@ -139,7 +145,7 @@ vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_p
   flux <- flux[, intersect(champs, names(flux)), drop = FALSE]
   # colonnes ajoutees expres (T14, T29) : a la fin
   if (!is.null(colonnes_en_plus)) for (n in names(colonnes_en_plus)) flux[[n]] <- colonnes_en_plus[[n]]
-  dir <-withr::local_tempdir(.local_envir = env)
+  dir <- withr::local_tempdir(.local_envir = env)
   utils::write.csv(flux, file.path(dir, "flux.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   # prelevements.csv est toujours ecrit (en-tete seul si NULL) : les trois ressources
   # declarees dans datapackage.json existent, le lecteur ne devine rien par nom de fichier.
@@ -158,7 +164,7 @@ vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_p
   c_ <- utils::modifyList(base, contrat)
   c_ <- c_[!vapply(c_, is.null, logical(1))]
   jsonlite::write_json(list(name = "foret-fictive", profile = "tabular-data-package", contrat = c_,
-                            resources = vr_ressources()),
+                            resources = vr_ressources(sinistres)),
                        file.path(dir, "datapackage.json"), auto_unbox = TRUE, null = "null")
   dir
 }

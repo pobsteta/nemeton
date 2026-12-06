@@ -101,3 +101,11 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 11. **Fenêtres** : deux ans (T35) et trois ans (T36) sont ouvertes à gauche, fermées à droite
     (`t1 − k ans < date ≤ t1`), **en années civiles** : borne = `seq(t1, by = "-2 years", length.out = 2)[2]`
     (resp. `"-3 years"`), pas 730 ou 1 095 jours. Un lot dont `date_exploitation > t1` est non exploité.
+
+## Amendements de la mission 168 (lecteur `lire_paquet_flux()`, décisions de l'orchestrateur)
+
+12. **Lot orphelin** : un lot dont `id_flux` est absent de `flux` est une **erreur** `nemeton_vr_contrat_lot_orphelin` (clé étrangère du descripteur), plus un avertissement.
+13. **Lot rattaché à une entrée corrigée** : il suit l'entrée courante (`corrige_id`), sans avertissement ; le retour `ecartes` liste les entrées remplacées.
+14. **`sinistres`** : reconnu seulement s'il est déclaré dans `datapackage.json` (`vr_paquet(sinistres = TRUE)` le déclare), jamais par un nom de fichier.
+15. **Classes ajoutées** : `nemeton_vr_contrat_exercice_incoherent` (avertissement), `nemeton_vr_contrat_lot_hors_vente` (avertissement), `nemeton_vr_contrat_doublon` aussi pour `ug_uuid` dupliqué dans `correspondance_ugf`.
+16. **Descripteur** : `exporte_le` ISO 8601, `regime_tva` ∈ {`ht`, `ttc`, `inconnu`} et `statut_foret` ∈ {`privee`, `publique`} sont contrôlés (`nemeton_vr_contrat_colonne`) ; `regime_tva` absent ou `inconnu` : `nemeton_vr_tva_inconnue`.

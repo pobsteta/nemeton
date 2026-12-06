@@ -49,8 +49,10 @@
 }
 
 .vr_lire_csv <- function(chemin) {
-  d <- utils::read.csv(chemin, colClasses = "character", na.strings = "", check.names = FALSE,
-                       fileEncoding = "UTF-8", stringsAsFactors = FALSE)
+  d <- tryCatch(
+    utils::read.csv(chemin, colClasses = "character", na.strings = "", check.names = FALSE,
+                    fileEncoding = "UTF-8", stringsAsFactors = FALSE),
+    error = function(e) .vr_erreur("colonne", sprintf("Fichier CSV vide ou illisible : %s.", basename(chemin))))
   names(d) <- sub("^\ufeff", "", names(d))
   d
 }
@@ -59,11 +61,26 @@
 #'
 #' Reads and validates a Frictionless Data Package of financial flows
 #' (`datapackage.json`, `flux.csv`, `prelevements.csv`, `correspondance_ugf.csv`)
-#' following the exchange contract 1.0 of spec 076. Resources and paths come
-#' from the descriptor, never from file names. The reader validates everything
-#' itself (the `frictionless` package is not required) and never corrects a
-#' value. Errors carry classes `nemeton_vr_contrat_*`; entries replaced by a
-#' correction (`corrige_id`) are dropped.
+#' following the exchange contract 1.0 of spec 076. Resources, paths and
+#' `required` fields come from the descriptor, never from file names. The
+#' reader validates everything itself (the `frictionless` package is optional,
+#' in Suggests) and never corrects a value. Types and ranges are checked by the
+#' contract rules (section 7 of the contract), not by the Table Schema.
+#'
+#' Errors carry classes `nemeton_vr_contrat_*`. Cases without a class of their
+#' own in the contract: package not found, not a directory or `.zip`, invalid
+#' resource path (`..`, absolute, URL), declared resource whose file is
+#' missing, empty CSV, invalid descriptor field (`exporte_le`, `regime_tva`,
+#' `statut_foret`) and empty `required` field give
+#' `nemeton_vr_contrat_colonne`; a missing or unreadable descriptor, or one
+#' without a `contrat` object, gives `nemeton_vr_contrat_version`; a lot whose
+#' `id_flux` is absent from `flux` gives `nemeton_vr_contrat_lot_orphelin`
+#' (foreign key violated).
+#'
+#' An entry replaced by a correction (`corrige_id`) is dropped (listed in
+#' `ecartes`); a lot attached to a replaced entry follows the current entry,
+#' silently (normal case of a correction). A lot attached to a sale that is not
+#' `bois_sur_pied` gives the warning `nemeton_vr_contrat_lot_hors_vente`.
 #'
 #' @param chemin Path of the package directory, or of a flat `.zip`.
 #' @return A list with `contrat` (descriptor metadata), `flux`, `prelevements`,
@@ -102,6 +119,9 @@ lire_paquet_flux <- function(chemin) {
                    "correspondance_essences")
   }
 
+  if (!is.null(ugf) && anyDuplicated(ugf$ug_uuid)) {
+    .vr_erreur("doublon", "correspondance_ugf : ug_uuid duplique.")
+  }
   .vr_verifier_ugf(flux, lots, ugf)
   corr <- .vr_corrections(flux)
   flux <- corr$flux
@@ -112,7 +132,7 @@ lire_paquet_flux <- function(chemin) {
 
   if (isTRUE(res$sinistres_present)) {
     .vr_avertir("nemeton_vr_contrat_sinistres_ignore",
-                "sinistres.csv est reserve au lot 3 : ignore en contrat 1.0.")
+                "La ressource sinistres est reservee au lot 3 : ignore en contrat 1.0.")
   }
   rownames(flux) <- NULL
   list(contrat = contrat, flux = flux, prelevements = lots, correspondance_ugf = ugf,
@@ -133,14 +153,23 @@ lire_paquet_flux <- function(chemin) {
   if (!identical(c_$monnaie, "EUR")) {
     .vr_erreur("monnaie", "monnaie doit valoir 'EUR' (seule valeur acceptee en 1.0).")
   }
-  if (!is.character(c_$exporte_le) || is.na(c_$exporte_le)) {
-    .vr_erreur("colonne", "exporte_le est obligatoire dans le descripteur du contrat.")
+  exp <- c_$exporte_le
+  if (!is.character(exp) || length(exp) != 1L ||
+      !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?$", exp) ||
+      is.na(as.Date(substr(exp, 1, 10), format = "%Y-%m-%d"))) {
+    .vr_erreur("colonne", "exporte_le est obligatoire et doit etre une date-heure ISO 8601.")
   }
   tva <- c_$regime_tva
-  if (is.null(tva) || !tva %in% c("ht", "ttc")) {
+  if (!is.null(tva) && !(is.character(tva) && length(tva) == 1L && tva %in% c("ht", "ttc", "inconnu"))) {
+    .vr_erreur("colonne", "regime_tva doit valoir 'ht', 'ttc' ou 'inconnu'.")
+  }
+  sf <- c_$statut_foret
+  if (!is.null(sf) && !(is.character(sf) && length(sf) == 1L && sf %in% c("privee", "publique"))) {
+    .vr_erreur("colonne", "statut_foret doit valoir 'privee' ou 'publique'.")
+  }
+  if (is.null(tva) || identical(tva, "inconnu")) {
     .vr_avertir("nemeton_vr_tva_inconnue",
                 "regime_tva inconnu : les montants d'un assujetti et d'un non-assujetti ne sont pas comparables.")
-    c_$regime_tva <- "inconnu"
   }
   c_
 }
@@ -148,6 +177,7 @@ lire_paquet_flux <- function(chemin) {
 # Ressources par nom, chemins pris dans le descripteur (jamais devines).
 .vr_ressources <- function(desc, chemin) {
   sortie <- list(sinistres_present = FALSE)
+  if (!is.list(desc$resources)) .vr_erreur("colonne", "Descripteur sans ressources.")
   for (r in desc$resources) {
     p <- r$path
     if (!is.character(p) || length(p) != 1L || grepl("(^/|\\.\\.|^[A-Za-z]+://)", p)) {
@@ -163,20 +193,26 @@ lire_paquet_flux <- function(chemin) {
     }
     champs <- vapply(r$schema$fields, function(f) f$name, character(1))
     requis <- vapply(r$schema$fields, function(f) isTRUE(f$constraints$required), logical(1))
-    sortie[[r$name]] <- list(fichier = fichier, champs = champs, requis = champs[requis])
+    sortie[[r$name]] <- list(fichier = fichier, requis = champs[requis])
   }
-  if (file.exists(file.path(chemin, "sinistres.csv"))) sortie$sinistres_present <- TRUE
   if (is.null(sortie$flux)) .vr_erreur("colonne", "Ressource 'flux' absente du descripteur.")
   sortie
 }
 
-.vr_lire_table <- function(res, obligatoires, nom) {
+.vr_lire_table <- function(res, obligatoires, nom, hors_vide = character()) {
   if (is.null(res)) return(NULL)
   d <- .vr_lire_csv(res$fichier)
   manque <- setdiff(union(obligatoires, res$requis), names(d))
   if (length(manque)) {
     .vr_erreur("colonne", sprintf("%s : colonne(s) obligatoire(s) absente(s) : %s.", nom,
                                   paste(manque, collapse = ", ")))
+  }
+  # toute valeur vide d'un champ required du descripteur est refusee (sauf les champs
+  # dont le contrat donne une classe propre : montant_eur, sens, date_evenement)
+  for (n in setdiff(intersect(union(obligatoires, res$requis), names(d)), hors_vide)) {
+    if (anyNA(d[[n]])) {
+      .vr_erreur("colonne", sprintf("%s : valeur vide dans le champ obligatoire '%s'.", nom, n))
+    }
   }
   d
 }
@@ -196,9 +232,9 @@ lire_paquet_flux <- function(chemin) {
 }
 
 .vr_lire_flux <- function(res, contrat) {
-  d <- .vr_lire_table(res, .vr_obligatoires_flux, "flux")
+  d <- .vr_lire_table(res, .vr_obligatoires_flux, "flux",
+                      hors_vide = c("montant_eur", "sens", "date_evenement"))
   d <- .vr_colonnes_inconnues(d, .vr_colonnes_flux, "flux")
-  if (anyNA(d$id_flux)) .vr_erreur("colonne", "flux : id_flux manquant.")
   if (anyDuplicated(d$id_flux)) .vr_erreur("doublon", "flux : id_flux duplique.")
 
   if (any(is.na(d$sens) | !d$sens %in% c("recette", "depense"))) {
@@ -242,11 +278,15 @@ lire_paquet_flux <- function(chemin) {
   }
 
   d$reprise <- .vr_booleen(d$reprise)
-  d$ndp <- as.integer(.vr_nombre(d$ndp, "ndp", "flux"))
-  if (any(!is.na(d$ndp) & d$ndp < 0L)) .vr_erreur("colonne", "flux : ndp negatif.")
+  ndp <- .vr_nombre(d$ndp, "ndp", "flux")
+  if (any(!is.na(ndp) & (!is.finite(ndp) | ndp < 0 | ndp != round(ndp)))) {
+    .vr_erreur("colonne", "flux : ndp doit etre un entier >= 0.")
+  }
+  d$ndp <- as.integer(ndp)
 
   # foret_id (choix 7 d'INTERFACE.md) : toutes les valeurs egales a celle du descripteur
-  if (any(!is.na(d$foret_id) & d$foret_id != contrat$foret_id)) {
+  if (any(!is.na(d$foret_id)) &&
+      (is.null(contrat$foret_id) || any(!is.na(d$foret_id) & d$foret_id != contrat$foret_id))) {
     .vr_erreur("foret", "flux : foret_id different de celui du descripteur.")
   }
   d[, setdiff(.vr_colonnes_flux, "foret_id"), drop = FALSE]
@@ -264,9 +304,6 @@ lire_paquet_flux <- function(chemin) {
   d <- .vr_lire_table(res, .vr_obligatoires_lots, "prelevements")
   d <- .vr_colonnes_inconnues(d, .vr_colonnes_lots, "prelevements")
   for (n in setdiff(.vr_colonnes_lots, names(d))) d[[n]] <- NA_character_
-  if (anyNA(d$id_prelevement) || anyNA(d$essence)) {
-    .vr_erreur("colonne", "prelevements : id_prelevement et essence sont obligatoires.")
-  }
   if (anyDuplicated(d$id_prelevement)) .vr_erreur("doublon", "prelevements : id_prelevement duplique.")
   v <- .vr_nombre(d$volume_m3, "volume_m3", "prelevements")
   if (any(is.na(v) | !is.finite(v) | v <= 0)) {
@@ -329,8 +366,12 @@ lire_paquet_flux <- function(chemin) {
     lots$id_flux[i] <- id
   }
   if (any(!is.na(lots$id_flux) & !lots$id_flux %in% flux$id_flux)) {
-    .vr_avertir("nemeton_vr_contrat_lot_orphelin",
-                "prelevements : id_flux absent de flux (lot non rattache a une vente).")
+    .vr_erreur("lot_orphelin", "prelevements : id_flux absent de flux (cle etrangere violee).")
+  }
+  poste <- flux$poste[match(lots$id_flux, flux$id_flux)]
+  if (any(!is.na(poste) & poste != "bois_sur_pied")) {
+    .vr_avertir("nemeton_vr_contrat_lot_hors_vente",
+                "prelevements : lot rattache a un flux qui n'est pas une vente bois_sur_pied.")
   }
   lots
 }

@@ -112,8 +112,13 @@ Le lecteur valide tout avant de calculer et ne corrige jamais une valeur.
 | `nemeton_vr_contrat_foret` | `foret_id` incohérent entre descripteur et données |
 | `nemeton_vr_contrat_correction` | correction en double ou cyclique |
 | `nemeton_vr_contrat_ugf` | `ug_uuid` sans correspondance |
+| `nemeton_vr_contrat_lot_orphelin` | **(amendement 2026-12-06)** `id_flux` d'un lot absent de `flux` (clé étrangère du descripteur violée) ; `ug_uuid` dupliqué dans `correspondance_ugf` : `nemeton_vr_contrat_doublon` |
 
-Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` ; `corrige_id` orphelin.
+**Cas rangés dans une classe existante** (amendement 2026-12-06) : paquet introuvable, ni répertoire ni `.zip`, chemin de ressource invalide (`..`, absolu, URL), ressource déclarée dont le fichier manque, CSV vide, valeur vide d'un champ `required` du descripteur (hors `montant_eur`, `sens`, `date_evenement`, qui ont leur classe), `exporte_le` non ISO 8601, `regime_tva` hors `ht`/`ttc`/`inconnu` (sensible à la casse), `statut_foret` hors `privee`/`publique`, `ndp` non entier ou négatif : `nemeton_vr_contrat_colonne` ; descripteur absent, illisible ou sans objet `contrat` : `nemeton_vr_contrat_version`. Aucune valeur fausse n'est remplacée par `inconnu`.
+
+**Règles ajoutées** (amendement 2026-12-06) : (1) un lot dont l'`id_flux` est absent de `flux` est **refusé** (erreur ci-dessus), comme le ferait Frictionless ; (3) un lot rattaché à une entrée remplacée par correction **suit l'entrée courante**, sans avertissement (cas normal d'une correction) ; (4) une ressource (dont `sinistres`) n'est reconnue que si le descripteur la déclare, jamais par un nom de fichier.
+
+Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` (`nemeton_vr_contrat_exercice_incoherent`) ; `corrige_id` orphelin ; lot rattaché à un flux qui n'est pas `bois_sur_pied` (`nemeton_vr_contrat_lot_hors_vente`).
 
 ## 8. Exemple minimal (`flux.csv`)
 
