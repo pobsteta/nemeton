@@ -17763,6 +17763,18 @@ dédiés tenus pour connus. Pour défaire : supprimer `R/vr_contrat.R`,
 `man/lire_paquet_flux.Rd`, l’export, l’entrée pkgdown et
 `test-vr_contrat.R`.
 
+**Journal** — *2026-12-06* (mission 170 de nemetonplateforme, branche
+`mission/170`) : grille de prix a trois niveaux (`R/vr_prix.R`, interne,
+spec 076 par. 6). Choix : ventes reelles agregees par essence (pas par
+classe : les lots n’ont pas de montant) ; classe C6 `[c ; c+4]`
+rattachee a une categorie ONF seulement si elle y tient entierement,
+sinon `total` + avertissement (classe 25 du chene, 45 du chene, 35 du
+hetre, 20 du sapin tombent donc sur `total`) ; annee affichee d’un prix
+de vente = annee de `t1` ; `nemeton_vr_prix_absent` emis seulement quand
+un statut est connu (sinon `nemeton_vr_statut_absent` seul). A cabler
+par la mission du bilan : `bilan_valeur_risque()` appelle
+`.vr_statut_foret()` puis `.vr_grille_prix()`.
+
 **Journal** — *2026-12-06* (mission 172, branche `mission/172`) :
 `R/vr_postes.R` (interne) classe les postes du contrat (recettes de
 gestion dont taxe d affouage, subventions,
@@ -17775,3 +17787,10 @@ T38). Choix tranches (prudents, reversibles) : replis = `autres_frais`
 par son sens sans nouvel avertissement (le lecteur l a deja emis).
 Fonctions internes : `bilan_valeur_risque()` (autre mission) les
 appellera.
+
+**Journal** — *2026-12-06* (mission 170, reprise apres relecture) :
+deflation par `.vr_deflater()` (un seul chemin) ; rattachement ONF en
+classes centrees bornes incluses (decision de l’orchestrateur, remplace
+la regle de la fiche : plus de trou) ; ventes reelles par classe quand
+les lots la donnent ; `nemeton_vr_essence_sans_correspondance`.
+INTERFACE.md amende (17 a 19).
