@@ -79,13 +79,15 @@
 #'
 #' An entry replaced by a correction (`corrige_id`) is dropped (listed in
 #' `ecartes`); a lot attached to a replaced entry follows the current entry,
-#' silently (normal case of a correction). A lot attached to a sale that is not
-#' `bois_sur_pied` gives the warning `nemeton_vr_contrat_lot_hors_vente`.
+#' silently (normal case of a correction). A lot may be attached to any timber
+#' outflow (`bois_sur_pied`, `bois_faconnes`, `bois_delivres`); any other
+#' poste gives the warning `nemeton_vr_contrat_lot_hors_vente`.
 #'
 #' @param chemin Path of the package directory, or of a flat `.zip`.
 #' @return A list with `contrat` (descriptor metadata), `flux`, `prelevements`,
 #'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`) and
 #'   `ecartes` (ids of replaced entries).
+#' @md
 #' @export
 lire_paquet_flux <- function(chemin) {
   if (!is.character(chemin) || length(chemin) != 1L || is.na(chemin) || !file.exists(chemin)) {
@@ -369,9 +371,9 @@ lire_paquet_flux <- function(chemin) {
     .vr_erreur("lot_orphelin", "prelevements : id_flux absent de flux (cle etrangere violee).")
   }
   poste <- flux$poste[match(lots$id_flux, flux$id_flux)]
-  if (any(!is.na(poste) & poste != "bois_sur_pied")) {
+  if (any(!is.na(poste) & !poste %in% c("bois_sur_pied", "bois_faconnes", "bois_delivres"))) {
     .vr_avertir("nemeton_vr_contrat_lot_hors_vente",
-                "prelevements : lot rattache a un flux qui n'est pas une vente bois_sur_pied.")
+                "prelevements : lot rattache a un flux qui n'est pas une sortie de bois (bois_sur_pied, bois_faconnes, bois_delivres).")
   }
   lots
 }

@@ -87,6 +87,11 @@ test_that("lots : id_flux absent de flux = erreur ; lot d'un flux non bois_sur_p
   f <- rbind(vr_depense("impots_fonciers", "2023-10-01", 200, id = id))
   expect_warning(lire_paquet_flux(vr_paquet(f, prelevements = vr_lot("L1", id_flux = id))),
                  class = "nemeton_vr_contrat_lot_hors_vente")
+  # sorties de bois admises : bois_sur_pied, bois_faconnes, bois_delivres (affouage) : sans avertissement
+  for (poste in c("bois_sur_pied", "bois_faconnes", "bois_delivres")) {
+    g <- vr_recette(poste, "2023-10-01", 200, quantite = 10, unite = "m3", id = id)
+    expect_no_warning(lire_paquet_flux(vr_paquet(g, prelevements = vr_lot("L1", volume = 10, id_flux = id))))
+  }
 })
 
 test_that("lots : volume <= 0, date non ISO, identifiant ou essence vides", {

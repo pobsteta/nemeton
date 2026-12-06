@@ -9,7 +9,7 @@ mu <- 110; s2 <- var(c(80, 100, 120, 140)); n <- 4
 vc_echantillon <- mu * 20 * 80
 demi_largeur_vc <- qt(0.975, n - 1) * sqrt(s2 / n) * 20 * 80
 
-un_flux <- function() vr_paquet(vr_depense("impots_fonciers", "2023-06-01", 100))
+un_flux <- function(env = parent.frame()) vr_paquet(vr_depense("impots_fonciers", "2023-06-01", 100), env = env)
 t0_plein_u2 <- function() vr_inv_plein(VR_T0, c(U2 = 600), c(U2 = 20))
 
 test_that("T12 : plein a l'arbre, echantillon a la classe, memes classes a l'affichage", {

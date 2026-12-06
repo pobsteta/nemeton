@@ -7,35 +7,36 @@
 lire_paquet_flux(chemin)
 }
 \arguments{
-\item{chemin}{Path of the package directory, or of a flat `.zip`.}
+\item{chemin}{Path of the package directory, or of a flat \code{.zip}.}
 }
 \value{
-A list with `contrat` (descriptor metadata), `flux`, `prelevements`,
-  `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`) and
-  `ecartes` (ids of replaced entries).
+A list with \code{contrat} (descriptor metadata), \code{flux}, \code{prelevements},
+\code{correspondance_ugf}, \code{correspondance_essences} (data frames or \code{NULL}) and
+\code{ecartes} (ids of replaced entries).
 }
 \description{
 Reads and validates a Frictionless Data Package of financial flows
-(`datapackage.json`, `flux.csv`, `prelevements.csv`, `correspondance_ugf.csv`)
+(\code{datapackage.json}, \code{flux.csv}, \code{prelevements.csv}, \code{correspondance_ugf.csv})
 following the exchange contract 1.0 of spec 076. Resources, paths and
-`required` fields come from the descriptor, never from file names. The
-reader validates everything itself (the `frictionless` package is optional,
+\code{required} fields come from the descriptor, never from file names. The
+reader validates everything itself (the \code{frictionless} package is optional,
 in Suggests) and never corrects a value. Types and ranges are checked by the
 contract rules (section 7 of the contract), not by the Table Schema.
 }
 \details{
-Errors carry classes `nemeton_vr_contrat_*`. Cases without a class of their
-own in the contract: package not found, not a directory or `.zip`, invalid
-resource path (`..`, absolute, URL), declared resource whose file is
-missing, empty CSV, invalid descriptor field (`exporte_le`, `regime_tva`,
-`statut_foret`) and empty `required` field give
-`nemeton_vr_contrat_colonne`; a missing or unreadable descriptor, or one
-without a `contrat` object, gives `nemeton_vr_contrat_version`; a lot whose
-`id_flux` is absent from `flux` gives `nemeton_vr_contrat_lot_orphelin`
+Errors carry classes \verb{nemeton_vr_contrat_*}. Cases without a class of their
+own in the contract: package not found, not a directory or \code{.zip}, invalid
+resource path (\code{..}, absolute, URL), declared resource whose file is
+missing, empty CSV, invalid descriptor field (\code{exporte_le}, \code{regime_tva},
+\code{statut_foret}) and empty \code{required} field give
+\code{nemeton_vr_contrat_colonne}; a missing or unreadable descriptor, or one
+without a \code{contrat} object, gives \code{nemeton_vr_contrat_version}; a lot whose
+\code{id_flux} is absent from \code{flux} gives \code{nemeton_vr_contrat_lot_orphelin}
 (foreign key violated).
 
-An entry replaced by a correction (`corrige_id`) is dropped (listed in
-`ecartes`); a lot attached to a replaced entry follows the current entry,
-silently (normal case of a correction). A lot attached to a sale that is not
-`bois_sur_pied` gives the warning `nemeton_vr_contrat_lot_hors_vente`.
+An entry replaced by a correction (\code{corrige_id}) is dropped (listed in
+\code{ecartes}); a lot attached to a replaced entry follows the current entry,
+silently (normal case of a correction). A lot may be attached to any timber
+outflow (\code{bois_sur_pied}, \code{bois_faconnes}, \code{bois_delivres}); any other
+poste gives the warning \code{nemeton_vr_contrat_lot_hors_vente}.
 }

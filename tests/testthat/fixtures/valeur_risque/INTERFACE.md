@@ -107,5 +107,5 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 12. **Lot orphelin** : un lot dont `id_flux` est absent de `flux` est une **erreur** `nemeton_vr_contrat_lot_orphelin` (clé étrangère du descripteur), plus un avertissement.
 13. **Lot rattaché à une entrée corrigée** : il suit l'entrée courante (`corrige_id`), sans avertissement ; le retour `ecartes` liste les entrées remplacées.
 14. **`sinistres`** : reconnu seulement s'il est déclaré dans `datapackage.json` (`vr_paquet(sinistres = TRUE)` le déclare), jamais par un nom de fichier.
-15. **Classes ajoutées** : `nemeton_vr_contrat_exercice_incoherent` (avertissement), `nemeton_vr_contrat_lot_hors_vente` (avertissement), `nemeton_vr_contrat_doublon` aussi pour `ug_uuid` dupliqué dans `correspondance_ugf`.
+15. **Classes ajoutées** : `nemeton_vr_contrat_exercice_incoherent` (avertissement), `nemeton_vr_contrat_lot_hors_vente` (avertissement : lot rattaché à un poste autre que `bois_sur_pied`, `bois_faconnes`, `bois_delivres`), `nemeton_vr_contrat_doublon` aussi pour `ug_uuid` dupliqué dans `correspondance_ugf`.
 16. **Descripteur** : `exporte_le` ISO 8601, `regime_tva` ∈ {`ht`, `ttc`, `inconnu`} et `statut_foret` ∈ {`privee`, `publique`} sont contrôlés (`nemeton_vr_contrat_colonne`) ; `regime_tva` absent ou `inconnu` : `nemeton_vr_tva_inconnue`.
