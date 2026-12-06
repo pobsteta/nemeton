@@ -118,3 +118,9 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 20. **Arrondi du demi** (decision de l'orchestrateur) : vers le haut (22,5 donne la classe 25, 27,5 donne 30), conforme a « 22,5 a 27,5 = classe 25 ».
 21. **`classe_diametre_cm` des lots** (`prelevements.csv`) : classe ONF centree de 5 cm (usage du cubage), comparee telle quelle a la classe ONF de l'inventaire.
 22. **Lots sans correspondance** : un libelle de lot (comme de vente) absent de `correspondance_essences` donne `NA` et `nemeton_vr_essence_sans_correspondance`.
+
+## Amendements de la mission 173 (affouage, decisions de l'orchestrateur)
+
+23. **Prix d'une essence sans classe** (ecriture `bois_delivres` qui porte une essence, ou lot sans `classe_diametre_cm`) : la vraie grille rend toujours une classe des qu'il y a des diametres. Regle : 1) classe exacte du lot si elle est dans la grille ; 2) sinon, si toutes les classes de l'essence ont le meme prix (prix saisi), ce prix, sans avertissement ; 3) sinon moyenne des classes ponderee par le `volume_m3` de l'inventaire de cette essence (moyenne simple si l'inventaire n'a pas de volume), avec `nemeton_vr_prix_moyen_toutes_classes` ; 4) sinon `NA`.
+24. **Repli « prix unique »** : une ecriture `bois_delivres` sans essence ni lot est valorisee seulement si la grille n'a qu'un seul prix distinct (T34) ; sinon `avantage_habitants_eur = NA` et `nemeton_vr_affouage_prix_absent`. Aucun prix n'est invente.
+25. **`nemeton_vr_affouage_prix_absent`** : essence de l'affouage sans prix dans la grille, ou ecriture sans essence ni lot et sans prix unique. Distincte de `nemeton_vr_prix_absent` (grille de prix, T8).
