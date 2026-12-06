@@ -651,6 +651,7 @@ reference:
       Frictionless Data Package)
     contents:
     - lire_paquet_flux
+    - lire_deflateur_ipc
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
