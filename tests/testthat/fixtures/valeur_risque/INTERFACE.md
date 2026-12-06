@@ -118,3 +118,9 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 20. **Arrondi du demi** (decision de l'orchestrateur) : vers le haut (22,5 donne la classe 25, 27,5 donne 30), conforme a « 22,5 a 27,5 = classe 25 ».
 21. **`classe_diametre_cm` des lots** (`prelevements.csv`) : classe ONF centree de 5 cm (usage du cubage), comparee telle quelle a la classe ONF de l'inventaire.
 22. **Lots sans correspondance** : un libelle de lot (comme de vente) absent de `correspondance_essences` donne `NA` et `nemeton_vr_essence_sans_correspondance`.
+
+## Amendements de la mission 171 (capital Vc, decisions de l orchestrateur)
+
+23. **Estimateur en echantillon** (spec 4.8) : `Vc = S x moyenne, ponderee par poids, du volume valorise a l hectare des placettes` (S = surface de l UGF ; placettes comptees une fois). Il depend du rapport des poids, pas de leur somme. Interne : `.vr_capital_estimer()` et `.vr_capital_placettes()`, reprises par la fourchette (mission 175).
+24. **Plan inconnu** : placettes avec surface mais sans `poids` -> poids egaux (plan autoPondere), `Vc` calcule, retour `indicatif = TRUE`, avertissement `nemeton_vr_plan_inconnu` ; surface de placette inconnue -> volume et `Vc = NA`, meme avertissement (on ne peut pas ramener le volume a l hectare). Le statut `indicatif` du bilan est pose par `bilan_valeur_risque()`.
+25. **Classes d erreur ajoutees** : `nemeton_vr_plan_inconnu` (avertissement), `nemeton_vr_inventaire_colonne` (erreur : colonne obligatoire d inventaire absente ou `mode_inventaire` invalide). La classe de prix d une ligne vient de `.vr_prix_classes_inventaire()` ; la classe d affichage est `[l ; l+5[` (C6).
