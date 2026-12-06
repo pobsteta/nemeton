@@ -65,6 +65,8 @@ test_that("T10 : taux_proprietaire remplace le taux de vocation", {
   skip_si_absent("bilan_valeur_risque")
   r <- vr_calcul(NULL, taux_proprietaire = 0.025)
   expect_equal(r$taux$valeur, 0.025)
+  # vocation de l'UGF : colonne `vocation` de l'inventaire ; defaut = taux_exige de la vocation (P4)
+  expect_equal(vr_calcul(NULL)$taux$valeur, p4_parametres()$vocations$production$taux_exige)
   expect_identical(r$taux$source, "proprietaire")
   expect_identical(vr_calcul(NULL)$taux$source, "vocation")
 })
@@ -133,6 +135,10 @@ test_that("T36 : prix reel = moyenne ponderee par le volume, fenetre de trois an
   expect_identical(ligne_prix(r, ref)$source, "ventes_foret")
   expect_equal(ligne_prix(r, ref)$prix_eur_m3, attendu, tolerance = 1e-9)
   expect_false(ligne_prix(r, ref)$estime)
+  # bornes de la fenetre : 2022-01-01 (= t1 - 3 ans) exclue, 2022-01-02 incluse
+  borne <- function(d) calc(list(vente(ref, d, 6000, 100), vente(ref, "2023-06-01", 4000, 50)))
+  expect_identical(unique(ligne_prix(borne("2022-01-01"), ref)$source), "reference_ffb")
+  expect_identical(unique(ligne_prix(borne("2022-01-02"), ref)$source), "ventes_foret")
   # une seule vente : repli sur la reference
   expect_identical(ligne_prix(calc(list(v[[1]])), ref)$source, "reference_ffb")
   # deux ventes hors fenetre : repli
@@ -157,7 +163,7 @@ test_that("T39 : statut du descripteur seul / parametre seul / les deux", {
   ref <- code_reference()
   t0 <- inv_essences(VR_T0, setNames(100, ref)); t1 <- inv_essences(VR_T1, setNames(120, ref))
   source_de <- function(flux, ...) {
-    ligne_prix(vr_calcul(flux, t0, t1, prix = NULL, ...), ref)$source
+    unique(ligne_prix(vr_calcul(flux, t0, t1, prix = NULL, ...), ref)$source)
   }
   pk_pub <- vr_paquet(vr_recette("autres_produits", "2023-03-01", 1), contrat = list(statut_foret = "publique"))
   expect_identical(source_de(pk_pub), "reference_onf")                                # descripteur seul

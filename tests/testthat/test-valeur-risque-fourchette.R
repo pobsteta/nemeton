@@ -62,8 +62,9 @@ test_that("T28 : strate donnee -> variance stratifiee (Cochran 1977, chap. 5)", 
   strat <- vr_inv_echantillon(VR_T1, strate = c("A", "A", "B", "B"))
   r <- vr_calcul(un_flux(), t0_plein_u2(), strat)
   # moyennes de strate 90 et 130 m3/ha, variances 200 chacune, W_h = 0,5, n_h = 2
-  var_moy <- sum(0.5^2 * 200 / 2)
-  attendu <- qt(0.975, 2) * sqrt(var_moy) * 20 * 80      # ddl = n - L = 2
+  var_moy <- sum(c(0.5, 0.5)^2 * c(200, 200) / c(2, 2))   # = 50 (deux strates)
+  expect_equal(var_moy, 50)
+  attendu <- qt(0.975, 4 - 2) * sqrt(var_moy) * 20 * 80    # ddl = n - L = 2
   expect_equal(r$capital$vc_t1_eur, 110 * 20 * 80, tolerance = 1e-9)
   expect_equal(diff(r$fourchette$vc_t1) / 2, attendu, tolerance = 1e-6)
 })

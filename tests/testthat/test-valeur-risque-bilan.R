@@ -45,8 +45,14 @@ test_that("T3 : un seul inventaire -> bilan NA, capital et solde de tresorerie r
   skip_si_absent("bilan_valeur_risque")
   pk <- vr_paquet(list(vr_recette("autres_produits", "2023-01-01", 1000),
                        vr_depense("honoraires", "2023-02-01", 400)))
-  r <- suppressWarnings(bilan_valeur_risque(inventaire_t1 = vr_inv_plein(VR_T1), flux = pk,
-                                            prix = vr_prix(), deflateur = vr_deflateur_plat()))
+  # flux comptes de la date du seul inventaire (2020-01-01, exclue) a date_calcul (2025-01-01, incluse)
+  pk <- vr_paquet(list(vr_recette("autres_produits", "2023-01-01", 1000),
+                       vr_depense("honoraires", "2023-02-01", 400),
+                       vr_recette("autres_produits", "2019-12-31", 5000),     # avant l'inventaire : exclu
+                       vr_recette("autres_produits", "2025-01-02", 7000)))    # apres date_calcul : exclu
+  r <- suppressWarnings(bilan_valeur_risque(inventaire_t1 = vr_inv_plein(VR_T0), flux = pk,
+                                            date_calcul = VR_T1, prix = vr_prix(),
+                                            deflateur = vr_deflateur_plat()))
   expect_identical(r$statut, "sans_second_inventaire")
   expect_true(is.na(r$bilan$bilan_sans_aide_eur))
   expect_true(is.na(r$bilan$bilan_avec_aide_eur))
@@ -140,7 +146,8 @@ test_that("T18 : deflation en euros de t1 ; indice manquant -> erreur", {
   pk <- vr_paquet(vr_recette("autres_produits", "2021-06-01", 1000))
   r <- vr_calcul(pk, deflateur = vr_deflateur_croissant())
   expect_equal(r$bilan$recettes_gestion_eur, 1000 * 1.1^(2025 - 2021), tolerance = 1e-9)
-  expect_equal(r$deflateur$annee_base, 2025L)
+  expect_equal(r$deflateur$annee_euros, 2025L)         # euros de t1
+  expect_equal(r$deflateur$annee_base_indice, 2018L)   # annee ou l'indice vaut 100
   sans_2025 <- vr_deflateur_croissant()
   sans_2025 <- sans_2025[sans_2025$annee != 2025, ]
   expect_error(vr_calcul(pk, deflateur = sans_2025), class = "nemeton_vr_deflateur_manquant")
@@ -175,6 +182,10 @@ test_that("T21 : vente sur pied non exploitee a t1 -> lot retire du capital", {
   exploite <- vr_paquet(vente, prelevements = vr_lot("L1", volume = 100, id_flux = id, exploite = TRUE,
                                                      date_exploitation = "2024-12-01"))
   expect_equal(vr_calcul(exploite)$capital$vc_t1_eur, 96000, tolerance = 1e-9)
+  # date_exploitation posterieure a t1 : lot encore sur pied a t1, donc non exploite (contrat § 4)
+  apres <- vr_paquet(vente, prelevements = vr_lot("L1", volume = 100, id_flux = id, exploite = TRUE,
+                                                  date_exploitation = "2025-03-01"))
+  expect_equal(vr_calcul(apres)$capital$vc_t1_eur, 96000 - 100 * 80, tolerance = 1e-9)
   trop <- vr_paquet(vr_recette("bois_sur_pied", "2024-11-01", 8000, quantite = 2000, unite = "m3",
                                essence = "CHSE", id = id),
                     prelevements = vr_lot("L1", volume = 2000, id_flux = id, exploite = FALSE))
@@ -256,10 +267,24 @@ test_that("T35 : vente sans lot, a plus ou a moins de deux ans de t1", {
   expect_true("20000000-0000-4000-8000-000000000009" %in% r2$ventes_sans_lot_recentes$id_flux)
 })
 
+test_that("T35 : bornes exactes de la fenetre de deux ans (t1 - 2 ans < date <= t1)", {
+  skip_si_absent("bilan_valeur_risque")
+  vente_le <- function(d) vr_paquet(vr_recette("bois_sur_pied", d, 8000, quantite = 100, unite = "m3"))
+  expect_identical(vr_calcul(vente_le("2023-01-01"))$statut, "complet")     # = t1 - 2 ans : hors fenetre
+  expect_identical(vr_calcul(vente_le("2023-01-02"))$statut, "indicatif")   # juste dans la fenetre
+  expect_identical(vr_calcul(vente_le("2025-01-01"))$statut, "indicatif")   # = t1 : inclus
+})
+
 test_that("T38 : poste dedie absent -> repli sur le poste existant, avertissement", {
   skip_si_absent("bilan_valeur_risque")
   pk <- vr_paquet(vr_depense("autres_frais", "2023-01-01", 700))
   expect_warning(r <- vr_calcul(pk, avertir = TRUE), class = "nemeton_vr_poste_de_repli")
   expect_equal(r$bilan$depenses_gestion_eur, 700, tolerance = 1e-9)
   expect_equal(r$bilan$depenses_par_ligne$autres, 700, tolerance = 1e-9)
+  expect_equal(r$bilan$investissements_durables_eur, 0)       # autres_frais n'est jamais reclasse en investissement
+  # equipement : investissement durable, pas une depense de gestion, pas de repli
+  eq <- vr_paquet(vr_depense("equipement", "2023-01-01", 900))
+  expect_no_warning(r2 <- vr_calcul(eq, avertir = TRUE), class = "nemeton_vr_poste_de_repli")
+  expect_equal(r2$bilan$investissements_durables_eur, 900, tolerance = 1e-9)
+  expect_equal(r2$bilan$depenses_gestion_eur, 0)
 })

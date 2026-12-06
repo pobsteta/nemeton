@@ -10,7 +10,7 @@ flux_valide <- function() {
 test_that("T14 : un paquet valide est lu sans erreur", {
   skip_si_absent("lire_paquet_flux")
   p <- lire_paquet_flux(vr_paquet(flux_valide()))
-  expect_equal(nrow(p$flux), 2L)
+  expect_identical(nrow(p$flux), 2L)
   expect_identical(p$contrat$monnaie, "EUR")
 })
 
@@ -48,7 +48,8 @@ test_that("T14 : regime de TVA inconnu -> avertissement", {
 test_that("T14 : un mineur plus recent est lu, colonnes inconnues ignorees avec avertissement", {
   skip_si_absent("lire_paquet_flux")
   expect_warning(p <- lire_paquet_flux(vr_paquet(flux_valide(), contrat = list(contrat_version = "1.7"),
-                                                 colonnes_en_plus = list(colonne_future = "x"))))
+                                                 colonnes_en_plus = list(colonne_future = "x"))),
+                 class = "nemeton_vr_contrat_colonne_inconnue")
   expect_false("colonne_future" %in% names(p$flux))
 })
 
@@ -83,7 +84,7 @@ test_that("T25 : une entree corrigee deux fois -> erreur ; une correction simple
   expect_equal(r$bilan$recettes_gestion_eur, 1500, tolerance = 1e-9)
   # correction orpheline : avertissement
   orph <- vr_recette("autres_produits", "2023-01-02", 10, id = b, corrige_id = "40000000-0000-4000-8000-0000000000ff")
-  expect_warning(lire_paquet_flux(vr_paquet(orph)))
+  expect_warning(lire_paquet_flux(vr_paquet(orph)), class = "nemeton_vr_contrat_correction_orpheline")
 })
 
 test_that("T29 : tiers et sinistres.csv ignores avec avertissement, jamais conserves", {

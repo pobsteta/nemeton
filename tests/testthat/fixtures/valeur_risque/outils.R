@@ -41,7 +41,7 @@ vr_inv_plein <- function(date, vol = c(U1 = 400, U2 = 600), surf = c(U1 = 10, U2
   do.call(rbind, lapply(names(vol), function(u) {
     n <- as.integer(vol[[u]])
     if (n == 0L) return(NULL)
-    data.frame(id_ugf = u, surface_ugf_ha = surf[[u]], date_inventaire = as.character(date),
+    data.frame(id_ugf = u, vocation = "production", surface_ugf_ha = surf[[u]], date_inventaire = as.character(date),
                mode_inventaire = "plein", essence = essence, diametre_cm = diametre,
                volume_m3 = 1, nb_tiges = 1L, stringsAsFactors = FALSE)
   }))
@@ -53,7 +53,7 @@ vr_inv_plein <- function(date, vol = c(U1 = 400, U2 = 600), surf = c(U1 = 10, U2
 vr_inv_echantillon <- function(date, id_ugf = "U2", surf = 20,
                                vol_placette = c(8, 10, 12, 14), essence = "CHSE",
                                plan_connu = TRUE, strate = NULL) {
-  d <- data.frame(id_ugf = id_ugf, surface_ugf_ha = surf, date_inventaire = as.character(date),
+  d <- data.frame(id_ugf = id_ugf, vocation = "production", surface_ugf_ha = surf, date_inventaire = as.character(date),
                   mode_inventaire = "echantillon", essence = essence,
                   classe_diametre_cm = 40, volume_m3 = vol_placette, nb_tiges = 1L,
                   stringsAsFactors = FALSE)
@@ -80,6 +80,16 @@ vr_flux <- function(poste, sens, date, montant, quantite = NA, unite = NA, essen
 vr_recette <- function(poste, date, montant, ...) vr_flux(poste, "recette", date, montant, ...)
 vr_depense <- function(poste, date, montant, ...) vr_flux(poste, "depense", date, montant, ...)
 
+# Table Schema minimal (Frictionless) : champs, types, required (contrat 1.0 § 1).
+vr_champ <- function(nom, type, requis = FALSE, ...) {
+  contraintes <- c(list(required = requis), list(...))
+  list(name = nom, type = type, constraints = contraintes)
+}
+vr_ressource <- function(nom, chemin, champs, cle) {
+  list(name = nom, path = chemin, format = "csv", mediatype = "text/csv", encoding = "utf-8",
+       schema = list(fields = champs, primaryKey = cle, missingValues = list("")))
+}
+
 # Écrit un paquet dans un répertoire temporaire (supprimé en fin de test) et
 # renvoie son chemin. `flux` : liste de data.frame de vr_flux() ou un data.frame.
 vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_plus = NULL,
@@ -90,10 +100,11 @@ vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_p
   if (!is.null(colonnes_en_plus)) for (n in names(colonnes_en_plus)) flux[[n]] <- colonnes_en_plus[[n]]
   dir <- withr::local_tempdir(.local_envir = env)
   utils::write.csv(flux, file.path(dir, "flux.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
-  if (!is.null(prelevements)) {
-    utils::write.csv(prelevements, file.path(dir, "prelevements.csv"), row.names = FALSE,
-                     na = "", fileEncoding = "UTF-8")
-  }
+  # prelevements.csv est toujours ecrit (en-tete seul si NULL) : les trois ressources
+  # declarees dans datapackage.json existent, le lecteur ne devine rien par nom de fichier.
+  if (is.null(prelevements)) prelevements <- vr_lot("x")[0, ]
+  utils::write.csv(prelevements, file.path(dir, "prelevements.csv"), row.names = FALSE,
+                   na = "", fileEncoding = "UTF-8")
   utils::write.csv(data.frame(ug_uuid = unname(VR_UUID), id_ugf = names(VR_UUID)),
                    file.path(dir, "correspondance_ugf.csv"), row.names = FALSE, fileEncoding = "UTF-8")
   if (sinistres) {
@@ -105,8 +116,29 @@ vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_p
                regime_tva = "ht", statut_foret = "privee")
   c_ <- utils::modifyList(base, contrat)
   c_ <- c_[!vapply(c_, is.null, logical(1))]
-  jsonlite::write_json(list(name = "foret-fictive", contrat = c_,
-                            resources = list(list(name = "flux", path = "flux.csv"))),
+  jsonlite::write_json(list(name = "foret-fictive", profile = "tabular-data-package", contrat = c_,
+                            resources = list(
+                              vr_ressource("flux", "flux.csv", list(
+                                vr_champ("id_flux", "string", TRUE), vr_champ("corrige_id", "string"),
+                                vr_champ("reprise", "boolean"), vr_champ("ndp", "integer"),
+                                vr_champ("poste", "string", TRUE), vr_champ("sens", "string", TRUE,
+                                                                             enum = c("recette", "depense")),
+                                vr_champ("rubrique", "string"), vr_champ("date_evenement", "date", TRUE),
+                                vr_champ("exercice", "integer", TRUE, minimum = 1500, maximum = 2999),
+                                vr_champ("montant_eur", "number", TRUE, minimum = 0),
+                                vr_champ("quantite", "number", minimum = 0), vr_champ("unite", "string"),
+                                vr_champ("essence", "string"), vr_champ("ug_uuid", "string"),
+                                vr_champ("reference", "string"), vr_champ("libelle", "string"),
+                                vr_champ("dispositif_fiscal", "string")), "id_flux"),
+                              vr_ressource("prelevements", "prelevements.csv", list(
+                                vr_champ("id_prelevement", "string", TRUE), vr_champ("id_flux", "string"),
+                                vr_champ("essence", "string", TRUE), vr_champ("classe_diametre_cm", "number"),
+                                vr_champ("volume_m3", "number", TRUE, minimum = 0),
+                                vr_champ("date_exploitation", "date"), vr_champ("ug_uuid", "string")),
+                                "id_prelevement"),
+                              vr_ressource("correspondance_ugf", "correspondance_ugf.csv", list(
+                                vr_champ("ug_uuid", "string", TRUE), vr_champ("id_ugf", "string", TRUE)),
+                                "ug_uuid"))),
                        file.path(dir, "datapackage.json"), auto_unbox = TRUE, null = "null")
   dir
 }

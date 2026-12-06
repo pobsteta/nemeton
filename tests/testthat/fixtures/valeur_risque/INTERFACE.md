@@ -9,11 +9,15 @@ une proposition de testeur, pas une décision de sens.
 
 ```r
 lire_paquet_flux(chemin)                       # répertoire du paquet (contrat 1.0)
-bilan_valeur_risque(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
+bilan_valeur_risque(inventaire_t1, inventaire_t0 = NULL, flux = NULL, date_calcul = NULL,
                     prix = NULL, prix_t0 = NULL, deflateur = NULL,
                     taux_proprietaire = NULL, statut_foret = NULL)
 ```
 
+* `date_calcul` : date de `t1` quand il n'y a **pas** de second inventaire (sans effet sinon,
+  `t1` = date du second inventaire). Dans ce cas le seul inventaire (passé en `inventaire_t1`,
+  `Vc_t1` rendu) donne le début de fenêtre, et `solde_tresorerie_eur` compte les flux de
+  `date_inventaire` (exclue) à `date_calcul` (incluse). Décision de l'orchestrateur.
 * `flux` : chemin d'un paquet (répertoire) ou `NULL` (vue Capital seule).
 * `inventaire_*` : tableau du spec § 7 (une ligne par tige en plein, par placette
   et classe en échantillon).
@@ -36,7 +40,7 @@ bilan_valeur_risque(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
 | `fourchette` | liste : `vc_t0`, `vc_t1`, `variation_capital`, `bilan_sans_aide` (chacun `c(bas, haut)` à 95 %) ; `NULL` si en plein ou plan inconnu |
 | `prix` | data.frame `essence`, `classe_diametre_cm`, `prix_eur_m3`, `source` (`saisie`, `ventes_foret`, `reference_ffb`, `reference_onf`), `annee_prix`, `provisoire`, `estime` (TRUE = « prix réel estimé ») |
 | `taux` | liste `valeur`, `source` (`vocation`/`proprietaire`) |
-| `deflateur` | liste `serie_id`, `source`, `annee_base` |
+| `deflateur` | liste `serie_id`, `source`, `annee_euros` (année de `t1`, année des euros du bilan), `annee_base_indice` (année où l'indice vaut 100) ; deux champs distincts |
 | `ugf_exclues` | `id_ugf` présentes d'un seul côté |
 | `flux_non_repartis_eur` | somme des flux à l'échelle forêt gardés non répartis |
 | `ventes_sans_lot_recentes` | data.frame des `id_flux` de ventes `bois_sur_pied` sans lot dans les deux ans avant `t1` |
@@ -58,13 +62,17 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 
 ## Choix du testeur (à ratifier)
 
-1. **Repli de poste (T38)** : un flux de poste `autres_frais` est compté en dépenses
-   de gestion (ligne `autres`) avec `nemeton_vr_poste_de_repli` ; un flux de poste
-   `assurances` (poste dédié, présent dans le paquet) va à la ligne `assurances`
-   sans avertissement de repli.
+1. **Repli de poste (T38, décision de l'orchestrateur)** : un flux `autres_frais` reste en
+   **gestion** (ligne `autres`) et donne `nemeton_vr_poste_de_repli` ; il n'est **jamais**
+   reclassé en investissement. Un flux `equipement` va en **investissements durables**, sans
+   avertissement de repli. Un flux `assurances` (poste dédié présent) va à sa ligne sans repli.
 2. **Fourchette** : moyenne pondérée par `poids` (ha représentés), variance entre
-   placettes **sans correction de population finie**, Student à `n − 1` ddl ; pour le
-   bilan, variances sommées, ddl de l'inventaire échantillonné.
+   placettes **sans correction de population finie**. Échantillon simple : Student à `n − 1`
+   ddl. **Stratifié : variance Σ W_h² s_h² / n_h (avec deux strates de W_h = 0,5, s_h² = 200,
+   n_h = 2 : 50) et Student à `n − L` ddl** (L = nombre de strates). Raison : règle simple,
+   exacte quand les n_h et les s_h² sont égaux (Satterthwaite donne alors n − L), prudente
+   sinon (Cochran 1977, chap. 5). Bilan : variances de `t0` et `t1` sommées, ddl de
+   l'inventaire échantillonné.
 3. **Fixtures** : flux écrits en vrai paquet (CSV + `datapackage.json`) dans un
    répertoire temporaire ; `jsonlite` requis (tests sautés sinon).
 4. Déflateur de test plat (indice 100) sauf mention ; un test de déflation utilise
@@ -72,3 +80,21 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 5. Jeu d'essai : 2 UGF (`U1` 10 ha, `U2` 20 ha), essence fictive `CHSE`, prix saisi
    80 €/m³, inventaires du 2020-01-01 (`t0`) et du 2025-01-01 (`t1`), durée
    1827 j / 365,25.
+6. **Vocation (T10, décision de l'orchestrateur)** : colonne `vocation` du **tableau
+   d'inventaire** (une valeur par UGF ; `production`, `mixte`, `protection`, `accueil`,
+   `naturalite`), pas de `correspondance_ugf`. `taux$valeur` par défaut = `taux_exige` de la
+   vocation (`p4_parametres()`).
+7. **`foret_id`** (contrat § 7) : colonne facultative de `flux.csv` ; si elle est présente,
+   toutes ses valeurs doivent égaler `contrat.foret_id` du descripteur, sinon
+   `nemeton_vr_contrat_foret`.
+8. **`datapackage.json`** : déclare les trois ressources `flux`, `prelevements`,
+   `correspondance_ugf`, chacune avec un Table Schema minimal (champs, types, `required`,
+   `minimum`, `enum`, `primaryKey`). Le lecteur s'appuie sur le descripteur, pas sur les noms
+   de fichier. Les fixtures écrivent toujours `prelevements.csv` (en-tête seul s'il n'y a pas
+   de lot).
+9. **`prix`** ne garde que les classes de diamètre présentes à l'inventaire ; les tests lisent
+   `unique(source)` par essence.
+10. **Classes d'avertissement ajoutées** : `nemeton_vr_contrat_colonne_inconnue`,
+    `nemeton_vr_contrat_correction_orpheline`.
+11. **Fenêtres** : deux ans (T35) et trois ans (T36) sont ouvertes à gauche, fermées à droite
+    (`t1 − k ans < date ≤ t1`). Un lot dont `date_exploitation > t1` est non exploité.
