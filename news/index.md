@@ -44,6 +44,37 @@
   T15, T29, T30 (verts) ; les parties de T24 et T25 qui passent par
   `bilan_valeur_risque()` restent sautées.
 
+- **Un dossier par methode dans `cache/layers`** (mission 188).
+  `s2_dossier_methode(couches, methode, source, sous)` construit
+  `fast/alert_<s>`, `fast/alert_mask_<s>`, `fordead/<s>`, `icd/<s>`,
+  `reconfort/<s>` ;
+  [`s2_migrer_dossiers_methode()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_methode.md)
+  y deplace les projets existants (renommage, jamais de copie, journal
+  `.migration_methode_journal.json` reprenable, marqueur
+  `.migration_methode.json` ecrit seulement sans echec, conflit, verrou
+  ni lien) ;
+  [`s2_disposition_methode()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_methode.md)
+  rend `"par_methode"`. Le coeur n’ecrit dans la nouvelle disposition
+  que dans un projet portant le marqueur (ou deja pourvu du nouveau
+  dossier) : sans marqueur, comportement inchange,
+  [`s2_disposition_projet()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_projet.md)
+  et
+  [`s2_dossier_source()`](https://pobsteta.github.io/nemeton/reference/s2_dossier_source.md)
+  aussi. Un traducteur central rend les anciens noms a plat vers le
+  nouveau chemin ; la lecture essaie le nouveau chemin, le nom a plat
+  puis l’ancien dossier ; la detection de la source par le chemin
+  reconnait les deux dispositions ;
+  [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md)
+  ne retravaille jamais un projet migre par methode. Les defauts du
+  coeur `fast_<s>` et `fast_raster_<s>` vont dans `fast/mask_<s>` et
+  `fast/raster_<s>`. Fichiers communs de RECONFORT (masque OSO,
+  `output_zone_*`) et bandes `sentinel2_<s>` restent en place. Tests :
+  `test-dossiers-methode.R`. Les anciens dossiers sans suffixe
+  (`fast_alert`, `fast_alert_mask`, `fast`, `fast_raster`, `fordead`,
+  `icd`) sont aussi deplaces, sans source devinee : `fast/alert`,
+  `fast/alert_mask`, `fast/mask`, `fast/raster`, `fordead/ancien`,
+  `icd/ancien` ; les lecteurs les trouvent au nouvel emplacement.
+
 ## nemeton 2026.12.4 (2026-12-05)
 
 Resume : les moteurs natifs (R et Rust, sans Python ni IOTA2) deviennent

@@ -949,6 +949,12 @@ Ingestion des scenes, series par pixel, zones et caches de suivi
   : Switch of the per-source folder layout
 - [`s2_migrer_dossiers_source()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_source.md)
   : Migrate existing health-monitoring folders to the per-source layout
+- [`s2_dossier_methode()`](https://pobsteta.github.io/nemeton/reference/s2_dossier_methode.md)
+  : Folder of a health-monitoring method in the per-method layout
+- [`s2_disposition_methode()`](https://pobsteta.github.io/nemeton/reference/s2_disposition_methode.md)
+  : Tell whether a project uses the per-method folder layout
+- [`s2_migrer_dossiers_methode()`](https://pobsteta.github.io/nemeton/reference/s2_migrer_dossiers_methode.md)
+  : Migrate the health-monitoring folders to the per-method layout
 - [`reconfort_resultat_existant()`](https://pobsteta.github.io/nemeton/reference/reconfort_resultat_existant.md)
   : Latest existing RECONFORT result of a zone and year
 - [`reconfort_reprise_possible()`](https://pobsteta.github.io/nemeton/reference/reconfort_reprise_possible.md)

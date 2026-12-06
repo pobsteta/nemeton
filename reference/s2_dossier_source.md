@@ -39,7 +39,8 @@ or \`NULL\` folders are returned unchanged.
 
 ## See also
 
-\[s2_source_resoudre()\], \[s2_dossiers_par_source()\]
+\[s2_source_resoudre()\], \[s2_dossiers_par_source()\],
+\[s2_dossier_methode()\]
 
 ## Examples
 
