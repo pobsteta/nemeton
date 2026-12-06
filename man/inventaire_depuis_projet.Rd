@@ -43,7 +43,9 @@ A list: \code{t0} and \code{t1} (data frames with the columns of
 section 7, \code{t0} \code{NULL} without an earlier inventory),
 \code{dates} (\code{t0}, \code{t1}), \code{campagnes} (all inventories
 found) and \code{ecartes} (data frame \code{type}, \code{id},
-\code{motif} of what was set aside). A project without inventory gives
+\code{motif} of what was set aside) and \code{a_verifier} (for \code{t0}
+and \code{t1}: \code{n_arbres}, \code{volume_m3}, \code{part_volume} of the
+trees with \code{etat_detection = "a_verifier"}, which are counted). A project without inventory gives
 an empty \code{t1} and the warning \code{nemeton_vr_inventaire_vide}.
 }
 \description{

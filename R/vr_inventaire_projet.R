@@ -205,7 +205,9 @@
 #'   section 7, \code{t0} \code{NULL} without an earlier inventory),
 #'   \code{dates} (\code{t0}, \code{t1}), \code{campagnes} (all inventories
 #'   found) and \code{ecartes} (data frame \code{type}, \code{id},
-#'   \code{motif} of what was set aside). A project without inventory gives
+#'   \code{motif} of what was set aside) and \code{a_verifier} (for \code{t0}
+#'   and \code{t1}: \code{n_arbres}, \code{volume_m3}, \code{part_volume} of the
+#'   trees with \code{etat_detection = "a_verifier"}, which are counted). A project without inventory gives
 #'   an empty \code{t1} and the warning \code{nemeton_vr_inventaire_vide}.
 #'
 #' @section Lifecycle:
@@ -314,6 +316,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     ar$.camp <- pl$.camp[match(ar$plot_id, pl$plot_id)]
   }
 
+  av_stats <- list()
   construire <- function(k) {
     p <- pl[pl$.camp == k, , drop = FALSE]
     # Une ligne par placette (derniere visite de la campagne).
@@ -408,6 +411,12 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     if (any(v < 0, na.rm = TRUE) || (anyNA(v) && !tarif_utilise)) {
       .vr_inv_erreur("volume_invalide", "Tree volumes must be >= 0 and not missing.")
     }
+    # Arbres a verifier : comptes, mais nombre et part du volume rendus a l'appelant.
+    av <- if ("etat_detection" %in% names(a)) !is.na(a$etat_detection) & a$etat_detection %in% "a_verifier" else rep(FALSE, nrow(a))
+    vol_tot <- sum(v, na.rm = TRUE)
+    av_stats[[as.character(k)]] <<- list(
+      n_arbres = sum(av), volume_m3 = sum(v[av], na.rm = TRUE),
+      part_volume = if (vol_tot > 0) sum(v[av], na.rm = TRUE) / vol_tot else NA_real_)
     classe <- floor(d / 5) * 5
     ip <- match(a$plot_id, p$plot_id)
     ug <- p$.ugf[ip]
@@ -455,5 +464,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
   list(t0 = t0, t1 = t1,
        dates = list(t0 = if (is.na(c0)) as.Date(NA) else campagnes$date_inventaire[campagnes$campagne == c0],
                     t1 = campagnes$date_inventaire[campagnes$campagne == c1]),
-       campagnes = campagnes, ecartes = ecartes)
+       campagnes = campagnes, ecartes = ecartes,
+       a_verifier = list(t0 = if (is.na(c0)) NULL else av_stats[[as.character(c0)]],
+                         t1 = av_stats[[as.character(c1)]]))
 }

@@ -393,3 +393,15 @@ test_that("espece (classe de peuplement) sans correspondance : NA et avertisseme
                  class = "nemeton_vr_essence_sans_correspondance")
   expect_true(all(is.na(r$t1$essence)))
 })
+
+test_that("a_verifier : arbres comptes, nombre et part du volume rendus", {
+  a <- arbres(d = c(22, 31, 40), esp = c("QUPE", "FASY", "QUPE"))
+  a$volume_m3 <- c(1, 1, 2)
+  a$etat_detection <- c("definitif", "a_verifier", "a_verifier")
+  r <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = a), ugf1)
+  expect_equal(sum(r$t1$nb_tiges), 3L)
+  expect_equal(r$a_verifier$t1, list(n_arbres = 2L, volume_m3 = 3, part_volume = 0.75))
+  expect_null(r$a_verifier$t0)
+  r0 <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = arbres()), ugf1)
+  expect_equal(r0$a_verifier$t1$n_arbres, 0L)
+})
