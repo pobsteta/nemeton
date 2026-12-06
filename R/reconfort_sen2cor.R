@@ -422,8 +422,10 @@ reconfort_caracteristiques_v3 <- function(obs, dates_obs, dates_grille,
 # cache a part `<cache_dir>/s2_bands_sen2cor`.
 .reconfort_s2_cache_source <- function(cache_dir) {
   base <- .s2_sans_barre(cache_dir)
-  if (identical(.s2_nom(.s2_sans_suffixe(base)), "reconfort")) {
-    return(file.path(dirname(base), "sentinel2_sen2cor"))
+  sans <- .s2_sans_suffixe(base)
+  if (identical(.s2_nom(sans), "reconfort")) {
+    # `<L>/reconfort`, `<L>/reconfort_<s>` ou `<L>/reconfort/<s>` : `<L>/sentinel2_sen2cor`.
+    return(file.path(dirname(sans), "sentinel2_sen2cor"))
   }
   layers <- file.path(base, "layers")
   if (identical(basename(normalizePath(base, mustWork = FALSE)), "cache") ||

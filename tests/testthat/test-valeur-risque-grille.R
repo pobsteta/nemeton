@@ -56,17 +56,30 @@ test_that("T31 : prix par essence -> avertissement ; ONF -> prix par classe de 5
                  class = "nemeton_vr_prix_moyen_toutes_classes")
   onf <- p4_prix_reference("publique")
   p <- function(cat) onf$prix_eur_m3[onf$essence == "chene" & onf$categorie == cat]
-  # classe 40 (40-44) dans 30_45 ; 20 dans 25_et_moins ; 50 dans 50_et_plus (sans avertissement)
+  # classes ONF centrees : 5 * round(d / 5) ; 42 -> 40 (30_45), 21 -> 20 (25_et_moins), 77 -> 75 (50_et_plus)
   expect_no_warning(g <- .vr_grille_prix(inv(rep("QURO", 3), c(42, 21, 77)), VR_T1, vr_deflateur_plat(),
                                          statut_foret = "publique")$prix)
   expect_equal(g$classe_diametre_cm, c(20, 40, 75))
   expect_equal(g$prix_eur_m3, c(p("25_et_moins"), p("30_45"), p("50_et_plus")))
   expect_true(all(g$source == "reference_onf"))
-  # trou entre categories (45-49, 25-29) : prix total, avec avertissement
-  expect_warning(h <- .vr_grille_prix(inv(rep("QURO", 2), c(47, 27)), VR_T1, vr_deflateur_plat(),
-                                      statut_foret = "publique")$prix,
+  # plus de trou : 22,5 a 27,5 cm = classe 25 ; 47 -> 45 ; 27,4 -> 25 ; 22,4 -> 20
+  expect_no_warning(h <- .vr_grille_prix(inv(rep("QURO", 3), c(47, 27.4, 22.4)), VR_T1, vr_deflateur_plat(),
+                                         statut_foret = "publique")$prix)
+  expect_equal(h$classe_diametre_cm, c(20, 25, 45))
+  expect_equal(h$prix_eur_m3, c(p("25_et_moins"), p("25_et_moins"), p("30_45")))
+  expect_equal(.vr_prix_classes_inventaire(inv("QURO", 22.5))$classe_diametre_cm, 25)
+  # hetre 35 (30_35), 40 ; resineux 20 (20_et_moins), 25 (25_et_plus)
+  pr <- function(ess, cat) onf$prix_eur_m3[onf$essence == ess & onf$categorie == cat]
+  gh <- .vr_grille_prix(inv(rep("FASY", 2), c(35, 40)), VR_T1, vr_deflateur_plat(), statut_foret = "publique")$prix
+  expect_equal(gh$prix_eur_m3, c(pr("hetre", "30_35"), pr("hetre", "40_et_plus")))
+  gs <- .vr_grille_prix(inv(rep("ABAL", 2), c(20, 25)), VR_T1, vr_deflateur_plat(), statut_foret = "publique")$prix
+  expect_equal(gs$prix_eur_m3, c(pr("sapin_pectine", "20_et_moins"), pr("sapin_pectine", "25_et_plus")))
+  # aucune categorie ne contient la classe (classe d'echantillon hors multiple de 5) : total + avertissement
+  ech <- vr_inv_echantillon(VR_T1, essence = "QURO")
+  ech$classe_diametre_cm <- 27
+  expect_warning(ht <- .vr_grille_prix(ech, VR_T1, vr_deflateur_plat(), statut_foret = "publique")$prix,
                  class = "nemeton_vr_prix_moyen_toutes_classes")
-  expect_equal(h$prix_eur_m3, c(p("total"), p("total")))
+  expect_equal(ht$prix_eur_m3, p("total"))
   # foret privee : jamais de classe, prix par essence et avertissement
   expect_warning(grille_privee <- .vr_grille_prix(inv("QURO"), VR_T1, vr_deflateur_plat(),
                                                   statut_foret = "privee"),
@@ -158,4 +171,39 @@ test_that("la correspondance d'essences du producteur est appliquee aux ventes",
   g <- grille("QURO", flux = pk$flux, statut_foret = "privee",
               correspondance_essences = data.frame(essence_producteur = "chene_p", code_essence = "QURO"))
   expect_identical(g$source, "ventes_foret"); expect_equal(g$prix_eur_m3, 10000 / 150)
+})
+
+test_that("libelle du producteur absent de correspondance_essences : NA et avertissement", {
+  pk <- lire(list(vente("chene_p", "2023-03-01", 6000, 100), vente("chene_p", "2024-03-01", 4000, 50),
+                  vente("inconnu_p", "2023-03-01", 6000, 100), vente("inconnu_p", "2024-03-01", 4000, 50)))
+  corr <- data.frame(essence_producteur = "chene_p", code_essence = "QURO")
+  expect_warning(r <- .vr_grille_prix(inv(c("QURO", "ZZZZ")), VR_T1, vr_deflateur_plat(), flux = pk$flux,
+                                      statut_foret = "privee", correspondance_essences = corr),
+                 class = "nemeton_vr_essence_sans_correspondance")
+  expect_identical(r$prix$source[r$prix$essence == "QURO"], "ventes_foret")
+  expect_true(is.na(r$prix$prix_eur_m3[r$prix$essence == "ZZZZ"]))
+})
+
+test_that("ventes reelles par classe quand prelevements.csv donne la classe, sinon par essence", {
+  id <- sprintf("50000000-0000-4000-8000-%012d", 1:4)
+  ventes <- list(vente("QURO", "2023-03-01", 4000, 100, id[1]), vente("QURO", "2024-03-01", 6000, 100, id[2]),
+                 vente("QURO", "2023-06-01", 1000, 100, id[3]), vente("QURO", "2024-06-01", 1000, 100, id[4]))
+  lots <- rbind(vr_lot("L1", "QURO", 100, id[1], classe = 40), vr_lot("L2", "QURO", 100, id[2], classe = 40),
+                vr_lot("L3", "QURO", 100, id[3], classe = 20), vr_lot("L4", "QURO", 100, id[4], classe = 20))
+  pk <- lire(ventes, prelevements = lots)
+  g <- suppressWarnings(.vr_grille_prix(inv(rep("QURO", 3), c(42, 21, 77)), VR_T1, vr_deflateur_plat(),
+                                        flux = pk$flux, lots = pk$prelevements, statut_foret = "privee")$prix)
+  expect_equal(g$classe_diametre_cm, c(20, 40, 75))
+  expect_equal(g$prix_eur_m3, c(2000 / 200, 10000 / 200, 12000 / 400))   # 75 : prix de l'essence
+  expect_true(all(g$source == "ventes_foret"))
+  # classe 75 sans prix de classe : prix de l'essence, avec avertissement ; classe 40 : sans avertissement
+  expect_warning(.vr_grille_prix(inv("QURO", 77), VR_T1, vr_deflateur_plat(), flux = pk$flux, lots = pk$prelevements,
+                                 statut_foret = "privee"), class = "nemeton_vr_prix_moyen_toutes_classes")
+  expect_no_warning(.vr_grille_prix(inv("QURO", 42), VR_T1, vr_deflateur_plat(), flux = pk$flux,
+                                    lots = pk$prelevements, statut_foret = "privee"))
+  # sans classe dans les lots : un seul prix par essence, pour toutes les classes
+  pk2 <- lire(ventes, prelevements = rbind(vr_lot("L1", "QURO", 100, id[1]), vr_lot("L2", "QURO", 100, id[2])))
+  g2 <- suppressWarnings(.vr_grille_prix(inv(rep("QURO", 2), c(42, 21)), VR_T1, vr_deflateur_plat(),
+                                         flux = pk2$flux, lots = pk2$prelevements, statut_foret = "privee")$prix)
+  expect_equal(g2$prix_eur_m3, c(12000 / 400, 12000 / 400))
 })

@@ -11,29 +11,6 @@
 .vr_prix_ventes_min <- 2L
 .vr_prix_pas_classe_cm <- 5
 
-# Indice du deflateur pour des annees ; erreur si une annee manque (jamais
-# d'extrapolation, spec 076 par. 4.3).
-.vr_prix_indice <- function(deflateur, annees) {
-  if (!is.data.frame(deflateur) || !all(c("annee", "indice") %in% names(deflateur))) {
-    rlang::abort("Le deflateur doit avoir les colonnes 'annee' et 'indice'.",
-                 class = "nemeton_vr_deflateur_manquant", call = NULL)
-  }
-  v <- as.numeric(deflateur$indice)[match(as.integer(annees), as.integer(deflateur$annee))]
-  if (anyNA(v)) {
-    manq <- sort(unique(annees[is.na(v)]))
-    rlang::abort(sprintf("Deflateur : annee(s) manquante(s) : %s.", paste(manq, collapse = ", ")),
-                 class = "nemeton_vr_deflateur_manquant", call = NULL)
-  }
-  v
-}
-
-# Facteur pour exprimer en euros de l'annee `annee_t1` un montant de `annees`.
-.vr_prix_facteur <- function(deflateur, annees, annee_t1) {
-  annees <- as.integer(annees)
-  if (all(annees == annee_t1)) return(rep(1, length(annees)))
-  .vr_prix_indice(deflateur, annee_t1) / .vr_prix_indice(deflateur, annees)
-}
-
 # Statut de la foret : le parametre explicite l'emporte sur le descripteur
 # (spec 076 par. 6, T39). Rend NA si aucun des deux.
 .vr_statut_foret <- function(parametre = NULL, contrat = NULL) {
@@ -52,12 +29,13 @@
 }
 
 # Couples (essence, classe de 5 cm) presents a l'inventaire. La classe vient de
-# `classe_diametre_cm` (echantillon) sinon de `diametre_cm` (plein) : borne basse.
+# `classe_diametre_cm` (echantillon, classe l = [l ; l + 5[) sinon de `diametre_cm` (plein, 5 * round(d / 5)).
 .vr_prix_classes_inventaire <- function(inv) {
   n <- nrow(inv)
   cl <- if ("classe_diametre_cm" %in% names(inv)) as.numeric(inv$classe_diametre_cm) else rep(NA_real_, n)
   if ("diametre_cm" %in% names(inv)) {
-    d <- .vr_prix_pas_classe_cm * floor(as.numeric(inv$diametre_cm) / .vr_prix_pas_classe_cm)
+    # arbre : classe de 5 cm centree (usage forestier, 22,5 a 27,5 cm = classe 25)
+    d <- .vr_prix_pas_classe_cm * floor(as.numeric(inv$diametre_cm) / .vr_prix_pas_classe_cm + 0.5)
     cl <- ifelse(is.na(cl), d, cl)
   }
   u <- unique(data.frame(essence = as.character(inv$essence), classe_diametre_cm = cl,
@@ -78,12 +56,13 @@
   NULL
 }
 
-# Categorie ONF dont l'intervalle contient toute la classe [c ; c + 4] (diametres
-# entiers) ; NA si aucune (trou entre categories) : le prix `total` s'applique.
+# Categorie ONF qui contient la classe ONF `classe` (bornes incluses) ; NA si aucune
+# (le prix `total` s'applique alors, avec avertissement). Les categories ONF sont des
+# classes de 5 cm centrees : la classe 25 va de 22,5 a 27,5 cm.
 .vr_onf_categorie <- function(categories, classe) {
   for (cat in categories) {
     iv <- .vr_onf_intervalle(cat)
-    if (!is.null(iv) && classe >= iv[1] && classe + .vr_prix_pas_classe_cm - 1 <= iv[2]) return(cat)
+    if (!is.null(iv) && classe >= iv[1] && classe <= iv[2]) return(cat)
   }
   NA_character_
 }
@@ -100,49 +79,78 @@
 }
 
 # Essence du producteur -> code du projet, par `correspondance_essences` si fournie.
-.vr_prix_code_essence <- function(x, correspondance) {
+# Libelle absent de la correspondance : NA, et avertissement si `avertir` (spec 076 par. 6).
+.vr_prix_code_essence <- function(x, correspondance, avertir = FALSE) {
   x <- as.character(x)
   x[!is.na(x) & !nzchar(x)] <- NA_character_
   if (is.data.frame(correspondance) && nrow(correspondance)) {
     i <- match(x, correspondance$essence_producteur)
+    inconnu <- !is.na(x) & is.na(i)
     x[!is.na(i)] <- as.character(correspondance$code_essence[i[!is.na(i)]])
+    if (any(inconnu)) {
+      if (avertir) {
+        rlang::warn(sprintf("Essence du producteur sans correspondance : %s (prix non calcule).",
+                            paste(unique(x[inconnu]), collapse = ", ")),
+                    class = "nemeton_vr_essence_sans_correspondance")
+      }
+      x[inconnu] <- NA_character_
+    }
   }
   x
 }
 
-# Prix reel par essence (niveau 2). Rend un data.frame essence, prix_eur_m3, estime.
+# Prix reel (niveau 2). Rend un data.frame essence, classe_diametre_cm, prix_eur_m3, estime :
+# une ligne par essence (classe NA) et, quand les lots d'une vente portent une seule classe
+# `classe_diametre_cm`, une ligne par (essence, classe). Sans classe dans les lots : par essence.
 .vr_prix_ventes <- function(flux, lots, t1, deflateur, correspondance = NULL) {
-  vide <- data.frame(essence = character(), prix_eur_m3 = numeric(), estime = logical(),
-                     stringsAsFactors = FALSE)
+  vide <- data.frame(essence = character(), classe_diametre_cm = numeric(),
+                     prix_eur_m3 = numeric(), estime = logical(), stringsAsFactors = FALSE)
   if (is.null(flux) || !nrow(flux)) return(vide)
   borne <- seq(t1, by = paste0("-", .vr_prix_fenetre_ans, " years"), length.out = 2)[2]
   v <- flux[flux$poste == "bois_sur_pied" & flux$sens == "recette" &
               !is.na(flux$quantite) & flux$quantite > 0 & !is.na(flux$unite) & flux$unite == "m3" &
               flux$date_evenement > borne & flux$date_evenement <= t1, , drop = FALSE]
   if (!nrow(v)) return(vide)
-  v$code <- .vr_prix_code_essence(v$essence, correspondance)
+  v$etiquette <- !is.na(v$essence) & nzchar(as.character(v$essence))
+  v$code <- .vr_prix_code_essence(v$essence, correspondance, avertir = TRUE)
   v$estime <- FALSE
-  # essence deduite en appoint des lots rattaches a la vente (historique) ; une vente
-  # dont les lots portent plusieurs essences reste sans essence (aucun prix invente)
+  v$classe <- NA_real_
   if (!is.null(lots) && nrow(lots)) {
     lots$code <- .vr_prix_code_essence(lots$essence, correspondance)
-    for (i in which(is.na(v$code))) {
-      e <- unique(stats::na.omit(lots$code[!is.na(lots$id_flux) & lots$id_flux == v$id_flux[i]]))
-      if (length(e) == 1L) {
-        v$code[i] <- e
-        v$estime[i] <- TRUE
+    for (i in seq_len(nrow(v))) {
+      l <- lots[!is.na(lots$id_flux) & lots$id_flux == v$id_flux[i], , drop = FALSE]
+      if (!nrow(l)) next
+      # essence deduite en appoint des lots (historique) ; vente a plusieurs essences : ignoree
+      if (is.na(v$code[i]) && !v$etiquette[i]) {
+        e <- unique(stats::na.omit(l$code))
+        if (length(e) == 1L) {
+          v$code[i] <- e
+          v$estime[i] <- TRUE
+        }
+      }
+      # classe : seulement si tous les lots de l'essence portent la meme classe connue
+      if (!is.na(v$code[i])) {
+        cl <- l$classe_diametre_cm[!is.na(l$code) & l$code == v$code[i]]
+        if (length(cl) && !anyNA(cl) && length(unique(cl)) == 1L) v$classe[i] <- cl[1]
       }
     }
   }
   v <- v[!is.na(v$code), , drop = FALSE]
   if (!nrow(v)) return(vide)
   an1 <- as.integer(format(t1, "%Y"))
-  v$defle <- v$montant_eur * .vr_prix_facteur(deflateur, as.integer(format(v$date_evenement, "%Y")), an1)
-  out <- lapply(split(v, v$code), function(g) {
+  v$defle <- .vr_deflater(v$montant_eur, as.integer(format(v$date_evenement, "%Y")), deflateur, an1)
+  agreger <- function(g, classe) {
     if (nrow(g) < .vr_prix_ventes_min) return(NULL)
-    data.frame(essence = g$code[1], prix_eur_m3 = sum(g$defle) / sum(g$quantite),
+    data.frame(essence = g$code[1], classe_diametre_cm = classe,
+               prix_eur_m3 = sum(g$defle) / sum(g$quantite),
                estime = any(g$estime), stringsAsFactors = FALSE)
-  })
+  }
+  out <- lapply(split(v, v$code), agreger, classe = NA_real_)
+  vc <- v[!is.na(v$classe), , drop = FALSE]
+  if (nrow(vc)) {
+    cle <- paste(vc$code, vc$classe)
+    out <- c(out, lapply(split(vc, cle), function(g) agreger(g, g$classe[1])))
+  }
   out <- do.call(rbind, out)
   if (is.null(out)) vide else `rownames<-`(out, NULL)
 }
@@ -178,7 +186,7 @@
       if (!length(k)) k <- which(s_ess == res$essence[i] & is.na(s_cl))
       if (length(k)) {
         k <- k[1]
-        res$prix_eur_m3[i] <- prix$prix_eur_m3[k] * .vr_prix_facteur(deflateur, s_ann[k], an1)
+        res$prix_eur_m3[i] <- .vr_deflater(prix$prix_eur_m3[k], s_ann[k], deflateur, an1)
         res$source[i] <- "saisie"
         res$annee_prix[i] <- s_ann[k]
         par_classe[i] <- !is.na(s_cl[k])
@@ -191,12 +199,18 @@
   if (any(libres)) {
     ventes <- .vr_prix_ventes(flux, lots, t1, deflateur, correspondance_essences)
     for (i in which(libres)) {
-      k <- match(res$essence[i], ventes$essence)
-      if (!is.na(k)) {
+      # d'abord la classe exacte (ventes dont les lots donnent la classe), puis l'essence
+      k <- which(ventes$essence == res$essence[i] & !is.na(ventes$classe_diametre_cm) &
+                   !is.na(res$classe_diametre_cm[i]) & ventes$classe_diametre_cm == res$classe_diametre_cm[i])
+      avec_classe <- length(k) > 0L
+      if (!avec_classe) k <- which(ventes$essence == res$essence[i] & is.na(ventes$classe_diametre_cm))
+      if (length(k)) {
+        k <- k[1]
         res$prix_eur_m3[i] <- ventes$prix_eur_m3[k]
         res$source[i] <- "ventes_foret"
         res$annee_prix[i] <- an1
         res$estime[i] <- ventes$estime[k]
+        par_classe[i] <- avec_classe
       }
     }
   }
@@ -221,7 +235,7 @@
       }
       if (nrow(row)) {
         row <- row[1, , drop = FALSE]
-        res$prix_eur_m3[i] <- row$prix_eur_m3 * .vr_prix_facteur(deflateur, row$annee_prix, an1)
+        res$prix_eur_m3[i] <- .vr_deflater(row$prix_eur_m3, row$annee_prix, deflateur, an1)
         res$source[i] <- if (statut_foret == "privee") "reference_ffb" else "reference_onf"
         res$annee_prix[i] <- as.integer(row$annee_prix)
         res$provisoire[i] <- TRUE
