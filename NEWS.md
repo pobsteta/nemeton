@@ -1,3 +1,5 @@
+# nemeton 2026.12.5.9000 (development)
+
 # nemeton 2026.12.5 (2026-12-06)
 
 Resume : le cache des couches de chaque projet se range par methode (`fast/`, `fordead/`, `icd/`, `reconfort/`, puis par source), avec une migration par deplacement, reprenable et journalisee ; premieres briques du bilan « Valeur & risque » (spec 076, lot 1) : lecteur du paquet de flux au contrat 1.0, deflateur IPC de l'Insee, classement des postes et solde de gestion. Le bilan lui-meme (`bilan_valeur_risque()`) viendra dans une release suivante.
