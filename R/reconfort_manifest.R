@@ -303,7 +303,7 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
   } else {
     base <- file.path(base, "reconfort")
   }
-  s2_dossier_source(base, source)
+  .s2_chemin_methode(s2_dossier_source(base, source))
 }
 
 # Le cache RECONFORT existe-t-il ? Interrupteur eteint : `cache_dir` lui-meme.
@@ -322,10 +322,14 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 # (barres obliques inverses comprises), ou NA.
 .reconfort_source_du_chemin <- function(path) {
   p <- gsub("\\\\", "/", path)
-  for (s in .S2_SOURCES) {
-    if (grepl(paste0("/reconfort", .S2_SUFFIXES[[s]], "(/|$)"), p)) return(s)
-  }
-  NA_character_
+  # Premiere occurrence a gauche, dans les deux dispositions : `reconfort_<s>` et
+  # `reconfort/<s>` (mission 188 ; `run_z.../sen2cor/` n'est pas une source).
+  pos <- vapply(.S2_SOURCES, function(s) {
+    r <- regexpr(sprintf("/reconfort(_|/)%s(/|$)", s), p)
+    if (r > 0L) as.integer(r) else NA_integer_
+  }, integer(1))
+  if (all(is.na(pos))) return(NA_character_)
+  .S2_SOURCES[[which.min(pos)]]
 }
 
 # Racines de lecture, dans l'ordre de recherche, nommees par leur source (nom
@@ -337,7 +341,16 @@ reconfort_layer_manifest <- function(result, include_range = FALSE) {
 .reconfort_racines_lecture <- function(cache_dir, source_s2 = NULL) {
   ancien <- stats::setNames(cache_dir, "")
   if (!.s2_dossiers_actifs()) return(ancien)
-  rac <- function(s) stats::setNames(.reconfort_racine(cache_dir, s), s)
+  # Nouvelle racine par methode, puis le nom a plat `reconfort_<s>` tant qu'il
+  # existe (projet a moitie migre, mission 188).
+  rac <- function(s) {
+    n <- .reconfort_racine(cache_dir, s)
+    base <- .s2_sans_barre(cache_dir)
+    sans <- .s2_sans_suffixe(base)
+    plat <- s2_dossier_source(if (identical(.s2_nom(sans), "reconfort")) sans
+                              else file.path(base, "reconfort"), s)
+    stats::setNames(c(n, if (!identical(plat, n) && dir.exists(plat)) plat), rep(s, 1L + (!identical(plat, n) && dir.exists(plat))))
+  }
   if (!is.null(source_s2)) return(c(rac(source_s2), ancien))
   defaut <- .S2_CALEE_SUR[["reconfort"]]
   c(rac(defaut), ancien, rac(setdiff(.S2_SOURCES, defaut)))

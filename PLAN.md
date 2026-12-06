@@ -25,6 +25,21 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — un dossier par méthode dans `cache/layers` (mission 188)
+
+**État (2026-12-06)** : cœur livré, en attente de relecture ; câblage de l'application = mission 189 (ordre : 188 → release de nemeton → 189).
+
+Organisation validée par Pascal : `cache/layers/{fast,fordead,reconfort,icd}/<source>`, les bandes `sentinel2_<s>` restent à la racine, les fichiers communs de RECONFORT restent dans `reconfort/`.
+
+**Fait** :
+- `s2_dossier_methode()`, `s2_disposition_methode()`, `s2_migrer_dossiers_methode()` (exportées) ; traducteur central `.s2_chemin_methode()` ; la disposition est liée au marqueur `<L>/.migration_methode.json` (ou au nouveau dossier déjà présent) : sans marqueur le cœur fait ce qu'il faisait, l'application actuelle reste intacte.
+- Lecture : nouveau chemin, nom à plat, ancien dossier. Détection de la source par le chemin : les deux dispositions (`/p/theia` seul n'est pas une source).
+- Migration par `file.rename`, journal JSON Lines reprenable, marqueur seulement sans échec/conflit/occupé/lien ; la migration 108 ne retravaille jamais un projet migré par méthode.
+
+**Choix tranchés (délégation du 2026-11-18)** : un ancien dossier vidé par une fusion est retiré (jamais un dossier non vide) ; `fast_<s>` → `fast/mask_<s>` et `fast_raster_<s>` → `fast/raster_<s>` (pas de fusion avec `alert*`) ; `s2_disposition_projet()` et `s2_dossier_source()` inchangées ; le marqueur 108 est exigé avant la migration 188 (pas d'enchaînement en douce).
+
+**Reste** : câblage app (mission 189, qui déclenche la migration) ; les appels directs de l'application aux noms à plat (`mod_monitoring.R`) ne sont pas traduits par le cœur.
+
 # Écarts ouverts dans la chaîne cœur → app → foretaccess
 
 > Tenu à jour depuis le 2026-08-15. Ce que la source unique de vérité est
