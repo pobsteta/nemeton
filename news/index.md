@@ -2,6 +2,25 @@
 
 ## nemeton 2026.12.5.9000 (development)
 
+- **feat: capital sur pied Vc a l’arbre ou a la classe (interne)**
+  (mission 171, spec 076 lot 1, T9/T12/T16). `R/vr_capital.R` :
+  `.vr_capital()` valorise un inventaire a la grille de prix
+  (mission 170) : en plein a l’arbre (volume x nb_tiges), en echantillon
+  a la classe, par l estimateur unique
+  `Vc = S x moyenne ponderee par poids du volume a l hectare des placettes`
+  (`.vr_capital_estimer()`, reutilisable par la fourchette). Plan sans
+  poids : poids egaux, resultat `indicatif`, avertissement
+  `nemeton_vr_plan_inconnu` ; surface de placette inconnue : `NA`. Rend
+  `vc_eur`, `vc_partiel_eur`, `essences_sans_prix`, `surface_ha`,
+  `par_classe` (memes classes de 5 cm a l’affichage, borne inferieure
+  incluse, quel que soit le niveau) et `par_ugf` (P1 en m3/ha et capital
+  en EUR/ha, egal a `p4_capital` : T9). Essence sans prix : `Vc = NA`,
+  jamais zero ; voir ci-dessus pour le plan inconnu. Hors perimetre
+  (autres missions) : retrait des lots non exploites, fourchette, bilan.
+  Correctif du jeu d’essai `vr_inv_plein()` (une seule ligne rendue au
+  lieu d’une par tige). Tests : `test-valeur-risque-capital.R` ; P4 non
+  touche (T16).
+
 - **feat: grille de prix a trois niveaux (interne)** (mission 170, spec
   076 lot 1, par. 6). `R/vr_prix.R` : `.vr_grille_prix()` rend, par
   essence et classe de 5 cm (C6) presentes a l’inventaire, le prix en
