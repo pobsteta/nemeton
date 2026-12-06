@@ -85,9 +85,43 @@ vr_champ <- function(nom, type, requis = FALSE, ...) {
   contraintes <- c(list(required = requis), list(...))
   list(name = nom, type = type, constraints = contraintes)
 }
-vr_ressource <- function(nom, chemin, champs, cle) {
-  list(name = nom, path = chemin, format = "csv", mediatype = "text/csv", encoding = "utf-8",
-       schema = list(fields = champs, primaryKey = cle, missingValues = list("")))
+vr_ressource <- function(nom, chemin, champs, cle, cles_etrangeres = NULL) {
+  sch <- list(fields = champs, primaryKey = cle, missingValues = list(""))
+  if (!is.null(cles_etrangeres)) sch$foreignKeys <- cles_etrangeres
+  list(name = nom, path = chemin, format = "csv", mediatype = "text/csv", encoding = "utf-8", schema = sch)
+}
+vr_cle_etrangere <- function(champ, ressource, vers = champ) {
+  list(fields = champ, reference = list(resource = ressource, fields = vers))
+}
+
+# Les trois ressources du descripteur, avec Table Schema et cles etrangeres (contrat § 1).
+vr_ressources <- function() {
+  list(
+    vr_ressource("flux", "flux.csv", list(
+      vr_champ("id_flux", "string", TRUE), vr_champ("corrige_id", "string"),
+      vr_champ("reprise", "boolean"), vr_champ("ndp", "integer"),
+      vr_champ("poste", "string", TRUE), vr_champ("sens", "string", TRUE, enum = c("recette", "depense")),
+      vr_champ("rubrique", "string"), vr_champ("date_evenement", "date", TRUE),
+      vr_champ("exercice", "integer", TRUE, minimum = 1500, maximum = 2999),
+      vr_champ("montant_eur", "number", TRUE, minimum = 0),
+      vr_champ("quantite", "number", minimum = 0), vr_champ("unite", "string"),
+      vr_champ("essence", "string"), vr_champ("ug_uuid", "string"),
+      vr_champ("reference", "string"), vr_champ("libelle", "string"),
+      vr_champ("dispositif_fiscal", "string")), "id_flux",
+      list(vr_cle_etrangere("ug_uuid", "correspondance_ugf"), vr_cle_etrangere("corrige_id", "flux", "id_flux"))),
+    vr_ressource("prelevements", "prelevements.csv", list(
+      vr_champ("id_prelevement", "string", TRUE), vr_champ("id_flux", "string"),
+      vr_champ("essence", "string", TRUE), vr_champ("classe_diametre_cm", "number"),
+      vr_champ("volume_m3", "number", TRUE, minimum = 0),
+      vr_champ("date_exploitation", "date"), vr_champ("ug_uuid", "string")), "id_prelevement",
+      list(vr_cle_etrangere("id_flux", "flux"), vr_cle_etrangere("ug_uuid", "correspondance_ugf"))),
+    vr_ressource("correspondance_ugf", "correspondance_ugf.csv", list(
+      vr_champ("ug_uuid", "string", TRUE), vr_champ("id_ugf", "string", TRUE)), "ug_uuid")
+  )
+}
+vr_noms_champs <- function(ressource) {
+  r <- Filter(function(x) x$name == ressource, vr_ressources())[[1]]
+  vapply(r$schema$fields, function(f) f$name, character(1))
 }
 
 # Écrit un paquet dans un répertoire temporaire (supprimé en fin de test) et
@@ -97,8 +131,15 @@ vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_p
   if (!is.data.frame(flux)) flux <- do.call(rbind, flux)
   ids <- is.na(flux$id_flux)
   flux$id_flux[ids] <- sprintf("10000000-0000-4000-8000-%012d", which(ids))
+  # flux.csv = exactement les champs du schema, dans l'ordre du schema ; un champ facultatif
+  # absent est ecrit vide ; un champ obligatoire retire a dessein par un test reste absent.
+  champs <- vr_noms_champs("flux")
+  obligatoires <- c("id_flux", "poste", "sens", "date_evenement", "exercice", "montant_eur")
+  for (n in setdiff(champs, c(names(flux), obligatoires))) flux[[n]] <- NA
+  flux <- flux[, intersect(champs, names(flux)), drop = FALSE]
+  # colonnes ajoutees expres (T14, T29) : a la fin
   if (!is.null(colonnes_en_plus)) for (n in names(colonnes_en_plus)) flux[[n]] <- colonnes_en_plus[[n]]
-  dir <- withr::local_tempdir(.local_envir = env)
+  dir <-withr::local_tempdir(.local_envir = env)
   utils::write.csv(flux, file.path(dir, "flux.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   # prelevements.csv est toujours ecrit (en-tete seul si NULL) : les trois ressources
   # declarees dans datapackage.json existent, le lecteur ne devine rien par nom de fichier.
@@ -117,28 +158,7 @@ vr_paquet <- function(flux, prelevements = NULL, contrat = list(), colonnes_en_p
   c_ <- utils::modifyList(base, contrat)
   c_ <- c_[!vapply(c_, is.null, logical(1))]
   jsonlite::write_json(list(name = "foret-fictive", profile = "tabular-data-package", contrat = c_,
-                            resources = list(
-                              vr_ressource("flux", "flux.csv", list(
-                                vr_champ("id_flux", "string", TRUE), vr_champ("corrige_id", "string"),
-                                vr_champ("reprise", "boolean"), vr_champ("ndp", "integer"),
-                                vr_champ("poste", "string", TRUE), vr_champ("sens", "string", TRUE,
-                                                                             enum = c("recette", "depense")),
-                                vr_champ("rubrique", "string"), vr_champ("date_evenement", "date", TRUE),
-                                vr_champ("exercice", "integer", TRUE, minimum = 1500, maximum = 2999),
-                                vr_champ("montant_eur", "number", TRUE, minimum = 0),
-                                vr_champ("quantite", "number", minimum = 0), vr_champ("unite", "string"),
-                                vr_champ("essence", "string"), vr_champ("ug_uuid", "string"),
-                                vr_champ("reference", "string"), vr_champ("libelle", "string"),
-                                vr_champ("dispositif_fiscal", "string")), "id_flux"),
-                              vr_ressource("prelevements", "prelevements.csv", list(
-                                vr_champ("id_prelevement", "string", TRUE), vr_champ("id_flux", "string"),
-                                vr_champ("essence", "string", TRUE), vr_champ("classe_diametre_cm", "number"),
-                                vr_champ("volume_m3", "number", TRUE, minimum = 0),
-                                vr_champ("date_exploitation", "date"), vr_champ("ug_uuid", "string")),
-                                "id_prelevement"),
-                              vr_ressource("correspondance_ugf", "correspondance_ugf.csv", list(
-                                vr_champ("ug_uuid", "string", TRUE), vr_champ("id_ugf", "string", TRUE)),
-                                "ug_uuid"))),
+                            resources = vr_ressources()),
                        file.path(dir, "datapackage.json"), auto_unbox = TRUE, null = "null")
   dir
 }

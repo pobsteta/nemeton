@@ -43,8 +43,6 @@ test_that("T2 : vente de 100 m3 a 60 EUR/m3 et capital -6 000 EUR, pas de double
 
 test_that("T3 : un seul inventaire -> bilan NA, capital et solde de tresorerie rendus", {
   skip_si_absent("bilan_valeur_risque")
-  pk <- vr_paquet(list(vr_recette("autres_produits", "2023-01-01", 1000),
-                       vr_depense("honoraires", "2023-02-01", 400)))
   # flux comptes de la date du seul inventaire (2020-01-01, exclue) a date_calcul (2025-01-01, incluse)
   pk <- vr_paquet(list(vr_recette("autres_produits", "2023-01-01", 1000),
                        vr_depense("honoraires", "2023-02-01", 400),
@@ -282,9 +280,10 @@ test_that("T38 : poste dedie absent -> repli sur le poste existant, avertissemen
   expect_equal(r$bilan$depenses_gestion_eur, 700, tolerance = 1e-9)
   expect_equal(r$bilan$depenses_par_ligne$autres, 700, tolerance = 1e-9)
   expect_equal(r$bilan$investissements_durables_eur, 0)       # autres_frais n'est jamais reclasse en investissement
-  # equipement : investissement durable, pas une depense de gestion, pas de repli
+  # equipement : investissement durable, pas une depense de gestion, AVEC l'avertissement de repli
+  # tant que les postes dedies (desserte_equipements...) n'existent pas (spec § 4.1)
   eq <- vr_paquet(vr_depense("equipement", "2023-01-01", 900))
-  expect_no_warning(r2 <- vr_calcul(eq, avertir = TRUE), class = "nemeton_vr_poste_de_repli")
+  expect_warning(r2 <- vr_calcul(eq, avertir = TRUE), class = "nemeton_vr_poste_de_repli")
   expect_equal(r2$bilan$investissements_durables_eur, 900, tolerance = 1e-9)
   expect_equal(r2$bilan$depenses_gestion_eur, 0)
 })

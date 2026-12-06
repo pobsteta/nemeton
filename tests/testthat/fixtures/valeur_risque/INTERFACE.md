@@ -64,8 +64,10 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 
 1. **Repli de poste (T38, décision de l'orchestrateur)** : un flux `autres_frais` reste en
    **gestion** (ligne `autres`) et donne `nemeton_vr_poste_de_repli` ; il n'est **jamais**
-   reclassé en investissement. Un flux `equipement` va en **investissements durables**, sans
-   avertissement de repli. Un flux `assurances` (poste dédié présent) va à sa ligne sans repli.
+   reclassé en investissement. Un flux `equipement` va en **investissements durables**,
+   **avec** `nemeton_vr_poste_de_repli` tant que les postes dédiés (`desserte_equipements`…)
+   n'existent pas (spec § 4.1, « en attendant, repli sur `equipement` / `autres_frais` avec
+   avertissement »). Un flux `assurances` (poste dédié présent) va à sa ligne sans repli.
 2. **Fourchette** : moyenne pondérée par `poids` (ha représentés), variance entre
    placettes **sans correction de population finie**. Échantillon simple : Student à `n − 1`
    ddl. **Stratifié : variance Σ W_h² s_h² / n_h (avec deux strates de W_h = 0,5, s_h² = 200,
@@ -97,4 +99,5 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 10. **Classes d'avertissement ajoutées** : `nemeton_vr_contrat_colonne_inconnue`,
     `nemeton_vr_contrat_correction_orpheline`.
 11. **Fenêtres** : deux ans (T35) et trois ans (T36) sont ouvertes à gauche, fermées à droite
-    (`t1 − k ans < date ≤ t1`). Un lot dont `date_exploitation > t1` est non exploité.
+    (`t1 − k ans < date ≤ t1`), **en années civiles** : borne = `seq(t1, by = "-2 years", length.out = 2)[2]`
+    (resp. `"-3 years"`), pas 730 ou 1 095 jours. Un lot dont `date_exploitation > t1` est non exploité.
