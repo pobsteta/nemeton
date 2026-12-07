@@ -104,9 +104,8 @@ tarif_schaeffer_ifn <- function(ser = NULL, type = NULL) {
 #' \code{..._date} (more than one \code{date_inventaire}, or missing or not
 #' ISO), \code{..._volume} (negative volume), \code{..._tiges}
 #' (\code{nb_tiges} not an integer >= 1, or not 1 in \code{plein}),
-#' \code{..._echantillon} (\code{id_placette} missing in \code{echantillon}
-#' mode: no plot can be counted). In \code{echantillon} mode a missing
-#' \code{poids} or \code{surface_placette_m2} is not an error but the warning
+#' \code{..._echantillon} (reserved, no longer raised). In \code{echantillon} mode a missing
+#' \code{id_placette} (no plot can be counted, \code{Vc} will be \code{NA}), \code{poids} or \code{surface_placette_m2} is not an error but the warning
 #' \code{nemeton_vr_plan_inconnu}: without \code{poids} the result is
 #' indicative with equal weights; without \code{surface_placette_m2}, \code{Vc}
 #' will be \code{NA}. A volume \code{NA} (unknown) and an \code{essence} \code{NA} are
@@ -203,19 +202,20 @@ valider_inventaire_vr <- function(inventaire) {
     if (any(is.na(inv$classe_diametre_cm[ech]) | inv$classe_diametre_cm[ech] < 0)) {
       .vr_inv_err("type", "`classe_diametre_cm` is required (>= 0) in `echantillon` mode.")
     }
-    # Sans id_placette on ne peut compter aucune placette : erreur.
-    if (anyNA(inv$id_placette[ech]) || any(!nzchar(inv$id_placette[ech]))) {
-      .vr_inv_err("echantillon", "`id_placette` is required in `echantillon` mode.")
-    }
     if (any(inv$surface_placette_m2[ech] <= 0, na.rm = TRUE) || any(inv$poids[ech] <= 0, na.rm = TRUE)) {
       .vr_inv_err("surface", "`surface_placette_m2` and `poids` must be > 0.")
     }
     # Plan incomplet : avertissement, jamais d'erreur (alignee sur la mission 171).
-    if (anyNA(inv$poids[ech]) || anyNA(inv$surface_placette_m2[ech])) {
-      .vr_avertir("nemeton_vr_plan_inconnu", paste0(
-        "Incomplete sampling plan (",
-        if (anyNA(inv$surface_placette_m2[ech])) "`surface_placette_m2` missing: Vc will be NA" else
-          "`poids` missing: equal weights, indicative result", ")."))
+    # id_placette absent : plan inconnu aussi (spec 4.8 ; amendement 30), les placettes ne se comptent pas
+    sans_id <- anyNA(inv$id_placette[ech]) || any(!nzchar(inv$id_placette[ech]))
+    if (anyNA(inv$poids[ech]) || anyNA(inv$surface_placette_m2[ech]) || sans_id) {
+      # le message cite tout ce qui manque (surface et poids ensemble si les deux manquent)
+      manques <- c(
+        if (sans_id) "`id_placette` missing: plots cannot be counted, Vc will be NA",
+        if (anyNA(inv$surface_placette_m2[ech])) "`surface_placette_m2` missing: Vc will be NA",
+        if (anyNA(inv$poids[ech])) "`poids` missing: equal weights, indicative result")
+      .vr_avertir("nemeton_vr_plan_inconnu",
+                  paste0("Incomplete sampling plan (", paste(manques, collapse = "; "), ")."))
     }
   }
   inv$nb_tiges <- as.integer(inv$nb_tiges)
