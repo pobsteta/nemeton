@@ -95,7 +95,7 @@ read_fordead_dieback_mask <- function(con,
   if (.s2_projet_par_source(cache_dir)) {
     trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", function(d) {
       .fordead_fichier_masque(d, zid, run_id)
-    })
+    }, recent = is.null(run_id))
     if (is.null(trouve)) return(NULL)
     fp <- trouve$valeur
   } else {

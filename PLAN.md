@@ -239,6 +239,14 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-12-07 — Mission 199 : FORDEAD et RECONFORT lisent le run le plus recent, toutes sources confondues
+
+Sans `run_id`, les lecteurs FORDEAD (masque, couches, série d'un pixel) et le
+masque/bundle RECONFORT comparent les runs des deux sources (`run_id` horodaté,
+sinon `run_meta.json`) ; égalité : source déclarée. L'étiquette
+`source_s2`/`source_s2_repli` dit la source lue. Manifeste RECONFORT inchangé.
+Brief rangé dans `briefs/traites/`. Version laissée en `.9000`.
+
 ### 2026-12-02 — Release `2026.12.3` : plan de calibration du LiDAR, inventaire video 1.8.0, cas DEPERIS recopies
 
 - Contient les missions 138 et 139 (PR #743) et 140 (PR #744) : `plan_calibration_lidar()` (experimentale, defauts 15 m et 10 par strate provisoires), lecture du schema 1.8.0 de Groma, cas `deperis-v1` de Ramulus. Prealable a la mission 141 de nemetonshiny (campagne de calibration dans « Inventaire video »). Aucun changement cassant.

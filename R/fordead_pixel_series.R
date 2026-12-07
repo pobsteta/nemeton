@@ -249,7 +249,7 @@ read_fordead_pixel_series <- function(con, zone_id, xy, crs = 4326,
       dirs <- list.dirs(zd, recursive = FALSE, full.names = TRUE)
       dirs <- sort(dirs[grepl("^model_", basename(dirs)) & vapply(dirs, complet, TRUE)])
       if (length(dirs)) dirs[length(dirs)] else NULL
-    })
+    }, recent = is.null(run_id))
     if (is.null(trouve)) return(NULL)
     model_dir <- trouve$valeur
   } else {

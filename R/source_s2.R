@@ -373,20 +373,68 @@ s2_dossier_source <- function(dossier, source) {
   out
 }
 
-# Parcourt les dossiers candidats et rend le premier resultat non NULL de
-# `lire(dossier)` : `list(valeur, dossier, source, declaree, repli)`, ou NULL.
-.s2_lire_par_source <- function(dossier, source, methode, lire) {
+# Fraicheur d'un run (mission 199) : horodatage `YYYYMMDDTHHMMSS` du `run_id`
+# lu dans le nom du chemin (ou de son dossier parent), sinon date de
+# `run_meta.json` (dans le chemin s'il est un dossier, sinon son dossier). Rend un
+# POSIXct (UTC), ou NA quand rien n'est lisible.
+.s2_fraicheur <- function(chemin) {
+  na <- as.POSIXct(NA, tz = "UTC")
+  if (length(chemin) != 1L || is.na(chemin)) return(na)
+  for (nom in c(basename(chemin), basename(dirname(chemin)))) {
+    m <- regmatches(nom, regexpr("[0-9]{8}T[0-9]{6}", nom))
+    if (length(m)) {
+      t <- as.POSIXct(m, format = "%Y%m%dT%H%M%S", tz = "UTC")
+      if (!is.na(t)) return(t)
+    }
+  }
+  metas <- file.path(c(chemin, dirname(chemin)), "run_meta.json")
+  for (f in metas[file.exists(metas)]) {
+    j <- tryCatch(jsonlite::read_json(f, simplifyVector = TRUE),
+                  error = function(e) NULL)
+    for (champ in c("run_id", "run_ts", "created_at", "date", "timestamp")) {
+      v <- j[[champ]]
+      if (is.null(v) || length(v) != 1L || is.na(v)) next
+      v <- as.character(v)
+      t <- if (grepl("^[0-9]{8}T[0-9]{6}$", v)) {
+        as.POSIXct(v, format = "%Y%m%dT%H%M%S", tz = "UTC")
+      } else {
+        suppressWarnings(as.POSIXct(sub("Z$", "", sub("T", " ", v)), tz = "UTC"))
+      }
+      if (!is.na(t)) return(t)
+    }
+  }
+  na
+}
+
+# Vrai si `t` est strictement plus recent que `ref` (une date inconnue ne bat
+# jamais une date connue ; deux inconnues : le premier garde la place).
+.s2_plus_recent <- function(t, ref) !is.na(t) && (is.na(ref) || t > ref)
+
+# Parcourt les dossiers candidats. Par defaut rend le premier resultat non NULL
+# de `lire(dossier)`. Avec `recent = TRUE` (lecture sans `run_id`, mission 199),
+# lit tous les candidats et rend celui dont le run est le plus recent
+# (`.s2_fraicheur()` de `valeur`) ; a egalite, ou sans date lisible, le premier
+# dans l'ordre (source declaree d'abord). Rend
+# `list(valeur, dossier, source, declaree, repli)`, ou NULL.
+.s2_lire_par_source <- function(dossier, source, methode, lire, recent = FALSE) {
   declaree <- .s2_source_declaree(dossier, source, methode)
+  meilleur <- NULL
+  t_meilleur <- as.POSIXct(NA, tz = "UTC")
   for (cand in .s2_dossiers_candidats(dossier, source, methode)) {
     if (!dir.exists(cand$dossier)) next
     v <- lire(cand$dossier)
-    if (!is.null(v)) {
-      return(list(valeur = v, dossier = cand$dossier, source = cand$source,
-                  declaree = declaree,
-                  repli = .s2_est_repli(cand$source, declaree)))
+    if (is.null(v)) next
+    res <- list(valeur = v, dossier = cand$dossier, source = cand$source,
+                declaree = declaree,
+                repli = .s2_est_repli(cand$source, declaree))
+    if (!isTRUE(recent)) return(res)
+    t <- .s2_fraicheur(v)
+    if (is.null(meilleur) || .s2_plus_recent(t, t_meilleur)) {
+      meilleur <- res
+      t_meilleur <- t
     }
   }
-  NULL
+  meilleur
 }
 
 # Repli : la source lue est connue et differe de la source declaree.
