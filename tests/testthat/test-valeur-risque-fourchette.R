@@ -73,7 +73,12 @@ test_that("T28 (mission 176) : strate a une seule placette -> pas de fourchette 
   skip_si_absent("bilan_valeur_risque")
   # strate B reduite a une placette : variance de strate inestimable
   strat <- vr_inv_echantillon(VR_T1, strate = c("A", "A", "A", "B"))
-  expect_null(vr_calcul(un_flux(), t0_plein_u2(), strat)$fourchette)
+  r_strat <- vr_calcul(un_flux(), t0_plein_u2(), strat)
+  expect_null(r_strat$fourchette)
+  # un echantillon sans fourchette n'est jamais complet (spec 4.8, Q5)
+  expect_identical(r_strat$statut, "indicatif")
+  expect_true("fourchette_non_calculable" %in% r_strat$indicatif_raisons)
+  expect_false(is.na(r_strat$capital$vc_t1_eur))
   # poids inegaux : la demi-largeur reste finie, positive, et centree sur Vc
   ine <- vr_inv_echantillon(VR_T1)
   ine$poids <- c(2, 4, 6, 8)

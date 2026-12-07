@@ -50,7 +50,7 @@ full or the sampling plan is unknown), \code{prix}, \code{taux},
 \code{deflateur}, \code{ugf_exclues}, \code{flux_non_repartis_eur},
 \code{ventes_sans_lot_recentes}, \code{par_ugf}, \code{indicatif_raisons} (reasons of
 an \code{indicatif} status: \code{id_placette_absent}, \code{surface_placette_absente},
-\code{poids_absent}, \code{moins_de_deux_placettes}, \code{ventes_sans_lot_recentes},
+\code{poids_absent}, \code{moins_de_deux_placettes}, \code{fourchette_non_calculable}, \code{ventes_sans_lot_recentes},
 \code{bilan_non_calculable}; a \code{NA} balance is never \code{complet}) and
 \code{lots_non_exploites}. Contents:
 \itemize{

@@ -145,7 +145,7 @@
 #'   `deflateur`, `ugf_exclues`, `flux_non_repartis_eur`,
 #'   `ventes_sans_lot_recentes`, `par_ugf`, `indicatif_raisons` (reasons of
 #'   an `indicatif` status: `id_placette_absent`, `surface_placette_absente`,
-#'   `poids_absent`, `moins_de_deux_placettes`, `ventes_sans_lot_recentes`,
+#'   `poids_absent`, `moins_de_deux_placettes`, `fourchette_non_calculable`, `ventes_sans_lot_recentes`,
 #'   `bilan_non_calculable`; a `NA` balance is never `complet`) and
 #'   `lots_non_exploites`. Contents:
 #'   * `bilan`: `recettes_gestion_eur`, `depenses_gestion_eur`,
@@ -352,6 +352,18 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
                  if (deux && isTRUE(var$indicatif_ventes_sans_lot)) "ventes_sans_lot_recentes")
   # un bilan NA n'est jamais complet (spec 4.6) : indicatif, avec sa raison
   if (deux && !is.null(paquet) && is.na(sans_aide)) indicatif <- c(indicatif, "bilan_non_calculable")
+  # fourchette (spec 4.8) ; un echantillon sans fourchette n'est jamais complet (plan declare
+  # connu mais fourchette impossible, ex. strate a une seule placette) : indicatif
+  four <- if (deux) {
+    .vr_fourchette(inv0, inv1, grille, cap0, cap1,
+                   list(vc_t0 = cap0$vc_eur, vc_t1 = var$cloture,
+                        variation_capital = vc_var, bilan_sans_aide = sans_aide))
+  } else {
+    .vr_fourchette(NULL, inv1, grille, NULL, cap1, list(vc_t1 = cap1$vc_eur))
+  }
+  echantillonne <- any(inv1$mode_inventaire == "echantillon") ||
+    (deux && any(inv0$mode_inventaire == "echantillon"))
+  if (echantillonne && is.null(four)) indicatif <- c(indicatif, "fourchette_non_calculable")
   indicatif <- unique(indicatif)
   statut_bilan <- if (!deux) {
     "sans_second_inventaire"
@@ -390,13 +402,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
       surface_ha = surface,
       par_classe = rbind(cap0$par_classe, cap1$par_classe)),
     comptes_actifs = comptes,
-    fourchette = if (deux) {
-      .vr_fourchette(inv0, inv1, grille, cap0, cap1,
-                     list(vc_t0 = cap0$vc_eur, vc_t1 = var$cloture,
-                          variation_capital = vc_var, bilan_sans_aide = sans_aide))
-    } else {
-      .vr_fourchette(NULL, inv1, grille, NULL, cap1, list(vc_t1 = cap1$vc_eur))
-    },
+    fourchette = four,
     prix = grille$prix,
     taux = .vr_taux(taux_p, inv1, communes),
     deflateur = info_defl,
