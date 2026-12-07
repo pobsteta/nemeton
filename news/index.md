@@ -2,6 +2,65 @@
 
 ## nemeton 2026.12.5.9000 (development)
 
+- **feat: fourchette d’echantillonnage du bilan Valeur & risque**
+  (mission 176, spec 076 lot 1, par. 4.8, T27, T28). `R/vr_fourchette.R`
+  (interne) ; `bilan_valeur_risque()$fourchette` rend, a 95 %, `vc_t0`,
+  `vc_t1`, `variation_capital` et `bilan_sans_aide` (`c(bas, haut)`,
+  centres sur les valeurs du bilan). Variance entre placettes sans
+  correction de population finie, moyenne ponderee par `poids`, Student
+  a `n - 1` ddl ; strate complete : variance stratifiee `sum W_h^2 v_h`
+  et `n - L` ddl (Cochran 1977, chap. 2 et 5) ; UGF, `t0` et `t1`
+  independants (variances sommees, ddl de Welch-Satterthwaite).
+  Inventaire en plein : variance nulle (intervalle degenere), `t0`
+  plein + `t1` echantillonne = fourchette de `t1` seule. `NULL` si les
+  deux inventaires sont en plein, si le plan est inconnu ou s’il y a
+  moins de deux placettes (par UGF ou par strate) ; le statut reste tenu
+  par la mission 175. Choix : `strate` partiellement vide ignoree
+  (echantillon simple). Reprise : un echantillon sans fourchette (strate
+  a une seule placette, plan declare connu) donne le statut `indicatif`,
+  raison `fourchette_non_calculable`. Tests :
+  `test-valeur-risque-fourchette.R` (T27, T28 verts), cas
+  complementaires.
+
+- **feat:
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md),
+  bilan « Valeur & risque » d’une foret sur une periode** (mission 175,
+  spec 076 lot 1, par. 4.2 a 4.8 et 5, T1 a T6, T10, T11, T13, T19 a
+  T21, T23, T26, T33 a T35). Fonction exportee (`R/vr_bilan.R`) :
+  recettes moins depenses de gestion (paquet de flux au contrat 1.0, en
+  euros de `t1`) plus variation du capital en comptes d’actifs SEEA,
+  avec et sans subventions ; investissements durables et avantage aux
+  habitants a part. Periode `t0 < date <= t1`
+  (`nemeton_vr_periode_invalide`), surface des seules UGF communes
+  (`nemeton_vr_surface_changee`, flux de l’UGF exclue et ses lots
+  ecartes, flux de foret gardes non repartis :
+  `nemeton_vr_flux_non_reparti`), statuts `complet`, `indicatif`,
+  `sans_second_inventaire` (bilan `NA`, capital et solde de tresorerie
+  rendus), `sans_flux`, `sans_flux_en_periode`
+  (`nemeton_vr_flux_hors_periode`). Taux : `taux_proprietaire` dans \[0
+  ; 0,20\] (`nemeton_vr_taux_invalide`) remplace le `taux_exige` de la
+  vocation ; taux et source rendus. Serie de deflateur sans annee a 100
+  : `annee_base_indice = NA` et libelle « base de l’indice non a 100
+  (serie fournie) ».
+  [`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+  est appele avant l’estimation ; `nemeton_vr_plan_inconnu` ne sort
+  qu’une fois par appel et son message cite poids et surface quand les
+  deux manquent (mineurs de la mission 191). `fourchette` vaut `NULL`
+  (mission 176). Tests : `test-valeur-risque-bilan.R` (T1 a T6, T13, T17
+  a T21, T23, T24, T26, T33 a T35, T38),
+  `test-valeur-risque-assembleur.R`, `test-valeur-risque-prix.R` (T9 a
+  T11, T22). **Reprise 1 de la mission 175.** Un bilan `NA` n’est jamais
+  `complet` : statut `indicatif` et raisons dans `indicatif_raisons`
+  (moins de deux placettes, `surface_placette_m2`, `poids` ou
+  `id_placette` absents).
+  [`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+  : `id_placette` absent en echantillon donne l’avertissement
+  `nemeton_vr_plan_inconnu` (plus l’erreur
+  `nemeton_vr_inventaire_echantillon`), `Vc` vaut `NA` (amendement 30).
+  L’avertissement `nemeton_vr_plan_inconnu` nomme l’inventaire (t0, t1)
+  ; la grille de `t0` signale une essence sans prix
+  (`nemeton_vr_prix_absent`).
+
 - **feat: variation du capital en comptes d’actifs SEEA (interne)**
   (mission 174, spec 076 lot 1, par. 4.4 et 4.7, T13, T21, T33, T35).
   `R/vr_variation.R` : `.vr_variation_capital()` rend les termes du
@@ -24,8 +83,8 @@
   datee par `date_exploitation`). Essence sans prix : variation `NA`,
   jamais zero ; lot ou affouage non valorise : prelevements `NA` +
   `nemeton_vr_prelevement_prix_absent`. Fonction interne, aucun export ;
-  `bilan_valeur_risque()` (mission 175) l’appellera. Tests :
-  `test-valeur-risque-variation.R`.
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  (mission 175) l’appellera. Tests : `test-valeur-risque-variation.R`.
 
 - **feat: affouage, taxe en recette et avantage aux habitants a part**
   (mission 173, spec 076 lot 1, par. 4.5, T34). `R/vr_affouage.R`
@@ -153,7 +212,8 @@
   `nemeton_vr_deflateur_manquant`. Fonctions internes, aucun export ni
   changement d’API. Tests : `test-valeur-risque-grille.R` (T7, T8, T22,
   T31, T32, T36, T37, T39 au niveau fonction ; les tests de
-  `bilan_valeur_risque()` restent sautes jusqu’a sa livraison).
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  restent sautes jusqu’a sa livraison).
 
 ## nemeton 2026.12.5 (2026-12-06)
 
@@ -162,8 +222,9 @@ Resume : le cache des couches de chaque projet se range par methode
 migration par deplacement, reprenable et journalisee ; premieres briques
 du bilan « Valeur & risque » (spec 076, lot 1) : lecteur du paquet de
 flux au contrat 1.0, deflateur IPC de l’Insee, classement des postes et
-solde de gestion. Le bilan lui-meme (`bilan_valeur_risque()`) viendra
-dans une release suivante.
+solde de gestion. Le bilan lui-meme
+([`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md))
+viendra dans une release suivante.
 
 - **feat: classement des postes et solde de gestion avec et sans aide**
   (mission 172, spec 076 lot 1, T6/T17/T38). `R/vr_postes.R` (interne) :
@@ -193,7 +254,8 @@ dans une release suivante.
   pour `t1` ≥ 2026, l’erreur persiste jusqu’à la moyenne 2026
   (janvier 2027) et au raccord en base 2025 publié par l’Insee, jamais
   calculé ici. Tests : `test-valeur-risque-deflateur.R` (T18 côté
-  déflateur) ; la partie de T18 qui passe par `bilan_valeur_risque()`
+  déflateur) ; la partie de T18 qui passe par
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
   reste sautée.
 
 - **feat:
@@ -216,7 +278,8 @@ dans une release suivante.
   valeur n’est corrigee. Valide lui-meme, sans `frictionless` ni
   `sommieR`. Tests : `test-vr_contrat.R` (lecteur seul, exécuté), T14,
   T15, T29, T30 (verts) ; les parties de T24 et T25 qui passent par
-  `bilan_valeur_risque()` restent sautées.
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  restent sautées.
 
 - **Un dossier par methode dans `cache/layers`** (mission 188).
   `s2_dossier_methode(couches, methode, source, sous)` construit

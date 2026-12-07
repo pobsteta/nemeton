@@ -31,13 +31,13 @@ column missing), `..._type` (not numeric, diameter missing), `..._mode`
 (UGF surface, plot surface or weight not \> 0), `..._date` (more than
 one `date_inventaire`, or missing or not ISO), `..._volume` (negative
 volume), `..._tiges` (`nb_tiges` not an integer \>= 1, or not 1 in
-`plein`), `..._echantillon` (`id_placette` missing in `echantillon`
-mode: no plot can be counted). In `echantillon` mode a missing `poids`
-or `surface_placette_m2` is not an error but the warning
-`nemeton_vr_plan_inconnu`: without `poids` the result is indicative with
-equal weights; without `surface_placette_m2`, `Vc` will be `NA`. A
-volume `NA` (unknown) and an `essence` `NA` are accepted: the caller
-reports them.
+`plein`), `..._echantillon` (reserved, no longer raised). In
+`echantillon` mode a missing `id_placette` (no plot can be counted, `Vc`
+will be `NA`), `poids` or `surface_placette_m2` is not an error but the
+warning `nemeton_vr_plan_inconnu`: without `poids` the result is
+indicative with equal weights; without `surface_placette_m2`, `Vc` will
+be `NA`. A volume `NA` (unknown) and an `essence` `NA` are accepted: the
+caller reports them.
 
 ## Lifecycle
 

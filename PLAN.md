@@ -17742,7 +17742,9 @@ testeur) : 43 `test_that` couvrant T1 à T39 de la spec 076
 (`tests/testthat/test-valeur-risque-{bilan,contrat,prix,fourchette}.R`),
 jeux d’essai et `INTERFACE.md` dans
 `tests/testthat/fixtures/valeur_risque/`. Aucun fichier de `R/`. Tests
-sautés tant que `bilan_valeur_risque()` /
+sautés tant que
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+/
 [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
 n’existent pas ; contrôlés rouges contre des bouchons. Pour défaire :
 supprimer ces fichiers.
@@ -17772,8 +17774,9 @@ sinon `total` + avertissement (classe 25 du chene, 45 du chene, 35 du
 hetre, 20 du sapin tombent donc sur `total`) ; annee affichee d’un prix
 de vente = annee de `t1` ; `nemeton_vr_prix_absent` emis seulement quand
 un statut est connu (sinon `nemeton_vr_statut_absent` seul). A cabler
-par la mission du bilan : `bilan_valeur_risque()` appelle
-`.vr_statut_foret()` puis `.vr_grille_prix()`.
+par la mission du bilan :
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+appelle `.vr_statut_foret()` puis `.vr_grille_prix()`.
 
 **Journal** — *2026-12-06* (mission 172, branche `mission/172`) :
 `R/vr_postes.R` (interne) classe les postes du contrat (recettes de
@@ -17785,8 +17788,9 @@ T38). Choix tranches (prudents, reversibles) : replis = `autres_frais`
 `nemeton_vr_poste_de_repli`, conforme a INTERFACE.md ;
 `reboisement`/`tourisme_neuf` sans avertissement ; poste inconnu classe
 par son sens sans nouvel avertissement (le lecteur l a deja emis).
-Fonctions internes : `bilan_valeur_risque()` (autre mission) les
-appellera.
+Fonctions internes :
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+(autre mission) les appellera.
 
 **Journal** — *2026-12-06* (mission 191, branche `mission/191`) :
 [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
@@ -17821,8 +17825,9 @@ sans essence ni lot valorisee seulement si la grille n’a qu’un prix,
 sinon NA + `nemeton_vr_prix_absent` ; un seul flux sans volume ou sans
 prix rend l’avantage NA (jamais un total partiel) ; aucune ecriture
 `bois_delivres` : zeros. Les flux entrent deja filtres a la periode et
-deflates (a la charge de `bilan_valeur_risque()`). Pour defaire :
-supprimer `R/vr_affouage.R` et son test.
+deflates (a la charge de
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)).
+Pour defaire : supprimer `R/vr_affouage.R` et son test.
 
 **Journal** — *2026-12-06* (mission 173, reprise apres relecture) : prix
 d’une essence sans classe lu dans la grille reelle de la 170 (prix
@@ -17896,14 +17901,71 @@ filtres, la grille de `t1` (et `grille_t0` en euros de `t1`),
 supprimer `R/vr_variation.R` et son test.
 
 **Journal** — *2026-12-07* (mission 174, reprise apres relecture, entree
-corrective, ajout seul) : `bilan_valeur_risque()` releve de la mission
-**175** (la 176 est la fourchette) : l’entree precedente de la 174 qui
-dit « mission 176 » se lit « 175 ». B1 : un affouage non valorise
-(`valeur_sur_pied_eur` NA) rend des prelevements `NA` avec
-`nemeton_vr_prelevement_prix_absent`, jamais zero (C10). Decision de
-l’orchestrateur (delegation, reversible) : un lot vendu avant `t0` et
-exploite dans \]`t0`, `t1`\] compte en prelevement (sortie physique
-datee par `date_exploitation`) ; ce cas sort des « choix tranches » et
-la ligne « lot rattache a une vente hors periode : ecarte » ne vaut plus
-que pour un lot non exploite. Fenetre des ventes sans lot : fenetre
-glissante de deux ans avant `t1`. INTERFACE.md : amendement 29.
+corrective, ajout seul) :
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+releve de la mission **175** (la 176 est la fourchette) : l’entree
+precedente de la 174 qui dit « mission 176 » se lit « 175 ». B1 : un
+affouage non valorise (`valeur_sur_pied_eur` NA) rend des prelevements
+`NA` avec `nemeton_vr_prelevement_prix_absent`, jamais zero (C10).
+Decision de l’orchestrateur (delegation, reversible) : un lot vendu
+avant `t0` et exploite dans \]`t0`, `t1`\] compte en prelevement (sortie
+physique datee par `date_exploitation`) ; ce cas sort des « choix
+tranches » et la ligne « lot rattache a une vente hors periode : ecarte
+» ne vaut plus que pour un lot non exploite. Fenetre des ventes sans lot
+: fenetre glissante de deux ans avant `t1`. INTERFACE.md : amendement
+29.
+
+**Journal** — *2026-12-07* (mission 175, branche `mission/175`) :
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+exportee (`R/vr_bilan.R`, spec 076 par. 4.2 a 4.8 et 5, T1 a T6, T10,
+T11, T13, T17 a T21, T23, T26, T33 a T35, T38) : assemble lecteur du
+paquet, deflateur, grille de prix, capital, postes, affouage et
+variation du capital (`affouage`, `capital_t0`, `capital_t1` passes,
+flux deflates, `grille_t0` en euros de `t1`, amendement 29). Statuts,
+periode, UGF communes, taux proprietaire. Choix tranches (prudents,
+reversibles) : `capital$vc_t1_eur` = cloture corrigee des ventes non
+exploitees ; `flux_non_repartis_eur` = net recettes - depenses,
+avertissement `nemeton_vr_flux_non_reparti` des qu’un flux de foret
+existe ; `par_ugf$variation_capital_eur` = valeur brute hors retrait des
+ventes non exploitees ; sans vocation, taux `NA` ; `prix_t0` sans annee
+= annee de `t0` ; priorite des statuts `sans_second_inventaire` \>
+`sans_flux` \> `sans_flux_en_periode` \> `indicatif` \> `complet`.
+Mineurs de la 191 corriges : message `nemeton_vr_plan_inconnu` cite
+poids et surface quand les deux manquent ; l’avertissement ne sort
+qu’une fois par appel. `fourchette = NULL` (mission 176) ; les trois
+tests T27/T28 de `test-valeur-risque-fourchette.R` sont sautes jusqu’a
+`.vr_fourchette`. Point pour la 176 :
+[`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+exige `id_placette`, alors que T28 « plan inconnu » (INTERFACE) l’omet.
+Fixture de T35 (bornes) : repertoire temporaire lie au test, pas a
+l’aide. Pour defaire : retirer `R/vr_bilan.R`, l’export,
+`man/bilan_valeur_risque.Rd` et l’entree pkgdown.
+
+**Journal** — *2026-12-07* (mission 175, reprise apres relecture, entree
+corrective, ajout seul) : B1 un bilan `NA` n’est jamais `complet` :
+`indicatif` avec `indicatif_raisons` (`id_placette_absent`,
+`surface_placette_absente`, `poids_absent`, `moins_de_deux_placettes`,
+`bilan_non_calculable`). Decision de l’orchestrateur : `id_placette`
+absent en echantillon = plan inconnu (spec 4.8),
+[`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+avertit au lieu d’echouer, `Vc` `NA` ; INTERFACE amendement 30. B2 :
+saut `.vr_fourchette` retire de `test-valeur-risque-fourchette.R` ;
+assertions de statut vertes, **rouge attendu jusqu’a la 176** : T27
+lignes 37-40 (`f$vc_t0`, `diff(f$vc_t1)`, `diff(f$variation_capital)`,
+`mean(f$variation_capital)`), T28 ligne 47 (`connu$fourchette$vc_t1`) et
+T28 strate ligne 69 (`diff(r$fourchette$vc_t1)`). m1 : correction de la
+fixture T35 hors perimetre (defaut du fichier du testeur). m2 a m6 :
+message anglais, message `flux_hors_periode` sans second inventaire,
+`plan_inconnu` nomme t0/t1, grille de t0 non masquee
+(`nemeton_vr_prix_absent` si essence sans prix a t0), `@return`
+detaille. Pour defaire : revert du commit de reprise.
+
+**Journal** — *2026-12-07* (mission 176, branche `mission/176`, partie
+de `mission/175`) : fourchette d’echantillonnage du bilan
+(`R/vr_fourchette.R`, interne, spec 076 par. 4.8, T27, T28). Choix
+tranches (prudents, reversibles) : variance de la moyenne ponderee
+`sum(w^2 (y-m)^2)/(sum w)^2 * n/(n-1)` ; stratifie `sum W_h^2 v_h`, ddl
+`n - L` ; `strate` partiellement vide ignoree ; UGF et `t0`/`t1`
+independants, ddl de Welch-Satterthwaite ; intervalle centre sur les
+valeurs du bilan ; sans second inventaire, `vc_t1` seul. Pour defaire :
+revenir a `fourchette = NULL` dans `R/vr_bilan.R`.

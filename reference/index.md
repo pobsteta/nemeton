@@ -856,6 +856,8 @@ Frictionless Data Package)
   062)
 - [`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
   : Validate an inventory table (spec 076, section 7)
+- [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  : Value-and-risk balance sheet of a forest over a period
 
 ### Modeles de fondation et N5 (spec 064)
 

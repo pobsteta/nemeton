@@ -1,0 +1,165 @@
+# Value-and-risk balance sheet of a forest over a period
+
+Assembles the management balance of a forest between two inventories
+(spec 076, lot 1): recettes minus management expenses (flux package of
+contract 1.0, in euros of the year of `t1`) plus the change of the
+standing capital `Vc` between the two inventories, with and without
+subsidies. The capital change follows the SEEA asset-account structure
+(opening + growth - withdrawals - losses + revaluation = closing).
+Investments and the inhabitants' advantage of the firewood allocation
+(affouage) are returned apart, outside the balance.
+
+## Usage
+
+``` r
+bilan_valeur_risque(
+  inventaire_t1,
+  inventaire_t0 = NULL,
+  flux = NULL,
+  date_calcul = NULL,
+  prix = NULL,
+  prix_t0 = NULL,
+  deflateur = NULL,
+  taux_proprietaire = NULL,
+  statut_foret = NULL
+)
+```
+
+## Arguments
+
+- inventaire_t1:
+
+  Data frame, inventory of `t1` (spec 076 section 7). With no
+  `inventaire_t0` it is the only inventory.
+
+- inventaire_t0:
+
+  Data frame of the inventory of `t0`, or `NULL`.
+
+- flux:
+
+  Path of a flux package (directory or `.zip`, see
+  [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)),
+  the list it returns, or `NULL` (capital view only).
+
+- date_calcul:
+
+  Date of `t1` when there is no second inventory (ignored otherwise).
+  Defaults to the inventory date.
+
+- prix:
+
+  Data frame `essence`, `prix_eur_m3`, optional `annee_prix` and
+  `classe_diametre_cm`: free price input, which always wins.
+
+- prix_t0:
+
+  Same, a price grid dated `t0` (default year: that of `t0`); without it
+  the revaluation is `NA`.
+
+- deflateur:
+
+  Data frame `annee`, `indice`, `serie_id`, `source`; default the INSEE
+  CPI.
+
+- taux_proprietaire:
+
+  Owner rate, a proportion per year in `[0, 0.20]`.
+
+- statut_foret:
+
+  `"privee"` or `"publique"`; wins over the descriptor.
+
+## Value
+
+A list: `statut`, `periode` (`t0`, `t1`, `duree_ans`), `bilan`,
+`solde_tresorerie_eur`, `capital`, `comptes_actifs`, `fourchette` (95 %
+sampling interval `c(low, high)` of `vc_t0`, `vc_t1`,
+`variation_capital` and `bilan_sans_aide`; `NULL` when both inventories
+are full or the sampling plan is unknown), `prix`, `taux`, `deflateur`,
+`ugf_exclues`, `flux_non_repartis_eur`, `ventes_sans_lot_recentes`,
+`par_ugf`, `indicatif_raisons` (reasons of an `indicatif` status:
+`id_placette_absent`, `surface_placette_absente`, `poids_absent`,
+`moins_de_deux_placettes`, `fourchette_non_calculable`,
+`ventes_sans_lot_recentes`, `bilan_non_calculable`; a `NA` balance is
+never `complet`) and `lots_non_exploites`. Contents:
+
+- `bilan`: `recettes_gestion_eur`, `depenses_gestion_eur`,
+  `subventions_eur`, `solde_gestion_sans_aide_eur`,
+  `solde_gestion_avec_aide_eur`, `variation_capital_eur`,
+  `bilan_sans_aide_eur`, `bilan_avec_aide_eur`, their `_ha_an` versions
+  (per hectare and year), `investissements_durables_eur` and
+  `avantage_habitants_eur` (both outside the balance) and
+  `depenses_par_ligne` (`travaux`, `gestion`, `impots`, `assurances`,
+  `autres`). All in euros of the year of `t1`; `NA` when not computable.
+
+- `capital`: `vc_t0_eur`, `vc_t1_eur` (closing value, corrected for
+  stand sales not yet harvested at `t1`), `vc_partiel_eur`,
+  `essences_sans_prix`, `surface_ha` (UGF present in both inventories)
+  and `par_classe`.
+
+- `comptes_actifs`: `ouverture`, `croissance` (residual, contains the
+  losses), `prelevements`, `pertes` (`NA` in lot 1), `reevaluation`
+  (`NA` without `prix_t0`) and `cloture`, with opening + growth -
+  withdrawals - losses + revaluation = closing.
+
+- `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
+  withdrawal of unharvested sales) and `flux_eur` (net recettes minus
+  expenses of the flux attached to the UGF).
+
+## Details
+
+Period: a flux counts when `t0 < date_evenement <= t1`; `t1 <= t0` is
+the error `nemeton_vr_periode_invalide`. Surface `S` is the surface of
+the UGF present in **both** inventories; a UGF on one side only is
+listed in `ugf_exclues`, excluded together with its flux (warning
+`nemeton_vr_surface_changee`); forest-level flux (no UGF) are kept, not
+distributed (warning `nemeton_vr_flux_non_reparti`;
+`flux_non_repartis_eur` is their net amount, recettes minus expenses).
+
+`statut` is, in this order: `sans_second_inventaire` (balance `NA`; the
+capital `Vc_t1` and `solde_tresorerie_eur`, the net of the flux between
+the inventory date, excluded, and `date_calcul`, included, are returned,
+never called a balance), `sans_flux` (`flux = NULL`: capital view only),
+`sans_flux_en_periode` (warning `nemeton_vr_flux_hors_periode`; balance
+on zero flux), `indicatif` (sampling plan unknown, or a stand sale
+without lot in the two years before `t1`; reasons in
+`indicatif_raisons`) or `complet`.
+
+Owner rate: `taux_proprietaire` (a proportion per year in `[0, 0.20]`,
+else `nemeton_vr_taux_invalide`) replaces the `taux_exige` of every
+UGF's vocation; the rate used and its source (`vocation`,
+`proprietaire`) are returned. The balance does not depend on it. The
+vocation is read from the optional `vocation` column of the inventory;
+without it the rate is `NA`.
+
+The deflator defaults to the INSEE CPI series of
+[`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md);
+`deflateur$annee_base_indice` is `NA` for a caller's series with no year
+at 100 (the label `base_libelle` says so). The inventory tables are
+checked by
+[`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md).
+The warning `nemeton_vr_plan_inconnu` is raised once per call.
+
+## Lifecycle
+
+Experimental (spec 076, lot 1).
+
+## Examples
+
+``` r
+inv <- function(date, n) {
+  data.frame(id_ugf = "U1", surface_ugf_ha = 10, date_inventaire = date,
+             mode_inventaire = "plein", essence = "CHSE", diametre_cm = 40,
+             volume_m3 = 1, nb_tiges = 1L)[rep(1, n), ]
+}
+prix <- data.frame(essence = "CHSE", prix_eur_m3 = 80, annee_prix = 2025L)
+defl <- data.frame(annee = 2015:2026, indice = 100, serie_id = "demo", source = "demo")
+r <- bilan_valeur_risque(inv("2025-01-01", 500), inv("2020-01-01", 400),
+                         prix = prix, deflateur = defl)
+#> Warning: Prix moyen applique a toutes les classes de diametre : CHSE.
+r$statut
+#> [1] "sans_flux"
+r$capital$vc_t1_eur
+#> [1] 40000
+```

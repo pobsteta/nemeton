@@ -160,9 +160,8 @@ UGF), <code>..._surface</code> (UGF surface, plot surface or weight not &gt; 0),
 <code>..._date</code> (more than one <code>date_inventaire</code>, or missing or not
 ISO), <code>..._volume</code> (negative volume), <code>..._tiges</code>
 (<code>nb_tiges</code> not an integer &gt;= 1, or not 1 in <code>plein</code>),
-<code>..._echantillon</code> (<code>id_placette</code> missing in <code>echantillon</code>
-mode: no plot can be counted). In <code>echantillon</code> mode a missing
-<code>poids</code> or <code>surface_placette_m2</code> is not an error but the warning
+<code>..._echantillon</code> (reserved, no longer raised). In <code>echantillon</code> mode a missing
+<code>id_placette</code> (no plot can be counted, <code>Vc</code> will be <code>NA</code>), <code>poids</code> or <code>surface_placette_m2</code> is not an error but the warning
 <code>nemeton_vr_plan_inconnu</code>: without <code>poids</code> the result is
 indicative with equal weights; without <code>surface_placette_m2</code>, <code>Vc</code>
 will be <code>NA</code>. A volume <code>NA</code> (unknown) and an <code>essence</code> <code>NA</code> are
