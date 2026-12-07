@@ -2,6 +2,31 @@
 
 ## nemeton 2026.12.5.9000 (development)
 
+- **feat: variation du capital en comptes d’actifs SEEA (interne)**
+  (mission 174, spec 076 lot 1, par. 4.4 et 4.7, T13, T21, T33, T35).
+  `R/vr_variation.R` : `.vr_variation_capital()` rend les termes du
+  compte, en euros de `t1` : ouverture (`Vc_t0`), prelevements (lots
+  exploites dans la periode, lots vendus sur pied et non exploites a
+  `t1`, valeur sur pied de l’affouage), pertes (`NA` au lot 1, contenues
+  dans la croissance), reevaluation (`Vc_t1` a la grille de `t1` moins a
+  la grille de `t0` ; `NA` sans grille de `t0`), cloture, et la
+  croissance residuelle ; `variation_capital = cloture - ouverture`,
+  hors reevaluation ; l’identite
+  `ouverture + croissance - prelevements - pertes + reevaluation = cloture`
+  tient a 1e-9. Vente sur pied non exploitee a `t1` : le lot est retire
+  du capital et compte en prelevement, retrait plafonne au volume de
+  l’essence present a `t1` (`nemeton_vr_vente_non_exploitee_excedent`).
+  Vente sans lot : supposee exploitee avant `t1`, aucun retrait ; dans
+  la fenetre glissante de deux ans avant `t1` elle est listee
+  (`ventes_sans_lot_recentes`) et `indicatif_ventes_sans_lot` vaut
+  `TRUE` (valeur provisoire de Pascal). Un lot vendu avant `t0` et
+  exploite dans \]`t0`, `t1`\] compte en prelevement (sortie physique
+  datee par `date_exploitation`). Essence sans prix : variation `NA`,
+  jamais zero ; lot ou affouage non valorise : prelevements `NA` +
+  `nemeton_vr_prelevement_prix_absent`. Fonction interne, aucun export ;
+  `bilan_valeur_risque()` (mission 175) l’appellera. Tests :
+  `test-valeur-risque-variation.R`.
+
 - **feat: affouage, taxe en recette et avantage aux habitants a part**
   (mission 173, spec 076 lot 1, par. 4.5, T34). `R/vr_affouage.R`
   (interne) : `.vr_affouage()` rend la taxe encaissee (poste
