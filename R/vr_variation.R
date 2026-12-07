@@ -1,9 +1,9 @@
 # Variation du capital en comptes d'actifs SEEA (spec 076 par. 4.4 et 4.7, mission 174,
-# T13, T21, T33, T35). Fonction interne : bilan_valeur_risque() (mission 176) l'appellera.
+# T13, T21, T33, T35). Fonction interne : bilan_valeur_risque() (mission 175) l'appellera.
 # Compte, en euros de t1 :
 #   ouverture + croissance - prelevements - pertes + reevaluation = cloture
 # Aucun prix n'est invente : un volume sans prix rend NA, jamais zero.
-# Fenetre des ventes sans lot : deux ans civils (valeur provisoire
+# Fenetre des ventes sans lot : fenetre glissante de deux ans avant t1 (valeur provisoire
 # de Pascal, spec 4.7), ouverte a gauche, fermee a droite.
 
 .vr_variation_fenetre_ventes_ans <- 2L
@@ -91,10 +91,12 @@
     en_periode <- liee & !is.na(poste)
     affouage_lot <- en_periode & poste == "bois_delivres"
     exploite <- !is.na(l$date_exploitation) & l$date_exploitation <= t1
-    # exploite avant t0 : le bois a quitte le capital avant la periode
-    avant_t0 <- exploite & l$date_exploitation <= t0
-    garde <- !affouage_lot & !avant_t0 &
-      ((en_periode) | (!liee & exploite))
+    # un prelevement est une sortie physique, datee par date_exploitation : un lot exploite dans
+    # ]t0, t1] compte meme si sa vente est anterieure a t0 (le bois etait sur pied a t0) ; exploite
+    # avant t0, il a quitte le capital avant la periode. Un lot non exploite ne compte que s'il est
+    # rattache a une vente de la periode (retrait du capital, par. 4.7).
+    exploite_periode <- exploite & l$date_exploitation > t0
+    garde <- !affouage_lot & (exploite_periode | (!exploite & en_periode))
     l <- l[garde, , drop = FALSE]
     l$exploite <- !is.na(l$date_exploitation) & l$date_exploitation <= t1
     # un lot non exploite sans vente en periode reste sur pied : il n'est pas un prelevement
@@ -137,12 +139,14 @@
   if (!is.null(affouage)) {
     if (is.na(affouage$valeur_sur_pied_eur)) {
       aff_non_valorise <- TRUE
+      rlang::warn(paste("Affouage : volume delivre ou prix absent, prelevements non valorises",
+                        "(NA, jamais zero)."), class = "nemeton_vr_prelevement_prix_absent")
     } else {
       aff <- affouage$valeur_sur_pied_eur
     }
   }
 
-  prelevements <- if (anyNA(c(val$valeur, retrait))) NA_real_ else sum(val$valeur) + retrait + aff
+  prelevements <- if (anyNA(c(val$valeur, retrait)) || aff_non_valorise) NA_real_ else sum(val$valeur) + retrait + aff
   ouverture <- cap0$vc_eur
   cloture_brute <- cap1$vc_eur
   cloture <- cloture_brute - retrait   # NA si essence sans prix ou lot sans prix

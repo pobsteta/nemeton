@@ -110,6 +110,21 @@ test_that("lot exploite avant t0 : pas un prelevement ; lot sans vente exploite 
   expect_equal(r2$prelevements, 50 * 80, tolerance = 1e-9)
 })
 
+test_that("lot vendu avant t0 et exploite dans ]t0, t1] : compte en prelevement (sortie physique datee)", {
+  f <- fl(ID1, "2019-06-01")   # vente avant t0 : hors flux de la periode
+  r <- calcul(f, lot("L1", volume = 100, id_flux = ID1, exploite = TRUE, date_exploitation = "2022-06-01"))
+  expect_equal(r$prelevements, 100 * 80, tolerance = 1e-9)
+  expect_equal(r$cloture, 96000, tolerance = 1e-9)
+  # identite du compte
+  expect_equal(r$ouverture + r$croissance - r$prelevements + 0, r$cloture, tolerance = 1e-9)
+  # exploite le jour de t0 (exclu) : hors periode
+  e <- calcul(f, lot("L1", volume = 100, id_flux = ID1, exploite = TRUE, date_exploitation = "2020-01-01"))
+  expect_equal(e$prelevements, 0)
+  # vendu avant t0 et non exploite a t1 : reste sur pied, pas de retrait
+  n <- calcul(f, lot("L1", volume = 100, id_flux = ID1, exploite = FALSE))
+  expect_equal(n$cloture, 96000, tolerance = 1e-9)
+})
+
 test_that("T35 : vente sans lot a plus de deux ans de t1 : aucun retrait, pas indicatif", {
   r <- calcul(fl(ID1, "2022-06-01"))
   expect_false(r$indicatif_ventes_sans_lot)
@@ -142,8 +157,12 @@ test_that("affouage : la valeur sur pied delivree entre dans les prelevements, s
   r <- calcul(affouage = aff)
   expect_equal(r$prelevements, 4000, tolerance = 1e-9)
   expect_equal(r$variation_capital, 16000, tolerance = 1e-9)
-  s <- calcul(affouage = list(valeur_sur_pied_eur = NA_real_))
+  expect_warning(s <- calcul(affouage = list(valeur_sur_pied_eur = NA_real_)),
+                 class = "nemeton_vr_prelevement_prix_absent")
   expect_true(s$affouage_non_valorise)
+  expect_true(is.na(s$prelevements))   # jamais zero (C10)
+  expect_true(is.na(s$croissance))
+  expect_equal(s$variation_capital, 16000, tolerance = 1e-9)
   # un lot rattache a l'ecriture d'affouage n'est pas compte deux fois
   f <- fl(ID1, "2023-02-01", poste = "bois_delivres", montant = 1000, q = 50)
   d <- calcul(f, lot("L1", volume = 50, id_flux = ID1), affouage = aff)
