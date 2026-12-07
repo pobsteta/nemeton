@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.6.9000 (development)
+
 ## nemeton 2026.12.6 (2026-12-07)
 
 Resume : premier lot du bilan « Valeur & risque » (spec 076, lot 1), de
