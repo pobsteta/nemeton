@@ -68,3 +68,23 @@ test_that("T28 : strate donnee -> variance stratifiee (Cochran 1977, chap. 5)", 
   expect_equal(r$capital$vc_t1_eur, 110 * 20 * 80, tolerance = 1e-9)
   expect_equal(diff(r$fourchette$vc_t1) / 2, attendu, tolerance = 1e-6)
 })
+
+test_that("T28 (mission 176) : strate a une seule placette -> pas de fourchette ; poids inegaux ; un seul inventaire", {
+  skip_si_absent("bilan_valeur_risque")
+  # strate B reduite a une placette : variance de strate inestimable
+  strat <- vr_inv_echantillon(VR_T1, strate = c("A", "A", "A", "B"))
+  expect_null(vr_calcul(un_flux(), t0_plein_u2(), strat)$fourchette)
+  # poids inegaux : la demi-largeur reste finie, positive, et centree sur Vc
+  ine <- vr_inv_echantillon(VR_T1)
+  ine$poids <- c(2, 4, 6, 8)
+  f <- vr_calcul(un_flux(), t0_plein_u2(), ine)$fourchette
+  expect_true(diff(f$vc_t1) > 0)
+  expect_equal(mean(f$vc_t1), vr_calcul(un_flux(), t0_plein_u2(), ine)$capital$vc_t1_eur, tolerance = 1e-9)
+  # sans second inventaire : vc_t1 seul
+  seul <- vr_calcul(NULL, t0 = NULL, t1 = vr_inv_echantillon(VR_T1))$fourchette
+  expect_equal(diff(seul$vc_t1) / 2, demi_largeur_vc, tolerance = 1e-9)
+  expect_true(all(is.na(seul$vc_t0)))
+  # t0 et t1 echantillonnes : variances sommees (independance, choix C9)
+  deux <- vr_calcul(un_flux(), vr_inv_echantillon(VR_T0), vr_inv_echantillon(VR_T1))$fourchette
+  expect_equal(diff(deux$variation_capital) / 2, qt(0.975, 6) * sqrt(2 * (s2 / n)) * 20 * 80, tolerance = 1e-9)
+})

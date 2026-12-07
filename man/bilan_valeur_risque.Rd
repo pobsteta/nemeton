@@ -44,7 +44,9 @@ the INSEE CPI.}
 \value{
 A list: \code{statut}, \code{periode} (\code{t0}, \code{t1}, \code{duree_ans}), \code{bilan},
 \code{solde_tresorerie_eur}, \code{capital}, \code{comptes_actifs}, \code{fourchette}
-(\code{NULL}, sampling interval not computed here), \code{prix}, \code{taux},
+(95 \% sampling interval \code{c(low, high)} of \code{vc_t0}, \code{vc_t1},
+\code{variation_capital} and \code{bilan_sans_aide}; \code{NULL} when both inventories are
+full or the sampling plan is unknown), \code{prix}, \code{taux},
 \code{deflateur}, \code{ugf_exclues}, \code{flux_non_repartis_eur},
 \code{ventes_sans_lot_recentes}, \code{par_ugf}, \code{indicatif_raisons} (reasons of
 an \code{indicatif} status: \code{id_placette_absent}, \code{surface_placette_absente},

@@ -139,7 +139,9 @@
 #'
 #' @return A list: `statut`, `periode` (`t0`, `t1`, `duree_ans`), `bilan`,
 #'   `solde_tresorerie_eur`, `capital`, `comptes_actifs`, `fourchette`
-#'   (`NULL`, sampling interval not computed here), `prix`, `taux`,
+#'   (95 % sampling interval `c(low, high)` of `vc_t0`, `vc_t1`,
+#'   `variation_capital` and `bilan_sans_aide`; `NULL` when both inventories are
+#'   full or the sampling plan is unknown), `prix`, `taux`,
 #'   `deflateur`, `ugf_exclues`, `flux_non_repartis_eur`,
 #'   `ventes_sans_lot_recentes`, `par_ugf`, `indicatif_raisons` (reasons of
 #'   an `indicatif` status: `id_placette_absent`, `surface_placette_absente`,
@@ -388,7 +390,13 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
       surface_ha = surface,
       par_classe = rbind(cap0$par_classe, cap1$par_classe)),
     comptes_actifs = comptes,
-    fourchette = NULL,
+    fourchette = if (deux) {
+      .vr_fourchette(inv0, inv1, grille, cap0, cap1,
+                     list(vc_t0 = cap0$vc_eur, vc_t1 = var$cloture,
+                          variation_capital = vc_var, bilan_sans_aide = sans_aide))
+    } else {
+      .vr_fourchette(NULL, inv1, grille, NULL, cap1, list(vc_t1 = cap1$vc_eur))
+    },
     prix = grille$prix,
     taux = .vr_taux(taux_p, inv1, communes),
     deflateur = info_defl,
