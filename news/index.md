@@ -1,6 +1,16 @@
 # Changelog
 
-## nemeton 2026.12.6.9000 (development)
+## nemeton 2026.12.7 (2026-12-07)
+
+Resume : deux suites du lot 1 et du suivi sanitaire.
+[`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
+accepte `campagne_t0` et `campagne_t1` pour choisir les campagnes
+d’inventaire du bilan Valeur & risque (par defaut, inchange : la
+derniere et celle d’avant) ; une campagne inconnue leve une erreur
+classee qui liste les campagnes disponibles (mission 200). FORDEAD et
+RECONFORT lisent, sans `run_id`, le run le plus recent de la zone toutes
+sources Sentinel-2 confondues, et l’etiquette `lecture`/`repli` dit la
+source reellement lue (mission 199).
 
 - **fix: FORDEAD et RECONFORT lisent le run le plus recent de la zone,
   toutes sources confondues** (mission 199, brief du 2026-12-06). Dans
