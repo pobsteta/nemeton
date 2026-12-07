@@ -267,7 +267,10 @@ test_that("T35 : vente sans lot, a plus ou a moins de deux ans de t1", {
 
 test_that("T35 : bornes exactes de la fenetre de deux ans (t1 - 2 ans < date <= t1)", {
   skip_si_absent("bilan_valeur_risque")
-  vente_le <- function(d) vr_paquet(vr_recette("bois_sur_pied", d, 8000, quantite = 100, unite = "m3"))
+  # le repertoire temporaire vit avec le test, pas avec la fonction d'aide (sinon supprime a sa sortie)
+  env_test <- environment()
+  vente_le <- function(d) vr_paquet(vr_recette("bois_sur_pied", d, 8000, quantite = 100, unite = "m3"),
+                                    env = env_test)
   expect_identical(vr_calcul(vente_le("2023-01-01"))$statut, "complet")     # = t1 - 2 ans : hors fenetre
   expect_identical(vr_calcul(vente_le("2023-01-02"))$statut, "indicatif")   # juste dans la fenetre
   expect_identical(vr_calcul(vente_le("2025-01-01"))$statut, "indicatif")   # = t1 : inclus

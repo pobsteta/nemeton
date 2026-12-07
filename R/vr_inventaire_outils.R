@@ -212,10 +212,12 @@ valider_inventaire_vr <- function(inventaire) {
     }
     # Plan incomplet : avertissement, jamais d'erreur (alignee sur la mission 171).
     if (anyNA(inv$poids[ech]) || anyNA(inv$surface_placette_m2[ech])) {
-      .vr_avertir("nemeton_vr_plan_inconnu", paste0(
-        "Incomplete sampling plan (",
-        if (anyNA(inv$surface_placette_m2[ech])) "`surface_placette_m2` missing: Vc will be NA" else
-          "`poids` missing: equal weights, indicative result", ")."))
+      # le message cite tout ce qui manque (surface et poids ensemble si les deux manquent)
+      manques <- c(
+        if (anyNA(inv$surface_placette_m2[ech])) "`surface_placette_m2` missing: Vc will be NA",
+        if (anyNA(inv$poids[ech])) "`poids` missing: equal weights, indicative result")
+      .vr_avertir("nemeton_vr_plan_inconnu",
+                  paste0("Incomplete sampling plan (", paste(manques, collapse = "; "), ")."))
     }
   }
   inv$nb_tiges <- as.integer(inv$nb_tiges)

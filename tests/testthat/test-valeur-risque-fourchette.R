@@ -30,7 +30,7 @@ test_that("T12 : plein a l'arbre, echantillon a la classe, memes classes a l'aff
 })
 
 test_that("T27 : t0 en plein, t1 echantillonne -> variance de t0 nulle, fourchette de t1 seule", {
-  skip_si_absent("bilan_valeur_risque")
+  skip_si_absent("bilan_valeur_risque", ".vr_fourchette")   # fourchette : mission 176
   r <- vr_calcul(un_flux(), t0_plein_u2(), vr_inv_echantillon(VR_T1))
   expect_equal(r$capital$vc_t1_eur, vc_echantillon, tolerance = 1e-9)
   f <- r$fourchette
@@ -41,7 +41,7 @@ test_that("T27 : t0 en plein, t1 echantillonne -> variance de t0 nulle, fourchet
 })
 
 test_that("T28 : plan connu -> intervalle de Student ; plan inconnu ou n < 2 -> indicatif sans intervalle", {
-  skip_si_absent("bilan_valeur_risque")
+  skip_si_absent("bilan_valeur_risque", ".vr_fourchette")   # fourchette : mission 176
   connu <- vr_calcul(un_flux(), t0_plein_u2(), vr_inv_echantillon(VR_T1))
   expect_identical(connu$statut, "complet")
   expect_equal(connu$fourchette$vc_t1, vc_echantillon + c(-1, 1) * demi_largeur_vc, tolerance = 1e-9)
@@ -57,7 +57,7 @@ test_that("T28 : plan connu -> intervalle de Student ; plan inconnu ou n < 2 -> 
 })
 
 test_that("T28 : strate donnee -> variance stratifiee (Cochran 1977, chap. 5)", {
-  skip_si_absent("bilan_valeur_risque")
+  skip_si_absent("bilan_valeur_risque", ".vr_fourchette")   # fourchette : mission 176
   # deux strates de 2 placettes, poids = 5 ha chacune : 8,10 m3 (A) et 12,14 m3 (B)
   strat <- vr_inv_echantillon(VR_T1, strate = c("A", "A", "B", "B"))
   r <- vr_calcul(un_flux(), t0_plein_u2(), strat)
