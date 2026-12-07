@@ -1,4 +1,4 @@
-# Contrat d'échange des flux — `sommieR` → `nemeton` (version 1.0, révision 6)
+# Contrat d'échange des flux — `sommieR` → `nemeton` (version 1.0, révision 7)
 
 * **Spec** : 076 (`spec.md`), décision 3 de Pascal (2026-12-05). Brouillon, à valider avec la spec.
 * **Principe** : `sommieR` **exporte**, `nemeton` **lit**. Le contrat est un paquet de fichiers, pas une API : `nemeton` ne dépend pas de `sommieR` (ni `Imports`, ni `Suggests`, ni appel) ; `sommieR` exporte sans `nemeton` ; tout autre producteur peut fournir le même paquet.
@@ -32,7 +32,7 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 | `monnaie` | `"EUR"` | obligatoire, seule valeur acceptée en 1.0 |
 | `regime_tva` | `ht` / `ttc` / `inconnu` | **déclaré par forêt** dans `sommieR`, `inconnu` par défaut ; `inconnu` → avertissement `nemeton_vr_tva_inconnue` (les montants d'un propriétaire assujetti et d'un non-assujetti ne sont pas comparables). Référence : BOFiP, BOI-TVA-SECT-80 (régime des exploitations forestières) — **citée d'après la critique du contradicteur, non relue hors ligne**, à vérifier à la rédaction du code |
 | `statut_foret` | `privee` / `publique` | lu quand il y a un sommier ; le paramètre explicite de l'appel l'emporte s'il est donné (spec § 6) |
-| `ugf_sans_lien` | liste (facultative) | unités non reliées au projet (sommieR 2026.12.3). Les éléments sont rendus tels que le producteur les liste (texte, ou objet portant `id_ugf`) ; pour une unité reliée plus tard, `id_ugf` est **le numéro d'affichage, pas le `ug_id`** (son sens ne change pas, § 5). Clé absente ou liste vide : rien. Liste non vide : avertissement `nemeton_vr_contrat_ugf_sans_lien` ; le lecteur rend la liste dans `ugf_sans_lien` |
+| `ugf_sans_lien` | liste de `ug_uuid` (facultative) | unités du sommier non reliées au projet (sommieR 2026.12.3). Les éléments sont des **`ug_uuid`** (pas des `id_ugf`). Clé absente ou liste vide : rien. Liste non vide : avertissement `nemeton_vr_contrat_ugf_sans_lien`, qui nomme les `ug_uuid` et, quand `correspondance_ugf.csv` les connaît, les `id_ugf` correspondants (numéro d'affichage, pas le `ug_id` ; le sens de `id_ugf` ne change pas, § 5) ; le lecteur rend la liste dans `ugf_sans_lien` |
 
 ## 3. Table `flux.csv` (une ligne = une entrée du registre 7)
 
@@ -131,6 +131,8 @@ id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,re
 ```
 
 ## Journal des versions
+
+* **1.0, révision 7 (2026-12-07)** : correction documentaire de la révision 6 (mission 205, reprise). Les éléments de `contrat.ugf_sans_lien` sont des `ug_uuid`, pas des `id_ugf` ; l'avertissement les nomme et ajoute les `id_ugf` de `correspondance_ugf`. Aucun champ de table, aucune erreur ni aucun sens existant ne change ; version mineure inchangée (1.0).
 
 * **1.0, révision 6 (2026-12-07)** : révision documentaire (mission 205). Décrit la clé facultative `contrat.ugf_sans_lien` (§ 2) et l'avertissement `nemeton_vr_contrat_ugf_sans_lien`. Aucun champ de table, aucune erreur ni aucun sens existant ne change ; version mineure inchangée (1.0).
 

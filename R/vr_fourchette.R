@@ -11,8 +11,8 @@
 #   `strate` partiellement vide : ignoree (echantillon simple, choix prudent et reversible) ;
 # * UGF independantes : variances sommees, ddl de Welch-Satterthwaite ;
 # * t0 et t1 independants (choix C9) : variances sommees, meme ddl combine ;
-#   SAUF placettes communes aux deux dates : variation sur les ecarts apparies (amendement 42,
-#   mission 205), voir .vr_fourchette_appariee().
+#   SAUF si TOUTES les placettes sont les memes aux deux dates, dans chaque UGF : variation sur
+#   les ecarts apparies (amendement 45, mission 205), voir .vr_fourchette_appariee().
 
 # Cle essence | classe, comme dans .vr_capital().
 .vr_fourchette_cle <- function(e, c) {
@@ -38,6 +38,9 @@
                               .vr_fourchette_cle(prix$essence, prix$classe_diametre_cm))]
   plan$val_ha <- plan$vol_ha * p
   plan$strate <- if ("strate" %in% names(inv)) as.character(inv$strate[plan$ligne]) else NA_character_
+  # coordonnees facultatives des placettes (metres, CRS projete) : controle de deplacement
+  plan$cx <- if ("x_placette" %in% names(inv)) as.numeric(inv$x_placette[plan$ligne]) else NA_real_
+  plan$cy <- if ("y_placette" %in% names(inv)) as.numeric(inv$y_placette[plan$ligne]) else NA_real_
   res <- list()
   for (u in unique(plan$id_ugf)) {
     k <- plan[plan$id_ugf == u, , drop = FALSE]
@@ -49,6 +52,8 @@
       y = vapply(pl, function(x) sum(k$val_ha[k$id_placette == x]), numeric(1)),
       w = vapply(pl, function(x) k$poids[k$id_placette == x][1], numeric(1)),
       s = vapply(pl, function(x) k$strate[k$id_placette == x][1], character(1)),
+      cx = vapply(pl, function(x) k$cx[k$id_placette == x][1], numeric(1)),
+      cy = vapply(pl, function(x) k$cy[k$id_placette == x][1], numeric(1)),
       surf = as.numeric(inv$surface_ugf_ha[plan$ligne[plan$id_ugf == u]][1]),
       stringsAsFactors = FALSE)
   }
@@ -94,17 +99,19 @@
   list(possible = TRUE, composantes = comp, echantillon = TRUE)
 }
 
-# Nombre minimal de placettes communes aux deux dates, par UGF, pour calculer la fourchette de la
-# variation sur les ecarts apparies. VALEUR PROVISOIRE (mission 205) : elle gele au prochain essai
-# sur une vraie foret a deux campagnes. Au-dessous, calcul independant (amendement 31).
-.vr_fourchette_seuil_placettes_communes <- 5L
+# Deplacement maximal (m) d'une placette « commune » entre deux campagnes, au-dela duquel elle n'est
+# plus tenue pour la meme. VALEUR PROVISOIRE (mission 205) : elle gele au prochain essai sur une
+# vraie foret a deux campagnes.
+.vr_fourchette_deplacement_max_m <- 30
 
 # Fourchette appariee de la variation (mission 205, amendement a la methode de l'amendement 31).
-# Quand les deux inventaires sont echantillonnes et que chaque UGF a au moins le seuil de placettes
-# communes (meme id_placette), la variance se calcule sur les ecarts y1 - y0 des placettes communes
-# (poids et strate de t1), au lieu de sommer deux variances independantes. Rend
-# list(composantes, methode) ou NULL (retour au calcul independant). methode = "appariee" si les
-# placettes sont les memes aux deux dates, "appariee_partielle" si une partie seulement.
+# Seulement si TOUTES les placettes sont les memes aux deux dates (meme jeu d'`id_placette`), dans
+# chaque UGF : la variance se calcule sur les ecarts y1 - y0 (poids et strate de t1), au lieu de
+# sommer deux variances independantes. Sinon, calcul independant. L'appariement suppose un
+# `id_placette` stable d'une campagne a l'autre. Si les colonnes facultatives `x_placette` et
+# `y_placette` (metres) existent aux deux dates et qu'une placette commune s'est deplacee de plus de
+# .vr_fourchette_deplacement_max_m, avertissement `nemeton_vr_placette_deplacee` et retour au calcul
+# independant. Rend list(composantes, methode = "appariee") ou NULL.
 .vr_fourchette_appariee <- function(inv0, inv1, grille, cap0, cap1) {
   if (is.null(inv0)) return(NULL)
   inv0 <- as.data.frame(inv0, stringsAsFactors = FALSE)
@@ -115,21 +122,25 @@
   p0 <- .vr_fourchette_placettes(inv0, grille, cap0)
   p1 <- .vr_fourchette_placettes(inv1, grille, cap1)
   if (is.null(p0) || is.null(p1) || !setequal(names(p0), names(p1))) return(NULL)
+  if (!all(vapply(names(p1), function(u) setequal(p0[[u]]$id, p1[[u]]$id), logical(1)))) return(NULL)
   comp <- list()
-  identiques <- TRUE
+  deplacees <- character()
   for (u in names(p1)) {
     a <- p0[[u]]
     b <- p1[[u]]
-    commun <- intersect(a$id, b$id)
-    if (length(commun) < .vr_fourchette_seuil_placettes_communes) return(NULL)
-    identiques <- identiques && setequal(a$id, b$id)
-    ib <- match(commun, b$id)
-    d <- b$y[ib] - a$y[match(commun, a$id)]
-    cp <- .vr_fourchette_composante(d, b$w[ib], b$s[ib], b$surf[1L])
-    if (is.null(cp)) return(NULL)
-    comp[[length(comp) + 1L]] <- cp
+    ia <- match(b$id, a$id)
+    dist <- sqrt((b$cx - a$cx[ia])^2 + (b$cy - a$cy[ia])^2)
+    deplacees <- c(deplacees, b$id[!is.na(dist) & dist > .vr_fourchette_deplacement_max_m])
+    comp[[length(comp) + 1L]] <- .vr_fourchette_composante(b$y - a$y[ia], b$w, b$s, b$surf[1L])
   }
-  list(composantes = comp, methode = if (identiques) "appariee" else "appariee_partielle")
+  if (length(deplacees)) {
+    rlang::warn(sprintf("Plot(s) moved by more than %g m between the two inventories, independent interval kept: %s.",
+                        .vr_fourchette_deplacement_max_m, paste(sort(unique(deplacees)), collapse = ", ")),
+                class = "nemeton_vr_placette_deplacee")
+    return(NULL)
+  }
+  if (any(vapply(comp, is.null, logical(1)))) return(NULL)
+  list(composantes = comp, methode = "appariee")
 }
 
 # Demi-largeur a 95 % : Student, ddl de Welch-Satterthwaite sur les composantes retenues.
@@ -147,7 +158,7 @@
 # (valeurs centrales du bilan). Rend NULL si aucun inventaire n'est echantillonne ou si le plan
 # d'un inventaire echantillonne est inconnu (le statut `indicatif` est tenu par le bilan).
 # L'element `methode` dit comment la variation a ete calculee : "independante" (t0 et t1
-# independants), "appariee" (memes placettes aux deux dates) ou "appariee_partielle".
+# independants) ou "appariee" (memes placettes aux deux dates).
 .vr_fourchette <- function(inv0, inv1, grille, cap0, cap1, centres) {
   f1 <- .vr_fourchette_inventaire(inv1, grille, cap1)
   f0 <- if (!is.null(inv0)) .vr_fourchette_inventaire(inv0, grille, cap0)

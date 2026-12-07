@@ -64,6 +64,19 @@ test_that("deflateur : annee anterieure a la serie reste une erreur ; cas normal
   expect_false("deflateur_annee_non_publiee" %in% r$indicatif_raisons)
 })
 
+test_that("deflateur : un flux de 2026 hors periode ne rend pas un bilan complet indicatif", {
+  skip_si_absent("bilan_valeur_risque")
+  fl <- vr_paquet(rbind(vr_depense("impots_fonciers", "2024-06-01", 100, ug = "U1"),
+                        vr_depense("impots_fonciers", "2026-02-01", 50, ug = "U1")))
+  t1 <- vr_inv_plein(as.Date("2025-03-01"), c(U1 = 500, U2 = 700))
+  expect_no_warning(
+    r <- suppressWarnings(bilan_valeur_risque(t1, vr_inv_plein(VR_T0), flux = fl, prix = vr_prix(),
+                                              deflateur = serie_2025())),
+    class = "nemeton_vr_deflateur_annee_non_publiee")
+  expect_identical(r$statut, "complet")
+  expect_length(r$deflateur$annees_ramenees, 0L)
+})
+
 # ---- 2. fourchette appariee --------------------------------------------------------------------
 
 vol0 <- c(8, 10, 12, 14, 16, 18)
@@ -108,18 +121,32 @@ test_that("fourchette appariee : placettes toutes differentes -> resultat inchan
   expect_equal(demi(ind), qt(0.975, ddl) * sqrt(v), tolerance = 1e-9)
 })
 
-test_that("fourchette appariee : cas partiel, seuil provisoire de 5 placettes communes", {
+test_that("fourchette : appariement partiel = calcul independant (pas de methode partielle, pas de seuil)", {
   skip_si_absent("bilan_valeur_risque")
-  seuil <- nemeton:::.vr_fourchette_seuil_placettes_communes
-  expect_identical(seuil, 5L)
-  # 5 communes sur 6 : appariement des communes
-  part <- vr_calcul(NULL, inv0_ech(), inv1_ech(c(paste0("P", 1:5), "Q6")))
-  expect_identical(part$fourchette$methode, "appariee_partielle")
-  # 4 communes : sous le seuil, calcul independant
-  sous <- vr_calcul(NULL, inv0_ech(), inv1_ech(c(paste0("P", 1:4), "Q5", "Q6")))
-  expect_identical(sous$fourchette$methode, "independante")
-  ind <- vr_calcul(NULL, inv0_ech(paste0("A", 1:6)), inv1_ech(c(paste0("P", 1:4), "Q5", "Q6")))
-  expect_equal(sous$fourchette$variation_capital, ind$fourchette$variation_capital)
+  expect_false(exists(".vr_fourchette_seuil_placettes_communes", envir = asNamespace("nemeton")))
+  ind <- vr_calcul(NULL, inv0_ech(paste0("A", 1:6)), inv1_ech(c(paste0("P", 1:5), "Q6")))
+  # 5 communes sur 6 : plus d'appariement partiel
+  part <- vr_calcul(NULL, inv0_ech(c(paste0("P", 1:5), "A6")), inv1_ech(c(paste0("P", 1:5), "Q6")))
+  expect_identical(part$fourchette$methode, "independante")
+  expect_equal(part$fourchette$variation_capital, ind$fourchette$variation_capital)
+})
+
+test_that("fourchette appariee : placette commune deplacee de plus de 30 m -> avertissement et calcul independant", {
+  skip_si_absent("bilan_valeur_risque")
+  avec_xy <- function(x, dx = 0) {
+    x$x_placette <- seq(100, by = 50, length.out = nrow(x)) + c(rep(0, nrow(x) - 1), dx)
+    x$y_placette <- 5000
+    x
+  }
+  ok <- vr_calcul(NULL, avec_xy(inv0_ech()), avec_xy(inv1_ech(), 10))
+  expect_identical(ok$fourchette$methode, "appariee")
+  expect_warning(
+    r <- bilan_valeur_risque(avec_xy(inv1_ech(), 45), avec_xy(inv0_ech()), prix = vr_prix(),
+                             deflateur = vr_deflateur_plat()),
+    class = "nemeton_vr_placette_deplacee")
+  expect_identical(r$fourchette$methode, "independante")
+  ind <- vr_calcul(NULL, inv0_ech(paste0("A", 1:6)), inv1_ech())
+  expect_equal(r$fourchette$variation_capital, ind$fourchette$variation_capital)
 })
 
 test_that("fourchette : t0 en plein -> methode independante", {
@@ -130,18 +157,18 @@ test_that("fourchette : t0 en plein -> methode independante", {
 
 # ---- 3. ugf_sans_lien --------------------------------------------------------------------------
 
-test_that("ugf_sans_lien : cle presente et non vide -> avertissement classe, valeurs rendues", {
+test_that("ugf_sans_lien : liste de ug_uuid -> avertissement classe qui nomme ug_uuid et id_ugf", {
   skip_si_absent("lire_paquet_flux")
-  flux <- vr_depense("impots_fonciers", "2023-06-01", 100)
+  flux <- vr_depense("impots_fonciers", "2023-06-01", 100, ug = "U1")
   expect_warning(
-    p <- lire_paquet_flux(vr_paquet(flux, contrat = list(ugf_sans_lien = list("7", "9")))),
+    p <- lire_paquet_flux(vr_paquet(flux, contrat = list(ugf_sans_lien = list(VR_UUID[["U2"]], "autre-uuid")))),
     class = "nemeton_vr_contrat_ugf_sans_lien")
-  expect_identical(p$ugf_sans_lien, c("7", "9"))
-  # forme objets {id_ugf: ...}
-  expect_warning(
-    p2 <- lire_paquet_flux(vr_paquet(flux, contrat = list(ugf_sans_lien = list(list(id_ugf = "12"))))),
-    class = "nemeton_vr_contrat_ugf_sans_lien")
-  expect_identical(p2$ugf_sans_lien, "12")
+  expect_identical(p$ugf_sans_lien, c(VR_UUID[["U2"]], "autre-uuid"))
+  w <- tryCatch(lire_paquet_flux(vr_paquet(flux, contrat = list(ugf_sans_lien = list(VR_UUID[["U2"]])))),
+                nemeton_vr_contrat_ugf_sans_lien = function(w) w)
+  expect_match(conditionMessage(w), VR_UUID[["U2"]], fixed = TRUE)
+  expect_match(conditionMessage(w), "id_ugf")
+  expect_match(conditionMessage(w), ": U2", fixed = TRUE)
 })
 
 test_that("ugf_sans_lien : cle absente ou vide -> pas d'avertissement", {

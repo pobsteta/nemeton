@@ -41,8 +41,9 @@ silently (normal case of a correction). A lot may be attached to any timber
 outflow (\code{bois_sur_pied}, \code{bois_faconnes}, \code{bois_delivres}); any other
 poste gives the warning \code{nemeton_vr_contrat_lot_hors_vente}.
 
-The optional key \code{contrat$ugf_sans_lien} (sommieR 2026.12.3) lists the units not linked
-to the project, whose \code{id_ugf} is the display number, not the \code{ug_id}. When present and
-not empty it gives the warning \code{nemeton_vr_contrat_ugf_sans_lien}; the meaning of
-\code{id_ugf} does not change.
+The optional key \code{contrat$ugf_sans_lien} (sommieR 2026.12.3) is a list of \code{ug_uuid}: the
+units of the sommier not linked to the project. When present and not empty it gives the
+warning \code{nemeton_vr_contrat_ugf_sans_lien}, which names the \code{ug_uuid} and, when
+\code{correspondance_ugf} knows them, the matching \code{id_ugf} (the display number, not the
+\code{ug_id}; its meaning does not change).
 }
