@@ -2,6 +2,58 @@
 
 ## nemeton 2026.12.5.9000 (development)
 
+Resume : premier lot du bilan « Valeur & risque » (spec 076, lot 1), de
+bout en bout cote cœur.
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+rend ce qu’une foret a rapporte et coute sur une periode (recettes moins
+depenses de gestion lues dans le sommier, avec et sans subventions) plus
+la variation de son capital sur pied entre deux inventaires, en euros
+constants de l’annee du second inventaire ; investissements durables
+(tout reboisement) et avantage aux habitants (affouage) a part ; statut
+(`complet`, `indicatif`, …) et fourchette d’echantillonnage a 95 %.
+Fonctions exportees :
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md),
+[`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md),
+[`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md),
+[`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md),
+[`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md),
+[`tarif_schaeffer_ifn()`](https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.md).
+Limites connues : le deflateur Insee s’arrete en decembre 2025 (erreur
+`nemeton_vr_deflateur_manquant` pour un `t1` en 2026 ou apres, jusqu’a
+la moyenne 2026 de janvier 2027) ; les references de prix (France Bois
+Foret, ONF) sont provisoires ; la citation RFF/ONF de
+`p4_prix_reference.csv` reste a verifier (annee 2025 dans le CSV contre
+2026-02-23 sur la page, URL de telechargement) ; les lots 2 a 4
+(production de valeur, risque, scenarios) ne sont pas livres. Postes :
+un seul poste `reboisement` (`reboisement_investissement` retire,
+contrat 1.0 revision 5).
+
+- **docs: documentation du bilan Valeur & risque, amendements de la spec
+  076, briefs vers sommieR et nemetonshiny** (mission 177, spec 076 lot
+  1, annexe A n° 10). Vignette `valeur-risque_fr` (le test de la minute
+  : ce que fait
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md),
+  ses pieces, comment lire un statut) ; spec 076 annexe C (ajout date du
+  2026-12-07) : **un seul poste de reboisement**, `reboisement`
+  (`reboisement_investissement` retire, **trois postes dedies** a creer
+  dans `sommieR` au lieu de quatre, contrat 1.0 revision 5, aucun
+  changement de version majeure), et les decisions des amendements 23 a
+  31 (estimateur `S x moyenne ponderee`, plan inconnu et `id_placette`
+  absent, affouage, prelevements dates par `date_exploitation`, statuts,
+  methode de la fourchette). Briefs :
+  `specs/076-valeur-et-risque/briefs/` (copies de reference) et boites
+  `vers-sommier/`, `vers-nemetonshiny/`. Reprises :
+  `inst/extdata/deflateur_ipc_SOURCES.md` renvoie au CSV livre, sans
+  section prix, relecture contre l’API notee (0 ecart, 2026-12-06) ;
+  commentaire de `.vr_deflateur_infos` corrige.
+  `reboisement_investissement` retire des postes connus
+  (`R/vr_contrat.R`, `R/vr_postes.R`) : un paquet qui le porte est un
+  poste inconnu de sens valide (avertissement
+  `nemeton_vr_contrat_poste_inconnu`, contrat par. 5), test ajoute.
+  Annexe C corrigee (affouage : prix unique, sinon moyenne ponderee par
+  le volume, simple a defaut avec avertissement ; ecriture sans essence
+  ni lot : prix unique ou `NA`).
+
 - **feat: fourchette d’echantillonnage du bilan Valeur & risque**
   (mission 176, spec 076 lot 1, par. 4.8, T27, T28). `R/vr_fourchette.R`
   (interne) ; `bilan_valeur_risque()$fourchette` rend, a 95 %, `vc_t0`,

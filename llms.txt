@@ -1640,3 +1640,5 @@ lancez nemetonshiny::run_app(language = “fr”).
   multi-périodes](https://pobsteta.github.io/nemeton/articles/temporal-analysis_fr.md):
 - [Guide des Tutoriels Interactifs
   nemeton](https://pobsteta.github.io/nemeton/articles/tutorial-guide.md):
+- [Bilan Valeur & risque (spec 076, lot
+  1)](https://pobsteta.github.io/nemeton/articles/valeur-risque_fr.md):

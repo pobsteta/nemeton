@@ -17969,3 +17969,33 @@ tranches (prudents, reversibles) : variance de la moyenne ponderee
 independants, ddl de Welch-Satterthwaite ; intervalle centre sur les
 valeurs du bilan ; sans second inventaire, `vc_t1` seul. Pour defaire :
 revenir a `fourchette = NULL` dans `R/vr_bilan.R`.
+
+**Journal** — *2026-12-07* (mission 177, branche `mission/177`) :
+documentation du lot 1 « Valeur & risque » (spec 076, annexe A n° 10) :
+vignette `valeur-risque_fr`, annexe C de la spec (poste `reboisement`
+unique, trois postes dedies ; decisions 23 a 31), contrat 1.0 revision
+5, briefs `sommieR` (annexe B n° 11 a 14) et `nemetonshiny` (n° 15, 16)
+en copie de reference dans `specs/076-valeur-et-risque/briefs/` et dans
+les boites `~/dev/briefs/vers-*`. Choix tranches (prudents, reversibles)
+: amendement en ajout seul (annexe C, qui l’emporte) sans reecrire le
+corps de la spec ; `reboisement_investissement` laisse dans les listes
+de postes de `R/vr_contrat.R` et `R/vr_postes.R` (tolerance sans effet,
+hors perimetre de la mission) ; date de l’article ONF et `url` des
+lignes ONF de `p4_prix_reference.csv` (reprise 167) non modifiees faute
+de source relue, laissees en question ouverte. Prochaine etape : release
+de nemeton par l’orchestrateur, puis missions `sommieR` 11 a 14, puis
+`nemetonshiny` 15 et 16. Chantier Valeur & risque lot 1 non clos : pas
+de release.
+
+**Journal** — *2026-12-07* (mission 177, reprise apres relecture, entree
+corrective, ajout seul) : la ligne precedente disait « pas de release »
+puis « prochaine etape : release » ; a lire ainsi : le chantier Valeur &
+risque (lots 2 a 4) n’est pas clos, mais le lot 1 cote cœur est complet
+et **la release de nemeton qui le porte est la prochaine etape**
+(publiee par l’orchestrateur apres la 177). Aussi : annexe C de la spec
+corrigee (affouage d’apres INTERFACE 26 et 27, backticks, chemin
+d’INTERFACE.md) ; `reboisement_investissement` retire de
+`R/vr_contrat.R` et `R/vr_postes.R` (poste inconnu, test ajoute) ;
+resume lisible du lot 1 en tete de NEWS ; vignette corrigee (fourchette
+absente si les deux inventaires sont en plein, affouage, vente sans lot,
+exemple rejouable).
