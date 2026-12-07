@@ -82,8 +82,14 @@
 #' outflow (`bois_sur_pied`, `bois_faconnes`, `bois_delivres`); any other
 #' poste gives the warning `nemeton_vr_contrat_lot_hors_vente`.
 #'
+#' The optional key `contrat$ugf_sans_lien` (sommieR 2026.12.3) lists the units not linked
+#' to the project, whose `id_ugf` is the display number, not the `ug_id`. When present and
+#' not empty it gives the warning `nemeton_vr_contrat_ugf_sans_lien`; the meaning of
+#' `id_ugf` does not change.
+#'
 #' @param chemin Path of the package directory, or of a flat `.zip`.
-#' @return A list with `contrat` (descriptor metadata), `flux`, `prelevements`,
+#' @return A list with `contrat` (descriptor metadata), `ugf_sans_lien` (character vector, empty
+#'   when the key is absent), `flux`, `prelevements`,
 #'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`) and
 #'   `ecartes` (ids of replaced entries).
 #' @md
@@ -136,8 +142,29 @@ lire_paquet_flux <- function(chemin) {
                 "La ressource sinistres est reservee au lot 3 : ignore en contrat 1.0.")
   }
   rownames(flux) <- NULL
-  list(contrat = contrat, flux = flux, prelevements = lots, correspondance_ugf = ugf,
+  # cle facultative `contrat$ugf_sans_lien` (sommieR 2026.12.3, mission 205) : unites non reliees au
+  # projet ; leur id_ugf est le numero d'affichage, pas le ug_id. Liste non vide : avertissement.
+  sans_lien <- .vr_ugf_sans_lien(contrat$ugf_sans_lien)
+  if (length(sans_lien)) {
+    .vr_avertir("nemeton_vr_contrat_ugf_sans_lien",
+                sprintf("Units not linked to the project (as listed by the producer; id_ugf is the display number, not ug_id): %s.",
+                        paste(sans_lien, collapse = ", ")))
+  }
+  list(contrat = contrat, ugf_sans_lien = sans_lien, flux = flux, prelevements = lots, correspondance_ugf = ugf,
        correspondance_essences = essences, ecartes = corr$ecartes)
+}
+
+# Identifiants de `contrat$ugf_sans_lien` : liste de textes ou d'objets portant `id_ugf`, ou vecteur.
+# Absent ou vide : character(0). Tolerant sur la forme, jamais une erreur (cle facultative).
+.vr_ugf_sans_lien <- function(x) {
+  if (is.null(x)) return(character())
+  un <- function(e) {
+    if (is.list(e)) e <- if (!is.null(e$id_ugf)) e$id_ugf else unlist(e)
+    as.character(unlist(e))
+  }
+  v <- if (is.list(x)) unlist(lapply(x, un)) else as.character(x)
+  v <- v[!is.na(v) & nzchar(trimws(v))]
+  unique(as.character(v))
 }
 
 .vr_valider_contrat <- function(c_) {

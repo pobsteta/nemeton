@@ -10,7 +10,8 @@ lire_paquet_flux(chemin)
 \item{chemin}{Path of the package directory, or of a flat \code{.zip}.}
 }
 \value{
-A list with \code{contrat} (descriptor metadata), \code{flux}, \code{prelevements},
+A list with \code{contrat} (descriptor metadata), \code{ugf_sans_lien} (character vector, empty
+when the key is absent), \code{flux}, \code{prelevements},
 \code{correspondance_ugf}, \code{correspondance_essences} (data frames or \code{NULL}) and
 \code{ecartes} (ids of replaced entries).
 }
@@ -39,4 +40,9 @@ An entry replaced by a correction (\code{corrige_id}) is dropped (listed in
 silently (normal case of a correction). A lot may be attached to any timber
 outflow (\code{bois_sur_pied}, \code{bois_faconnes}, \code{bois_delivres}); any other
 poste gives the warning \code{nemeton_vr_contrat_lot_hors_vente}.
+
+The optional key \code{contrat$ugf_sans_lien} (sommieR 2026.12.3) lists the units not linked
+to the project, whose \code{id_ugf} is the display number, not the \code{ug_id}. When present and
+not empty it gives the warning \code{nemeton_vr_contrat_ugf_sans_lien}; the meaning of
+\code{id_ugf} does not change.
 }

@@ -117,3 +117,22 @@ lire_deflateur_ipc <- function(fichier = NULL) {
        source = unique(deflateur$source),
        annee_min = min(deflateur$annee), annee_max = max(deflateur$annee))
 }
+
+# Annees non publiees (mission 205, decision de Pascal du 2026-12-07) : une annee APRES la fin de
+# la serie est ramenee a la derniere annee publiee (indice de cette annee, pas de deflation entre
+# elles). Une annee AVANT la serie reste une erreur (.vr_indice_annee). Rend la serie prolongee
+# (lignes ajoutees, memes serie_id et source) et les annees ramenees ; aucune extrapolation.
+.vr_deflateur_ramener <- function(deflateur, annees) {
+  deflateur <- .vr_deflateur_valider(deflateur)
+  annees <- unique(as.integer(annees[!is.na(annees)]))
+  dernier <- max(deflateur$annee)
+  ramenees <- sort(annees[annees > dernier])
+  if (length(ramenees)) {
+    ajout <- deflateur[deflateur$annee == dernier, , drop = FALSE][1L, , drop = FALSE]
+    ajout <- ajout[rep(1L, max(ramenees) - dernier), , drop = FALSE]
+    ajout$annee <- (dernier + 1L):max(ramenees)
+    for (nm in intersect(c("url", "date_extraction"), names(ajout))) ajout[[nm]] <- NA
+    deflateur <- rbind(deflateur, ajout)
+  }
+  list(deflateur = deflateur, ramenees = as.integer(ramenees), derniere_annee_publiee = dernier)
+}
