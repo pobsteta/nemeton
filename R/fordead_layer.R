@@ -95,7 +95,8 @@ read_fordead_layer <- function(con,
   # Mission 124 : projet range par source -> source declaree, puis l'autre.
   trouve <- NULL
   if (.s2_projet_par_source(cache_dir)) {
-    trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", fichier)
+    trouve <- .s2_lire_par_source(cache_dir, source_s2, "fordead", fichier,
+                               recent = is.null(run_id))
     if (is.null(trouve)) return(NULL)
     fp <- trouve$valeur
   } else {

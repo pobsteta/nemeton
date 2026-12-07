@@ -198,6 +198,8 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
   rac <- .reconfort_racines_par_source(cache_dir, source_s2)
   complet <- function(d) dir.exists(d) &&
     file.exists(file.path(d, "crswir_stack.tif")) && file.exists(file.path(d, "crre_stack.tif"))
+  meilleur <- NULL
+  t_meilleur <- as.POSIXct(NA, tz = "UTC")
   for (i in seq_along(rac)) {
     nom <- names(rac)[i]
     for (zd in .reconfort_zones_racine(rac[[i]], nom, cache_dir, zid)) {
@@ -213,10 +215,19 @@ read_reconfort_pixel_series <- function(con, zone_id, xy, crs = 4326,
         s0 <- .reconfort_source_zone(zd, sub("^run_", "", basename(b)))
         if (is.na(s0)) .migration_source_meta(.migration_lire_json(file.path(b, "run_meta.json"))) else s0
       }
-      return(list(bundle = b, source = src, repli = .s2_est_repli(src, declaree)))
+      res <- list(bundle = b, source = src, repli = .s2_est_repli(src, declaree))
+      # Mission 199 : avec un `run_id`, la premiere racine l'emporte ; sans, on
+      # garde le run le plus recent de toutes les racines (egalite : la premiere).
+      if (!is.null(run_id)) return(res)
+      t <- .s2_fraicheur(b)
+      if (is.null(meilleur) || .s2_plus_recent(t, t_meilleur)) {
+        meilleur <- res
+        t_meilleur <- t
+      }
+      break
     }
   }
-  NULL
+  meilleur
 }
 
 
@@ -294,6 +305,7 @@ read_reconfort_alert_mask <- function(con,
     if (length(files)) sort(files)[length(files)] else NULL
   }
   fp <- NULL
+  t_fp <- as.POSIXct(NA, tz = "UTC")
   etiquette <- NULL
   if (.s2_projet_par_source(cache_dir)) {
     # Mission 124 : source declaree, l'autre source, puis l'ancien emplacement.
@@ -301,15 +313,23 @@ read_reconfort_alert_mask <- function(con,
     rac <- .reconfort_racines_par_source(cache_dir, source_s2)
     for (i in seq_along(rac)) {
       nom <- names(rac)[i]
+      fp_i <- NULL
       for (zd in .reconfort_zones_racine(rac[[i]], nom, cache_dir, zid)) {
-        fp <- masque_de(zd)
-        if (!is.null(fp)) break
+        fp_i <- masque_de(zd)
+        if (!is.null(fp_i)) break
       }
-      if (!is.null(fp)) {
+      if (!is.null(fp_i)) {
         src <- if (nzchar(nom)) nom else .reconfort_source_zone(
-          dirname(fp), sub("^reconfort_mask_(.+)\\.tif$", "\\1", basename(fp)))
-        etiquette <- list(source = src, repli = .s2_est_repli(src, declaree))
-        break
+          dirname(fp_i), sub("^reconfort_mask_(.+)\\.tif$", "\\1", basename(fp_i)))
+        # Mission 199 : sans `run_id`, le masque le plus recent de toutes les
+        # racines l'emporte (egalite : la premiere, source declaree d'abord).
+        t <- .s2_fraicheur(fp_i)
+        if (is.null(fp) || .s2_plus_recent(t, t_fp)) {
+          fp <- fp_i
+          t_fp <- t
+          etiquette <- list(source = src, repli = .s2_est_repli(src, declaree))
+        }
+        if (!is.null(run_id)) break
       }
     }
   } else {

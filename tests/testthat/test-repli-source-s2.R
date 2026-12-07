@@ -420,7 +420,7 @@ test_that("serie FORDEAD : un run recent incomplet ne masque pas un run complet 
   ancien <- r124_bundle_fordead(L, "fordead_theia", run = "20260101T000000")
   recent <- r124_bundle_fordead(L, "fordead_theia", run = "20260201T000000")
   unlink(file.path(recent, "crswir_stack.tif"))
-  r124_bundle_fordead(L, "fordead_sen2cor", run = "20260301T000000")
+  r124_bundle_fordead(L, "fordead_sen2cor", run = "20251201T000000")  # mission 199 : plus ancien, sinon il serait le plus recent
   s <- serie_fordead(L, source_s2 = "theia")
   expect_s3_class(s, "data.frame")
   expect_identical(attr(s, "source_s2"), "theia")          # pas de repli sur Sen2Cor
