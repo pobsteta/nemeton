@@ -16,7 +16,7 @@
     assurances = "assurances",
     autres = "autres_frais",
     investissement = c("equipement", "tourisme_neuf", "reboisement", "desserte_equipements",
-                       "foncier", "reboisement_investissement")
+                       "foncier")
   )
   data.frame(poste = unlist(l, use.names = FALSE),
              ligne = rep(names(l), lengths(l)), stringsAsFactors = FALSE)

@@ -105,7 +105,9 @@ lire_deflateur_ipc <- function(fichier = NULL) {
   montant * i_ref / .vr_indice_annee(deflateur, annee)
 }
 
-# Ce qui est affiche a cote du bilan (spec 4.3) : indice, source, base, annee des euros.
+# Ce qui est affiche a cote du bilan (spec 4.3) : annee des euros, annee ou l'indice vaut 100
+# (NA si aucune), identifiant de serie, source, premiere et derniere annee de la serie. Verifie
+# que l'annee des euros a un indice (sinon nemeton_vr_deflateur_manquant) ; ne rend pas l'indice.
 .vr_deflateur_infos <- function(deflateur, annee_euros) {
   deflateur <- .vr_deflateur_valider(deflateur)
   .vr_indice_annee(deflateur, annee_euros)

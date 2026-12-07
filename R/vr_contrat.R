@@ -10,8 +10,7 @@
                 "entretien_tourisme", "entretien_chasse_peche", "exploitation_regie",
                 "honoraires", "frais_garderie", "impots_fonciers", "equipement",
                 "tourisme_neuf", "reboisement", "autres_frais",
-                "assurances", "desserte_equipements", "foncier",
-                "reboisement_investissement")
+                "assurances", "desserte_equipements", "foncier")
   c(stats::setNames(rep("recette", length(recettes)), recettes),
     stats::setNames(rep("depense", length(depenses)), depenses))
 }

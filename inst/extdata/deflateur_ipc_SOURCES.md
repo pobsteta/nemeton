@@ -1,8 +1,10 @@
-# SOURCES - référentiels de la mission 167 (IPC et prix)
+# SOURCES - déflateur IPC (mission 167, relu par la mission 177)
+
+> Le fichier livré est `deflateur_ipc.csv`, dans ce même dossier (colonnes `annee`, `indice`, `serie_id`, `source`, `url`, `date_extraction`). Il remplace le `ipc_insee.csv` de travail de la mission 167, qui n'est pas dans le dépôt. **Relecture contre l'API de l'Insee faite le 2026-12-06 (mission 169) : 0 écart sur les 36 années.** Les prix des bois ne sont pas décrits ici : ils sont sourcés ligne à ligne dans `p4_prix_reference.csv` (colonnes `source`, `page`, `licence`, `url`).
 
 Propriétaire : Pascal. Date de lecture : 2026-12-06. Décision éclairée : déflater les valeurs en euros constants (spec 076 § 4.3) et savoir quels prix la mission 169 peut utiliser sans en inventer (§ 6).
 
-## 1. IPC annuel moyen, Insee (référence unique : `ipc_insee.csv`)
+## 1. IPC annuel moyen, Insee (fichier livré : `deflateur_ipc.csv`)
 
 | Question | Réponse |
 |---|---|
@@ -36,10 +38,6 @@ Pièges rencontrés :
 
 Troisième repère indépendant : l'Insee (Informations rapides, moyennes annuelles 2025) publie +0,9 % en 2025 et +2,0 % en 2024 ; les valeurs lues donnent 120,95/119,82 = +0,94 % et 119,82/117,47 = +2,00 %. Concordance.
 
-Limites honnêtes : les 31 autres années n'ont pas été recalculées ; les deux chemins ont le même producteur (Insee), donc une erreur de méthode Insee ne serait pas vue ; les valeurs ont transité par un outil de lecture de pages (risque de transcription) : relire le CSV contre l'API avant la fusion (voir « rafraîchir »). Aucun écart relevé entre sources.
+Limites honnêtes : les 31 autres années n'ont pas été recalculées à la main ; les deux chemins ont le même producteur (Insee), donc une erreur de méthode Insee ne serait pas vue. Le risque de transcription est levé : le CSV livré a été relu contre l'API (0 écart, 2026-12-06). Aucun écart relevé entre sources.
 
 Rafraîchir : une fois par an, en janvier-février (moyennes annuelles publiées en janvier). Relire l'idBank annuel de la série de base 2025 (ou la série de raccord de l'Insee), ajouter l'année, dater la lecture. Commande de contrôle : `curl "https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/001764363?startPeriod=1990&endPeriod=2026"`.
-
-## 2. Prix des bois (France Bois Forêt, ONF)
-
-Voir `rapport-prix.md`. Aucune donnée de prix n'est reprise ici : le code de `p4_prix_reference()` n'a pas pu être lu (voir le rapport).

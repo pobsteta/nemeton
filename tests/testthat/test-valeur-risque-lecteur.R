@@ -48,6 +48,17 @@ test_that("corrections : chaine a <- b <- c, lot rattache a a, ecartes = a et b"
   expect_identical(p$prelevements$id_flux, ID_C)  # le lot suit l'entree courante, sans avertissement
 })
 
+test_that("reboisement_investissement (retire, contrat rev. 5) = poste inconnu de sens valide", {
+  expect_warning(p <- lire_paquet_flux(vr_paquet(vr_depense("reboisement_investissement", "2023-01-01", 700))),
+                 class = "nemeton_vr_contrat_poste_inconnu")
+  expect_identical(p$flux$poste, "reboisement_investissement")
+  # classe par son sens (depense -> autres), jamais en investissement durable
+  expect_equal(.vr_classer_postes(p$flux, avertir = FALSE)$ligne, "autres")
+  # sens contredit : toujours refuse comme pour tout poste inconnu de sens invalide
+  expect_false("reboisement_investissement" %in% names(.vr_postes()))
+  expect_identical(unname(.vr_postes()["reboisement"]), "depense")
+})
+
 test_that("poste inconnu de sens valide : avertissement, ecriture gardee", {
   expect_warning(p <- lire_paquet_flux(vr_paquet(vr_depense("poste_futur", "2023-01-01", 700))),
                  class = "nemeton_vr_contrat_poste_inconnu")
