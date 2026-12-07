@@ -146,3 +146,7 @@ Données par la spec ou le contrat : `nemeton_vr_periode_invalide`,
 Choix de methode proposes par l'agent de la 176 et repris par l'orchestrateur le 2026-12-07 (delegation), reversibles.
 
 Reprise (decision de l'orchestrateur, delegation, spec 4.8 / Q5) : un inventaire echantillonne sans fourchette n'est jamais `complet`. Plan declare connu mais fourchette `NULL` (strate a une seule placette, par exemple) : statut `indicatif`, raison `fourchette_non_calculable` dans `indicatif_raisons`.
+
+## Amendement de la mission 200 (campagnes t0 et t1, decisions de l orchestrateur)
+
+32. **`inventaire_depuis_projet(..., campagne_t0 = NULL, campagne_t1 = NULL)`** : deux arguments facultatifs, sans effet par defaut (t1 = derniere campagne, t0 = precedente). Valeur : numero de campagne ou `date_inventaire` (`Date` ou chaine ISO), tels que rendus dans `campagnes`. Choix de l agent, prudents et reversibles : `t1` seul donne `t0` = la campagne juste avant ce `t1` (`NULL` s il n y en a pas) ; `t0` seul garde `t1` = la derniere ; campagne inconnue (ou projet sans inventaire) : erreur `nemeton_vr_campagne_inconnue` dont le message liste « numero (date) » des campagnes disponibles ; `t0` non anterieur a `t1` : erreur `nemeton_vr_campagne_ordre`. Les deux classes portent aussi `nemeton_vr_inventaire`.
