@@ -335,22 +335,22 @@ Chaque mission **lit d'abord le `CLAUDE.md` et les règles de `sommieR`** (le d�
 
 ## Annexe C — Amendements après la révision 3 (ajout seul, datés)
 
-Ils complètent la spec sans en réécrire le corps ; en cas de divergence, **cette annexe l'emporte**. Les numéros 23 à 31 sont ceux tenus par l'INTERFACE de la plateforme ; le n° 11 de l'annexe B est celui de Pascal.
+Ils complètent la spec sans en réécrire le corps ; en cas de divergence, **cette annexe l'emporte**. Les numéros 23 à 31 sont ceux de `tests/testthat/fixtures/valeur_risque/INTERFACE.md` de nemeton ; le n° 11 de l'annexe B est celui de Pascal.
 
 ### C.1 — 2026-12-07 : un seul poste de reboisement (annexe B n° 11, décision de Pascal du 2026-12-06, « a »)
 
 * Le poste `reboisement_investissement` est **retiré**. Il reste `reboisement`, déjà dans le registre 7 de `sommieR`. nemeton compte tout reboisement en **investissement durable**, à part, hors du bilan de gestion (Q9).
 * Les postes dédiés à créer dans `sommieR` passent de **quatre à trois** : `assurances`, `desserte_equipements`, `foncier`. La mission `sommieR` n° 11 ne crée donc pas `reboisement_investissement`.
 * § 4.1 : la ligne « `desserte_equipements`, `foncier`, `reboisement_investissement` » se lit « `desserte_equipements`, `foncier` ». Les replis sont inchangés (`autres_frais` pour `assurances` et `foncier`, `equipement` pour `desserte_equipements`, avertissement `nemeton_vr_poste_de_repli`).
-* Dans le code de nemeton (`R/vr_contrat.R`, `R/vr_postes.R`), `reboisement_investissement` figure encore dans les listes de postes connus : tolérance sans effet (aucun producteur ne l'émet) ; son retrait est un nettoyage hors de cette mission, à faire à la prochaine reprise du code.
+* Dans le code de nemeton (`R/vr_contrat.R`, `R/vr_postes.R`), `reboisement_investissement` est retiré des postes connus (reprise de la mission 177). Un paquet qui le porterait est traité comme tout poste inconnu (contrat § 5) : accepté si son `sens` est valide, avertissement `nemeton_vr_contrat_poste_inconnu`, compté par son sens (une dépense va en « autres », ligne de gestion).
 
-### C.2 — 2026-12-06 au 2026-12-07 : décisions tenues par INTERFACE (amendements 23 à 31)
+### C.2 — 2026-12-06 au 2026-12-07 : décisions tenues par `tests/testthat/fixtures/valeur_risque/INTERFACE.md` (amendements 23 à 31)
 
 | Sujet | Décision |
 |---|---|
-| Estimateur du capital en échantillon | `Vc = S × moyenne pondérée par `poids` du volume à l'hectare des placettes` : un seul estimateur, partagé par le capital et la fourchette (§ 7). |
-| Plan d'échantillonnage inconnu | Sans `poids` : poids égaux, résultat **indicatif** (`nemeton_vr_plan_inconnu`). Sans `surface_placette_m2` : `Vc = NA`, jamais zéro,. **`id_placette` absent = plan inconnu** (avertissement, plus une erreur) ; `Vc = NA`. |
-| Affouage (§ 4.5) | La **taxe encaissée** est la recette (`bois_delivres`, `montant_eur`). La **date de délivrance** est `date_evenement`. Le prix de la valeur sur pied est **lu dans la grille de prix** (essence et classe de l'écriture ou des lots) ; sans classe : prix unique de la grille, sinon **moyenne simple des classes** (non pondérée) quand il n'y a pas d'inventaire pour la pondérer, avec `nemeton_vr_prix_moyen_toutes_classes`. Aucun prix inventé : essence sans prix = `NA`. |
+| Estimateur du capital en échantillon | `Vc = S × moyenne pondérée` : surface `S` multipliée par la moyenne, pondérée par `poids`, du volume à l'hectare des placettes. Un seul estimateur, partagé par le capital et la fourchette (§ 7). |
+| Plan d'échantillonnage inconnu | Sans `poids` : poids égaux, résultat **indicatif** (`nemeton_vr_plan_inconnu`). Sans `surface_placette_m2` : `Vc = NA`, jamais zéro. **`id_placette` absent = plan inconnu** (avertissement, plus une erreur) ; `Vc = NA`. |
+| Affouage (§ 4.5) | La **taxe encaissée** est la recette (`bois_delivres`, `montant_eur`). La **date de délivrance** est `date_evenement`. Le prix de la valeur sur pied est **lu dans la grille de prix**. Essence sans classe (écriture ou lot) : prix unique si toutes ses classes ont le même prix ; sinon moyenne des classes **pondérée par le volume de l'inventaire** ; la moyenne **simple** ne sert qu'à défaut de volume d'inventaire, avec l'avertissement `nemeton_vr_prix_moyen_toutes_classes`. Écriture sans essence ni lot : prix unique de la grille s'il n'y en a qu'un ; sinon `NA` avec `nemeton_vr_affouage_prix_absent`, **jamais une moyenne**. Aucun prix inventé : essence sans prix = `NA`. |
 | Prélèvements datés | Un lot compte dans la période par sa **`date_exploitation`** (sortie physique), pas par la date de la vente : un lot vendu avant `t0` et exploité dans ]`t0`, `t1`] est un prélèvement de la période. |
 | Statuts | Un bilan **`NA` n'est jamais `complet`** : statut `indicatif` avec `indicatif_raisons`. Un échantillon **sans fourchette** (une strate à une seule placette, plan déclaré connu) n'est pas `complet` non plus : `indicatif`, raison `fourchette_non_calculable`. |
 | Fourchette (§ 4.8) | Intervalle à 95 %, centré sur la valeur du bilan, pour `vc_t0`, `vc_t1`, `variation_capital` et `bilan_sans_aide`. Variance **entre placettes**, sans correction de population finie, moyenne pondérée par `poids`, loi de Student à `n − 1` degrés de liberté ; strate complète : variance stratifiée `Σ W_h² v_h`, `n − L` ddl (Cochran 1977, chap. 2 et 5) ; `t0` et `t1` indépendants (variances sommées, ddl de Welch-Satterthwaite) ; inventaire en plein : variance nulle ; `NULL` si les deux inventaires sont en plein, si le plan est inconnu ou s'il y a moins de deux placettes. Une `strate` partiellement renseignée est ignorée (échantillon simple). |

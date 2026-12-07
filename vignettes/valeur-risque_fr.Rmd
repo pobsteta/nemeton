@@ -43,20 +43,26 @@ ni la base de l'application : le sommier arrive par un **paquet de flux**
 
 ## Exemple
 
-```{r}
+Exemple rejouable (celui de l'aide de `bilan_valeur_risque()` : deux inventaires
+en plein, sans sommier, donc vue Capital et variation du capital seulement) :
+
+```{r exemple, eval = TRUE}
+library(nemeton)
 inv <- function(date, n) {
   data.frame(id_ugf = "U1", surface_ugf_ha = 10, date_inventaire = date,
              mode_inventaire = "plein", essence = "CHSE", diametre_cm = 40,
              volume_m3 = 1, nb_tiges = 1L)[rep(1, n), ]
 }
 prix <- data.frame(essence = "CHSE", prix_eur_m3 = 80, annee_prix = 2025L)
+defl <- data.frame(annee = 2015:2026, indice = 100, serie_id = "demo", source = "demo")
 r <- bilan_valeur_risque(inv("2025-01-01", 500), inv("2020-01-01", 400),
-                         flux = "paquet_flux/", prix = prix,
-                         taux_proprietaire = 0.03)
+                         prix = prix, deflateur = defl)
 r$statut
-r$bilan$bilan_sans_aide_eur
-r$fourchette
+r$capital$vc_t1_eur
 ```
+
+Avec un sommier, on passe le chemin du paquet de flux (`flux = "<dossier ou .zip>"`)
+et, au besoin, `taux_proprietaire = 0.03` : le bilan de gestion apparaît alors.
 
 ## Ce qu'il faut savoir pour lire un résultat
 
@@ -70,16 +76,18 @@ r$fourchette
   des placettes`. Sans `poids`, poids égaux et résultat indicatif ; sans
   `surface_placette_m2` ou sans `id_placette`, plan inconnu et `Vc = NA`.
 * **Fourchette** à 95 % (variance entre placettes, Student ; strate complète :
-  variance stratifiée, Cochran 1977). Absente en inventaire en plein.
+  variance stratifiée, Cochran 1977). Absente seulement si **les deux** inventaires sont en plein.
 * **Prix** à trois niveaux : saisie libre, ventes réelles des trois dernières
   années (au moins deux), référence publique provisoire. Un prix absent donne
   `NA`, jamais zéro.
 * **Prélèvements** datés par `date_exploitation` ; une vente sur pied non
   exploitée à `t1` est retirée du capital ; une vente sans lot est supposée
-  exploitée avant `t1`.
-* **Affouage** : la taxe encaissée est la recette ; la valeur du bois délivré
-  est lue dans la grille de prix ; `avantage_habitants_eur` = valeur - taxe,
-  hors bilan.
+  exploitée avant `t1` ; si elle tombe dans les **deux ans avant `t1`**, le bilan
+  est **indicatif**.
+* **Affouage** : la taxe encaissée est la recette, datée par la **date de
+  délivrance** ; la valeur du bois délivré est lue dans la grille de prix (essence
+  sans classe : prix unique, sinon moyenne des classes **pondérée par le volume
+  de l'inventaire**) ; `avantage_habitants_eur` = valeur - taxe, hors bilan.
 * **Reboisement** : un seul poste, `reboisement`, toujours compté en
   investissement durable (amendement du 2026-12-07 ; trois postes dédiés à créer
   dans `sommieR` : `assurances`, `desserte_equipements`, `foncier`).
