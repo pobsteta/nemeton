@@ -1,9 +1,9 @@
-# Assembleur du bilan « Valeur & risque » (spec 076 lot 1, par. 4.2 a 4.8 et 5, mission 175,
+# Assembleur du bilan Valeur et risque (spec 076 lot 1, par. 4.2 a 4.8 et 5, mission 175,
 # T1 a T5, T10, T11, T19, T20, T23, T26). Il assemble les briques internes des missions 168 a 174 :
 # lecteur du paquet, deflateur, grille de prix, capital, classement des postes, affouage,
 # variation du capital. Aucun prix, taux ni code n'est invente ici.
 
-# Taux propriétaire : proportion/an dans [0 ; 0,20] (spec 5). NULL = pas de surcharge.
+# Taux proprietaire : proportion/an dans [0 ; 0,20] (spec 5). NULL = pas de surcharge.
 .vr_taux_valider <- function(x) {
   if (is.null(x)) return(NULL)
   if (!is.numeric(x) || length(x) != 1L || is.na(x) || x < 0 || x > 0.20) {
@@ -60,7 +60,7 @@
 .vr_bilan_deflateur <- function(deflateur, annee_euros) {
   i <- .vr_deflateur_infos(deflateur, annee_euros)
   i$base_libelle <- if (is.na(i$annee_base_indice)) {
-    "base de l'indice non à 100 (série fournie)"
+    "base de l'indice non \u00e0 100 (s\u00e9rie fournie)"
   } else {
     sprintf("base %d = 100", i$annee_base_indice)
   }
