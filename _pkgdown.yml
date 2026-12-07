@@ -159,6 +159,8 @@ navbar:
         href: articles/temporal-analysis_fr.html
       - text: Tarifs Schaeffer par sylvoecoregion
         href: articles/tarifs-schaeffer-ser_fr.html
+      - text: Bilan Valeur et risque (spec 076)
+        href: articles/valeur-risque_fr.html
       - text: Embeddings AlphaEarth (N5, B4/L3, hauteur NDP 0)
         href: articles/embeddings-alphaearth_fr.html
       - text: Fiche - Modeles de fondation

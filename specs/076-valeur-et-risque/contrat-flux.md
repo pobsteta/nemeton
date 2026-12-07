@@ -57,7 +57,7 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 
 **Pas de colonne parcelle** : le registre 7 n'en a pas (spec § 12). Rattachement possible : forêt (`ug_uuid` vide) ou UGF.
 
-**Postes dédiés (à créer dans `sommieR`).** `assurances`, `desserte_equipements`, `foncier`, `reboisement_investissement` : tant qu'ils n'existent pas, `nemeton` les range par repli avec avertissement `nemeton_vr_poste_de_repli` (spec § 4.1). Un poste ajouté ne change pas la version majeure (§ 5).
+**Postes dédiés (à créer dans `sommieR`).** `assurances`, `desserte_equipements`, `foncier` *(trois, et non quatre : `reboisement_investissement` est retiré, amendement du 2026-12-07, spec 076 annexe C.1 ; `reboisement` reste le poste de tout reboisement)* : tant qu'ils n'existent pas, `nemeton` les range par repli avec avertissement `nemeton_vr_poste_de_repli` (spec § 4.1). Un poste ajouté ne change pas la version majeure (§ 5).
 
 **Affouage.** `bois_delivres` : `montant_eur` = taxe encaissée (à confirmer, spec § 13), `quantite` en `m3` = volume délivré.
 
@@ -130,6 +130,8 @@ id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,re
 ```
 
 ## Journal des versions
+
+* **1.0, révision 5 (2026-12-07)** : amendement documentaire (mission 177). Trois postes dédiés au lieu de quatre : `reboisement_investissement` retiré, `reboisement` seul. Aucun champ ni code d'erreur ne change ; la version majeure reste 1.
 
 * **1.0, révision 4 (2026-12-06)** : amendement du § 7 (mission 168). Ajoute l'erreur `nemeton_vr_contrat_lot_orphelin` (lot dont `id_flux` est absent de `flux`) ; range `ug_uuid` dupliqué dans `doublon` ; classe les cas sans classe propre (introuvable, chemin invalide, ressource absente, CSV vide, champ `required` vide, `exporte_le`/`regime_tva`/`statut_foret`/`ndp` invalides → `colonne` ; descripteur absent, illisible ou sans `contrat` → `version`) ; nomme les avertissements `exercice_incoherent` et `lot_hors_vente` (lot rattaché à un poste autre que `bois_sur_pied`, `bois_faconnes`, `bois_delivres`) ; règles : lot orphelin refusé, lot d'une entrée corrigée suit l'entrée courante, ressources reconnues par le descripteur seul. Aucune colonne ni valeur de `sens` ajoutée : version mineure inchangée (1.0).
 
