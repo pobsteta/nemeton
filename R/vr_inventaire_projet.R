@@ -85,6 +85,31 @@
   vapply(i, function(k) if (length(k)) as.character(ugf_sf$ug_id[k[1]]) else NA_character_, "")
 }
 
+# Vocation par UGF : colonne `vocation` de la couche `ugf`, sinon `ugs.json` du projet (a cote du
+# GeoPackage, ou element `ugs` de la liste : data.frame ou liste). NULL si aucune vocation connue.
+.vr_inv_vocations <- function(projet, couche_ugf) {
+  voc <- function(d) {
+    d <- tryCatch(as.data.frame(d, stringsAsFactors = FALSE), error = function(e) NULL)
+    if (is.null(d) || !all(c("ug_id", "vocation") %in% names(d))) return(NULL)
+    v <- stats::setNames(as.character(d$vocation), as.character(d$ug_id))
+    v <- v[!is.na(v) & nzchar(v) & !is.na(names(v))]
+    if (length(v)) v[!duplicated(names(v))] else NULL
+  }
+  res <- NULL
+  if (!is.null(couche_ugf)) {
+    res <- voc(if (inherits(couche_ugf, "sf")) sf::st_drop_geometry(couche_ugf) else couche_ugf)
+  }
+  if (is.null(res)) {
+    if (is.character(projet) && length(projet) == 1L) {
+      f <- file.path(dirname(projet), "ugs.json")
+      if (file.exists(f)) res <- tryCatch(voc(jsonlite::fromJSON(f)), error = function(e) NULL)
+    } else if (is.list(projet) && !is.data.frame(projet) && !is.null(projet$ugs)) {
+      res <- voc(projet$ugs)
+    }
+  }
+  res
+}
+
 # Campagnes : dates triees, nouvelle campagne quand l'ecart depasse `ecart_max_jours`.
 .vr_inv_campagnes <- function(dates, ecart_max_jours) {
   u <- sort(unique(dates[!is.na(dates)]))
@@ -246,6 +271,24 @@
 #'   trees with \code{etat_detection = "a_verifier"}, which are counted). A project without inventory gives
 #'   an empty \code{t1} and the warning \code{nemeton_vr_inventaire_vide}.
 #'
+#' @section Vocation:
+#' When the `ugf` layer has a `vocation` column, or when a `ugs.json` (columns
+#' `ug_id`, `vocation`) sits next to the GeoPackage (or `projet$ugs` for a
+#' list), the result gets a `vocation` column, read by the balance for the
+#' required rate. Without any vocation the column is absent and the rate is `NA`.
+#'
+#' @section Condition classes:
+#' Warnings: `nemeton_vr_placette_sans_ugf` (plots set aside; motive
+#' `hors_ugf` with a `ugf` layer to join, `ugf_inconnue` otherwise),
+#' `nemeton_vr_placette_sans_surface`, `nemeton_vr_arbre_ecarte`,
+#' `nemeton_vr_essence_sans_correspondance`, `nemeton_vr_inventaire_vide`.
+#' Errors (all also of class `nemeton_vr_inventaire`):
+#' `nemeton_vr_surface_ugf_manquante`, `nemeton_vr_inventaire_projet_type`,
+#' `nemeton_vr_inventaire_projet_introuvable`, `nemeton_vr_inventaire_ambigu`,
+#' `nemeton_vr_tarif_manquant`, `nemeton_vr_volume_invalide`,
+#' `nemeton_vr_campagne_inconnue`, `nemeton_vr_campagne_ordre`. The classes are
+#' stable; messages are in English and translated by the caller.
+#'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 1).
 #'
@@ -253,7 +296,7 @@
 #' projet <- list(
 #'   placettes = data.frame(plot_id = c("P1", "P2"), id_ugf = "U1",
 #'                          date_visite = "2024-05-10", surface_placette_m2 = 706.9),
-#'   arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "CHSE",
+#'   arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "QUPE",
 #'                       dbh_cm = 32, volume_m3 = 0.9))
 #' inv <- inventaire_depuis_projet(projet, ugf = data.frame(id_ugf = "U1", surface_ugf_ha = 5))
 #' inv$t1
@@ -285,6 +328,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     .vr_inv_erreur("surface_ugf_manquante",
                    "Every UGF needs a surface > 0 (argument `ugf` or layer `ugf` with `surface_m2`).")
   }
+  vocations <- .vr_inv_vocations(projet, couches$ugf)
   pl <- couches$placettes
   # UGF par jointure spatiale (centre de la placette), avant de perdre la geometrie.
   ug_spatial <- if (inherits(pl, "sf")) .vr_inv_ugf_spatial(pl, couches$ugf) else NULL
@@ -376,8 +420,10 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     ug_col <- intersect(c("id_ugf", "ug_id"), names(p))
     p$.ugf <- if (length(ug_col)) as.character(p[[ug_col[1]]]) else NA_character_
     # Sans UGF donnee : jointure spatiale (centre dans le polygone), sinon l'UGF unique.
-    spatial <- ".ug_spatial" %in% names(p)
-    if (spatial) p$.ugf[is.na(p$.ugf)] <- p$.ug_spatial[is.na(p$.ugf)]
+    # Le motif `hors_ugf` n'a de sens qu'avec une couche `ugf` a joindre ; sans elle (et sans
+    # `ug_id`), l'UGF de la placette est inconnue : `ugf_inconnue`.
+    spatial <- ".ug_spatial" %in% names(p) && !is.null(couches$ugf)
+    if (".ug_spatial" %in% names(p)) p$.ugf[is.na(p$.ugf)] <- p$.ug_spatial[is.na(p$.ugf)]
     if (all(is.na(p$.ugf)) && nrow(ugf) == 1L && !spatial) p$.ugf <- ugf$id_ugf
     sans_ugf <- is.na(p$.ugf) | !p$.ugf %in% ugf$id_ugf
     if (any(sans_ugf)) {
@@ -505,7 +551,13 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     out <- out[order(out$id_ugf, out$id_placette, out$essence, out$classe_diametre_cm), ,
                drop = FALSE]
     rownames(out) <- NULL
-    valider_inventaire_vr(out)
+    out <- valider_inventaire_vr(out)
+    # Vocation de l'UGF (ugs.json, ou colonne de la couche `ugf`) : colonne optionnelle lue par
+    # le bilan pour le taux exige ; absente, le taux reste NA.
+    if (!is.null(vocations)) {
+      out$vocation <- unname(vocations[as.character(out$id_ugf)])
+    }
+    out
   }
 
   t1 <- construire(c1)

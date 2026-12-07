@@ -51,9 +51,14 @@ test_that("T22 : le prix reel remplace la grille, la grille sert sans vente", {
 })
 
 test_that("T31 : prix par essence -> avertissement ; ONF -> prix par classe de 5 cm", {
-  expect_warning(.vr_grille_prix(inv("ESSA"), VR_T1, vr_deflateur_plat(),
+  # prix saisi sans classe pour une essence en plusieurs classes : avertissement ; une seule classe
+  # (l'essence n'a qu'un prix) : aucun (mission 202, defaut 8)
+  expect_warning(.vr_grille_prix(inv(c("ESSA", "ESSA"), c(32, 52)), VR_T1, vr_deflateur_plat(),
                                  prix = data.frame(essence = "ESSA", prix_eur_m3 = 55)),
                  class = "nemeton_vr_prix_moyen_toutes_classes")
+  expect_no_warning(.vr_grille_prix(inv("ESSA"), VR_T1, vr_deflateur_plat(),
+                                    prix = data.frame(essence = "ESSA", prix_eur_m3 = 55)),
+                    class = "nemeton_vr_prix_moyen_toutes_classes")
   onf <- p4_prix_reference("publique")
   p <- function(cat) onf$prix_eur_m3[onf$essence == "chene" & onf$categorie == cat]
   # classes ONF centrees : 5 * round(d / 5) ; 42 -> 40 (30_45), 21 -> 20 (25_et_moins), 77 -> 75 (50_et_plus)

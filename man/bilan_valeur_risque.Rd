@@ -70,8 +70,15 @@ losses), \code{prelevements}, \code{pertes} (\code{NA} in lot 1), \code{reevalua
 without \code{prix_t0}) and \code{cloture}, with opening + growth - withdrawals -
 losses + revaluation = closing.
 \item \code{par_ugf}: \code{id_ugf}, \code{variation_capital_eur} (gross value, before the
-withdrawal of unharvested sales) and \code{flux_eur} (net recettes minus
-expenses of the flux attached to the UGF).
+withdrawal of unharvested sales), \code{flux_eur} (net of ALL the flux
+attached to the UGF, subsidies and investments included) and its
+components \code{flux_gestion_sans_aide_eur} (recettes minus management
+expenses: the perimeter of \code{solde_gestion_sans_aide_eur}),
+\code{flux_subventions_eur} and \code{flux_investissements_eur}
+(\code{flux_eur} = sum of the three). The sum of
+\code{flux_gestion_sans_aide_eur} over the UGF plus
+\code{flux_non_repartis_sans_aide_eur} equals \code{solde_gestion_sans_aide_eur}.
+\code{flux_non_repartis_eur} is the net of all not-distributed flux.
 }
 }
 \description{
@@ -92,6 +99,24 @@ present in \strong{both} inventories; a UGF on one side only is listed in
 \code{nemeton_vr_surface_changee}); forest-level flux (no UGF) are kept, not
 distributed (warning \code{nemeton_vr_flux_non_reparti}; \code{flux_non_repartis_eur}
 is their net amount, recettes minus expenses).
+
+A flux of the package whose \code{id_ugf} is unknown to both inventories is
+counted among the not-distributed flux (warning \code{nemeton_vr_ugf_flux_inconnue}
+naming the identifiers), never dropped from \code{par_ugf} silently; the status
+stays \code{complet} when the totals are right. A flux dated outside the period
+while others fall inside gives the warning \code{nemeton_vr_flux_hors_periode_partiel}
+(count and net amount, not deflated).
+
+Condition classes of the balance (stable, translated by the caller; messages
+stay in English): errors \code{nemeton_vr_periode_invalide},
+\code{nemeton_vr_surface_changee} (no common UGF), \code{nemeton_vr_taux_invalide};
+warnings \code{nemeton_vr_surface_changee}, \code{nemeton_vr_flux_hors_periode},
+\code{nemeton_vr_flux_hors_periode_partiel}, \code{nemeton_vr_flux_non_reparti},
+\code{nemeton_vr_ugf_flux_inconnue}, \code{nemeton_vr_plan_inconnu},
+\code{nemeton_vr_prix_absent}, \code{nemeton_vr_statut_absent},
+\code{nemeton_vr_prix_moyen_toutes_classes} (only when a mean price replaces
+possible per-class prices; not for a caller's price without class nor an
+essence with a single class).
 
 \code{statut} is, in this order: \code{sans_second_inventaire} (balance \code{NA}; the
 capital \code{Vc_t1} and \code{solde_tresorerie_eur}, the net of the flux between the

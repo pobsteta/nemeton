@@ -251,7 +251,11 @@
     }
   }
 
-  moyen <- !is.na(res$prix_eur_m3) & !par_classe
+  # Pas d'avertissement quand l'essence n'a qu'un prix : prix saisi sans classe pour une essence
+  # presente dans une seule classe (rien n'est moyenne entre classes, c'est le choix de l'appelant).
+  n_classes <- stats::ave(seq_len(n), res$essence, FUN = length)
+  un_seul_prix <- (res$source %in% "saisie") & n_classes == 1L
+  moyen <- !is.na(res$prix_eur_m3) & !par_classe & !un_seul_prix
   if (any(moyen)) {
     rlang::warn(sprintf("Prix moyen applique a toutes les classes de diametre : %s.",
                         paste(unique(res$essence[moyen]), collapse = ", ")),
