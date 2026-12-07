@@ -1,11 +1,18 @@
 # Changelog
 
-## nemeton 2026.12.7.9000 (development)
+## nemeton 2026.12.8 (2026-12-07)
 
-Resume : suites de l’essai terrain du bilan Valeur & risque (mission
-202), sans decision de sens : motif des placettes ecartees, UGF
-inconnues du paquet, ventilation par UGF, avertissements de prix et de
-periode, vocation reprise du projet.
+Resume : suites de l’essai terrain du bilan Valeur & risque. Mission 202
+: motif des placettes ecartees, UGF inconnues du paquet comptees parmi
+les non repartis, ventilation par UGF qui retombe sur le bilan, vocation
+lue dans ugs.json (enveloppe schema_ug 2), placettes rattachees a l’UGF
+unique avec avertissement. Mission 205 (decisions de Pascal du
+2026-12-07) : une annee que l’IPC ne couvre pas encore est ramenee a la
+derniere annee publiee et le bilan devient indicatif ; la fourchette de
+la variation du capital est calculee sur les ecarts par placette quand
+toutes les placettes sont communes aux deux dates ; le paquet de sommieR
+peut signaler ses unites non reliees au projet (contrat de flux 1.0,
+revision 7).
 
 - **fix: reprise de la mission 205 apres relecture.** (1) Seules les
   annees reellement deflatees comptent : un flux hors periode posterieur
