@@ -90,6 +90,10 @@ test_that("T28 (mission 176) : strate a une seule placette -> pas de fourchette 
   expect_equal(diff(seul$vc_t1) / 2, demi_largeur_vc, tolerance = 1e-9)
   expect_true(all(is.na(seul$vc_t0)))
   # t0 et t1 echantillonnes : variances sommees (independance, choix C9)
-  deux <- vr_calcul(un_flux(), vr_inv_echantillon(VR_T0), vr_inv_echantillon(VR_T1))$fourchette
+  # placettes differentes aux deux dates (mission 205 : memes placettes = appariement, voir
+  # test-valeur-risque-mission205.R) ; l'assertion reste celle du testeur
+  t0_autres <- vr_inv_echantillon(VR_T0)
+  t0_autres$id_placette <- paste0("A", seq_len(nrow(t0_autres)))
+  deux <- vr_calcul(un_flux(), t0_autres, vr_inv_echantillon(VR_T1))$fourchette
   expect_equal(diff(deux$variation_capital) / 2, qt(0.975, 6) * sqrt(2 * (s2 / n)) * 20 * 80, tolerance = 1e-9)
 })

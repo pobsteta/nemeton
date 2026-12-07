@@ -46,11 +46,13 @@ A list: \code{statut}, \code{periode} (\code{t0}, \code{t1}, \code{duree_ans}), 
 \code{solde_tresorerie_eur}, \code{capital}, \code{comptes_actifs}, \code{fourchette}
 (95 \% sampling interval \code{c(low, high)} of \code{vc_t0}, \code{vc_t1},
 \code{variation_capital} and \code{bilan_sans_aide}; \code{NULL} when both inventories are
-full or the sampling plan is unknown), \code{prix}, \code{taux},
+full or the sampling plan is unknown; element \code{methode}: \code{independante}, \code{appariee}
+or \code{appariee}), \code{prix}, \code{taux},
 \code{deflateur}, \code{ugf_exclues}, \code{flux_non_repartis_eur},
 \code{ventes_sans_lot_recentes}, \code{par_ugf}, \code{indicatif_raisons} (reasons of
 an \code{indicatif} status: \code{id_placette_absent}, \code{surface_placette_absente},
 \code{poids_absent}, \code{moins_de_deux_placettes}, \code{fourchette_non_calculable}, \code{ventes_sans_lot_recentes},
+\code{deflateur_annee_non_publiee},
 \code{bilan_non_calculable}; a \code{NA} balance is never \code{complet}) and
 \code{lots_non_exploites}. Contents:
 \itemize{
@@ -123,7 +125,37 @@ inventory), \code{nemeton_vr_ugf_flux_inconnue}, \code{nemeton_vr_plan_inconnu},
 \code{nemeton_vr_vente_non_exploitee_excedent}, the family \code{nemeton_vr_contrat_*}
 (warnings of the package reader), and \code{nemeton_vr_prix_moyen_toutes_classes}
 (a mean price replaces possible per-class prices; no longer raised when the
-essence has only one price entered, a single class).
+essence has only one price entered, a single class), and
+\code{nemeton_vr_deflateur_annee_non_publiee} (a year after the end of the deflator
+series; see below), \code{nemeton_vr_placette_deplacee}, \code{nemeton_vr_contrat_ugf_sans_lien} (family of the package reader).
+
+Years the CPI does not cover yet (a date \code{t1} or a price dated after the
+last published year, e.g. 2026 with a series ending in 2025) are brought back
+to the \strong{last published year}: no deflation between that year and the next.
+Nothing blocks: the warning \code{nemeton_vr_deflateur_annee_non_publiee} names the
+years, \code{deflateur$annees_ramenees} lists them and the balance is \code{indicatif}
+with the reason \code{deflateur_annee_non_publiee} (for a single inventory the status
+stays \code{sans_second_inventaire}, the reason is still listed). A year \strong{before}
+the series stays an error (\code{nemeton_vr_deflateur_manquant}).
+
+When both inventories are sampled and \strong{all} the plots are the same at both dates
+in every UGF (same \code{id_placette}), the interval of the capital change is computed
+on the plot-by-plot differences, which narrows it; in every other case (partial
+overlap included) the independent computation is kept. \code{fourchette$methode} says
+which method was used (\code{independante}, \code{appariee}). The pairing assumes a stable
+\code{id_placette} from one campaign to the next; weights and strata of \code{t1} are used.
+If the optional columns \code{x_placette} and \code{y_placette} (metres) exist at both dates
+and a shared plot moved by more than 30 m (provisional value), the warning
+\code{nemeton_vr_placette_deplacee} is raised and the independent computation is kept.
+
+Statuses, in this order: \code{sans_second_inventaire}, \code{sans_flux},
+\code{sans_flux_en_periode}, \code{indicatif}, \code{complet}. Reasons of \code{indicatif}
+(\code{indicatif_raisons}): \code{id_placette_absent}, \code{surface_placette_absente},
+\code{poids_absent}, \code{moins_de_deux_placettes}, \code{fourchette_non_calculable},
+\code{ventes_sans_lot_recentes}, \code{deflateur_annee_non_publiee}, \code{bilan_non_calculable}.
+Only years actually deflated count for the deflator: \code{t1}, the flux of the
+period and the entered prices of the inventory essences; a flux outside the
+period dated after the CPI series changes nothing.
 
 \code{statut} is, in this order: \code{sans_second_inventaire} (balance \code{NA}; the
 capital \code{Vc_t1} and \code{solde_tresorerie_eur}, the net of the flux between the

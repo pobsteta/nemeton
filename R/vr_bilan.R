@@ -45,6 +45,11 @@
     })
   if (!nrow(v)) .vr_inv_err("vide", "The inventory has no row.")
   if ("vocation" %in% names(orig)) v$vocation <- as.character(orig$vocation)
+  # coordonnees facultatives des placettes (metres) : controle de deplacement de la fourchette appariee
+  if (all(c("x_placette", "y_placette") %in% names(orig)) && nrow(orig) == nrow(v)) {
+    v$x_placette <- as.numeric(orig$x_placette)
+    v$y_placette <- as.numeric(orig$y_placette)
+  }
   v
 }
 
@@ -138,7 +143,37 @@
 #' `nemeton_vr_vente_non_exploitee_excedent`, the family `nemeton_vr_contrat_*`
 #' (warnings of the package reader), and `nemeton_vr_prix_moyen_toutes_classes`
 #' (a mean price replaces possible per-class prices; no longer raised when the
-#' essence has only one price entered, a single class).
+#' essence has only one price entered, a single class), and
+#' `nemeton_vr_deflateur_annee_non_publiee` (a year after the end of the deflator
+#' series; see below), `nemeton_vr_placette_deplacee`, `nemeton_vr_contrat_ugf_sans_lien` (family of the package reader).
+#'
+#' Years the CPI does not cover yet (a date `t1` or a price dated after the
+#' last published year, e.g. 2026 with a series ending in 2025) are brought back
+#' to the **last published year**: no deflation between that year and the next.
+#' Nothing blocks: the warning `nemeton_vr_deflateur_annee_non_publiee` names the
+#' years, `deflateur$annees_ramenees` lists them and the balance is `indicatif`
+#' with the reason `deflateur_annee_non_publiee` (for a single inventory the status
+#' stays `sans_second_inventaire`, the reason is still listed). A year **before**
+#' the series stays an error (`nemeton_vr_deflateur_manquant`).
+#'
+#' When both inventories are sampled and **all** the plots are the same at both dates
+#' in every UGF (same `id_placette`), the interval of the capital change is computed
+#' on the plot-by-plot differences, which narrows it; in every other case (partial
+#' overlap included) the independent computation is kept. `fourchette$methode` says
+#' which method was used (`independante`, `appariee`). The pairing assumes a stable
+#' `id_placette` from one campaign to the next; weights and strata of `t1` are used.
+#' If the optional columns `x_placette` and `y_placette` (metres) exist at both dates
+#' and a shared plot moved by more than 30 m (provisional value), the warning
+#' `nemeton_vr_placette_deplacee` is raised and the independent computation is kept.
+#'
+#' Statuses, in this order: `sans_second_inventaire`, `sans_flux`,
+#' `sans_flux_en_periode`, `indicatif`, `complet`. Reasons of `indicatif`
+#' (`indicatif_raisons`): `id_placette_absent`, `surface_placette_absente`,
+#' `poids_absent`, `moins_de_deux_placettes`, `fourchette_non_calculable`,
+#' `ventes_sans_lot_recentes`, `deflateur_annee_non_publiee`, `bilan_non_calculable`.
+#' Only years actually deflated count for the deflator: `t1`, the flux of the
+#' period and the entered prices of the inventory essences; a flux outside the
+#' period dated after the CPI series changes nothing.
 #'
 #' The deflator defaults to the INSEE CPI series of [lire_deflateur_ipc()];
 #' `deflateur$annee_base_indice` is `NA` for a caller's series with no year at
@@ -166,11 +201,13 @@
 #'   `solde_tresorerie_eur`, `capital`, `comptes_actifs`, `fourchette`
 #'   (95 % sampling interval `c(low, high)` of `vc_t0`, `vc_t1`,
 #'   `variation_capital` and `bilan_sans_aide`; `NULL` when both inventories are
-#'   full or the sampling plan is unknown), `prix`, `taux`,
+#'   full or the sampling plan is unknown; element `methode`: `independante`, `appariee`
+#'   or `appariee`), `prix`, `taux`,
 #'   `deflateur`, `ugf_exclues`, `flux_non_repartis_eur`,
 #'   `ventes_sans_lot_recentes`, `par_ugf`, `indicatif_raisons` (reasons of
 #'   an `indicatif` status: `id_placette_absent`, `surface_placette_absente`,
 #'   `poids_absent`, `moins_de_deux_placettes`, `fourchette_non_calculable`, `ventes_sans_lot_recentes`,
+#'   `deflateur_annee_non_publiee`,
 #'   `bilan_non_calculable`; a `NA` balance is never `complet`) and
 #'   `lots_non_exploites`. Contents:
 #'   * `bilan`: `recettes_gestion_eur`, `depenses_gestion_eur`,
@@ -256,7 +293,6 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
 
   # euros de t1 : une annee sans indice est une erreur, jamais une extrapolation (spec 4.3)
   if (is.null(deflateur)) deflateur <- lire_deflateur_ipc()
-  info_defl <- .vr_bilan_deflateur(deflateur, an1)
 
   paquet <- NULL
   if (!is.null(flux)) {
@@ -268,6 +304,28 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
       .vr_erreur("colonne", "`flux` must be the path of a flux package or the result of lire_paquet_flux().")
     }
   }
+  # annees non publiees (mission 205) : ramenees a la derniere annee de la serie, le bilan devient
+  # indicatif et un avertissement classe nomme les annees. Une annee anterieure a la serie reste
+  # une erreur (nemeton_vr_deflateur_manquant).
+  # Seules comptent les annees reellement deflatees : t1 ; les flux de la periode (]t0, t1], donc
+  # jamais apres t1 : un flux hors periode n'est pas deflate) ; les prix saisis des essences
+  # presentes dans les inventaires. Un flux hors periode posterieur a la serie ne change rien.
+  ess_inv <- unique(c(inv1$essence, if (deux) inv0$essence))
+  annee_prix_utiles <- function(p) {
+    if (is.null(p) || !"annee_prix" %in% names(p) || !"essence" %in% names(p)) return(integer())
+    as.integer(p$annee_prix[p$essence %in% ess_inv])
+  }
+  annees_utiles <- c(an1, annee_prix_utiles(prix), if (deux) annee_prix_utiles(prix_t0))
+  ram <- .vr_deflateur_ramener(deflateur, annees_utiles)
+  deflateur <- ram$deflateur
+  info_defl <- .vr_bilan_deflateur(deflateur, an1)
+  if (length(ram$ramenees)) {
+    info_defl$annee_max <- ram$derniere_annee_publiee
+    rlang::warn(sprintf("Deflator year(s) not published, brought back to the last published year %d (no deflation between them): %s.",
+                        ram$derniere_annee_publiee, paste(ram$ramenees, collapse = ", ")),
+                class = "nemeton_vr_deflateur_annee_non_publiee")
+  }
+  info_defl$annees_ramenees <- ram$ramenees
   statut <- .vr_statut_foret(statut_foret, paquet$contrat)
 
   # surfaces (spec 4.6) : UGF presentes aux deux inventaires seulement
@@ -407,6 +465,8 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
 
   indicatif <- c(.vr_plan_raisons(inv1), if (deux) .vr_plan_raisons(inv0),
                  if (deux && isTRUE(var$indicatif_ventes_sans_lot)) "ventes_sans_lot_recentes")
+  # annee de deflateur non publiee, ramenee a la derniere annee de la serie (mission 205)
+  if (length(ram$ramenees)) indicatif <- c(indicatif, "deflateur_annee_non_publiee")
   # un bilan NA n'est jamais complet (spec 4.6) : indicatif, avec sa raison
   if (deux && !is.null(paquet) && is.na(sans_aide)) indicatif <- c(indicatif, "bilan_non_calculable")
   # fourchette (spec 4.8) ; un echantillon sans fourchette n'est jamais complet (plan declare

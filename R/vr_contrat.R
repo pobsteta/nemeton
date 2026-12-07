@@ -82,8 +82,15 @@
 #' outflow (`bois_sur_pied`, `bois_faconnes`, `bois_delivres`); any other
 #' poste gives the warning `nemeton_vr_contrat_lot_hors_vente`.
 #'
+#' The optional key `contrat$ugf_sans_lien` (sommieR 2026.12.3) is a list of `ug_uuid`: the
+#' units of the sommier not linked to the project. When present and not empty it gives the
+#' warning `nemeton_vr_contrat_ugf_sans_lien`, which names the `ug_uuid` and, when
+#' `correspondance_ugf` knows them, the matching `id_ugf` (the display number, not the
+#' `ug_id`; its meaning does not change).
+#'
 #' @param chemin Path of the package directory, or of a flat `.zip`.
-#' @return A list with `contrat` (descriptor metadata), `flux`, `prelevements`,
+#' @return A list with `contrat` (descriptor metadata), `ugf_sans_lien` (character vector, empty
+#'   when the key is absent), `flux`, `prelevements`,
 #'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`) and
 #'   `ecartes` (ids of replaced entries).
 #' @md
@@ -136,8 +143,33 @@ lire_paquet_flux <- function(chemin) {
                 "La ressource sinistres est reservee au lot 3 : ignore en contrat 1.0.")
   }
   rownames(flux) <- NULL
-  list(contrat = contrat, flux = flux, prelevements = lots, correspondance_ugf = ugf,
+  # cle facultative `contrat$ugf_sans_lien` (sommieR 2026.12.3, mission 205) : unites non reliees au
+  # projet, liste de ug_uuid du sommier. Liste non vide : avertissement qui nomme aussi les id_ugf
+  # (numeros d'affichage) que correspondance_ugf leur donne.
+  sans_lien <- .vr_ugf_sans_lien(contrat$ugf_sans_lien)
+  if (length(sans_lien)) {
+    ids <- if (!is.null(ugf)) unique(ugf$id_ugf[ugf$ug_uuid %in% sans_lien])
+    .vr_avertir("nemeton_vr_contrat_ugf_sans_lien",
+                sprintf("Sommier units not linked to the project (ug_uuid): %s%s.",
+                        paste(sans_lien, collapse = ", "),
+                        if (length(ids)) sprintf("; matching id_ugf (display number) in correspondance_ugf: %s",
+                                                 paste(ids, collapse = ", ")) else ""))
+  }
+  list(contrat = contrat, ugf_sans_lien = sans_lien, flux = flux, prelevements = lots, correspondance_ugf = ugf,
        correspondance_essences = essences, ecartes = corr$ecartes)
+}
+
+# ug_uuid de `contrat$ugf_sans_lien` : liste de textes (forme de sommieR), d'objets portant `ug_uuid`, ou vecteur.
+# Absent ou vide : character(0). Tolerant sur la forme, jamais une erreur (cle facultative).
+.vr_ugf_sans_lien <- function(x) {
+  if (is.null(x)) return(character())
+  un <- function(e) {
+    if (is.list(e)) e <- if (!is.null(e$ug_uuid)) e$ug_uuid else unlist(e)
+    as.character(unlist(e))
+  }
+  v <- if (is.list(x)) unlist(lapply(x, un)) else as.character(x)
+  v <- v[!is.na(v) & nzchar(trimws(v))]
+  unique(as.character(v))
 }
 
 .vr_valider_contrat <- function(c_) {
