@@ -2,6 +2,25 @@
 
 ## nemeton 2026.12.6.9000 (development)
 
+- **fix: FORDEAD et RECONFORT lisent le run le plus recent de la zone,
+  toutes sources confondues** (mission 199, brief du 2026-12-06). Dans
+  un projet range par source,
+  [`read_fordead_dieback_mask()`](https://pobsteta.github.io/nemeton/reference/read_fordead_dieback_mask.md),
+  [`read_fordead_layer()`](https://pobsteta.github.io/nemeton/reference/read_fordead_layer.md),
+  [`fordead_pixel_series()`](https://pobsteta.github.io/nemeton/reference/fordead_pixel_series.md)
+  et
+  [`read_reconfort_alert_mask()`](https://pobsteta.github.io/nemeton/reference/read_reconfort_alert_mask.md)
+  (ainsi que le bundle du `reconfort_pixel_series()`) ne lisaient que la
+  source declaree d’abord : un ancien run THEIA masquait un run Sen2Cor
+  plus frais (repli). Sans `run_id`, ils comparent desormais les runs
+  des deux sources (`.s2_fraicheur()` : `run_id` horodate du nom, sinon
+  date de `run_meta.json`) et lisent le plus recent ; a egalite ou sans
+  date lisible, la source declaree l’emporte. Les attributs `source_s2`
+  et `source_s2_repli` disent la source reellement lue. Avec un
+  `run_id`, comportement inchange. Choix : le manifeste RECONFORT
+  ([`reconfort_cache_manifest()`](https://pobsteta.github.io/nemeton/reference/reconfort_cache_manifest.md))
+  n’est pas modifie (il suit un `run_id` resolu, hors perimetre du
+  brief). Tests : `test-run-le-plus-recent.R`.
 - **feat:
   [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
   accepte `campagne_t0` et `campagne_t1`** (mission 200). Deux arguments
