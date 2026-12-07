@@ -17813,6 +17813,35 @@ la regle de la fiche : plus de trou) ; ventes reelles par classe quand
 les lots la donnent ; `nemeton_vr_essence_sans_correspondance`.
 INTERFACE.md amende (17 a 19).
 
+**Journal** — *2026-12-06* (mission 173, branche `mission/173`) :
+`R/vr_affouage.R` (interne, spec 076 par. 4.5, T34) : taxe en recette,
+volume delivre, avantage aux habitants hors bilan. Choix tranches
+(prudents, reversibles) : volume = `quantite` m3 sinon lots ; ecriture
+sans essence ni lot valorisee seulement si la grille n’a qu’un prix,
+sinon NA + `nemeton_vr_prix_absent` ; un seul flux sans volume ou sans
+prix rend l’avantage NA (jamais un total partiel) ; aucune ecriture
+`bois_delivres` : zeros. Les flux entrent deja filtres a la periode et
+deflates (a la charge de `bilan_valeur_risque()`). Pour defaire :
+supprimer `R/vr_affouage.R` et son test.
+
+**Journal** — *2026-12-06* (mission 173, reprise apres relecture) : prix
+d’une essence sans classe lu dans la grille reelle de la 170 (prix
+unique, sinon moyenne ponderee par le volume de l’inventaire +
+`nemeton_vr_prix_moyen_toutes_classes`), meme regle pour un lot sans
+classe ; repli prix unique garde (decision de l’orchestrateur) ; classe
+propre `nemeton_vr_affouage_prix_absent` ; INTERFACE.md amende (23 a
+25). Choix : a defaut de volume d’inventaire, moyenne simple des
+classes. Pour defaire : revert du commit.
+
+**Journal** — *2026-12-06* (mission 173, entrée corrective, ajout seul)
+: après la fusion de la 171, les amendements de la 173 dans INTERFACE.md
+sont renumérotés 26 à 28 ; le renvoi « (23 a 25) » de l’entrée
+précédente se lit donc « (26 a 28) ». La classe d’avertissement de
+l’affouage est `nemeton_vr_affouage_prix_absent`, et non
+`nemeton_vr_prix_absent`. `.vr_affouage_classes()` appelle
+`.vr_prix_classes_inventaire()` (mission 170) au lieu de recopier la
+formule de classe.
+
 **Journal** — *2026-12-06* (mission 191, reprise 2) : tests au vrai
 schema video (essence_arbre, faux_positif, perches, calibration_lidar,
 jointure spatiale ugf, stratum ; wgt ignore). Choix : id_placette des

@@ -2,6 +2,26 @@
 
 ## nemeton 2026.12.5.9000 (development)
 
+- **feat: affouage, taxe en recette et avantage aux habitants a part**
+  (mission 173, spec 076 lot 1, par. 4.5, T34). `R/vr_affouage.R`
+  (interne) : `.vr_affouage()` rend la taxe encaissee (poste
+  `bois_delivres`, deja en recette de gestion), le volume delivre
+  (`quantite` en `m3` de l’ecriture, a defaut les lots de
+  `prelevements.csv`), la valeur sur pied au prix de la grille (essence
+  de l’ecriture, sinon essences et classes des lots au prorata, sinon
+  prix unique de la grille ; aucun prix invente) et
+  `avantage_habitants_eur = valeur sur pied - taxe`, hors du bilan,
+  negatif rendu tel quel. Sans volume : `NA` +
+  `nemeton_vr_volume_affouage_absent` ; essence sans prix : `NA` +
+  `nemeton_vr_affouage_prix_absent`. Fonction interne, aucun export.
+  Tests : `test-valeur-risque-affouage.R`. Reprise apres relecture : une
+  essence sans classe (ecriture ou lot) se lit dans la grille reelle
+  (prix unique, sinon moyenne des classes ponderee par le volume de
+  l’inventaire + `nemeton_vr_prix_moyen_toutes_classes`) ; repli « prix
+  unique » garde pour une ecriture sans essence ni lot ; avertissement
+  propre `nemeton_vr_affouage_prix_absent` ; tests sur la sortie reelle
+  de `.vr_grille_prix()`.
+
 - **feat:
   [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md),
   inventaire de placettes du projet -\> tableau d’inventaire de la spec
