@@ -41,9 +41,19 @@ test_that("defaut 9 : vocation reprise de ugs.json (liste ou fichier) ; absente 
   sf::st_write(pl, gpkg, layer = "placettes", quiet = TRUE)
   sf::st_write(sf::st_sf(pr$arbres, geometry = sf::st_sfc(sf::st_point(c(1, 1)), crs = 2154)),
                gpkg, layer = "arbres", quiet = TRUE)
-  writeLines('{"ug_id": ["U1"], "vocation": ["production"]}', file.path(dir, "ugs.json"))
+  # enveloppe reelle de nemetonshiny (R/domain_ug.R, .ug_schema_ecrire) : schema_ug 2, colonnes
+  writeLines('{"schema_ug": 2, "ugs": {"ug_id": ["U1"], "label": ["A"], "vocation": ["production"]}}',
+             file.path(dir, "ugs.json"))
   rf <- inventaire_depuis_projet(gpkg, data.frame(id_ugf = "U1", surface_ugf_ha = 5))
   expect_identical(unique(rf$t1$vocation), "production")
+  # enveloppe a liste de lignes, et forme plate (sans vocation : colonne absente)
+  writeLines('{"schema_ug": 2, "ugs": [{"ug_id": "U1", "vocation": "production"}]}', file.path(dir, "ugs.json"))
+  expect_identical(unique(inventaire_depuis_projet(gpkg, data.frame(id_ugf = "U1", surface_ugf_ha = 5))$t1$vocation),
+                   "production")
+  writeLines('{"ug_id": ["U1"], "label": ["A"]}', file.path(dir, "ugs.json"))
+  expect_false("vocation" %in% names(inventaire_depuis_projet(gpkg, data.frame(id_ugf = "U1", surface_ugf_ha = 5))$t1))
+  writeLines('{"schema_ug": 2, "ugs": {"ug_id": ["U1"], "vocation": ["production"]}}', file.path(dir, "ugs.json"))
+  rf <- inventaire_depuis_projet(gpkg, data.frame(id_ugf = "U1", surface_ugf_ha = 5))
   # le taux du bilan n'est plus NA
   b <- suppressWarnings(bilan_valeur_risque(inventaire_t1 = rf$t1, prix = vr_prix(),
                                             deflateur = vr_deflateur_plat(),
@@ -114,4 +124,21 @@ test_that("exemple de l'aide : essence QUPE resolue, aucun arbre ecarte", {
     arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "QUPE", dbh_cm = 32, volume_m3 = 0.9))
   expect_no_warning(inventaire_depuis_projet(projet, ugf = data.frame(id_ugf = "U1", surface_ugf_ha = 5)),
                     class = "nemeton_vr_essence_sans_correspondance")
+})
+
+test_that("placettes sf sans ug_id ni couche ugf, une seule UGF : rattachees, avec avertissement classe et nombre", {
+  skip_if_not_installed("sf")
+  pl <- sf::st_as_sf(data.frame(plot_id = c("P1", "P2"), date_visite = "2024-05-10",
+                                surface_placette_m2 = 500, x = c(1, 2), y = c(1, 2)),
+                     coords = c("x", "y"), crs = 2154)
+  ar <- data.frame(plot_id = c("P1", "P2"), tree_id = c("1", "2"), espece = "QUPE", dbh_cm = 30, volume_m3 = 0.9)
+  w <- list()
+  r <- withCallingHandlers(
+    inventaire_depuis_projet(list(placettes = pl, arbres = ar), data.frame(id_ugf = "U1", surface_ugf_ha = 5)),
+    warning = function(x) { w[[length(w) + 1L]] <<- x; invokeRestart("muffleWarning") })
+  cl <- vapply(w, function(x) class(x)[1], "")
+  expect_true("nemeton_vr_placettes_ugf_unique" %in% cl)
+  expect_match(conditionMessage(w[[which(cl == "nemeton_vr_placettes_ugf_unique")]]), "^2 plot")
+  expect_equal(nrow(r$ecartes), 0L)
+  expect_identical(unique(r$t1$id_ugf), "U1")
 })

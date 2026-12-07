@@ -122,16 +122,23 @@
 #' while others fall inside gives the warning `nemeton_vr_flux_hors_periode_partiel`
 #' (count and net amount, not deflated).
 #'
-#' Condition classes of the balance (stable, translated by the caller; messages
-#' stay in English): errors `nemeton_vr_periode_invalide`,
-#' `nemeton_vr_surface_changee` (no common UGF), `nemeton_vr_taux_invalide`;
-#' warnings `nemeton_vr_surface_changee`, `nemeton_vr_flux_hors_periode`,
-#' `nemeton_vr_flux_hors_periode_partiel`, `nemeton_vr_flux_non_reparti`,
-#' `nemeton_vr_ugf_flux_inconnue`, `nemeton_vr_plan_inconnu`,
+#' Condition classes of the balance (stable; the caller translates, the message
+#' text is not a contract). Errors: `nemeton_vr_periode_invalide`,
+#' `nemeton_vr_surface_changee` (no common UGF), `nemeton_vr_taux_invalide`,
+#' `nemeton_vr_statut_invalide`, `nemeton_vr_inventaire_colonne`,
+#' `nemeton_vr_deflateur_invalide`, `nemeton_vr_deflateur_manquant`, and the
+#' family `nemeton_vr_contrat_*` (all also of class `nemeton_vr_contrat`) of
+#' [lire_paquet_flux()]. Warnings: `nemeton_vr_surface_changee`,
+#' `nemeton_vr_flux_hors_periode`, `nemeton_vr_flux_hors_periode_partiel`,
+#' `nemeton_vr_flux_non_reparti` (flux with no UGF, or UGF unknown to the
+#' inventory), `nemeton_vr_ugf_flux_inconnue`, `nemeton_vr_plan_inconnu`,
 #' `nemeton_vr_prix_absent`, `nemeton_vr_statut_absent`,
-#' `nemeton_vr_prix_moyen_toutes_classes` (only when a mean price replaces
-#' possible per-class prices; not for a caller's price without class nor an
-#' essence with a single class).
+#' `nemeton_vr_poste_de_repli`, `nemeton_vr_affouage_prix_absent`,
+#' `nemeton_vr_volume_affouage_absent`, `nemeton_vr_prelevement_prix_absent`,
+#' `nemeton_vr_vente_non_exploitee_excedent`, the family `nemeton_vr_contrat_*`
+#' (warnings of the package reader), and `nemeton_vr_prix_moyen_toutes_classes`
+#' (a mean price replaces possible per-class prices; no longer raised when the
+#' essence has only one price entered, a single class).
 #'
 #' The deflator defaults to the INSEE CPI series of [lire_deflateur_ipc()];
 #' `deflateur$annee_base_indice` is `NA` for a caller's series with no year at
@@ -337,7 +344,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   non_repartis_sans_aide <- if (is.null(fp)) NA_real_ else
     somme_ligne(fp[is.na(fp$id_ugf), , drop = FALSE], lignes_gestion)
   if (!is.null(fp) && any(is.na(fp$id_ugf))) {
-    rlang::warn("Forest-level flux (no UGF) are kept, not distributed over the UGF.",
+    rlang::warn("Flux with no UGF (forest level, or UGF unknown to the inventory) are kept, not distributed over the UGF.",
                 class = "nemeton_vr_flux_non_reparti")
   }
 

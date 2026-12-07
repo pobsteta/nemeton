@@ -102,7 +102,15 @@
   if (is.null(res)) {
     if (is.character(projet) && length(projet) == 1L) {
       f <- file.path(dirname(projet), "ugs.json")
-      if (file.exists(f)) res <- tryCatch(voc(jsonlite::fromJSON(f)), error = function(e) NULL)
+      if (file.exists(f)) {
+        # `ugs.json` de nemetonshiny : plat (version 1, sans vocation) ou enveloppe
+        # {"schema_ug": 2, "ugs": ...} (colonnes ou liste de lignes) des qu'une vocation est declaree.
+        res <- tryCatch({
+          j <- jsonlite::fromJSON(f)
+          if (is.list(j) && !is.data.frame(j) && "ugs" %in% names(j)) j <- j$ugs
+          voc(j)
+        }, error = function(e) NULL)
+      }
     } else if (is.list(projet) && !is.data.frame(projet) && !is.null(projet$ugs)) {
       res <- voc(projet$ugs)
     }
@@ -273,13 +281,16 @@
 #'
 #' @section Vocation:
 #' When the `ugf` layer has a `vocation` column, or when a `ugs.json` (columns
-#' `ug_id`, `vocation`) sits next to the GeoPackage (or `projet$ugs` for a
+#' `ug_id`, `vocation`; flat, or the `{"schema_ug": 2, "ugs": ...}` envelope of
+#' nemetonshiny) sits next to the GeoPackage (or `projet$ugs` for a
 #' list), the result gets a `vocation` column, read by the balance for the
 #' required rate. Without any vocation the column is absent and the rate is `NA`.
 #'
 #' @section Condition classes:
 #' Warnings: `nemeton_vr_placette_sans_ugf` (plots set aside; motive
 #' `hors_ugf` with a `ugf` layer to join, `ugf_inconnue` otherwise),
+#' `nemeton_vr_placettes_ugf_unique` (geographic plots with neither `ug_id` nor
+#' `ugf` layer, attached to the only UGF given; the message gives their number),
 #' `nemeton_vr_placette_sans_surface`, `nemeton_vr_arbre_ecarte`,
 #' `nemeton_vr_essence_sans_correspondance`, `nemeton_vr_inventaire_vide`.
 #' Errors (all also of class `nemeton_vr_inventaire`):
@@ -424,7 +435,15 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     # `ug_id`), l'UGF de la placette est inconnue : `ugf_inconnue`.
     spatial <- ".ug_spatial" %in% names(p) && !is.null(couches$ugf)
     if (".ug_spatial" %in% names(p)) p$.ugf[is.na(p$.ugf)] <- p$.ug_spatial[is.na(p$.ugf)]
-    if (all(is.na(p$.ugf)) && nrow(ugf) == 1L && !spatial) p$.ugf <- ugf$id_ugf
+    if (all(is.na(p$.ugf)) && nrow(ugf) == 1L && !spatial) {
+      p$.ugf <- ugf$id_ugf
+      # Placettes geographiques sans `ug_id` ni couche `ugf` : rattachement a l'UGF unique, dit.
+      if (".ug_spatial" %in% names(p)) {
+        .vr_avertir("nemeton_vr_placettes_ugf_unique",
+                    paste0(nrow(p), " plot(s) without `ug_id` and without `ugf` layer attached to the only UGF ",
+                           ugf$id_ugf, "."))
+      }
+    }
     sans_ugf <- is.na(p$.ugf) | !p$.ugf %in% ugf$id_ugf
     if (any(sans_ugf)) {
       ecarter("placette", p$plot_id[sans_ugf], if (spatial) "hors_ugf" else "ugf_inconnue")

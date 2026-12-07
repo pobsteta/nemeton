@@ -165,7 +165,8 @@ the main layers are read, never \code{*_alternatives}.
 \section{Vocation}{
 
 When the \code{ugf} layer has a \code{vocation} column, or when a \code{ugs.json} (columns
-\code{ug_id}, \code{vocation}) sits next to the GeoPackage (or \code{projet$ugs} for a
+\code{ug_id}, \code{vocation}; flat, or the \verb{\{"schema_ug": 2, "ugs": ...\}} envelope of
+nemetonshiny) sits next to the GeoPackage (or \code{projet$ugs} for a
 list), the result gets a \code{vocation} column, read by the balance for the
 required rate. Without any vocation the column is absent and the rate is \code{NA}.
 }
@@ -174,6 +175,8 @@ required rate. Without any vocation the column is absent and the rate is \code{N
 
 Warnings: \code{nemeton_vr_placette_sans_ugf} (plots set aside; motive
 \code{hors_ugf} with a \code{ugf} layer to join, \code{ugf_inconnue} otherwise),
+\code{nemeton_vr_placettes_ugf_unique} (geographic plots with neither \code{ug_id} nor
+\code{ugf} layer, attached to the only UGF given; the message gives their number),
 \code{nemeton_vr_placette_sans_surface}, \code{nemeton_vr_arbre_ecarte},
 \code{nemeton_vr_essence_sans_correspondance}, \code{nemeton_vr_inventaire_vide}.
 Errors (all also of class \code{nemeton_vr_inventaire}):
