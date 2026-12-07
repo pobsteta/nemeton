@@ -34,22 +34,37 @@
 
 # Inventaire valide (valider_inventaire_vr, mission 191) ; la colonne `vocation`, que le
 # validateur ne connait pas, est rattachee telle quelle.
-.vr_bilan_inventaire <- function(inv) {
+.vr_bilan_inventaire <- function(inv, etat, nom) {
   orig <- as.data.frame(inv, stringsAsFactors = FALSE)
-  v <- valider_inventaire_vr(orig)
+  # le validateur avertit d'un plan incomplet : on note quel inventaire, l'avertissement unique
+  # de l'appel est emis par bilan_valeur_risque()
+  v <- withCallingHandlers(valider_inventaire_vr(orig),
+    nemeton_vr_plan_inconnu = function(w) {
+      etat$plan[[nom]] <- conditionMessage(w)
+      invokeRestart("muffleWarning")
+    })
   if (!nrow(v)) .vr_inv_err("vide", "The inventory has no row.")
   if ("vocation" %in% names(orig)) v$vocation <- as.character(orig$vocation)
   v
 }
 
-# nemeton_vr_plan_inconnu ne sort qu'une fois dans la chaine inventaire -> capital (validateur
-# puis .vr_capital le disent deux fois) : le premier message passe, les suivants sont retenus.
-.vr_une_fois_plan_inconnu <- function(expr) {
-  deja <- FALSE
-  withCallingHandlers(expr, nemeton_vr_plan_inconnu = function(w) {
-    if (deja) invokeRestart("muffleWarning")
-    deja <<- TRUE
-  })
+# nemeton_vr_plan_inconnu ne sort qu'une fois par appel (validateur puis .vr_capital le diraient
+# deux fois) : tous les avertissements internes sont retenus, bilan_valeur_risque() en emet un seul.
+.vr_muet_plan_inconnu <- function(expr) {
+  withCallingHandlers(expr, nemeton_vr_plan_inconnu = function(w) invokeRestart("muffleWarning"))
+}
+
+# Raisons d'un statut indicatif tirees du plan d'echantillonnage (spec 4.8) : placettes non
+# comptables, surface de placette ou poids absents, moins de deux placettes par UGF.
+.vr_plan_raisons <- function(inv) {
+  e <- inv[inv$mode_inventaire == "echantillon", , drop = FALSE]
+  if (!nrow(e)) return(character())
+  sans_id <- is.na(e$id_placette) | !nzchar(e$id_placette)
+  n <- tapply(e$id_placette[!sans_id], e$id_ugf[!sans_id], function(x) length(unique(x)))
+  c(if (any(sans_id)) "id_placette_absent",
+    if (anyNA(e$surface_placette_m2)) "surface_placette_absente",
+    if (anyNA(e$poids)) "poids_absent",
+    if (!any(sans_id) && any(n < 2L)) "moins_de_deux_placettes")
 }
 
 .vr_annee <- function(d) as.integer(format(as.Date(d), "%Y"))
@@ -126,9 +141,29 @@
 #'   `solde_tresorerie_eur`, `capital`, `comptes_actifs`, `fourchette`
 #'   (`NULL`, sampling interval not computed here), `prix`, `taux`,
 #'   `deflateur`, `ugf_exclues`, `flux_non_repartis_eur`,
-#'   `ventes_sans_lot_recentes`, `par_ugf`, `indicatif_raisons` and
-#'   `lots_non_exploites`. `capital$vc_t1_eur` is the closing value, corrected
-#'   for stand sales not yet harvested at `t1`.
+#'   `ventes_sans_lot_recentes`, `par_ugf`, `indicatif_raisons` (reasons of
+#'   an `indicatif` status: `id_placette_absent`, `surface_placette_absente`,
+#'   `poids_absent`, `moins_de_deux_placettes`, `ventes_sans_lot_recentes`,
+#'   `bilan_non_calculable`; a `NA` balance is never `complet`) and
+#'   `lots_non_exploites`. Contents:
+#'   * `bilan`: `recettes_gestion_eur`, `depenses_gestion_eur`,
+#'     `subventions_eur`, `solde_gestion_sans_aide_eur`,
+#'     `solde_gestion_avec_aide_eur`, `variation_capital_eur`,
+#'     `bilan_sans_aide_eur`, `bilan_avec_aide_eur`, their `_ha_an` versions
+#'     (per hectare and year), `investissements_durables_eur` and
+#'     `avantage_habitants_eur` (both outside the balance) and
+#'     `depenses_par_ligne` (`travaux`, `gestion`, `impots`, `assurances`,
+#'     `autres`). All in euros of the year of `t1`; `NA` when not computable.
+#'   * `capital`: `vc_t0_eur`, `vc_t1_eur` (closing value, corrected for stand
+#'     sales not yet harvested at `t1`), `vc_partiel_eur`, `essences_sans_prix`,
+#'     `surface_ha` (UGF present in both inventories) and `par_classe`.
+#'   * `comptes_actifs`: `ouverture`, `croissance` (residual, contains the
+#'     losses), `prelevements`, `pertes` (`NA` in lot 1), `reevaluation` (`NA`
+#'     without `prix_t0`) and `cloture`, with opening + growth - withdrawals -
+#'     losses + revaluation = closing.
+#'   * `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
+#'     withdrawal of unharvested sales) and `flux_eur` (net recettes minus
+#'     expenses of the flux attached to the UGF).
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 1).
@@ -151,15 +186,24 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
                                 prix = NULL, prix_t0 = NULL, deflateur = NULL,
                                 taux_proprietaire = NULL, statut_foret = NULL) {
   taux_p <- .vr_taux_valider(taux_proprietaire)
-  .vr_une_fois_plan_inconnu(
+  etat <- new.env()
+  etat$plan <- list()
+  res <- .vr_muet_plan_inconnu(
     .vr_bilan(inventaire_t1, inventaire_t0, flux, date_calcul, prix, prix_t0, deflateur, taux_p,
-              statut_foret))
+              statut_foret, etat))
+  if (length(etat$plan)) {
+    rlang::warn(sprintf("Incomplete sampling plan in inventory %s: %s",
+                        paste(names(etat$plan), collapse = " and "),
+                        paste(unique(unlist(etat$plan)), collapse = " | ")),
+                class = "nemeton_vr_plan_inconnu")
+  }
+  res
 }
 
 .vr_bilan <- function(inventaire_t1, inventaire_t0, flux, date_calcul, prix, prix_t0, deflateur,
-                      taux_p, statut_foret) {
-  inv1 <- .vr_bilan_inventaire(inventaire_t1)
-  inv0 <- if (!is.null(inventaire_t0)) .vr_bilan_inventaire(inventaire_t0)
+                      taux_p, statut_foret, etat) {
+  inv1 <- .vr_bilan_inventaire(inventaire_t1, etat, "t1")
+  inv0 <- if (!is.null(inventaire_t0)) .vr_bilan_inventaire(inventaire_t0, etat, "t0")
   deux <- !is.null(inv0)
 
   # periode (spec 4.6) : t1 > t0 obligatoire
@@ -187,7 +231,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     } else if (is.list(flux) && is.data.frame(flux$flux)) {
       flux
     } else {
-      .vr_erreur("colonne", "`flux` doit etre le chemin d'un paquet ou le resultat de lire_paquet_flux().")
+      .vr_erreur("colonne", "`flux` must be the path of a flux package or the result of lire_paquet_flux().")
     }
   }
   statut <- .vr_statut_foret(statut_foret, paquet$contrat)
@@ -230,8 +274,12 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
       fp$montant_eur <- .vr_deflater(fp$montant_eur, .vr_annee(fp$date_evenement), deflateur, an1)
     }
     if (!nrow(fp)) {
-      rlang::warn("No flux falls inside the period: the balance is computed on zero flux.",
-                  class = "nemeton_vr_flux_hors_periode")
+      rlang::warn(if (deux) {
+        "No flux falls inside the period: the balance is computed on zero flux."
+      } else {
+        paste("No flux falls inside the period; there is no balance without a second inventory,",
+              "only the cash balance (solde_tresorerie_eur) is returned.")
+      }, class = "nemeton_vr_flux_hors_periode")
     }
   }
   signe <- function(f) ifelse(f$sens == "recette", 1, -1) * f$montant_eur
@@ -254,8 +302,17 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     p0 <- as.data.frame(prix_t0, stringsAsFactors = FALSE)
     if (!"annee_prix" %in% names(p0)) p0$annee_prix <- NA_integer_
     p0$annee_prix[is.na(p0$annee_prix)] <- .vr_annee(t0)
-    grille_t0 <- suppressWarnings(.vr_grille_prix(inv_g, t1, deflateur, prix = p0,
-                                                  statut_foret = NA_character_))
+    # seule la saisie date de t0 : le repli sur la reference publique n'a pas de sens a t0, son
+    # avertissement de statut est retenu ; les autres avertissements passent
+    grille_t0 <- withCallingHandlers(
+      .vr_grille_prix(inv_g, t1, deflateur, prix = p0, statut_foret = NA_character_),
+      nemeton_vr_statut_absent = function(w) invokeRestart("muffleWarning"))
+    ess0 <- unique(inv0$essence)
+    sans0 <- sort(ess0[ess0 %in% grille_t0$prix$essence[is.na(grille_t0$prix$prix_eur_m3)]])
+    if (length(sans0)) {
+      rlang::warn(sprintf("No price at t0 for %s: the revaluation is NA.", paste(sans0, collapse = ", ")),
+                  class = "nemeton_vr_prix_absent")
+    }
   }
 
   aff <- if (!is.null(fp)) .vr_affouage(fp, lots, grille, inv1)
@@ -289,8 +346,11 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     avantage_habitants_eur = if (is.null(aff)) na else aff$avantage_habitants_eur,
     depenses_par_ligne = if (is.null(sol)) par_na else sol$depenses_par_ligne)
 
-  indicatif <- c(if (isTRUE(cap1$indicatif) || isTRUE(cap0$indicatif)) "plan_inconnu",
+  indicatif <- c(.vr_plan_raisons(inv1), if (deux) .vr_plan_raisons(inv0),
                  if (deux && isTRUE(var$indicatif_ventes_sans_lot)) "ventes_sans_lot_recentes")
+  # un bilan NA n'est jamais complet (spec 4.6) : indicatif, avec sa raison
+  if (deux && !is.null(paquet) && is.na(sans_aide)) indicatif <- c(indicatif, "bilan_non_calculable")
+  indicatif <- unique(indicatif)
   statut_bilan <- if (!deux) {
     "sans_second_inventaire"
   } else if (is.null(paquet)) {

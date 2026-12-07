@@ -46,9 +46,31 @@ A list: \code{statut}, \code{periode} (\code{t0}, \code{t1}, \code{duree_ans}), 
 \code{solde_tresorerie_eur}, \code{capital}, \code{comptes_actifs}, \code{fourchette}
 (\code{NULL}, sampling interval not computed here), \code{prix}, \code{taux},
 \code{deflateur}, \code{ugf_exclues}, \code{flux_non_repartis_eur},
-\code{ventes_sans_lot_recentes}, \code{par_ugf}, \code{indicatif_raisons} and
-\code{lots_non_exploites}. \code{capital$vc_t1_eur} is the closing value, corrected
-for stand sales not yet harvested at \code{t1}.
+\code{ventes_sans_lot_recentes}, \code{par_ugf}, \code{indicatif_raisons} (reasons of
+an \code{indicatif} status: \code{id_placette_absent}, \code{surface_placette_absente},
+\code{poids_absent}, \code{moins_de_deux_placettes}, \code{ventes_sans_lot_recentes},
+\code{bilan_non_calculable}; a \code{NA} balance is never \code{complet}) and
+\code{lots_non_exploites}. Contents:
+\itemize{
+\item \code{bilan}: \code{recettes_gestion_eur}, \code{depenses_gestion_eur},
+\code{subventions_eur}, \code{solde_gestion_sans_aide_eur},
+\code{solde_gestion_avec_aide_eur}, \code{variation_capital_eur},
+\code{bilan_sans_aide_eur}, \code{bilan_avec_aide_eur}, their \verb{_ha_an} versions
+(per hectare and year), \code{investissements_durables_eur} and
+\code{avantage_habitants_eur} (both outside the balance) and
+\code{depenses_par_ligne} (\code{travaux}, \code{gestion}, \code{impots}, \code{assurances},
+\code{autres}). All in euros of the year of \code{t1}; \code{NA} when not computable.
+\item \code{capital}: \code{vc_t0_eur}, \code{vc_t1_eur} (closing value, corrected for stand
+sales not yet harvested at \code{t1}), \code{vc_partiel_eur}, \code{essences_sans_prix},
+\code{surface_ha} (UGF present in both inventories) and \code{par_classe}.
+\item \code{comptes_actifs}: \code{ouverture}, \code{croissance} (residual, contains the
+losses), \code{prelevements}, \code{pertes} (\code{NA} in lot 1), \code{reevaluation} (\code{NA}
+without \code{prix_t0}) and \code{cloture}, with opening + growth - withdrawals -
+losses + revaluation = closing.
+\item \code{par_ugf}: \code{id_ugf}, \code{variation_capital_eur} (gross value, before the
+withdrawal of unharvested sales) and \code{flux_eur} (net recettes minus
+expenses of the flux attached to the UGF).
+}
 }
 \description{
 Assembles the management balance of a forest between two inventories

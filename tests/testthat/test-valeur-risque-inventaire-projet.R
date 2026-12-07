@@ -286,7 +286,9 @@ test_that("valider_inventaire_vr : erreurs declarees", {
   err(inv_plein(volume_m3 = -1), "nemeton_vr_inventaire_volume")
   err(inv_plein(nb_tiges = 2), "nemeton_vr_inventaire_tiges")
   err(inv_ech(nb_tiges = 0), "nemeton_vr_inventaire_tiges")
-  err(inv_ech(id_placette = NA_character_), "nemeton_vr_inventaire_echantillon")
+  # id_placette absent : plus une erreur depuis l'amendement 30 (spec 4.8, colonnes absentes = plan inconnu)
+  expect_warning(valider_inventaire_vr(inv_ech(id_placette = NA_character_)), "id_placette",
+                 class = "nemeton_vr_plan_inconnu")
   # Plan incomplet : plus une erreur (avertissement, voir ci-dessous).
   expect_warning(v <- valider_inventaire_vr(inv_ech(poids = NA_real_)), class = "nemeton_vr_plan_inconnu")
   expect_true(is.na(v$poids))

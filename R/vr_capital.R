@@ -38,8 +38,11 @@
   n <- length(i)
   sp <- if ("surface_placette_m2" %in% names(inv)) as.numeric(inv$surface_placette_m2[i]) else rep(NA_real_, n)
   po <- if ("poids" %in% names(inv)) as.numeric(inv$poids[i]) else rep(NA_real_, n)
-  pl <- if ("id_placette" %in% names(inv)) as.character(inv$id_placette[i]) else as.character(i)
-  pl[is.na(pl)] <- as.character(i[is.na(pl)])
+  pl <- if ("id_placette" %in% names(inv)) as.character(inv$id_placette[i]) else rep(NA_character_, n)
+  # id_placette absent : les placettes ne se comptent pas, volume a l'hectare NA (amendement 30)
+  sans_id <- is.na(pl) | !nzchar(pl)
+  pl[sans_id] <- as.character(i[sans_id])
+  sp[sans_id] <- NA_real_
   poids_estime <- is.na(po) & !is.na(sp)   # plan autoponderes : poids egaux
   po[poids_estime] <- 1
   data.frame(ligne = i, id_ugf = as.character(inv$id_ugf[i]), id_placette = pl, poids = po,
