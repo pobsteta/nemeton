@@ -76,13 +76,15 @@ A list: `statut`, `periode` (`t0`, `t1`, `duree_ans`), `bilan`,
 `solde_tresorerie_eur`, `capital`, `comptes_actifs`, `fourchette` (95 %
 sampling interval `c(low, high)` of `vc_t0`, `vc_t1`,
 `variation_capital` and `bilan_sans_aide`; `NULL` when both inventories
-are full or the sampling plan is unknown), `prix`, `taux`, `deflateur`,
+are full or the sampling plan is unknown; element `methode`:
+`independante`, `appariee` or `appariee`), `prix`, `taux`, `deflateur`,
 `ugf_exclues`, `flux_non_repartis_eur`, `ventes_sans_lot_recentes`,
 `par_ugf`, `indicatif_raisons` (reasons of an `indicatif` status:
 `id_placette_absent`, `surface_placette_absente`, `poids_absent`,
 `moins_de_deux_placettes`, `fourchette_non_calculable`,
-`ventes_sans_lot_recentes`, `bilan_non_calculable`; a `NA` balance is
-never `complet`) and `lots_non_exploites`. Contents:
+`ventes_sans_lot_recentes`, `deflateur_annee_non_publiee`,
+`bilan_non_calculable`; a `NA` balance is never `complet`) and
+`lots_non_exploites`. Contents:
 
 - `bilan`: `recettes_gestion_eur`, `depenses_gestion_eur`,
   `subventions_eur`, `solde_gestion_sans_aide_eur`,
@@ -152,7 +154,43 @@ Warnings: `nemeton_vr_surface_changee`, `nemeton_vr_flux_hors_periode`,
 `nemeton_vr_contrat_*` (warnings of the package reader), and
 `nemeton_vr_prix_moyen_toutes_classes` (a mean price replaces possible
 per-class prices; no longer raised when the essence has only one price
-entered, a single class).
+entered, a single class), and `nemeton_vr_deflateur_annee_non_publiee`
+(a year after the end of the deflator series; see below),
+`nemeton_vr_placette_deplacee`, `nemeton_vr_contrat_ugf_sans_lien`
+(family of the package reader).
+
+Years the CPI does not cover yet (a date `t1` or a price dated after the
+last published year, e.g. 2026 with a series ending in 2025) are brought
+back to the **last published year**: no deflation between that year and
+the next. Nothing blocks: the warning
+`nemeton_vr_deflateur_annee_non_publiee` names the years,
+`deflateur$annees_ramenees` lists them and the balance is `indicatif`
+with the reason `deflateur_annee_non_publiee` (for a single inventory
+the status stays `sans_second_inventaire`, the reason is still listed).
+A year **before** the series stays an error
+(`nemeton_vr_deflateur_manquant`).
+
+When both inventories are sampled and **all** the plots are the same at
+both dates in every UGF (same `id_placette`), the interval of the
+capital change is computed on the plot-by-plot differences, which
+narrows it; in every other case (partial overlap included) the
+independent computation is kept. `fourchette$methode` says which method
+was used (`independante`, `appariee`). The pairing assumes a stable
+`id_placette` from one campaign to the next; weights and strata of `t1`
+are used. If the optional columns `x_placette` and `y_placette` (metres)
+exist at both dates and a shared plot moved by more than 30 m
+(provisional value), the warning `nemeton_vr_placette_deplacee` is
+raised and the independent computation is kept.
+
+Statuses, in this order: `sans_second_inventaire`, `sans_flux`,
+`sans_flux_en_periode`, `indicatif`, `complet`. Reasons of `indicatif`
+(`indicatif_raisons`): `id_placette_absent`, `surface_placette_absente`,
+`poids_absent`, `moins_de_deux_placettes`, `fourchette_non_calculable`,
+`ventes_sans_lot_recentes`, `deflateur_annee_non_publiee`,
+`bilan_non_calculable`. Only years actually deflated count for the
+deflator: `t1`, the flux of the period and the entered prices of the
+inventory essences; a flux outside the period dated after the CPI series
+changes nothing.
 
 `statut` is, in this order: `sans_second_inventaire` (balance `NA`; the
 capital `Vc_t1` and `solde_tresorerie_eur`, the net of the flux between

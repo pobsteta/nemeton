@@ -211,11 +211,13 @@ the INSEE CPI.</p></dd>
 <code>solde_tresorerie_eur</code>, <code>capital</code>, <code>comptes_actifs</code>, <code>fourchette</code>
 (95 % sampling interval <code>c(low, high)</code> of <code>vc_t0</code>, <code>vc_t1</code>,
 <code>variation_capital</code> and <code>bilan_sans_aide</code>; <code>NULL</code> when both inventories are
-full or the sampling plan is unknown), <code>prix</code>, <code>taux</code>,
+full or the sampling plan is unknown; element <code>methode</code>: <code>independante</code>, <code>appariee</code>
+or <code>appariee</code>), <code>prix</code>, <code>taux</code>,
 <code>deflateur</code>, <code>ugf_exclues</code>, <code>flux_non_repartis_eur</code>,
 <code>ventes_sans_lot_recentes</code>, <code>par_ugf</code>, <code>indicatif_raisons</code> (reasons of
 an <code>indicatif</code> status: <code>id_placette_absent</code>, <code>surface_placette_absente</code>,
 <code>poids_absent</code>, <code>moins_de_deux_placettes</code>, <code>fourchette_non_calculable</code>, <code>ventes_sans_lot_recentes</code>,
+<code>deflateur_annee_non_publiee</code>,
 <code>bilan_non_calculable</code>; a <code>NA</code> balance is never <code>complet</code>) and
 <code>lots_non_exploites</code>. Contents:</p><ul><li><p><code>bilan</code>: <code>recettes_gestion_eur</code>, <code>depenses_gestion_eur</code>,
 <code>subventions_eur</code>, <code>solde_gestion_sans_aide_eur</code>,
@@ -274,7 +276,34 @@ inventory), <code>nemeton_vr_ugf_flux_inconnue</code>, <code>nemeton_vr_plan_inc
 <code>nemeton_vr_vente_non_exploitee_excedent</code>, the family <code>nemeton_vr_contrat_*</code>
 (warnings of the package reader), and <code>nemeton_vr_prix_moyen_toutes_classes</code>
 (a mean price replaces possible per-class prices; no longer raised when the
-essence has only one price entered, a single class).</p>
+essence has only one price entered, a single class), and
+<code>nemeton_vr_deflateur_annee_non_publiee</code> (a year after the end of the deflator
+series; see below), <code>nemeton_vr_placette_deplacee</code>, <code>nemeton_vr_contrat_ugf_sans_lien</code> (family of the package reader).</p>
+<p>Years the CPI does not cover yet (a date <code>t1</code> or a price dated after the
+last published year, e.g. 2026 with a series ending in 2025) are brought back
+to the <strong>last published year</strong>: no deflation between that year and the next.
+Nothing blocks: the warning <code>nemeton_vr_deflateur_annee_non_publiee</code> names the
+years, <code>deflateur$annees_ramenees</code> lists them and the balance is <code>indicatif</code>
+with the reason <code>deflateur_annee_non_publiee</code> (for a single inventory the status
+stays <code>sans_second_inventaire</code>, the reason is still listed). A year <strong>before</strong>
+the series stays an error (<code>nemeton_vr_deflateur_manquant</code>).</p>
+<p>When both inventories are sampled and <strong>all</strong> the plots are the same at both dates
+in every UGF (same <code>id_placette</code>), the interval of the capital change is computed
+on the plot-by-plot differences, which narrows it; in every other case (partial
+overlap included) the independent computation is kept. <code>fourchette$methode</code> says
+which method was used (<code>independante</code>, <code>appariee</code>). The pairing assumes a stable
+<code>id_placette</code> from one campaign to the next; weights and strata of <code>t1</code> are used.
+If the optional columns <code>x_placette</code> and <code>y_placette</code> (metres) exist at both dates
+and a shared plot moved by more than 30 m (provisional value), the warning
+<code>nemeton_vr_placette_deplacee</code> is raised and the independent computation is kept.</p>
+<p>Statuses, in this order: <code>sans_second_inventaire</code>, <code>sans_flux</code>,
+<code>sans_flux_en_periode</code>, <code>indicatif</code>, <code>complet</code>. Reasons of <code>indicatif</code>
+(<code>indicatif_raisons</code>): <code>id_placette_absent</code>, <code>surface_placette_absente</code>,
+<code>poids_absent</code>, <code>moins_de_deux_placettes</code>, <code>fourchette_non_calculable</code>,
+<code>ventes_sans_lot_recentes</code>, <code>deflateur_annee_non_publiee</code>, <code>bilan_non_calculable</code>.
+Only years actually deflated count for the deflator: <code>t1</code>, the flux of the
+period and the entered prices of the inventory essences; a flux outside the
+period dated after the CPI series changes nothing.</p>
 <p><code>statut</code> is, in this order: <code>sans_second_inventaire</code> (balance <code>NA</code>; the
 capital <code>Vc_t1</code> and <code>solde_tresorerie_eur</code>, the net of the flux between the
 inventory date, excluded, and <code>date_calcul</code>, included, are returned, never

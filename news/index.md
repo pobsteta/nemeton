@@ -7,6 +7,36 @@ Resume : suites de l’essai terrain du bilan Valeur & risque (mission
 inconnues du paquet, ventilation par UGF, avertissements de prix et de
 periode, vocation reprise du projet.
 
+- **fix: reprise de la mission 205 apres relecture.** (1) Seules les
+  annees reellement deflatees comptent : un flux hors periode posterieur
+  a la serie IPC ne rend plus un bilan `complet` indicatif. (2)
+  `contrat$ugf_sans_lien` porte des `ug_uuid` : l’avertissement
+  `nemeton_vr_contrat_ugf_sans_lien` les nomme, avec les `id_ugf` de
+  `correspondance_ugf` ; contrat de flux revision 7. (3) Fourchette
+  appariee seulement si TOUTES les placettes sont communes aux deux
+  dates dans chaque UGF ; la methode `appariee_partielle` et le seuil de
+  5 sont supprimes (sinon calcul independant). (4) Hypotheses
+  documentees (`id_placette` stable, poids et strates de t1) ; colonnes
+  facultatives `x_placette`/`y_placette` : une placette deplacee de plus
+  de 30 m (valeur provisoire) leve `nemeton_vr_placette_deplacee` et
+  ramene au calcul independant ; liste des statuts et raisons dans
+  l’aide. INTERFACE : amendements 45 a 47.
+- **feat: bilan Valeur & risque : annees de deflateur non publiees,
+  fourchette appariee, `ugf_sans_lien`** (mission 205, decisions de
+  Pascal du 2026-12-07). (1) Une annee que l’IPC ne couvre pas encore
+  (t1, flux ou prix en 2026 avec une serie a 2025) est ramenee a la
+  derniere annee publiee, sans deflation entre elles : le bilan devient
+  `indicatif` (raison `deflateur_annee_non_publiee`), avertissement
+  `nemeton_vr_deflateur_annee_non_publiee` ; une annee anterieure a la
+  serie reste une erreur. (2) Placettes communes aux deux dates : la
+  fourchette de la variation du capital se calcule sur les ecarts
+  apparies (`fourchette$methode` : `independante`, `appariee`,
+  `appariee_partielle`) ; seuil provisoire de 5 placettes communes par
+  UGF, sinon calcul independant. (3)
+  [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
+  lit `contrat$ugf_sans_lien` (sommieR 2026.12.3) : avertissement
+  `nemeton_vr_contrat_ugf_sans_lien`, `id_ugf` garde son sens ; contrat
+  de flux revision 6 (documentaire). INTERFACE : amendements 42 a 44.
 - **fix:
   [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
   : motif `ugf_inconnue` sans couche `ugf`, vocation reprise de

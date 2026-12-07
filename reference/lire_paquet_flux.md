@@ -23,7 +23,8 @@ lire_paquet_flux(chemin)
 
 ## Value
 
-A list with `contrat` (descriptor metadata), `flux`, `prelevements`,
+A list with `contrat` (descriptor metadata), `ugf_sans_lien` (character
+vector, empty when the key is absent), `flux`, `prelevements`,
 `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`)
 and `ecartes` (ids of replaced entries).
 
@@ -44,3 +45,10 @@ An entry replaced by a correction (`corrige_id`) is dropped (listed in
 entry, silently (normal case of a correction). A lot may be attached to
 any timber outflow (`bois_sur_pied`, `bois_faconnes`, `bois_delivres`);
 any other poste gives the warning `nemeton_vr_contrat_lot_hors_vente`.
+
+The optional key `contrat$ugf_sans_lien` (sommieR 2026.12.3) is a list
+of `ug_uuid`: the units of the sommier not linked to the project. When
+present and not empty it gives the warning
+`nemeton_vr_contrat_ugf_sans_lien`, which names the `ug_uuid` and, when
+`correspondance_ugf` knows them, the matching `id_ugf` (the display
+number, not the `ug_id`; its meaning does not change).
