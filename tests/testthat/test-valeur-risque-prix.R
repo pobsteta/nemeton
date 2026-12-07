@@ -99,7 +99,13 @@ test_that("T22 : le prix reel retenu et affiche, la grille ne sert que sans vent
 
 test_that("T31 : prix par essence sans classe -> avertissement ; ONF -> prix par classe", {
   skip_si_absent("bilan_valeur_risque")
-  expect_warning(vr_calcul(NULL, avertir = TRUE), class = "nemeton_vr_prix_moyen_toutes_classes")
+  # une seule classe dans l'inventaire : l'essence n'a qu'un prix, pas d'avertissement (mission 202)
+  expect_no_warning(vr_calcul(NULL, avertir = TRUE), class = "nemeton_vr_prix_moyen_toutes_classes")
+  deux <- rbind(vr_inv_plein(VR_T1, c(U1 = 10), c(U1 = 10), diametre = 32),
+                vr_inv_plein(VR_T1, c(U1 = 10), c(U1 = 10), diametre = 52))
+  expect_warning(bilan_valeur_risque(inventaire_t1 = deux, prix = vr_prix(), deflateur = vr_deflateur_plat(),
+                                     date_calcul = as.Date("2025-06-01")),
+                 class = "nemeton_vr_prix_moyen_toutes_classes")
   skip_if_not(exists("p4_prix_reference", mode = "function"))
   skip_if(length(setdiff(unique(p4_prix_reference("publique")$categorie), "total")) == 0,
           "la reference ONF n'a pas de categorie par classe")

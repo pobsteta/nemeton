@@ -115,6 +115,31 @@
 #' returned. The balance does not depend on it. The vocation is read from the
 #' optional `vocation` column of the inventory; without it the rate is `NA`.
 #'
+#' A flux of the package whose `id_ugf` is unknown to both inventories is
+#' counted among the not-distributed flux (warning `nemeton_vr_ugf_flux_inconnue`
+#' naming the identifiers), never dropped from `par_ugf` silently; the status
+#' stays `complet` when the totals are right. A flux dated outside the period
+#' while others fall inside gives the warning `nemeton_vr_flux_hors_periode_partiel`
+#' (count and net amount, not deflated).
+#'
+#' Condition classes of the balance (stable; the caller translates, the message
+#' text is not a contract). Errors: `nemeton_vr_periode_invalide`,
+#' `nemeton_vr_surface_changee` (no common UGF), `nemeton_vr_taux_invalide`,
+#' `nemeton_vr_statut_invalide`, `nemeton_vr_inventaire_colonne`,
+#' `nemeton_vr_deflateur_invalide`, `nemeton_vr_deflateur_manquant`, and the
+#' family `nemeton_vr_contrat_*` (all also of class `nemeton_vr_contrat`) of
+#' [lire_paquet_flux()]. Warnings: `nemeton_vr_surface_changee`,
+#' `nemeton_vr_flux_hors_periode`, `nemeton_vr_flux_hors_periode_partiel`,
+#' `nemeton_vr_flux_non_reparti` (flux with no UGF, or UGF unknown to the
+#' inventory), `nemeton_vr_ugf_flux_inconnue`, `nemeton_vr_plan_inconnu`,
+#' `nemeton_vr_prix_absent`, `nemeton_vr_statut_absent`,
+#' `nemeton_vr_poste_de_repli`, `nemeton_vr_affouage_prix_absent`,
+#' `nemeton_vr_volume_affouage_absent`, `nemeton_vr_prelevement_prix_absent`,
+#' `nemeton_vr_vente_non_exploitee_excedent`, the family `nemeton_vr_contrat_*`
+#' (warnings of the package reader), and `nemeton_vr_prix_moyen_toutes_classes`
+#' (a mean price replaces possible per-class prices; no longer raised when the
+#' essence has only one price entered, a single class).
+#'
 #' The deflator defaults to the INSEE CPI series of [lire_deflateur_ipc()];
 #' `deflateur$annee_base_indice` is `NA` for a caller's series with no year at
 #' 100 (the label `base_libelle` says so). The inventory tables are checked by
@@ -164,8 +189,15 @@
 #'     without `prix_t0`) and `cloture`, with opening + growth - withdrawals -
 #'     losses + revaluation = closing.
 #'   * `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
-#'     withdrawal of unharvested sales) and `flux_eur` (net recettes minus
-#'     expenses of the flux attached to the UGF).
+#'     withdrawal of unharvested sales), `flux_eur` (net of ALL the flux
+#'     attached to the UGF, subsidies and investments included) and its
+#'     components `flux_gestion_sans_aide_eur` (recettes minus management
+#'     expenses: the perimeter of `solde_gestion_sans_aide_eur`),
+#'     `flux_subventions_eur` and `flux_investissements_eur`
+#'     (`flux_eur` = sum of the three). The sum of
+#'     `flux_gestion_sans_aide_eur` over the UGF plus
+#'     `flux_non_repartis_sans_aide_eur` equals `solde_gestion_sans_aide_eur`.
+#'     `flux_non_repartis_eur` is the net of all not-distributed flux.
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 1).
@@ -240,6 +272,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
 
   # surfaces (spec 4.6) : UGF presentes aux deux inventaires seulement
   ids1 <- unique(inv1$id_ugf)
+  ids0_tous <- if (deux) unique(inv0$id_ugf) else character()
   if (deux) {
     ids0 <- unique(inv0$id_ugf)
     communes <- intersect(ids1, ids0)
@@ -264,6 +297,15 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     corr <- paquet$correspondance_ugf
     fl <- paquet$flux
     fl$id_ugf <- if (is.null(corr)) rep(NA_character_, nrow(fl)) else corr$id_ugf[match(fl$ug_uuid, corr$ug_uuid)]
+    # id_ugf du paquet inconnu des deux inventaires : le flux est compte parmi les non repartis
+    # (jamais perdu de par_ugf), avec un avertissement qui nomme les identifiants.
+    inconnu <- !is.na(fl$id_ugf) & !fl$id_ugf %in% union(ids0_tous, ids1)
+    if (any(inconnu)) {
+      rlang::warn(sprintf("Flux attached to UGF unknown to the inventory, counted as not distributed: %s.",
+                          paste(sort(unique(fl$id_ugf[inconnu])), collapse = ", ")),
+                  class = "nemeton_vr_ugf_flux_inconnue")
+      fl$id_ugf[inconnu] <- NA_character_
+    }
     retire <- !is.na(fl$id_ugf) & fl$id_ugf %in% exclues
     lots <- paquet$prelevements
     if (!is.null(lots) && nrow(lots)) {
@@ -272,6 +314,13 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     }
     fl <- fl[!retire, , drop = FALSE]
     fp <- fl[fl$date_evenement > t0 & fl$date_evenement <= t1, , drop = FALSE]
+    hors <- fl[!(fl$date_evenement > t0 & fl$date_evenement <= t1), , drop = FALSE]
+    if (nrow(fp) && nrow(hors)) {
+      net <- sum(ifelse(hors$sens == "recette", 1, -1) * hors$montant_eur)
+      rlang::warn(sprintf("%d flux dated outside the period (%s, %s] are ignored: net amount %.2f EUR (not deflated).",
+                          nrow(hors), format(t0), format(t1), net),
+                  class = "nemeton_vr_flux_hors_periode_partiel")
+    }
     if (nrow(fp)) {
       fp$montant_eur <- .vr_deflater(fp$montant_eur, .vr_annee(fp$date_evenement), deflateur, an1)
     }
@@ -286,8 +335,16 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   }
   signe <- function(f) ifelse(f$sens == "recette", 1, -1) * f$montant_eur
   non_repartis <- if (is.null(fp)) NA_real_ else sum(signe(fp[is.na(fp$id_ugf), , drop = FALSE]))
+  lignes_gestion <- c("recette", "travaux", "gestion", "impots", "assurances", "autres")
+  somme_ligne <- function(f, l) {
+    if (is.null(f) || !nrow(f)) return(0)
+    sum(signe(f[.vr_classer_postes(f, FALSE)$ligne %in% l, , drop = FALSE]))
+  }
+  # meme perimetre que le solde de gestion sans aide : ni subventions ni investissements
+  non_repartis_sans_aide <- if (is.null(fp)) NA_real_ else
+    somme_ligne(fp[is.na(fp$id_ugf), , drop = FALSE], lignes_gestion)
   if (!is.null(fp) && any(is.na(fp$id_ugf))) {
-    rlang::warn("Forest-level flux (no UGF) are kept, not distributed over the UGF.",
+    rlang::warn("Flux with no UGF (forest level, or UGF unknown to the inventory) are kept, not distributed over the UGF.",
                 class = "nemeton_vr_flux_non_reparti")
   }
 
@@ -388,6 +445,12 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     flux_eur = if (is.null(fp)) rep(na, length(communes)) else
       vapply(communes, function(u) sum(signe(fp[!is.na(fp$id_ugf) & fp$id_ugf == u, , drop = FALSE])), numeric(1)),
     stringsAsFactors = FALSE)
+  # decomposition de flux_eur : gestion (= solde sans aide du bilan), subventions, investissements
+  par_ug <- function(l) if (is.null(fp)) rep(na, length(communes)) else
+    vapply(communes, function(u) somme_ligne(fp[!is.na(fp$id_ugf) & fp$id_ugf == u, , drop = FALSE], l), numeric(1))
+  par_ugf$flux_gestion_sans_aide_eur <- par_ug(lignes_gestion)
+  par_ugf$flux_subventions_eur <- par_ug("subventions")
+  par_ugf$flux_investissements_eur <- par_ug("investissement")
 
   list(
     statut = statut_bilan,
@@ -408,6 +471,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     deflateur = info_defl,
     ugf_exclues = exclues,
     flux_non_repartis_eur = non_repartis,
+    flux_non_repartis_sans_aide_eur = non_repartis_sans_aide,
     ventes_sans_lot_recentes = if (deux) var$ventes_sans_lot_recentes else
       data.frame(id_flux = character(), date_evenement = as.Date(character()),
                  montant_eur = numeric(), quantite = numeric(), stringsAsFactors = FALSE),

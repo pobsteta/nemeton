@@ -162,6 +162,31 @@ Only living trees are kept (\code{statut} \code{"vivant"} or missing). Only
 the main layers are read, never \code{*_alternatives}.
 }
 
+\section{Vocation}{
+
+When the \code{ugf} layer has a \code{vocation} column, or when a \code{ugs.json} (columns
+\code{ug_id}, \code{vocation}; flat, or the \verb{\{"schema_ug": 2, "ugs": ...\}} envelope of
+nemetonshiny) sits next to the GeoPackage (or \code{projet$ugs} for a
+list), the result gets a \code{vocation} column, read by the balance for the
+required rate. Without any vocation the column is absent and the rate is \code{NA}.
+}
+
+\section{Condition classes}{
+
+Warnings: \code{nemeton_vr_placette_sans_ugf} (plots set aside; motive
+\code{hors_ugf} with a \code{ugf} layer to join, \code{ugf_inconnue} otherwise),
+\code{nemeton_vr_placettes_ugf_unique} (geographic plots with neither \code{ug_id} nor
+\code{ugf} layer, attached to the only UGF given; the message gives their number),
+\code{nemeton_vr_placette_sans_surface}, \code{nemeton_vr_arbre_ecarte},
+\code{nemeton_vr_essence_sans_correspondance}, \code{nemeton_vr_inventaire_vide}.
+Errors (all also of class \code{nemeton_vr_inventaire}):
+\code{nemeton_vr_surface_ugf_manquante}, \code{nemeton_vr_inventaire_projet_type},
+\code{nemeton_vr_inventaire_projet_introuvable}, \code{nemeton_vr_inventaire_ambigu},
+\code{nemeton_vr_tarif_manquant}, \code{nemeton_vr_volume_invalide},
+\code{nemeton_vr_campagne_inconnue}, \code{nemeton_vr_campagne_ordre}. The classes are
+stable; messages are in English and translated by the caller.
+}
+
 \section{Lifecycle}{
 
 Experimental (spec 076, lot 1).
@@ -171,7 +196,7 @@ Experimental (spec 076, lot 1).
 projet <- list(
   placettes = data.frame(plot_id = c("P1", "P2"), id_ugf = "U1",
                          date_visite = "2024-05-10", surface_placette_m2 = 706.9),
-  arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "CHSE",
+  arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "QUPE",
                       dbh_cm = 32, volume_m3 = 0.9))
 inv <- inventaire_depuis_projet(projet, ugf = data.frame(id_ugf = "U1", surface_ugf_ha = 5))
 inv$t1
