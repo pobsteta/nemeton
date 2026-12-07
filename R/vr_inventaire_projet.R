@@ -92,6 +92,30 @@
   data.frame(date = u, campagne = camp)
 }
 
+# Campagne demandee (numero ou date_inventaire) -> numero ; NA si NULL ; erreur classee sinon.
+.vr_inv_choisir_campagne <- function(x, campagnes, arg) {
+  if (is.null(x)) return(NA_integer_)
+  liste <- if (nrow(campagnes)) {
+    paste0(campagnes$campagne, " (", format(campagnes$date_inventaire), ")", collapse = ", ")
+  } else "none"
+  inconnue <- function() {
+    .vr_inv_erreur("campagne_inconnue", paste0(
+      "Unknown campaign for `", arg, "`: ", paste(format(x), collapse = ", "),
+      ". Available campaigns (number and date): ", liste, "."))
+  }
+  if (length(x) != 1L || is.na(x)) inconnue()
+  if (inherits(x, "Date") || (is.character(x) && grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x))) {
+    d <- suppressWarnings(as.Date(x))
+    i <- if (is.na(d)) integer(0) else which(campagnes$date_inventaire == d)
+  } else if (is.numeric(x) || (is.character(x) && grepl("^[0-9]+$", x))) {
+    i <- which(campagnes$campagne == as.integer(x))
+  } else {
+    i <- integer(0)
+  }
+  if (!length(i)) inconnue()
+  campagnes$campagne[i[1]]
+}
+
 #' Inventory table of the "Value & risk" tab, from a project's plots
 #'
 #' Converts the plot inventory of a project (layers \code{placettes} and
@@ -203,6 +227,15 @@
 #' @param essences Named character vector \code{c(code_projet = "CODE")}
 #'   overriding the default correspondence (section Species codes).
 #' @param ecart_max_jours Gap (days) between two inventories. Default 180.
+#' @param campagne_t0,campagne_t1 \code{NULL} (default) or the campaign to use
+#'   as \code{t0} / \code{t1}: its number or its \code{date_inventaire}
+#'   (\code{Date} or ISO string), as listed in \code{campagnes} of the result.
+#'   Default: \code{t1} is the latest campaign and \code{t0} the one just
+#'   before the chosen \code{t1}. An unknown campaign stops with
+#'   \code{nemeton_vr_campagne_inconnue} (the message lists the available
+#'   ones); a \code{t0} not earlier than \code{t1} stops with
+#'   \code{nemeton_vr_campagne_ordre}. Both are of class
+#'   \code{nemeton_vr_inventaire}.
 #'
 #' @return A list: \code{t0} and \code{t1} (data frames with the columns of
 #'   section 7, \code{t0} \code{NULL} without an earlier inventory),
@@ -228,7 +261,8 @@
 #' @export
 inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon", "plein"),
                                      tarif = NULL, surface_placette_m2 = NULL,
-                                     essences = NULL, ecart_max_jours = 180) {
+                                     essences = NULL, ecart_max_jours = 180,
+                                     campagne_t0 = NULL, campagne_t1 = NULL) {
   mode <- match.arg(mode)
   if (!is.null(ugf) && (!is.data.frame(ugf) || !all(c("id_ugf", "surface_ugf_ha") %in% names(ugf)))) {
     .vr_inv_erreur("surface_ugf_manquante",
@@ -269,6 +303,10 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     }
   }
   vide <- function() {
+    # Une campagne demandee ne peut exister dans un projet sans inventaire.
+    aucune <- data.frame(campagne = integer(0), date_inventaire = as.Date(character(0)))
+    .vr_inv_choisir_campagne(campagne_t0, aucune, "campagne_t0")
+    .vr_inv_choisir_campagne(campagne_t1, aucune, "campagne_t1")
     .vr_avertir("nemeton_vr_inventaire_vide", "The project has no plot inventory.")
     list(t0 = NULL, t1 = .vr_inv_vide(), dates = list(t0 = as.Date(NA), t1 = as.Date(NA)),
          campagnes = data.frame(campagne = integer(0), date_inventaire = as.Date(character(0))),
@@ -298,8 +336,17 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
   pl$.camp <- camp$campagne[match(pl$.date, camp$date)]
   fin <- as.Date(tapply(as.numeric(pl$.date), pl$.camp, max), origin = "1970-01-01")
   campagnes <- data.frame(campagne = as.integer(names(fin)), date_inventaire = unname(fin))
-  c1 <- max(campagnes$campagne)
-  c0 <- if (c1 > 1L) c1 - 1L else NA_integer_
+  # Choix des campagnes : par defaut la derniere (t1) et celle d'avant (t0).
+  c1 <- .vr_inv_choisir_campagne(campagne_t1, campagnes, "campagne_t1")
+  if (is.na(c1)) c1 <- max(campagnes$campagne)
+  c0 <- .vr_inv_choisir_campagne(campagne_t0, campagnes, "campagne_t0")
+  if (is.na(c0)) {
+    c0 <- campagnes$campagne[campagnes$campagne < c1]
+    c0 <- if (length(c0)) max(c0) else NA_integer_
+  } else if (c0 >= c1) {
+    .vr_inv_erreur("campagne_ordre", paste0(
+      "`campagne_t0` (campaign ", c0, ") must be earlier than `campagne_t1` (campaign ", c1, ")."))
+  }
 
   # Rattachement des arbres a une campagne.
   nb_camp <- tapply(pl$.camp, pl$plot_id, function(x) length(unique(x)))

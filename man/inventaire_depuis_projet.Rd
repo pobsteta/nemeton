@@ -11,7 +11,9 @@ inventaire_depuis_projet(
   tarif = NULL,
   surface_placette_m2 = NULL,
   essences = NULL,
-  ecart_max_jours = 180
+  ecart_max_jours = 180,
+  campagne_t0 = NULL,
+  campagne_t1 = NULL
 )
 }
 \arguments{
@@ -37,6 +39,16 @@ volumes from the tariff are kept as \code{NA}.}
 overriding the default correspondence (section Species codes).}
 
 \item{ecart_max_jours}{Gap (days) between two inventories. Default 180.}
+
+\item{campagne_t0, campagne_t1}{\code{NULL} (default) or the campaign to use
+as \code{t0} / \code{t1}: its number or its \code{date_inventaire}
+(\code{Date} or ISO string), as listed in \code{campagnes} of the result.
+Default: \code{t1} is the latest campaign and \code{t0} the one just
+before the chosen \code{t1}. An unknown campaign stops with
+\code{nemeton_vr_campagne_inconnue} (the message lists the available
+ones); a \code{t0} not earlier than \code{t1} stops with
+\code{nemeton_vr_campagne_ordre}. Both are of class
+\code{nemeton_vr_inventaire}.}
 }
 \value{
 A list: \code{t0} and \code{t1} (data frames with the columns of
