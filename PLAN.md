@@ -18017,3 +18017,15 @@ juste avant ; campagne inconnue -\> `nemeton_vr_campagne_inconnue`
 (message listant les campagnes) ; t0 \>= t1 -\>
 `nemeton_vr_campagne_ordre`. Bilan et fourchette non touches. Brief
 range dans briefs/traites.
+
+**Journal** — *2026-12-07* (mission 202, branche `mission/202`) : suites
+de l essai terrain du bilan Valeur & risque (defauts 3, 4, 5, 8, 9 et
+classes de condition). Choix tranches (prudents, reversibles) :
+`par_ugf$flux_eur` garde son sens et gagne trois colonnes de
+decomposition plutot que de changer de perimetre ; un flux a `id_ugf`
+inconnu devient non reparti (avertissement nomme les ids, statut
+inchange) ; pas d avertissement de prix moyen pour un prix saisi sans
+classe ; `CHSE` = code fictif des fixtures, pas un manque de table
+(exemple d aide corrige en `QUPE`). Deflateur 2026 et fourchette apparie
+non touches (en attente de Pascal). Version `2026.12.7.9000` (cycle dev)
+; prochaine etape : release par l orchestrateur.

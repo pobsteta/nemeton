@@ -47,7 +47,6 @@ prix <- data.frame(essence = "CHSE", prix_eur_m3 = 80, annee_prix = 2025L)
 defl <- data.frame(annee = 2015:2026, indice = 100, serie_id = "demo", source = "demo")
 r <- bilan_valeur_risque(inv("2025-01-01", 500), inv("2020-01-01", 400),
                          prix = prix, deflateur = defl)
-#> Warning: Prix moyen applique a toutes les classes de diametre : CHSE.
 r$statut
 #> [1] "sans_flux"
 r$capital$vc_t1_eur

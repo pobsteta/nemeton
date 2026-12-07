@@ -185,6 +185,31 @@ perches, `stratum`, UGF join).
 Only living trees are kept (`statut` `"vivant"` or missing). Only the
 main layers are read, never `*_alternatives`.
 
+## Vocation
+
+When the `ugf` layer has a `vocation` column, or when a `ugs.json`
+(columns `ug_id`, `vocation`; flat, or the
+`{"schema_ug": 2, "ugs": ...}` envelope of nemetonshiny) sits next to
+the GeoPackage (or `projet$ugs` for a list), the result gets a
+`vocation` column, read by the balance for the required rate. Without
+any vocation the column is absent and the rate is `NA`.
+
+## Condition classes
+
+Warnings: `nemeton_vr_placette_sans_ugf` (plots set aside; motive
+`hors_ugf` with a `ugf` layer to join, `ugf_inconnue` otherwise),
+`nemeton_vr_placettes_ugf_unique` (geographic plots with neither `ug_id`
+nor `ugf` layer, attached to the only UGF given; the message gives their
+number), `nemeton_vr_placette_sans_surface`, `nemeton_vr_arbre_ecarte`,
+`nemeton_vr_essence_sans_correspondance`, `nemeton_vr_inventaire_vide`.
+Errors (all also of class `nemeton_vr_inventaire`):
+`nemeton_vr_surface_ugf_manquante`, `nemeton_vr_inventaire_projet_type`,
+`nemeton_vr_inventaire_projet_introuvable`,
+`nemeton_vr_inventaire_ambigu`, `nemeton_vr_tarif_manquant`,
+`nemeton_vr_volume_invalide`, `nemeton_vr_campagne_inconnue`,
+`nemeton_vr_campagne_ordre`. The classes are stable; messages are in
+English and translated by the caller.
+
 ## Lifecycle
 
 Experimental (spec 076, lot 1).
@@ -195,13 +220,12 @@ Experimental (spec 076, lot 1).
 projet <- list(
   placettes = data.frame(plot_id = c("P1", "P2"), id_ugf = "U1",
                          date_visite = "2024-05-10", surface_placette_m2 = 706.9),
-  arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "CHSE",
+  arbres = data.frame(plot_id = "P1", tree_id = "1", espece = "QUPE",
                       dbh_cm = 32, volume_m3 = 0.9))
 inv <- inventaire_depuis_projet(projet, ugf = data.frame(id_ugf = "U1", surface_ugf_ha = 5))
-#> Warning: No four-letter code for species: CHSE.
 inv$t1
 #>   id_ugf surface_ugf_ha date_inventaire mode_inventaire essence diametre_cm
-#> 1     U1              5      2024-05-10     echantillon    <NA>          NA
+#> 1     U1              5      2024-05-10     echantillon    QUPE          NA
 #>   classe_diametre_cm volume_m3 nb_tiges id_placette surface_placette_m2 poids
 #> 1                 30       0.9        1          P1               706.9   2.5
 #>   strate qualite

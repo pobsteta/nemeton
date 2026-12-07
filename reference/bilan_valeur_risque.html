@@ -233,8 +233,15 @@ losses), <code>prelevements</code>, <code>pertes</code> (<code>NA</code> in lot 
 without <code>prix_t0</code>) and <code>cloture</code>, with opening + growth - withdrawals -
 losses + revaluation = closing.</p></li>
 <li><p><code>par_ugf</code>: <code>id_ugf</code>, <code>variation_capital_eur</code> (gross value, before the
-withdrawal of unharvested sales) and <code>flux_eur</code> (net recettes minus
-expenses of the flux attached to the UGF).</p></li>
+withdrawal of unharvested sales), <code>flux_eur</code> (net of ALL the flux
+attached to the UGF, subsidies and investments included) and its
+components <code>flux_gestion_sans_aide_eur</code> (recettes minus management
+expenses: the perimeter of <code>solde_gestion_sans_aide_eur</code>),
+<code>flux_subventions_eur</code> and <code>flux_investissements_eur</code>
+(<code>flux_eur</code> = sum of the three). The sum of
+<code>flux_gestion_sans_aide_eur</code> over the UGF plus
+<code>flux_non_repartis_sans_aide_eur</code> equals <code>solde_gestion_sans_aide_eur</code>.
+<code>flux_non_repartis_eur</code> is the net of all not-distributed flux.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -245,6 +252,29 @@ present in <strong>both</strong> inventories; a UGF on one side only is listed i
 <code>nemeton_vr_surface_changee</code>); forest-level flux (no UGF) are kept, not
 distributed (warning <code>nemeton_vr_flux_non_reparti</code>; <code>flux_non_repartis_eur</code>
 is their net amount, recettes minus expenses).</p>
+<p>A flux of the package whose <code>id_ugf</code> is unknown to both inventories is
+counted among the not-distributed flux (warning <code>nemeton_vr_ugf_flux_inconnue</code>
+naming the identifiers), never dropped from <code>par_ugf</code> silently; the status
+stays <code>complet</code> when the totals are right. A flux dated outside the period
+while others fall inside gives the warning <code>nemeton_vr_flux_hors_periode_partiel</code>
+(count and net amount, not deflated).</p>
+<p>Condition classes of the balance (stable; the caller translates, the message
+text is not a contract). Errors: <code>nemeton_vr_periode_invalide</code>,
+<code>nemeton_vr_surface_changee</code> (no common UGF), <code>nemeton_vr_taux_invalide</code>,
+<code>nemeton_vr_statut_invalide</code>, <code>nemeton_vr_inventaire_colonne</code>,
+<code>nemeton_vr_deflateur_invalide</code>, <code>nemeton_vr_deflateur_manquant</code>, and the
+family <code>nemeton_vr_contrat_*</code> (all also of class <code>nemeton_vr_contrat</code>) of
+<code><a href="lire_paquet_flux.html">lire_paquet_flux()</a></code>. Warnings: <code>nemeton_vr_surface_changee</code>,
+<code>nemeton_vr_flux_hors_periode</code>, <code>nemeton_vr_flux_hors_periode_partiel</code>,
+<code>nemeton_vr_flux_non_reparti</code> (flux with no UGF, or UGF unknown to the
+inventory), <code>nemeton_vr_ugf_flux_inconnue</code>, <code>nemeton_vr_plan_inconnu</code>,
+<code>nemeton_vr_prix_absent</code>, <code>nemeton_vr_statut_absent</code>,
+<code>nemeton_vr_poste_de_repli</code>, <code>nemeton_vr_affouage_prix_absent</code>,
+<code>nemeton_vr_volume_affouage_absent</code>, <code>nemeton_vr_prelevement_prix_absent</code>,
+<code>nemeton_vr_vente_non_exploitee_excedent</code>, the family <code>nemeton_vr_contrat_*</code>
+(warnings of the package reader), and <code>nemeton_vr_prix_moyen_toutes_classes</code>
+(a mean price replaces possible per-class prices; no longer raised when the
+essence has only one price entered, a single class).</p>
 <p><code>statut</code> is, in this order: <code>sans_second_inventaire</code> (balance <code>NA</code>; the
 capital <code>Vc_t1</code> and <code>solde_tresorerie_eur</code>, the net of the flux between the
 inventory date, excluded, and <code>date_calcul</code>, included, are returned, never
@@ -281,7 +311,6 @@ once per call.</p>
 <span class="r-in"><span><span class="va">defl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>annee <span class="op">=</span> <span class="fl">2015</span><span class="op">:</span><span class="fl">2026</span>, indice <span class="op">=</span> <span class="fl">100</span>, serie_id <span class="op">=</span> <span class="st">"demo"</span>, source <span class="op">=</span> <span class="st">"demo"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">bilan_valeur_risque</span><span class="op">(</span><span class="fu">inv</span><span class="op">(</span><span class="st">"2025-01-01"</span>, <span class="fl">500</span><span class="op">)</span>, <span class="fu">inv</span><span class="op">(</span><span class="st">"2020-01-01"</span>, <span class="fl">400</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                         prix <span class="op">=</span> <span class="va">prix</span>, deflateur <span class="op">=</span> <span class="va">defl</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Prix moyen applique a toutes les classes de diametre : CHSE.</span>
 <span class="r-in"><span><span class="va">r</span><span class="op">$</span><span class="va">statut</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "sans_flux"</span>
 <span class="r-in"><span><span class="va">r</span><span class="op">$</span><span class="va">capital</span><span class="op">$</span><span class="va">vc_t1_eur</span></span></span>

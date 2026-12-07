@@ -104,8 +104,15 @@ never `complet`) and `lots_non_exploites`. Contents:
   withdrawals - losses + revaluation = closing.
 
 - `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
-  withdrawal of unharvested sales) and `flux_eur` (net recettes minus
-  expenses of the flux attached to the UGF).
+  withdrawal of unharvested sales), `flux_eur` (net of ALL the flux
+  attached to the UGF, subsidies and investments included) and its
+  components `flux_gestion_sans_aide_eur` (recettes minus management
+  expenses: the perimeter of `solde_gestion_sans_aide_eur`),
+  `flux_subventions_eur` and `flux_investissements_eur` (`flux_eur` =
+  sum of the three). The sum of `flux_gestion_sans_aide_eur` over the
+  UGF plus `flux_non_repartis_sans_aide_eur` equals
+  `solde_gestion_sans_aide_eur`. `flux_non_repartis_eur` is the net of
+  all not-distributed flux.
 
 ## Details
 
@@ -116,6 +123,36 @@ listed in `ugf_exclues`, excluded together with its flux (warning
 `nemeton_vr_surface_changee`); forest-level flux (no UGF) are kept, not
 distributed (warning `nemeton_vr_flux_non_reparti`;
 `flux_non_repartis_eur` is their net amount, recettes minus expenses).
+
+A flux of the package whose `id_ugf` is unknown to both inventories is
+counted among the not-distributed flux (warning
+`nemeton_vr_ugf_flux_inconnue` naming the identifiers), never dropped
+from `par_ugf` silently; the status stays `complet` when the totals are
+right. A flux dated outside the period while others fall inside gives
+the warning `nemeton_vr_flux_hors_periode_partiel` (count and net
+amount, not deflated).
+
+Condition classes of the balance (stable; the caller translates, the
+message text is not a contract). Errors: `nemeton_vr_periode_invalide`,
+`nemeton_vr_surface_changee` (no common UGF),
+`nemeton_vr_taux_invalide`, `nemeton_vr_statut_invalide`,
+`nemeton_vr_inventaire_colonne`, `nemeton_vr_deflateur_invalide`,
+`nemeton_vr_deflateur_manquant`, and the family `nemeton_vr_contrat_*`
+(all also of class `nemeton_vr_contrat`) of
+[`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md).
+Warnings: `nemeton_vr_surface_changee`, `nemeton_vr_flux_hors_periode`,
+`nemeton_vr_flux_hors_periode_partiel`, `nemeton_vr_flux_non_reparti`
+(flux with no UGF, or UGF unknown to the inventory),
+`nemeton_vr_ugf_flux_inconnue`, `nemeton_vr_plan_inconnu`,
+`nemeton_vr_prix_absent`, `nemeton_vr_statut_absent`,
+`nemeton_vr_poste_de_repli`, `nemeton_vr_affouage_prix_absent`,
+`nemeton_vr_volume_affouage_absent`,
+`nemeton_vr_prelevement_prix_absent`,
+`nemeton_vr_vente_non_exploitee_excedent`, the family
+`nemeton_vr_contrat_*` (warnings of the package reader), and
+`nemeton_vr_prix_moyen_toutes_classes` (a mean price replaces possible
+per-class prices; no longer raised when the essence has only one price
+entered, a single class).
 
 `statut` is, in this order: `sans_second_inventaire` (balance `NA`; the
 capital `Vc_t1` and `solde_tresorerie_eur`, the net of the flux between
@@ -157,7 +194,6 @@ prix <- data.frame(essence = "CHSE", prix_eur_m3 = 80, annee_prix = 2025L)
 defl <- data.frame(annee = 2015:2026, indice = 100, serie_id = "demo", source = "demo")
 r <- bilan_valeur_risque(inv("2025-01-01", 500), inv("2020-01-01", 400),
                          prix = prix, deflateur = defl)
-#> Warning: Prix moyen applique a toutes les classes de diametre : CHSE.
 r$statut
 #> [1] "sans_flux"
 r$capital$vc_t1_eur
