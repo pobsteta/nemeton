@@ -153,7 +153,9 @@ application database or <code>sommieR</code>, and writes nothing.</p>
 <span>  tarif <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  surface_placette_m2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  essences <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  ecart_max_jours <span class="op">=</span> <span class="fl">180</span></span>
+<span>  ecart_max_jours <span class="op">=</span> <span class="fl">180</span>,</span>
+<span>  campagne_t0 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  campagne_t1 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -196,6 +198,18 @@ overriding the default correspondence (section Species codes).</p></dd>
 
 <dt id="arg-ecart-max-jours">ecart_max_jours<a class="anchor" aria-label="anchor" href="#arg-ecart-max-jours"></a></dt>
 <dd><p>Gap (days) between two inventories. Default 180.</p></dd>
+
+
+<dt id="arg-campagne-t-campagne-t-">campagne_t0, campagne_t1<a class="anchor" aria-label="anchor" href="#arg-campagne-t-campagne-t-"></a></dt>
+<dd><p><code>NULL</code> (default) or the campaign to use
+as <code>t0</code> / <code>t1</code>: its number or its <code>date_inventaire</code>
+(<code>Date</code> or ISO string), as listed in <code>campagnes</code> of the result.
+Default: <code>t1</code> is the latest campaign and <code>t0</code> the one just
+before the chosen <code>t1</code>. An unknown campaign stops with
+<code>nemeton_vr_campagne_inconnue</code> (the message lists the available
+ones); a <code>t0</code> not earlier than <code>t1</code> stops with
+<code>nemeton_vr_campagne_ordre</code>. Both are of class
+<code>nemeton_vr_inventaire</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

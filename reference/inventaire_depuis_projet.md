@@ -19,7 +19,9 @@ inventaire_depuis_projet(
   tarif = NULL,
   surface_placette_m2 = NULL,
   essences = NULL,
-  ecart_max_jours = 180
+  ecart_max_jours = 180,
+  campagne_t0 = NULL,
+  campagne_t1 = NULL
 )
 ```
 
@@ -62,6 +64,16 @@ inventaire_depuis_projet(
 - ecart_max_jours:
 
   Gap (days) between two inventories. Default 180.
+
+- campagne_t0, campagne_t1:
+
+  `NULL` (default) or the campaign to use as `t0` / `t1`: its number or
+  its `date_inventaire` (`Date` or ISO string), as listed in `campagnes`
+  of the result. Default: `t1` is the latest campaign and `t0` the one
+  just before the chosen `t1`. An unknown campaign stops with
+  `nemeton_vr_campagne_inconnue` (the message lists the available ones);
+  a `t0` not earlier than `t1` stops with `nemeton_vr_campagne_ordre`.
+  Both are of class `nemeton_vr_inventaire`.
 
 ## Value
 

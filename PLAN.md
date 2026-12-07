@@ -17999,3 +17999,12 @@ d’INTERFACE.md) ; `reboisement_investissement` retire de
 resume lisible du lot 1 en tete de NEWS ; vignette corrigee (fourchette
 absente si les deux inventaires sont en plein, affouage, vente sans lot,
 exemple rejouable).
+
+**Journal** — *2026-12-07* (mission 200, branche `mission/200`) :
+[`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
+gagne `campagne_t0` / `campagne_t1` (numero ou date). Choix tranches
+(prudents, reversibles) : defaut inchange ; t1 seul -\> t0 = campagne
+juste avant ; campagne inconnue -\> `nemeton_vr_campagne_inconnue`
+(message listant les campagnes) ; t0 \>= t1 -\>
+`nemeton_vr_campagne_ordre`. Bilan et fourchette non touches. Brief
+range dans briefs/traites.

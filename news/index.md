@@ -2,6 +2,19 @@
 
 ## nemeton 2026.12.6.9000 (development)
 
+- **feat:
+  [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
+  accepte `campagne_t0` et `campagne_t1`** (mission 200). Deux arguments
+  facultatifs (numero de campagne ou `date_inventaire`, tels que rendus
+  dans `campagnes`) pour que l’onglet Valeur & risque de nemetonshiny
+  laisse choisir les campagnes. Par defaut : comportement inchange (t1 =
+  derniere, t0 = precedente). Campagne inconnue : erreur
+  `nemeton_vr_campagne_inconnue` dont le message liste les campagnes
+  disponibles ; `t0` non anterieur a `t1` : `nemeton_vr_campagne_ordre`.
+  `t1` seul : `t0` = la campagne juste avant. Le bilan et la fourchette
+  sont inchanges. Tests : `test-valeur-risque-campagnes.R` ; amendement
+  32 de INTERFACE.
+
 ## nemeton 2026.12.6 (2026-12-07)
 
 Resume : premier lot du bilan « Valeur & risque » (spec 076, lot 1), de
