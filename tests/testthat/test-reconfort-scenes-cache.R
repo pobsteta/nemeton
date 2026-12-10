@@ -34,6 +34,11 @@ test_that("second lancement, meme AOI : rien n'est lu, meme apres suppression du
   expect_length(list.dirs(file.path(cache, "T31TCN"), recursive = FALSE), 1L)
   tif <- list.files(out1, "FRE_B2\\.tif$", recursive = TRUE, full.names = TRUE)
   expect_lt(terra::ncol(terra::rast(tif)), 200)
+  # Le cache ne garde pas non plus une tuile entiere.
+  tif_cache <- list.files(file.path(cache, "T31TCN"), "FRE_B2\\.tif$",
+                          recursive = TRUE, full.names = TRUE)
+  expect_length(tif_cache, 1L)
+  expect_lt(terra::ncol(terra::rast(tif_cache)), 200)
   # Le dossier de travail disparait (keep_workdir = FALSE) : le cache reste.
   unlink(file.path(d$root, "run1"), recursive = TRUE)
   out2 <- .sc_lancer(d, file.path(d$root, "run2"), cache)
@@ -111,4 +116,41 @@ test_that("la cle de cache depend de la geometrie de l'AOI, de la fenetre et du 
   expect_false(identical(k, .reconfort_scenes_cle(b, w, 2154)))
   expect_false(identical(k, .reconfort_scenes_cle(a, w + 20, 2154)))
   expect_false(identical(k, .reconfort_scenes_cle(a, w, 32631)))
+})
+
+test_that("la cle change avec la version du format du cache", {
+  skip_if_not_installed("sf")
+  pt <- sf::st_sfc(sf::st_point(c(500000, 6500000)), crs = 2154)
+  a <- sf::st_buffer(pt, 100)
+  w <- c(xmin = 0, ymin = 0, xmax = 100, ymax = 100)
+  k1 <- .reconfort_scenes_cle(a, w, 2154)
+  testthat::local_mocked_bindings(.RECONFORT_SCENES_FORMAT = 2L)
+  expect_false(identical(k1, .reconfort_scenes_cle(a, w, 2154)))
+})
+
+test_that("ranger et restituer : echecs non fatals, rien de laisse a moitie", {
+  d <- withr::local_tempdir()
+  scene <- file.path(d, "src", "S1"); dir.create(scene, recursive = TRUE)
+  writeLines("x", file.path(scene, "a.tif"))
+  entree <- file.path(d, "cache", "T", "k", "item")
+  expect_true(.reconfort_scenes_ranger(entree, scene))
+  expect_true(.reconfort_scenes_valide(entree))
+  # restituer : OK, puis entree sans scene = FALSE
+  out <- file.path(d, "out"); dir.create(out)
+  expect_true(.reconfort_scenes_restituer(entree, out))
+  expect_true(file.exists(file.path(out, "S1", "a.tif")))
+  vide <- file.path(d, "vide"); dir.create(vide)
+  expect_false(.reconfort_scenes_restituer(vide, out))
+  # ranger : source inexistante -> FALSE, pas de dossier temporaire restant
+  e2 <- file.path(d, "cache", "T", "k", "item2")
+  expect_false(suppressWarnings(.reconfort_scenes_ranger(e2, file.path(d, "absent"))))
+  expect_false(dir.exists(paste0(e2, ".tmp")))
+  expect_false(dir.exists(e2))
+  # restituer : copie impossible -> FALSE, preparation nettoyee
+  testthat::local_mocked_bindings(file.copy = function(...) FALSE, .package = "base")
+  expect_false(.reconfort_scenes_restituer(entree, file.path(d, "out2")))
+  expect_false(dir.exists(paste0(entree, ".out")))
+  # entree invalide : manifeste illisible
+  writeLines("pas un manifeste", file.path(entree, "MANIFEST.tsv"))
+  expect_false(.reconfort_scenes_valide(entree))
 })

@@ -14,10 +14,16 @@
 # Une entree sans manifeste, ou dont un fichier manque, a une autre taille ou un
 # autre md5, est refaite. Rien n'est supprime hors des entrees invalides.
 
-# Cle de cache : geometrie de l'AOI + fenetre + CRS.
+# Version du format du cache : a incrementer des que la decoupe change
+# (resampling, options gdalwarp, fichiers gardes) ; une autre version = une
+# autre cle, donc les anciennes entrees ne sont plus relues.
+.RECONFORT_SCENES_FORMAT <- 1L
+
+# Cle de cache : version du format + geometrie de l'AOI + fenetre + CRS.
 .reconfort_scenes_cle <- function(aoi, win, target_crs) {
   g <- sf::st_union(sf::st_transform(sf::st_geometry(aoi), target_crs))
   substr(rlang::hash(list(
+    .RECONFORT_SCENES_FORMAT,
     unname(as.character(sf::st_as_binary(g, EWKB = FALSE))),
     .reconfort_window_key(win, target_crs))), 1L, 16L)
 }
