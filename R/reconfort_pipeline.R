@@ -729,7 +729,13 @@
 #' @param keep_workdir Keep the staged working directory after the run.
 #'   Default `TRUE` (the rasters live there). With `FALSE`, only a
 #'   directory created (or, for the default path, owned) by nemeton is
-#'   removed, never `cache_dir` or one of its ancestors.
+#'   removed, never `cache_dir` or one of its ancestors. The Sentinel-2 scenes
+#'   clipped to the AOI are also kept in a durable cache outside the working
+#'   directory, `<reconfort_<source> root>/reconfort/s2_scenes/<tile>/<key>/<item>/`
+#'   (`<key>` = fingerprint of the AOI geometry, window and CRS; whole tiles are
+#'   never kept), so a later run on the same AOI reads them without downloading.
+#'   A different AOI never reuses them; an entry that is partial or whose files
+#'   do not match its manifest (size, md5) is rebuilt.
 #' @param quiet Suppress progress + subprocess output. Default `FALSE`.
 #' @param progress_callback Optional function called with a named list
 #'   at each phase (`current = "reconfort:phase"` / `"reconfort:..."`),
@@ -1139,6 +1145,10 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
     # archive (~GB) instead of whole-tile archives + extracted (~460 GB).
     begin("ingest")
     s2_dl_root <- file.path(workdir, "s2_download")
+    # Cache durable des scenes decoupees sur l'AOI (mission 110), hors du
+    # dossier de travail : il survit a keep_workdir = FALSE.
+    scenes_cache <- if (do_crop)
+      file.path(reconfort_racine(), "reconfort", "s2_scenes")
     if (voie_sen2cor) {
       # Voie Sen2Cor : aucune archive, les scenes se lisent a l'etape suivante.
       extracted <- NULL
@@ -1208,7 +1218,8 @@ run_reconfort_dieback <- function(con, zone_id, cache_dir,
                               tiles = tiles, date_from = date_from,
                               date_to = date_to, s2_root = s2_dl_root,
                               geodes_config = geodes_config, quiet = quiet,
-                              progress_callback = progress_callback),
+                              progress_callback = progress_callback,
+                              scenes_cache = scenes_cache),
           error = function(e) e)
       }
       ing <- ingerer(acq)

@@ -537,7 +537,8 @@ reconfort_aoi_tiles <- function(aoi, prefix = TRUE) {
                                              s2_root, zip_dir, out_dir, account,
                                              s2_collection, target_crs, buffer_m,
                                              conda_bin, env, glue, quiet = FALSE,
-                                             progress_callback = NULL) {
+                                             progress_callback = NULL,
+                                             scenes_cache = NULL) {
   emit <- function(payload) {
     if (is.null(progress_callback)) return(invisible(NULL))
     tryCatch(progress_callback(payload), error = function(e) invisible(NULL))
@@ -547,6 +548,9 @@ reconfort_aoi_tiles <- function(aoi, prefix = TRUE) {
   # recadrée pour une autre fenêtre (autre AOI, autre tampon) ne compte pas
   # et est recadrée de nouveau.
   win_key      <- .reconfort_window_key(win, target_crs)
+  # Cache durable des scenes decoupees (mission 110) ; NULL = pas de cache.
+  cle_cache <- if (!is.null(scenes_cache))
+    .reconfort_scenes_cle(aoi, win, target_crs)
   manifest_dir <- file.path(s2_root, "manifest", tile)
   marker_dir   <- file.path(s2_root, "ingested", tile)
   scratch_root <- file.path(s2_root, "scratch", tile)
@@ -601,6 +605,20 @@ reconfort_aoi_tiles <- function(aoi, prefix = TRUE) {
                 completed = as.integer(i), total = as.integer(n_items),
                 item_date = item_date))
       next
+    }
+    entree <- if (!is.null(cle_cache))
+      .reconfort_scenes_entree(scenes_cache, tile, cle_cache, safe)
+    if (!is.null(entree) && dir.exists(entree)) {
+      if (.reconfort_scenes_valide(entree) &&
+          .reconfort_scenes_restituer(entree, out_dir)) {
+        file.create(marker)
+        n_skip <- n_skip + 1L
+        emit(list(current = "reconfort:ingest_item", tile = tile, step = "cached",
+                  completed = as.integer(i), total = as.integer(n_items),
+                  item_date = item_date))
+        next
+      }
+      unlink(entree, recursive = TRUE, force = TRUE)
     }
 
     tmp_zip <- file.path(zip_dir, paste0(safe, ".zip"))
@@ -670,6 +688,9 @@ reconfort_aoi_tiles <- function(aoi, prefix = TRUE) {
     for (sc in sub_scenes) {
       .reconfort_crop_scene_to_aoi(sc, file.path(staging, basename(sc)),
                                    win, target_crs)
+    }
+    if (!is.null(entree)) {
+      .reconfort_scenes_ranger(entree, file.path(staging, basename(sub_scenes)))
     }
     for (sc in sub_scenes) {
       .atomic_promote(file.path(staging, basename(sc)),
@@ -775,7 +796,8 @@ reconfort_ingest_s2 <- function(aoi = NULL, tiles = NULL,
                                 keep_zips = FALSE,
                                 quiet = FALSE,
                                 progress_callback = NULL,
-                                acquisition = c("archive", "fenetre")) {
+                                acquisition = c("archive", "fenetre"),
+                                scenes_cache = NULL) {
   acquisition <- match.arg(acquisition)
   if (is.null(tiles)) {
     if (is.null(aoi)) cli::cli_abort("Provide either {.arg aoi} or {.arg tiles}.")
@@ -798,7 +820,8 @@ reconfort_ingest_s2 <- function(aoi = NULL, tiles = NULL,
         tile = tile, bare = sub("^T", "", tile), aoi = aoi,
         date_from = date_from, date_to = date_to, s2_root = s2_root,
         out_dir = out_dir, target_crs = target_crs, buffer_m = buffer_m,
-        quiet = quiet, progress_callback = progress_callback))
+        quiet = quiet, progress_callback = progress_callback,
+        scenes_cache = scenes_cache))
     }
     if (!quiet) cli::cli_alert_success(
       "RECONFORT: S2 ready for {length(tiles)} tile{?s} (windowed).")
@@ -828,7 +851,7 @@ reconfort_ingest_s2 <- function(aoi = NULL, tiles = NULL,
         out_dir = out_dir, account = account, s2_collection = s2_collection,
         target_crs = target_crs, buffer_m = buffer_m,
         conda_bin = conda_bin, env = env, glue = glue, quiet = quiet,
-        progress_callback = progress_callback))
+        progress_callback = progress_callback, scenes_cache = scenes_cache))
       next
     }
 

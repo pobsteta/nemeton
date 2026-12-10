@@ -908,3 +908,44 @@ test_that("enforce_http_timeout fait lever une lecture muette (requests)", {
   out <- system2(py, shQuote(script), stdout = TRUE, timeout = 30)
   expect_identical(out, c("(30.0, 1.0)", "raised"))
 })
+
+# --- Cache durable des scenes decoupees (mission 110), voie archive ----------
+
+test_that("AOI streaming + cache : second run (autre dossier de travail) sans telechargement", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  skip_if(Sys.which("zip") == "", "needs an external zip program")
+  st <- .decor_streaming()
+  cache <- file.path(st$root, "cache", "s2_scenes")
+  ingest <- function(run, aoi = .aoi_carre(900200)) reconfort_ingest_s2(
+    aoi = aoi, tiles = "T31UFQ", date_from = "2025-01-01",
+    date_to = "2026-12-31", s2_root = file.path(st$root, run), buffer_m = 0,
+    quiet = TRUE, scenes_cache = cache)
+  ingest("run1")
+  expect_equal(st$dl, 1L)
+  # Une entree, decoupee sur l'AOI (pas la tuile de 80 px).
+  fre <- list.files(cache, "FRE_B2\\.tif$", recursive = TRUE, full.names = TRUE)
+  expect_length(fre, 1L)
+  expect_lt(terra::ncol(terra::rast(fre)), 80)
+  # Dossier de travail supprime : le cache reste, aucun telechargement.
+  unlink(file.path(st$root, "run1"), recursive = TRUE)
+  ingest("run2")
+  expect_equal(st$dl, 1L)
+  expect_true(file.exists(file.path(st$root, "run2", "extracted", "T31UFQ",
+                                    st$nm, paste0(st$nm, "_FRE_B2.tif"))))
+  expect_length(list.files(file.path(st$root, "run2", "ingested", "T31UFQ")), 1L)
+
+  # Autre AOI, meme fenetre (200 m, alignee sur 20 m) : geometrie differente.
+  petite <- sf::st_as_sfc(sf::st_bbox(
+    c(xmin = 900205, ymin = 6500205, xmax = 900395, ymax = 6500395), crs = 2154))
+  ingest("run3", aoi = petite)
+  expect_equal(st$dl, 2L)
+
+  # Entree invalide : refaite.
+  entrees <- list.dirs(list.dirs(file.path(cache, "T31UFQ"), recursive = FALSE),
+                       recursive = FALSE)
+  for (e in entrees) unlink(file.path(e, "MANIFEST.tsv"))
+  ingest("run4")
+  expect_equal(st$dl, 3L)
+  ingest("run5")
+  expect_equal(st$dl, 3L)
+})
