@@ -194,7 +194,14 @@ run_reconfort_dieback(
   Keep the staged working directory after the run. Default \`TRUE\` (the
   rasters live there). With \`FALSE\`, only a directory created (or, for
   the default path, owned) by nemeton is removed, never \`cache_dir\` or
-  one of its ancestors.
+  one of its ancestors. The Sentinel-2 scenes clipped to the AOI are
+  also kept in a durable cache outside the working directory,
+  \`\<reconfort\_\<source\>
+  root\>/reconfort/s2_scenes/\<tile\>/\<key\>/\<item\>/\` (\`\<key\>\` =
+  fingerprint of the AOI geometry, window and CRS; whole tiles are never
+  kept), so a later run on the same AOI reads them without downloading.
+  A different AOI never reuses them; an entry that is partial or whose
+  files do not match its manifest (size, md5) is rebuilt.
 
 - quiet:
 

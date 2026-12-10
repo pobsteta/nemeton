@@ -334,7 +334,13 @@ test it with `rlang::cnd_inherits()`). A working dir with no
 <dd><p>Keep the staged working directory after the run.
 Default `TRUE` (the rasters live there). With `FALSE`, only a
 directory created (or, for the default path, owned) by nemeton is
-removed, never `cache_dir` or one of its ancestors.</p></dd>
+removed, never `cache_dir` or one of its ancestors. The Sentinel-2 scenes
+clipped to the AOI are also kept in a durable cache outside the working
+directory, `&lt;reconfort_&lt;source&gt; root&gt;/reconfort/s2_scenes/&lt;tile&gt;/&lt;key&gt;/&lt;item&gt;/`
+(`&lt;key&gt;` = fingerprint of the AOI geometry, window and CRS; whole tiles are
+never kept), so a later run on the same AOI reads them without downloading.
+A different AOI never reuses them; an entry that is partial or whose files
+do not match its manifest (size, md5) is rebuilt.</p></dd>
 
 
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
