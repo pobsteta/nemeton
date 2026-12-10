@@ -1,6 +1,12 @@
 # Changelog
 
-## nemeton 2026.12.8.9000 (development)
+## nemeton 2026.12.9 (2026-12-10)
+
+Resume : RECONFORT garde les scenes Sentinel-2 decoupees sur l AOI dans
+un cache durable (mission 110) : au lancement suivant sur la meme AOI,
+elles sont relues sans telechargement ; le resultat de RECONFORT ne
+change pas. Limite connue : ce cache n est jamais purge (question
+laissee a Pascal).
 
 - **feat: RECONFORT garde les scenes Sentinel-2 decoupees sur l’AOI dans
   un cache durable** (mission 110). Constat sur `origin/main` : la voie
