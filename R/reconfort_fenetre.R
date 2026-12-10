@@ -331,13 +331,17 @@
                                            s2_root, out_dir, target_crs,
                                            buffer_m, quiet = FALSE,
                                            progress_callback = NULL,
-                                           country = "FR") {
+                                           country = "FR",
+                                           scenes_cache = NULL) {
   emit <- function(payload) {
     if (is.null(progress_callback)) return(invisible(NULL))
     tryCatch(progress_callback(payload), error = function(e) invisible(NULL))
   }
   win     <- .reconfort_aoi_window(aoi, target_crs, buffer_m)
   win_key <- .reconfort_window_key(win, target_crs)
+  # Cache durable des scenes decoupees (mission 110) ; NULL = pas de cache.
+  cle_cache <- if (!is.null(scenes_cache))
+    .reconfort_scenes_cle(aoi, win, target_crs)
   marker_dir   <- file.path(s2_root, "ingested", tile)
   scratch_root <- file.path(s2_root, "scratch", tile)
   dir.create(marker_dir, recursive = TRUE, showWarnings = FALSE)
@@ -375,6 +379,19 @@
       ev("cached")
       next
     }
+    entree <- if (!is.null(cle_cache))
+      .reconfort_scenes_entree(scenes_cache, tile, cle_cache, safe)
+    if (!is.null(entree) && dir.exists(entree)) {
+      if (.reconfort_scenes_valide(entree) &&
+          .reconfort_scenes_restituer(entree, out_dir)) {
+        file.create(marker)
+        n_skip <- n_skip + 1L
+        ev("cached")
+        next
+      }
+      # Entree partielle ou corrompue : refaite (et remplacee plus bas).
+      unlink(entree, recursive = TRUE, force = TRUE)
+    }
     if (!quiet) cli::cli_alert_info(
       "RECONFORT: {tile} {i}/{n_items} reading windows{if (!is.na(item_date)) paste0(' ', item_date) else ''} ...")
     ev("download")
@@ -393,6 +410,9 @@
     }
     # Promotion de la scene complete seulement : une scene a moitie ecrite
     # n'apparait jamais dans extracted/ ou IOTA2 la lirait.
+    if (!is.null(entree)) {
+      .reconfort_scenes_ranger(entree, file.path(staging, scene))
+    }
     .atomic_promote(file.path(staging, scene), file.path(out_dir, scene))
     unlink(staging, recursive = TRUE, force = TRUE)
     unlink(list.files(marker_dir, full.names = TRUE,
