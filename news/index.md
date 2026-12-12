@@ -11,6 +11,28 @@
   `vr_t1_echantillon_l2a()` retiree de
   `test-valeur-risque-delta-reference.R` (jeu deplace dans
   `outils-lot2.R`). Aucun attendu chiffre change.
+- **test: tests d’acceptation L4-T1 a L4-T23 du lot 4 « Scenarios »**
+  (mission 243, spec 076, role testeur). Ecrits a partir de la spec
+  seule, sans lire d’implementation :
+  `test-valeur-risque-lot4-{climat-crise,simulation,simulation-stats,regret,bilan}.R`,
+  jeux `outils-lot4.R` (foret L4-A, classes du regret, volumes carbone,
+  biodiversite) et `INTERFACE-lot4.md` (noms que la spec ne fixe pas).
+  Sautes par `skip_si_absent()` tant que `coefficient_climatique()`,
+  `test_de_crise()`, `simulation_rotation()`, `tableau_regret()`,
+  `bilan_elargi()` (et `risque_valeur()` du lot 3) n’existent pas.
+  Chiffres de L4-T1, T3, T8, T9, T10, T18, T19, T20, T21 recalcules par
+  script : tous confirmes. Monte-Carlo : graine fixee, tolerances en
+  ecarts-types, quantiles par statistique d’ordre (D65). **Reprise 1** :
+  toutes les tolerances de convergence en ABSOLU (`expect_proche()`, 4
+  sd/racine(n) calcules sur la loi exacte ; `expect_equal(tolerance=)`
+  est relatif des que \|y\| \> tolerance) ; identite exacte
+  `gain_net_moyen + perte_annuelle_moyenne = G_net` pour attraper un
+  `m_fond` oublie (60 \< tolerance 67,6) ; richesses du regret ecrites
+  par formule ; aucun
+  [`suppressWarnings()`](https://rdrr.io/r/base/warning.html) ; L4-T23
+  en `test-valeur-risque-lot4-parametres.R` (une surcharge par parametre
+  lu du yml, C1 fige) ; schema du yml aligne sur le § 9 de la spec (D79,
+  annexe C de `spec-lot4.md`).
 - **docs: spec 076 lot 4 « Scénarios », révision 4, sources de
   l’acquéreur versées (D75 à D77)** (mission 242, sans code). Valeur de
   l’action pour le climat : défaut = édition de mars 2025 (256 €₂₀₂₃ en

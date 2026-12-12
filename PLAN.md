@@ -18296,8 +18296,33 @@ linéaire) ; L4-T3, T18 inchangés (π et `durée_pi` injectés) ; L4-T4
 GIEC, BEF 1,30, rapport complet 2025 ; valeurs FBF lues sur graphique.
 Pour défaire : revenir sur la PR.
 
-**Journal** — *2026-12-12* (mission 241, branche `mission/241`, ajout
-seul) : accroissement net et LMDI du lot 2 (annexe A, mission 4) :
+**Journal** — *2026-12-12* (mission 243, branche `mission/243`, ajout
+seul) : tests d’acceptation L4-T1 à T23 du lot 4 (rôle `testeur`, sans
+lire d’implémentation), `tests/testthat/test-valeur-risque-lot4-*.R`,
+`fixtures/valeur_risque/outils-lot4.R` et `INTERFACE-lot4.md` ; rouge
+attendu par `skip_si_absent()` (fonctions du lot 4 et du lot 3
+absentes). Chiffres de T1, T3, T8, T9, T10, T18, T19, T20, T21
+recalculés par script : aucun faux. Code, version, DESCRIPTION
+inchangés. **À faire vérifier par Pascal (échantillon terrain)** : les
+trois points au sol de l’annexe C de la spec (prix d’un lot sain et d’un
+lot scolyté d’épicéa ; π hêtre/chêne de qualité secondaire ; prix payé
+d’un certificat LBC forestier). Pour défaire : revenir sur la PR.
+
+**Journal** — *2026-12-12* (mission 243, reprise 1, branche
+`mission/243`, ajout seul) : tests du lot 4 repris après la relecture :
+tolérances de convergence en absolu (`expect_proche()`, 4 sd/√n sur la
+loi exacte ; un `expect_equal(tolerance=)` est relatif dès que \|y\| \>
+tolérance), identité exacte
+`gain_net_moyen + perte_annuelle_moyenne = G_net` (un `m_fond` oublié de
+60 passait sous la tolérance de 67,6), richesses du regret par formule,
+aucun [`suppressWarnings()`](https://rdrr.io/r/base/warning.html), ligne
+redondante de L4-T12 retirée, L4-T14 à T = 70 exact, L4-T23 réécrit dans
+`test-valeur-risque-lot4-parametres.R` (surcharge de chaque paramètre lu
+du yml, C1 figé). D79 : schéma du yml = noms du § 9, annexe C de
+`spec-lot4.md` alignée, `spec.md` C.6 complétée. Code, version,
+DESCRIPTION inchangés. Pour défaire : revenir sur la PR. **Journal** —
+*2026-12-12* (mission 241, branche `mission/241`, ajout seul) :
+accroissement net et LMDI du lot 2 (annexe A, mission 4) :
 `R/vr_accroissement_net.R` (`.vr_accroissement_net()`,
 `.vr_ventes_sans_lot()`), interne, sans `production_valeur()` (mission
 5) ; mêmes chiffres que L2-T5, T6, T26, T31 vérifiés dans
