@@ -33,7 +33,7 @@ Lecture du 2026-12-05 (`nemeton` 2026.12.3.9000 ; `sommieR` `origin/main`, lectu
 | Spec 072 | `specs/072-p4-rendement-net-risque/spec.md` § 4, § 6, § 7 | Fait foi pour le capital |
 | `sommier_bilan_financier()` | `sommieR/R/comptabilite.R:63` | `recettes_eur`, `depenses_eur`, trois rubriques, `bois_delivres_eur`, `solde_eur` ; `bois_delivres_eur` isolé pour l'affouage (`comptabilite.R:52-54`) |
 | Vue `v_bilan_financier` | `sommieR/inst/sql/002_vues.sql:603,623-625` | `recettes − depenses` ; `bois_delivres_eur` = somme du poste `bois_delivres`, **non retranchée** du solde |
-| `SOMMIER_POSTES_COMPTABLES` | `sommieR/R/registre7.R:30-60` | 19 postes ; sens et rubrique par poste |
+| `SOMMIER_POSTES_COMPTABLES` | `sommieR/R/registre7.R:42-79` | 22 postes (7 recettes, 15 dépenses) ; sens et rubrique par poste |
 | `registre7_ecriture()` | `sommieR/R/registre7.R:114-123` | `poste`, `exercice`, `montant_eur` ≥ 0, `quantite`+`unite`, `tiers`, `reference`, … **sans essence, sans parcelle** |
 | `entree_sommier` | `sommieR/inst/sql/001_schema.sql:112-137` | `date_evenement` (`:118`), `ug_uuid` (`:115`, NULL = échelle forêt), `ndp` (`:121`), `corrige_id`, registre haché en ajout seul |
 
@@ -53,7 +53,7 @@ Périmètre de lecture : **registre 7 seulement** (pas `travaux_reprise.R`).
 
 ### 4.1 Classement des postes
 
-Table de référence : nomenclature de `sommieR/R/registre7.R:30-60`. Le classement est **côté `nemeton`** (décisions *Pascal* Q2, Q10, Q9). Un poste inconnu de sens valide est géré § 4.6.
+Table de référence : nomenclature de `sommieR/R/registre7.R:42-79`. Le classement est **côté `nemeton`** (décisions *Pascal* Q2, Q10, Q9). Un poste inconnu de sens valide est géré § 4.6.
 
 | Poste du registre 7 | Sens | Ligne du bilan |
 |---|---|---|

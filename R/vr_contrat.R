@@ -1,8 +1,8 @@
 # Lecteur du paquet de flux au contrat 1.0 (spec 076, contrat-flux.md).
 # nemeton lit, ne depend jamais de sommieR. Valide tout, ne corrige aucune valeur.
 
-# Postes du registre 7 (sommieR/R/registre7.R:30-60, 19 postes) et postes
-# dedies a creer cote producteur (contrat par. 3) : poste -> sens.
+# Postes du registre 7 (sommieR/R/registre7.R:42-79, 22 postes dont les 3 postes
+# dedies assurances, desserte_equipements, foncier ; contrat par. 3) : poste -> sens.
 .vr_postes <- function() {
   recettes <- c("bois_sur_pied", "bois_faconnes", "chasse_peche", "concessions",
                 "autres_produits", "bois_delivres", "subventions")
