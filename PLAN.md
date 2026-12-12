@@ -18227,3 +18227,8 @@ toujours passer `inventaire`. Postes du contrat des flux : les 22 postes
 sont déjà dans `SOMMIER_POSTES_COMPTABLES` de `sommieR`
 (`registre7.R:42-79`) ; « 19 postes » corrigé dans `spec.md`,
 `contrat-flux.md` et `R/vr_contrat.R`.
+
+**Journal** — *2026-12-12* (release 2026.12.10, ajout seul) : release
+corrective du lot 1 de « Valeur & risque » (missions 230 et 232),
+demandée par Pascal le 2026-12-12 ; lots 2 à 4 en cours (specs arrêtées,
+lot 2 en code).

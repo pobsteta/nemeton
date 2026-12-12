@@ -1,6 +1,15 @@
 # Changelog
 
-## nemeton 2026.12.9.9000 (development)
+## nemeton 2026.12.10 (2026-12-12)
+
+Resume : correctif du compte d actifs de « Valeur & risque » (lot 1) :
+la reevaluation ne sort plus de l identite du compte et reste pour
+memoire, l avertissement de poste de repli ne sort que pour un repli
+reel ; volumes `prelevements_m3` et `croissance_m3` ajoutes. Le depot
+contient aussi les specs des lots 2 a 4, les tests d acceptation du lot
+2 et la grille de prix aux classes `c + 5` avec le tarif par essence
+(interne, preparation du lot 2) : rien de visible tant que
+`production_valeur()` n existe pas.
 
 - **docs: spec 076 lot 4 « Scénarios », révision 3 (D59 à D72)**
   (mission 237, sans code). `specs/076-valeur-et-risque/spec-lot4.md` :
