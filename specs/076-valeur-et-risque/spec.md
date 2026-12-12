@@ -33,7 +33,7 @@ Lecture du 2026-12-05 (`nemeton` 2026.12.3.9000 ; `sommieR` `origin/main`, lectu
 | Spec 072 | `specs/072-p4-rendement-net-risque/spec.md` § 4, § 6, § 7 | Fait foi pour le capital |
 | `sommier_bilan_financier()` | `sommieR/R/comptabilite.R:63` | `recettes_eur`, `depenses_eur`, trois rubriques, `bois_delivres_eur`, `solde_eur` ; `bois_delivres_eur` isolé pour l'affouage (`comptabilite.R:52-54`) |
 | Vue `v_bilan_financier` | `sommieR/inst/sql/002_vues.sql:603,623-625` | `recettes − depenses` ; `bois_delivres_eur` = somme du poste `bois_delivres`, **non retranchée** du solde |
-| `SOMMIER_POSTES_COMPTABLES` | `sommieR/R/registre7.R:30-60` | 19 postes ; sens et rubrique par poste |
+| `SOMMIER_POSTES_COMPTABLES` | `sommieR/R/registre7.R:42-79` | 22 postes (7 recettes, 15 dépenses) ; sens et rubrique par poste |
 | `registre7_ecriture()` | `sommieR/R/registre7.R:114-123` | `poste`, `exercice`, `montant_eur` ≥ 0, `quantite`+`unite`, `tiers`, `reference`, … **sans essence, sans parcelle** |
 | `entree_sommier` | `sommieR/inst/sql/001_schema.sql:112-137` | `date_evenement` (`:118`), `ug_uuid` (`:115`, NULL = échelle forêt), `ndp` (`:121`), `corrige_id`, registre haché en ajout seul |
 
@@ -53,7 +53,7 @@ Périmètre de lecture : **registre 7 seulement** (pas `travaux_reprise.R`).
 
 ### 4.1 Classement des postes
 
-Table de référence : nomenclature de `sommieR/R/registre7.R:30-60`. Le classement est **côté `nemeton`** (décisions *Pascal* Q2, Q10, Q9). Un poste inconnu de sens valide est géré § 4.6.
+Table de référence : nomenclature de `sommieR/R/registre7.R:42-79`. Le classement est **côté `nemeton`** (décisions *Pascal* Q2, Q10, Q9). Un poste inconnu de sens valide est géré § 4.6.
 
 | Poste du registre 7 | Sens | Ligne du bilan |
 |---|---|---|
@@ -370,6 +370,8 @@ Elles complètent `spec-lot2.md` (§ 11) ; en cas de divergence entre le corps d
 * **D2 à D11** : formule de δ (`g/(c' − c)`, prix et tarif à `c + 5`, gradient négatif), logarithmes à l'arbre et passage à la classe, LMDI et vocabulaire « effet de composition », « accroissement net », ventes sans lot, fourchette appariée, colonnes de la table d'accroissement, capital moyen, mineurs : voir `spec-lot2.md` § 4, § 5 et § 11. **Aucune question ne reste ouverte** ; tout est « tranché par l'orchestrateur (délégation de Pascal du 2026-12-12) ».
 
 * **D12 à D21 (reprise 2, 2026-12-12, contre-critique du contradicteur sans bloquant)**, détail dans `spec-lot2.md` § 4, § 5, § 10, § 11 : D12 L2-T9 « croissance du lot 1 = `croissance_valeur` hors ventes sans lot, sinon écart `ecart_ventes_sans_lot_eur` » et vente sans lot récente (moins de deux ans avant `t1`) `indicatif` même avec `quantite` ; D13 « ordre de grandeur (au prix de vente) » à la place de « borne » ; D14 gradient de prix négatif : composition négative gardée, drapeau `gradient_prix_negatif` ; D15 LMDI du saut de valeur à la classe ; D16 L2-T12 = 14,5387 ans ; D17 dernière année publiée de la fixture 2026, prix daté après `t1` ramené à `t1` ; D18 `convention_classe = centree` : moyenne des deux classes centrées qui encadrent ; D19 `ecorce = sous_ecorce` : `indicatif` ; D20 citations NAI (FAO) et SEEA (§ 5.355, § 5.359-5.360 du projet d'octobre 2011, numérotation de 2012 non vérifiée) ; D21 tarif calculé au diamètre de chaque arbre.
+* **D51 — volume par le tarif (reprise 1 de la mission 234, 2026-12-12).** `v(c + 5) = volume observé par tige de la classe c × v_tarif(c + 5) / v_tarif(c)` : le tarif à une entrée ne donne que le **rapport**, aux deux modes, à la classe comme à l'arbre (rapport au diamètre de chaque arbre, D21). C'est la lecture qui reproduit les chiffres de la spec (L2-T30 = 1 570,2857). `spec-lot2.md` § 4.1 l'écrit désormais ; livré par la mission 236 (`R/vr_tarif.R`).
+* **D52 — gradient de prix négatif (même date).** D14 (composition négative **gardée**, drapeau `gradient_prix_negatif`) l'emporte sur la ligne « gradient négatif → `NA` » de D2 ; L2-T29 suit déjà D14. `spec-lot2.md` § 11 corrigé.
 * **Rectificatif de C.3** : C.3 dit encore « décomposition prix / volume » ; lire **« effet de composition / effet de volume »** (D5). Le lot 1 n'est pas modifié par cette ligne.
 
 ### C.5 — 2026-12-12 : lot 3 (mission 235)

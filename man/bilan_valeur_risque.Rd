@@ -72,6 +72,10 @@ losses), \code{prelevements}, \code{pertes} (\code{NA} in lot 1), \code{reevalua
 without \code{prix_t0}; memo item, outside the identity) and \code{cloture}, with
 opening + growth - withdrawals - losses = closing (opening and closing share the \code{t1}
 price grid, so revaluation does not enter the account).
+The same account in volume: \code{prelevements_m3} (harvested lots, unharvested
+stand sales capped at the volume present, fuelwood delivered) and
+\code{croissance_m3} (\code{V_t1 - V_t0 + prelevements_m3}), \code{NA} when a volume
+is unknown.
 \item \code{par_ugf}: \code{id_ugf}, \code{variation_capital_eur} (gross value, before the
 withdrawal of unharvested sales), \code{flux_eur} (net of ALL the flux
 attached to the UGF, subsidies and investments included) and its
