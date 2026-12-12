@@ -69,8 +69,9 @@ sales not yet harvested at \code{t1}), \code{vc_partiel_eur}, \code{essences_san
 \code{surface_ha} (UGF present in both inventories) and \code{par_classe}.
 \item \code{comptes_actifs}: \code{ouverture}, \code{croissance} (residual, contains the
 losses), \code{prelevements}, \code{pertes} (\code{NA} in lot 1), \code{reevaluation} (\code{NA}
-without \code{prix_t0}) and \code{cloture}, with opening + growth - withdrawals -
-losses + revaluation = closing.
+without \code{prix_t0}; memo item, outside the identity) and \code{cloture}, with
+opening + growth - withdrawals - losses = closing (opening and closing share the \code{t1}
+price grid, so revaluation does not enter the account).
 \item \code{par_ugf}: \code{id_ugf}, \code{variation_capital_eur} (gross value, before the
 withdrawal of unharvested sales), \code{flux_eur} (net of ALL the flux
 attached to the UGF, subsidies and investments included) and its

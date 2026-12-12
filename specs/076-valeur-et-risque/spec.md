@@ -106,18 +106,19 @@ ouverture (Vc_t0)
  + croissance
  − prélèvements
  − pertes (catastrophiques)
- + réévaluation (effet prix)
  = clôture (Vc_t1)
 ```
+
+Ouverture et clôture sont valorisées à la **même grille (celle de `t1`, § 4.3)** : la réévaluation n'entre donc pas dans l'identité (SEEA : elle n'y figure que si l'ouverture est aux prix d'ouverture). Elle est rendue **pour mémoire**, hors identité (mission 232).
 
 | Terme | Contenu au lot 1 |
 |---|---|
 | ouverture | `Vc_t0`, grille de `t1`, euros de `t1` |
 | prélèvements | volumes sortis (`prelevements.csv`) × prix de la grille, **dont les lots vendus sur pied et non exploités à `t1`** (§ 4.7) |
 | pertes | sinistres constatés : **non observés au lot 1** (`sinistres.csv` réservé, lot 3) ; terme `NA`, inclus dans la croissance résiduelle |
-| réévaluation | `Vc_t1(prix t1) − Vc_t1(prix t0)` ; calculée seulement si une grille datée de `t0` est fournie, sinon `NA` et étiquette « non mesurée » |
+| réévaluation (pour mémoire, hors identité) | `Vc_t1(prix t1) − Vc_t1(prix t0)` ; calculée seulement si une grille datée de `t0` est fournie, sinon `NA` et étiquette « non mesurée » |
 | clôture | `Vc_t1` à la grille de `t1`, corrigée des ventes non exploitées (§ 4.7) |
-| croissance | **terme résiduel** : `clôture − ouverture + prélèvements + pertes − réévaluation` ; sans mesure des pertes elle les contient (dit à l'affichage) |
+| croissance | **terme résiduel** : `clôture − ouverture + prélèvements + pertes` (sans terme de réévaluation) ; sans mesure des pertes elle les contient (dit à l'affichage) |
 
 Les reclassements et ajustements du SEEA n'ont pas de contrepartie au lot 1. La croissance résiduelle n'est **pas** δ (lot 2). `variation_capital = clôture − ouverture` à prix constants (hors réévaluation) ; l'effet des cours est affiché à part.
 
@@ -254,7 +255,7 @@ Fixtures synthétiques en `data.frame`, sans réseau ni base (modèle : `tests/t
 | T37 | Essence déduite des prélèvements (historique) | prix marqué « prix réel estimé » |
 | T38 | Poste dédié absent (assurances, foncier…) | repli sur le poste existant, avertissement `nemeton_vr_poste_de_repli` |
 | T39 | Statut : descripteur seul / paramètre seul / les deux | paramètre explicite prioritaire ; sans statut, avertissement |
-| T33 | Décomposition SEEA | `ouverture + croissance − prélèvements − pertes + réévaluation = clôture` à 1e-9 |
+| T33 | Décomposition SEEA | `ouverture + croissance − prélèvements − pertes = clôture` à 1e-9 ; croissance identique avec et sans grille `t0` (mission 232) |
 
 Un `testeur` écrit les tests d'acceptation à partir de cette spec, sans lire l'implémentation.
 
