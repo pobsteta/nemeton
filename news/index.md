@@ -32,6 +32,27 @@
   valeurs figees du lot 1, T7 et T17 (FFB seule) completes ; spec du lot
   3 amendee (D73 : argument `mortalite` de `temps_rotation_capital()` ;
   D74 : `corrige_id` de `sinistres.csv` en texte).
+- **feat: accroissement net du lot 2 « Production de valeur » et sa
+  décomposition LMDI par essence** (mission 241, spec 076 lot 2, annexe
+  A mission 4). `R/vr_accroissement_net.R` (interne) :
+  `.vr_accroissement_net()` rapporte la croissance du compte d’actifs du
+  lot 1 à la surface et à la durée (L2-T5), la décompose par essence en
+  effet de volume et effet de composition (bois mieux payés), exacte
+  (L2-T6), compte les ventes `bois_sur_pied` sans lot (`quantite` en m³
+  valorisée par la règle C.2, ou ordre de grandeur au prix de vente sans
+  quantité, `ecart_ventes_sans_lot_eur`, L2-T26), classe la croissance
+  d’une essence nouvelle en effet de volume (composition `NA`,
+  `nemeton_vr_prod_essence_nouvelle`) et rend un accroissement négatif
+  tel quel (« décroissance nette », L2-T31). `.vr_variation_capital()`
+  gagne `exploites_par_essence` (ajout, comptes du lot 1 inchangés).
+  `production_valeur()` n’existe pas encore (mission 5) : les tests
+  `lot2-*` restent sautés ; mêmes chiffres vérifiés sur l’interne dans
+  `test-valeur-risque-accroissement-net.R`, mutation (Vc\* sans les
+  prélèvements) détectée. Choix (réversibles) : affouage, sans essence,
+  réparti au prorata du volume de `t1` ; une essence disparue (stock
+  nul) est classée en effet de volume avec la raison `essence_disparue`
+  ; une vente sans lot sans essence ou sans prix rend le prélèvement
+  `NA` (jamais zéro).
 - **feat: delta de reference du lot 2 « Production de valeur », a
   l’arbre (logarithmes) et a la classe (passage)** (mission 240, spec
   076 lot 2, annexe A mission 3). `R/vr_production.R` (interne) :

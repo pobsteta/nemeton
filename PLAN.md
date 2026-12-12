@@ -18295,3 +18295,17 @@ linéaire) ; L4-T3, T18 inchangés (π et `durée_pi` injectés) ; L4-T4
 %) ; 0,15 % posé, à confirmer. Non relus au primaire : tableau 4.3 du
 GIEC, BEF 1,30, rapport complet 2025 ; valeurs FBF lues sur graphique.
 Pour défaire : revenir sur la PR.
+
+**Journal** — *2026-12-12* (mission 241, branche `mission/241`, ajout
+seul) : accroissement net et LMDI du lot 2 (annexe A, mission 4) :
+`R/vr_accroissement_net.R` (`.vr_accroissement_net()`,
+`.vr_ventes_sans_lot()`), interne, sans `production_valeur()` (mission
+5) ; mêmes chiffres que L2-T5, T6, T26, T31 vérifiés dans
+`test-valeur-risque-accroissement-net.R`, tests `lot2-*` toujours
+sautés. Choix prudents : affouage réparti au prorata du volume de `t1`
+(il n’a pas d’essence) ; essence nouvelle ou disparue classée en effet
+de volume (composition `NA`) ; vente sans lot sans prix ou sans essence
+= prélèvement `NA`. Pour la mission 5 : `.vr_accroissement_net()` attend
+`cap0`, `cap1`, `var`, les flux de la période déflatés, les lots, la
+grille de `t1`, `inv1` et `affouage` : le montage est celui de
+`.vr_bilan()` (voir `net_calcul()` du fichier de test).
