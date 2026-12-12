@@ -507,6 +507,21 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-12-12 — Mission 236 : lot 2 « Production de valeur », grille c + 5 et tarif par essence (spec 076)
+
+**État** : livré, en attente de relecture. Annexe A mission 2 :
+`.vr_grille_prix(etendre)`, `R/vr_tarif.R` (rapport du tarif au diamètre
+de chaque arbre, lecture D51), `comptes_actifs$prelevements_m3` /
+`croissance_m3` ; corrections de rédaction de la spec (§ 4.1, § 11,
+annexe C.4 D51/D52) et reliquats de la mission 230 (contrat des flux :
+22 postes, détection par l’enum ; `@return` de
+[`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)).
+**Décisions (délégation de Pascal du 2026-11-18)** : fonctions internes
+; extension de la grille derrière un argument ; classe `c + 5` sans prix
+≠ essence sans prix. **Prochaine étape** : mission 3 (δ de référence,
+`production_valeur()`), qui lèvera les sauts des tests `lot2-*`. Version
+`.9000` inchangée, pas de CHANGELOG (pas de release).
+
 ### 2026-12-07 — Mission 199 : FORDEAD et RECONFORT lisent le run le plus recent, toutes sources confondues
 
 Sans `run_id`, les lecteurs FORDEAD (masque, couches, série d’un pixel)
@@ -18167,3 +18182,12 @@ national en couple valeur et période. Choix tranchés sous la délégation
 : `N` et `T` jamais comptés en mortalité ; volume de mort non actualisé
 ; seuil `MORTB` ∈ {0, 1}. Mission 1 de l’annexe A faite. Sans code, doc
 pure.
+
+**Journal** — *2026-12-12* (mission 236, reprise 1, ajout seul) : note
+pour la mission 3 (`production_valeur()`). Si la table de tarifs
+distingue `t0` et `t1` et que `inventaire = NULL`, `.vr_tarif_rapport()`
+prend la première ligne de l’essence : `production_valeur()` devra donc
+toujours passer `inventaire`. Postes du contrat des flux : les 22 postes
+sont déjà dans `SOMMIER_POSTES_COMPTABLES` de `sommieR`
+(`registre7.R:42-79`) ; « 19 postes » corrigé dans `spec.md`,
+`contrat-flux.md` et `R/vr_contrat.R`.

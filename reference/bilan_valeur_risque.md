@@ -105,7 +105,10 @@ are full or the sampling plan is unknown; element `methode`:
   (`NA` without `prix_t0`; memo item, outside the identity) and
   `cloture`, with opening + growth - withdrawals - losses = closing
   (opening and closing share the `t1` price grid, so revaluation does
-  not enter the account).
+  not enter the account). The same account in volume: `prelevements_m3`
+  (harvested lots, unharvested stand sales capped at the volume present,
+  fuelwood delivered) and `croissance_m3`
+  (`V_t1 - V_t0 + prelevements_m3`), `NA` when a volume is unknown.
 
 - `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
   withdrawal of unharvested sales), `flux_eur` (net of ALL the flux

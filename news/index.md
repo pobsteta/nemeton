@@ -9,6 +9,36 @@
   par deduction, pas de colonne `DEPERIS` (filtre « sains » = `ACCI`,
   `MORTB`, `LIB`), DFDE et assurance en controle seulement. Aucun code.
 
+- **feat: grille de prix aux classes `c + 5`, tarif de cubage par
+  essence, rapport du tarif au diametre de chaque arbre ;
+  `comptes_actifs` en m3** (mission 236, spec 076 lot 2, annexe A
+  mission 2 et reliquats ; D51, D52). (1)
+  `.vr_grille_prix(etendre = TRUE)` ajoute la classe suivante `c + 5` de
+  chaque classe presente (colonne `suivante`) ; defaut inchange (lot
+  1). (2) `R/vr_tarif.R` (interne) : `.vr_tarif_lire()` (type Schaeffer
+  et numero valides, sinon `nemeton_vr_prod_tarif_invalide`),
+  `.vr_tarif_rapport()` = `v(D + 5) / v(D)` au diametre de chaque arbre
+  (D21), `NA` sans tarif (`tarif_absent`),
+  `.vr_volume_classe_suivante()` = volume observe x rapport (D51),
+  `.vr_tarif_differents()` (`tarif_different`). (3) `comptes_actifs`
+  gagne `prelevements_m3` et `croissance_m3`
+  (`V_t1 - V_t0 + prelevements_m3` ; `NA` sans second inventaire ou
+  volume inconnu). (4) Spec 076 : lecture D51 ecrite au par. 4.1 du lot
+  2, D2 barre au profit de D14 (D52, gradient de prix negatif garde),
+  D51 et D52 notes a l’annexe C.4 ; contrat des flux : « 19 postes »
+  corrige en 22 (19 du registre 7 + 3 dedies) et detection des postes
+  par l’enum ; `@return` de
+  [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
+  documente `postes_declares`. `production_valeur()` n’existe pas encore
+  : les tests `lot2-*` restent sautes (rouge attendu, aucun saut
+  ajoute). Choix (reversibles) : fonctions internes plutot qu’exportees
+  (pas de NAMESPACE) ; extension de la grille derriere un argument pour
+  ne rien changer au lot 1 ; une classe `c + 5` sans prix n’ajoute pas
+  l’essence aux `essences_sans_prix` (c’est
+  `prix_classe_suivante_absent`, au calcul de delta). Tests :
+  `test-valeur-risque-tarif.R` ; mutation du rapport (inversion `v0/v1`,
+  oubli du `+ 5`) detectee.
+
 - **test: tests d’acceptation L2-T1 a L2-T33 du lot 2 « Production de
   valeur »** (mission 234, spec 076, role testeur). Ecrits a partir de
   la spec seule, sans lire d’implementation :

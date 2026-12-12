@@ -158,8 +158,11 @@ contract rules (section 7 of the contract), not by the Table Schema.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>contrat</code> (descriptor metadata), <code>ugf_sans_lien</code> (character vector, empty
 when the key is absent), <code>flux</code>, <code>prelevements</code>,
-<code>correspondance_ugf</code>, <code>correspondance_essences</code> (data frames or <code>NULL</code>) and
-<code>ecartes</code> (ids of replaced entries).</p>
+<code>correspondance_ugf</code>, <code>correspondance_essences</code> (data frames or <code>NULL</code>),
+<code>ecartes</code> (ids of replaced entries) and <code>postes_declares</code> (character vector of
+the postes the producer declares it can write, i.e. the <code>enum</code> of the <code>poste</code>
+field of the descriptor; <code>NULL</code> when the descriptor has no enumeration, in which
+case the reader keeps the cautious behaviour and warns on any fallback poste).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
