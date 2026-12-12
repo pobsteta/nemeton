@@ -2,6 +2,15 @@
 
 ## nemeton 2026.12.10.9000 (development)
 
+- **test: lot 2, avertissements visibles aux tests d’acceptation**
+  (mission 244, spec 076). `vr_prod()` ne les etouffe plus par
+  [`suppressWarnings()`](https://rdrr.io/r/base/warning.html) : il les
+  capte (classes conservees, sans fuite dans la sortie) et
+  `vr_avertissements()` les lit, donc L2-T10, T17 et T26 peuvent les
+  verifier. `local_edition(3)` en tete des fichiers du lot 2 ; copie de
+  `vr_t1_echantillon_l2a()` retiree de
+  `test-valeur-risque-delta-reference.R` (jeu deplace dans
+  `outils-lot2.R`). Aucun attendu chiffre change.
 - **docs: spec 076 lot 4 « Scénarios », révision 4, sources de
   l’acquéreur versées (D75 à D77)** (mission 242, sans code). Valeur de
   l’action pour le climat : défaut = édition de mars 2025 (256 €₂₀₂₃ en

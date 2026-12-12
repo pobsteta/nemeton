@@ -18309,3 +18309,13 @@ de volume (composition `NA`) ; vente sans lot sans prix ou sans essence
 `cap0`, `cap1`, `var`, les flux de la période déflatés, les lots, la
 grille de `t1`, `inv1` et `affouage` : le montage est celui de
 `.vr_bilan()` (voir `net_calcul()` du fichier de test).
+
+**Journal** — *2026-12-12* (mission 244, branche `mission/244`, ajout
+seul) : tests d’acceptation du lot 2 corrigés par le `testeur` (sans
+lire l’implémentation) : `vr_prod()` capte les avertissements (classes
+conservées) au lieu de les masquer, `vr_avertissements()` les relit ;
+L2-T10, T17 et T26 peuvent donc les vérifier (vérifié avec un bouchon de
+`production_valeur()`). `local_edition(3)` dans les 4 fichiers `lot2-*`,
+`vr_t1_echantillon_l2a()` déplacé dans `outils-lot2.R` et dédoublonné.
+Aucun attendu chiffré changé ; tests `lot2-*` toujours sautés sans
+`production_valeur()`.
