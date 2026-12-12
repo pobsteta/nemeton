@@ -239,6 +239,10 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-12-12 — Mission 236 : lot 2 « Production de valeur », grille c + 5 et tarif par essence (spec 076)
+
+**État** : livré, en attente de relecture. Annexe A mission 2 : `.vr_grille_prix(etendre)`, `R/vr_tarif.R` (rapport du tarif au diamètre de chaque arbre, lecture D51), `comptes_actifs$prelevements_m3` / `croissance_m3` ; corrections de rédaction de la spec (§ 4.1, § 11, annexe C.4 D51/D52) et reliquats de la mission 230 (contrat des flux : 22 postes, détection par l'enum ; `@return` de `lire_paquet_flux()`). **Décisions (délégation de Pascal du 2026-11-18)** : fonctions internes ; extension de la grille derrière un argument ; classe `c + 5` sans prix ≠ essence sans prix. **Prochaine étape** : mission 3 (δ de référence, `production_valeur()`), qui lèvera les sauts des tests `lot2-*`. Version `.9000` inchangée, pas de CHANGELOG (pas de release).
+
 ### 2026-12-07 — Mission 199 : FORDEAD et RECONFORT lisent le run le plus recent, toutes sources confondues
 
 Sans `run_id`, les lecteurs FORDEAD (masque, couches, série d'un pixel) et le
@@ -11412,3 +11416,5 @@ Périmètre : 100 % `nemetonshiny` — aucun changement cœur `nemeton`.
 **Journal** — *2026-12-12* (mission 235, reprise 3, ajout seul) : spec 076 lot 3 révision 4 après vérification du contradicteur (0 bloquant, 5 majeurs) ; D38 appliquée jusqu'au bout (on retire `m_fond × Vc` + `Σ ℓ` calés avec le R de l'UGF + non calés ; L3-T18 : 33,0477 / 11,0508 / 15,2076 ans ; L3-T19 : 34,1771), volume sans double compte (L3-T16 : 61,0080 ; 74,8175), L3-T21 sans filtre à 4 arbres (0,16), § 7 aligné sur le contrat, `k_freq` et `k_sev` au fichier de paramètres, annexe A, Garwood. `origin/main` fusionné (PLAN.md : deux côtés gardés). Sans code, doc pure.
 
 **Journal** — *2026-12-12* (mission 238, branche `mission/238`, ajout seul) : spec 076 lot 3 révision 5, sources IFN versées (décisions D53 à D58), lecture de l'archive `export_dataifn_2005_2025.zip` : mortalité = `ARBRE` par revisite, `VEGET5` `M` (mort), `1`/`2` (chablis, `A` avant 2019), `6`/`7` (coupes), `N`/`T` à part ; `m_fond` / `m_cata` = convention de nemeton (fenêtre 2015-2017) ; IR5 : « carotte de bois », mot « écorce » absent de la doc p. 9, sous écorce par déduction ; pas de colonne `DEPERIS`, filtre « sains » = `ACCI`, `MORTB` (< 25 % : classes 0 et 1), `LIB = 2` ; DFDE et assurance en contrôle seulement ; contrôle national en couple valeur et période. Choix tranchés sous la délégation : `N` et `T` jamais comptés en mortalité ; volume de mort non actualisé ; seuil `MORTB` ∈ {0, 1}. Mission 1 de l'annexe A faite. Sans code, doc pure.
+
+**Journal** — *2026-12-12* (mission 236, reprise 1, ajout seul) : note pour la mission 3 (`production_valeur()`). Si la table de tarifs distingue `t0` et `t1` et que `inventaire = NULL`, `.vr_tarif_rapport()` prend la première ligne de l'essence : `production_valeur()` devra donc toujours passer `inventaire`. Postes du contrat des flux : les 22 postes sont déjà dans `SOMMIER_POSTES_COMPTABLES` de `sommieR` (`registre7.R:42-79`) ; « 19 postes » corrigé dans `spec.md`, `contrat-flux.md` et `R/vr_contrat.R`.

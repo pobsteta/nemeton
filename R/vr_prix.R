@@ -30,7 +30,10 @@
 
 # Couples (essence, classe de 5 cm) presents a l'inventaire. La classe vient de
 # `classe_diametre_cm` (echantillon, classe l = [l ; l + 5[) sinon de `diametre_cm` (plein, 5 * round(d / 5)).
-.vr_prix_classes_inventaire <- function(inv) {
+# `etendre = TRUE` (lot 2, mission 236) ajoute la classe suivante c + 5 de chaque classe presente
+# (colonne `suivante` = TRUE) : la formule de passage de classe lit Pu(c + 5) dans la grille, meme si
+# l'inventaire n'a pas cette classe (L2-T28). Par defaut (lot 1) : classes de l'inventaire seules.
+.vr_prix_classes_inventaire <- function(inv, etendre = FALSE) {
   n <- nrow(inv)
   cl <- if ("classe_diametre_cm" %in% names(inv)) as.numeric(inv$classe_diametre_cm) else rep(NA_real_, n)
   if ("diametre_cm" %in% names(inv)) {
@@ -40,7 +43,21 @@
   }
   u <- unique(data.frame(essence = as.character(inv$essence), classe_diametre_cm = cl,
                          stringsAsFactors = FALSE))
-  u[order(u$essence, u$classe_diametre_cm), , drop = FALSE]
+  u <- u[order(u$essence, u$classe_diametre_cm), , drop = FALSE]
+  if (isTRUE(etendre)) {
+    u$suivante <- FALSE
+    s <- u[!is.na(u$classe_diametre_cm), , drop = FALSE]
+    if (nrow(s)) {
+      s$classe_diametre_cm <- s$classe_diametre_cm + .vr_prix_pas_classe_cm
+      s$suivante <- TRUE
+      s <- s[!paste(s$essence, s$classe_diametre_cm) %in% paste(u$essence, u$classe_diametre_cm), ,
+             drop = FALSE]
+      u <- rbind(u, s)
+      u <- u[order(u$essence, u$classe_diametre_cm), , drop = FALSE]
+    }
+  }
+  rownames(u) <- NULL
+  u
 }
 
 # Intervalle de diametres entiers d'une categorie ONF ("25_et_moins", "30_45",
@@ -163,19 +180,24 @@
 # t1 : date de t1 ; deflateur : data.frame(annee, indice) ; flux, lots : issus de
 # lire_paquet_flux() ; prix : saisie data.frame(essence, prix_eur_m3, annee_prix[, classe_diametre_cm]) ;
 # statut_foret : "privee"/"publique"/NA (deja resolu par .vr_statut_foret()).
-# Rend list(prix = data.frame(essence, classe_diametre_cm, prix_eur_m3, source,
-# annee_prix, provisoire, estime), essences_sans_prix).
+# etendre : lot 2, ajoute les classes c + 5 (colonne `suivante`, `essences_sans_prix` inchange en
+# nature : essence sans prix a aucune classe). Rend list(prix = data.frame(essence, classe_diametre_cm,
+# prix_eur_m3, source, annee_prix, provisoire, estime[, suivante]), essences_sans_prix).
 .vr_grille_prix <- function(inventaire, t1, deflateur, flux = NULL, lots = NULL, prix = NULL,
-                            statut_foret = NA_character_, correspondance_essences = NULL) {
+                            statut_foret = NA_character_, correspondance_essences = NULL,
+                            etendre = FALSE) {
   t1 <- as.Date(t1)
   an1 <- as.integer(format(t1, "%Y"))
-  g <- .vr_prix_classes_inventaire(inventaire)
+  g <- .vr_prix_classes_inventaire(inventaire, etendre = etendre)
   n <- nrow(g)
   res <- data.frame(essence = g$essence, classe_diametre_cm = g$classe_diametre_cm,
                     prix_eur_m3 = rep(NA_real_, n), source = rep(NA_character_, n),
                     annee_prix = rep(NA_integer_, n), provisoire = rep(FALSE, n),
                     estime = rep(FALSE, n), stringsAsFactors = FALSE)
+  if (isTRUE(etendre)) res$suivante <- g$suivante
   par_classe <- rep(FALSE, n)
+  # les classes ajoutees (c + 5) ne comptent pas dans le nombre de classes de l'inventaire
+  en_inventaire <- if (isTRUE(etendre)) !g$suivante else rep(TRUE, n)
 
   # niveau 1 : saisie
   if (!is.null(prix) && nrow(prix)) {
@@ -244,7 +266,7 @@
         res$provisoire[i] <- TRUE
       }
     }
-    sans <- unique(res$essence[is.na(res$prix_eur_m3)])
+    sans <- unique(res$essence[is.na(res$prix_eur_m3) & en_inventaire])
     if (length(sans)) {
       rlang::warn(sprintf("Essence(s) sans prix a aucun niveau : %s.", paste(sans, collapse = ", ")),
                   class = "nemeton_vr_prix_absent")
@@ -253,13 +275,13 @@
 
   # Pas d'avertissement quand l'essence n'a qu'un prix : prix saisi sans classe pour une essence
   # presente dans une seule classe (rien n'est moyenne entre classes, c'est le choix de l'appelant).
-  n_classes <- stats::ave(seq_len(n), res$essence, FUN = length)
+  n_classes <- stats::ave(as.numeric(en_inventaire), res$essence, FUN = sum)
   un_seul_prix <- (res$source %in% "saisie") & n_classes == 1L
-  moyen <- !is.na(res$prix_eur_m3) & !par_classe & !un_seul_prix
+  moyen <- !is.na(res$prix_eur_m3) & !par_classe & !un_seul_prix & en_inventaire
   if (any(moyen)) {
     rlang::warn(sprintf("Prix moyen applique a toutes les classes de diametre : %s.",
                         paste(unique(res$essence[moyen]), collapse = ", ")),
                 class = "nemeton_vr_prix_moyen_toutes_classes")
   }
-  list(prix = res, essences_sans_prix = sort(unique(res$essence[is.na(res$prix_eur_m3)])))
+  list(prix = res, essences_sans_prix = sort(unique(res$essence[is.na(res$prix_eur_m3) & en_inventaire])))
 }

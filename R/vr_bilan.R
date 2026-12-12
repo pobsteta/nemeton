@@ -226,6 +226,10 @@
 #'     without `prix_t0`; memo item, outside the identity) and `cloture`, with
 #'     opening + growth - withdrawals - losses = closing (opening and closing
 #'     share the `t1` price grid, so revaluation does not enter the account).
+#'     The same account in volume: `prelevements_m3` (harvested lots, unharvested
+#'     stand sales capped at the volume present, fuelwood delivered) and
+#'     `croissance_m3` (`V_t1 - V_t0 + prelevements_m3`), `NA` when a volume
+#'     is unknown.
 #'   * `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
 #'     withdrawal of unharvested sales), `flux_eur` (net of ALL the flux
 #'     attached to the UGF, subsidies and investments included) and its
@@ -497,7 +501,8 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   }
 
   comptes <- if (deux) var$comptes else
-    list(ouverture = na, croissance = na, prelevements = na, pertes = na, reevaluation = na, cloture = na)
+    list(ouverture = na, croissance = na, prelevements = na, pertes = na, reevaluation = na, cloture = na,
+         prelevements_m3 = na, croissance_m3 = na)
 
   # par UGF : variation du capital (valeur brute, hors retrait des ventes non exploitees)
   vc_ug <- function(cap) cap$par_ugf$vc_eur[match(communes, cap$par_ugf$id_ugf)]
