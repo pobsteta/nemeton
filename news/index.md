@@ -20,6 +20,31 @@
   valeurs figees du lot 1, T7 et T17 (FFB seule) completes ; spec du lot
   3 amendee (D73 : argument `mortalite` de `temps_rotation_capital()` ;
   D74 : `corrige_id` de `sinistres.csv` en texte).
+- **feat: delta de reference du lot 2 « Production de valeur », a
+  l’arbre (logarithmes) et a la classe (passage)** (mission 240, spec
+  076 lot 2, annexe A mission 3). `R/vr_production.R` (interne) :
+  `.vr_delta_reference()` calcule `delta`, ses parts de composition et
+  de volume, l’accroissement en volume (`delta_volume_m3_ha_an`),
+  `delta_partiel` et les listes `essences_sans_prix` /
+  `classes_sans_prix` / `classes_sans_gradient` ; a l’arbre
+  `N x Vc_tige x g/5 x [ln Pu(c+5)/Pu(c) + ln v(c+5)/v(c)]`, a la classe
+  `N x g/5 x [Vc(c+5) - Vc(c)]` avec parts par LMDI du saut (D15),
+  totaux d’UGF par l’estimateur unique du lot 1.
+  `.vr_accroissement_lire()` valide la table
+  (`nemeton_vr_prod_accroissement_colonne` / `_invalide`),
+  `.vr_accroissement_classe()` lit `borne_inf` ou `centree` (D18).
+  `.vr_grille_prix(etendre = TRUE)` gagne la colonne `prix_par_classe`
+  (un prix sans classe ne mesure pas la composition : part `NA`,
+  L2-T10). `production_valeur()` n’existe pas encore (mission 5) : les
+  tests `lot2-*` restent sautes ; les memes chiffres (L2-T1, T3, T10,
+  T15, T17, T18, T28, T29, T30) sont verifies sur la fonction interne
+  dans `test-valeur-risque-delta-reference.R`. Verifie en outre en
+  posant temporairement un adaptateur `production_valeur()` (non livre)
+  : L2-T1, T3, T10, T11, T28, T29, T30 passent ; mutation du facteur
+  `g/5` detectee par T1, T3, T10 et T30. Choix (reversibles) : classe de
+  prix (arrondie) utilisee aussi pour lire `g` a l’arbre ; ligne dont le
+  prix, le tarif ou `g` manque = `NA` (jamais zero), `delta` `NA` des
+  qu’une ligne l’est ; `par_classe` en euros par hectare de l’UGF.
 
 ## nemeton 2026.12.10 (2026-12-12)
 

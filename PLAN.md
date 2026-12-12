@@ -18263,3 +18263,22 @@ sont déjà dans `SOMMIER_POSTES_COMPTABLES` de `sommieR`
 corrective du lot 1 de « Valeur & risque » (missions 230 et 232),
 demandée par Pascal le 2026-12-12 ; lots 2 à 4 en cours (specs arrêtées,
 lot 2 en code).
+
+**Journal** — *2026-12-12* (mission 240, branche `mission/240`, ajout
+seul) : δ de référence du lot 2 (annexe A, mission 3) :
+`R/vr_production.R`, fonctions internes (`.vr_delta_reference()`,
+`.vr_accroissement_lire()`, `.vr_accroissement_classe()`), à l’arbre
+(logarithmes) et à la classe (passage + LMDI du saut). **Tension de la
+fiche signalée** : L2-T1, T3, T10 et T30 appellent
+`production_valeur()`, dont l’assemblage est réservé à la mission 5 ; la
+poser aurait fait courir (et échouer) ~25 tests `lot2-*` de la mission
+4/5. Choix prudent : pas de `production_valeur()`, tests `lot2-*`
+toujours sautés, mêmes chiffres vérifiés sur l’interne
+(`test-valeur-risque-delta-reference.R`) et, par un adaptateur
+temporaire non livré, sur les vrais L2-T1, T3, T10, T11, T28, T29, T30
+(tous verts). Pour la mission 5 : `vr_avertissements(vr_prod(...))`
+(L2-T10 avertissement, L2-T17) enveloppe l’appel dans
+[`suppressWarnings()`](https://rdrr.io/r/base/warning.html) ; un
+avertissement émis par `production_valeur()` ne peut donc pas être vu
+par le gestionnaire externe, ces deux assertions sont à revoir avec le
+testeur (non modifiées ici).
