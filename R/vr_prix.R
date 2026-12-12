@@ -283,5 +283,7 @@
                         paste(unique(res$essence[moyen]), collapse = ", ")),
                 class = "nemeton_vr_prix_moyen_toutes_classes")
   }
+  # lot 2 : un prix sans classe (uniforme) ne mesure pas l'effet de composition (L2-T10)
+  if (isTRUE(etendre)) res$prix_par_classe <- par_classe & !is.na(res$prix_eur_m3)
   list(prix = res, essences_sans_prix = sort(unique(res$essence[is.na(res$prix_eur_m3) & en_inventaire])))
 }
