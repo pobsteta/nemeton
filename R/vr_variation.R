@@ -197,6 +197,9 @@
   list(ouverture = ouverture, croissance = croissance, prelevements = prelevements, pertes = pertes,
        reevaluation = reevaluation, cloture = cloture,
        variation_capital = cloture - ouverture,
+       # lots exploites par essence (lot 2, mission 241) : alimente la decomposition LMDI par essence
+       exploites_par_essence = data.frame(code = exploites$code, volume_m3 = exploites$volume_m3,
+                                          valeur_eur = val$valeur, stringsAsFactors = FALSE),
        cloture_brute = cloture_brute, retrait_non_exploite = retrait,
        lots_non_exploites = cbind(non_exploites[, c("id_prelevement", "id_flux", "code", "volume_m3")],
                                   retrait_eur = retrait_lot, stringsAsFactors = FALSE),
