@@ -2,6 +2,18 @@
 
 ## nemeton 2026.12.10.9000 (development)
 
+- **docs: spec 076 lot 4 « Scénarios », révision 4, sources de
+  l’acquéreur versées (D75 à D77)** (mission 242, sans code). Valeur de
+  l’action pour le climat : défaut = édition de mars 2025 (256 €₂₀₂₃ en
+  2025, +3,2 %/an, constante après 2060), 2019 en alternative, argument
+  de « prudence » retiré ; π par groupe d’essences (épicéa 0,22, sapin
+  0,10 sourcés ; autres provisoires), « −25 à −40 % » de 1999 = prix
+  moyens et non bois sain, `duree_pi` 3 ans avec sensibilité 2 et 6 ;
+  IGN : deux communiqués (même inventaire), 81 tC/ha relu, 45 % de
+  l’écosystème ; fraction 0,47 et BEF 1,30 non relus au primaire ; LBC
+  35 €/tCO₂, EUA daté ; annexes B et C. L4-T21 recalculé par script
+  (2030 : 299,6667 ; tolérance sur les points publiés 0,15 %, car 0,111
+  % à 2030).
 - **test: tests d’acceptation L3-T1 a L3-T29 du lot 3 « Risque »**
   (mission 239, spec 076, role testeur). Ecrits a partir de la spec
   seule, sans lire d’implementation :
