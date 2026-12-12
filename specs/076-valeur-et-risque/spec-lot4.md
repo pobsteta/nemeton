@@ -1,13 +1,13 @@
 # Spec 076 — Onglet « Valeur & risque », lot 4 : scénarios
 
-* **Statut** : révision 1 (mission 237, 2026-12-12), **avant critique** du `contradicteur`. **Aucun code.** Les choix de la première rédaction sont marqués **[C-n]** et listés au § 12 ; les questions ouvertes sont au § 13, avec une recommandation chacune. Délégation de Pascal du 2026-11-18 : valeur la plus prudente et la plus réversible.
+* **Statut** : révision 2 (mission 237, reprise 1, 2026-12-12), après la critique du `contradicteur` (3 bloquants, 6 majeurs, 8 mineurs) ; l'orchestrateur a tranché sous la délégation de Pascal : **décisions D59 à D68** (§ 12). **Aucun code.** Les choix de la première rédaction restent marqués **[C-n]** ; les questions ouvertes sont au § 13, avec une recommandation chacune. Délégation de Pascal du 2026-11-18 : valeur la plus prudente et la plus réversible.
 * **Sources** : brief `nemetonplateforme/pilotage/briefs/brief-nemetonplateforme-onglet-economique.md` (§ 4 « limites en contexte de changement climatique », § 5 : λ, s, **k** ; § 11 bis, **décision 9** du 2026-12-05) ; brief `brief-nemeton-rotation-capital-simulation.md` (**parties C et D**, § 7.1 à 7.5, § 8, **§ 9 bis** du 2026-12-12 : aléas indépendants, forêt entière, seuil 10 %, volume et valeur) ; lot 1 `spec.md`, lot 2 `spec-lot2.md`, lot 3 `spec-lot3.md` (révision 4, fusionné, nemeton #804) ; spec 072 (P4).
-* **Portée** : coefficient climatique `k` sur la croissance ; test de crise (sinistre + baisse des prix, ensemble) ; simulation reproductible des aléas, forêt entière, distribution du temps de rotation (graphique de la traîne rendu en données) ; tableau de regret entre options de gestion ; bilan élargi (carbone en euros, biodiversité à côté).
+* **Portée** : coefficient climatique `k_climat` sur la croissance ; test de crise (sinistre + baisse des prix, ensemble) ; simulation reproductible des aléas **branchée sur la sortie du lot 3**, forêt entière, distribution du temps de rotation (graphique de la traîne rendu en données) ; tableau de regret entre options de gestion ; bilan élargi (carbone en euros, biodiversité à côté).
 * **Hors portée** : tout code ; l'affichage (brief `nemetonshiny`, partie D) ; la **valeur potentielle** (en attente de Max Bruciamacchie, mail du 2026-12-06) ; l'enchaînement des aléas (aucune source ne le chiffre, décision 5 de Pascal) ; le niveau « bloc d'UGF » (décision 6).
 
 ## 1. Besoin
 
-Les lots 1 à 3 donnent le capital, ce qu'il produit, ce qu'il risque **en moyenne**. Trois choses manquent au propriétaire : (1) **et si la croissance baisse** (climat) ? ; (2) **et si une catastrophe tombe en même temps que les prix s'effondrent** (tempête de 1999, scolytes) ? ; (3) la moyenne cache une **traîne** de mauvaises histoires : il faut la montrer, et dire ce que l'on perd et ce que l'on gagne à chaque option de gestion quand le futur se trompe d'avis (regret). Enfin, le bilan ne compte que le bois : la décision 9 demande le carbone en euros et la biodiversité **à côté**, jamais additionnée.
+Les lots 1 à 3 donnent le capital, ce qu'il produit, ce qu'il risque **en moyenne**. Trois choses manquent au propriétaire : (1) **et si la croissance baisse** (l'IGN mesure déjà une production en recul) (climat) ? ; (2) **et si une catastrophe tombe en même temps que les prix s'effondrent** (tempête de 1999, scolytes) ? ; (3) la moyenne cache une **traîne** de mauvaises histoires : il faut la montrer, et dire ce que l'on perd et ce que l'on gagne à chaque option de gestion quand le futur se trompe d'avis (regret). Enfin, le bilan ne compte que le bois : la décision 9 demande le carbone en euros et la biodiversité **à côté**, jamais additionnée.
 
 ## 2. Ce qui existe
 
@@ -23,240 +23,259 @@ Lecture du 2026-12-12 sur `origin/main` (`9783b264d`).
 | `p4_ruine_foret()` | `R/p4_foret.R:82-108` : perte de sinistre `w × dom[[a]]` (`:97`), `systemique` somme / `localisee` **max** (`:100`), `probabilite_horizon` | Même perte par aléa ; la simulation en est la version **tirée au hasard** |
 | `.p4_dommages()`, P4 | `R/indicateur_p4_rendement_net.R:41-45`, `:224` (`pmax_a`), `:246-251` | `d_a`, `p_max`, `p4_rendement_brut`, `p4_gain_valeur` |
 | Paramètres P4 | `inst/extdata/p4_parametres.yml:4-13` : `p_max`, `part_perdue`, `portee`, `horizon_ans: 20`, **`provisoire: true`** | Aucune valeur dupliquée |
-| Carbone : C1 | `R/indicators-families.R:522` (`indicateur_c1_biomasse`), **`fraction_carbone <- 0.47` en littéral (`:651`)**, `AGB = 2,5 × (pzabove2/100) × zmean^1,5` (`:650`, chemin LiDAR) | Seul stock carbone du cœur : biomasse **aérienne** ; E2 (`R/indicator-config.R:458`) = émissions **évitées**, autre grandeur |
+| Carbone | `infradensite_espar()` (`R/infradensite.R:43`) ; `inst/extdata/wood_density.csv` (colonne **`carbon_content_fraction`**, 0,50 pour les 22 lignes) ; `simuler_itineraire(bef = 1.30, fraction_carbone = 0.50)` (`R/simuler_itineraire.R:195-198, 427`) : `tC/ha = V × infradensité × BEF × fraction` ; C1 : `fraction_carbone <- 0.47` en littéral (`R/indicators-families.R:651`), **incohérent avec la colonne** (0,47 contre 0,50) | **C1 n'est pas utilisé** pour ΔC (D61) ; E2 (`R/indicator-config.R:458`) = émissions **évitées**, autre grandeur |
 | Biodiversité | B1 à B3, N1 à N3 (base) ; B4, B5, N5 (conditionnels) | Indicateurs `nemeton` existants |
 | Aléatoire, prix du carbone, simulation, regret | **aucun** (`grep` de `prix_carbone`, `tCO2` : seulement `R/parametres_filiere_bois.R` = substitution, `R/indicator-config.R` = E2) | Tout est à créer |
 
 ## 3. Ce qui manque
 
-1. Un `k` sur la croissance, rendu avec ses effets sur δ, la décision, le temps de rotation. 2. Un test de crise qui compose sinistre et chute des prix **sans les additionner**. 3. Une simulation des aléas (forêt entière, indépendants) avec distribution, quantiles, erreur de Monte-Carlo. 4. Un tableau de regret. 5. Un bilan élargi : carbone (stock, euros) et biodiversité (indicateurs, évolution).
+1. Un `k_climat` sur la croissance, rendu avec ses effets sur δ, la décision, le temps de rotation. 2. Un test de crise qui compose sinistre et chute des prix **sans les additionner**. 3. Une simulation des aléas (forêt entière, indépendants) avec distribution, quantiles, erreur de Monte-Carlo. 4. Un tableau de regret. 5. Un bilan élargi : carbone (stock, euros) et biodiversité (indicateurs, évolution).
 
-## 4. Coefficient climatique `k` (décision N1)
+## 4. Coefficient climatique `k_climat` (D63)
 
 ```
-dD/dt_eff = k × dD/dt            k ≥ 0 ; 1 par défaut ; choisi par l'utilisateur (brief économique § 5)
-δ_k       = k × δ_ref            exact : δ(e,c) est proportionnel à g (spec-lot2.md:53)
-P_k       = k × P                production en volume (lot 3 § 5.1)
+dD/dt_eff = k_climat × dD/dt     k_climat ≥ 0 ; 1 par défaut ; choisi par l'utilisateur (brief économique § 5)
+δ_k       = k_climat × δ         exact en mode référence (δ(e,c) est proportionnel à g, spec-lot2.md:53) ;
+                                  appliqué aussi au δ mesuré (deux inventaires), comme projection de la croissance à venir
+P_k       = k_climat × P         production en volume (lot 3 § 5.1) : APPROXIMATION (le recrutement, qui ne dépend pas de g, n'est pas mis à l'échelle), dite avec le résultat
 écart(k)  = (k δ − pertes_retirées) / Vc − r          (lot 3 § 4.2, tableau § 4.4)
 T_net(k)  = Vc / (k δ − pertes_retirées)
 ```
 
-* **`k` ne touche que la croissance** : ni les prix, ni λ, ni d (le climat qui change aussi λ est hors lot : probabilités constantes, § 7.4 du brief, limite affichée).
-* **δ mesuré (deux inventaires)** : `k` **n'est pas appliqué** (la croissance est observée) ; raison `k_ignore_mode_mesure` ; le résultat rend δ inchangé.
-* **Aucune table de valeurs de `k` n'est livrée** (aucune source écrite). Le résultat rend, en plus du `k` choisi, les **deux `k` de bascule** (formule fermée) : `k_capitaliser = (r Vc + pertes_retirées + seuil_decision × Vc)/δ` et `k_recolter = (r Vc + pertes_retirées − seuil_decision × Vc)/δ`. C'est la réponse sans inventer de scénario : « la décision change quand la croissance tombe à tant de pour cent de ce qu'elle est ».
-* `k > 1` : accepté, statut `indicatif` raison `k_superieur_a_1` ; `k < 0`, `NA`, non fini : erreur de classe `nemeton_vr_k_invalide`.
-* Un `k` donné est rendu avec le tableau des décisions pour `k` ∈ {`k`, `0,9 k`, `0,8 k`} **uniquement comme illustration** (pas de prédiction) [C-1].
+* **`k_climat` ne touche que la croissance** : ni les prix, ni λ, ni d. Un climat qui change aussi les aléas est **hors lot** : la décision 5 de Pascal (aléas indépendants, probabilités constantes) vaut aussi pour la corrélation climat / λ ; limite affichée.
+* **Deux scénarios affichés** (renommage : `k` devient `k_climat`, dans la spec et dans `vr_scenarios_parametres.yml`) :
+  * **« tendance observée »** : `k_climat = 0,96`, appuyé sur l'IGN : production biologique 91,5 → 87,8 Mm³/an entre 2005-2013 et 2013-2021 (communiqué du 12/10/2023, `87,8/91,5 = 0,9596`) ; **provisoire** (source à confirmer par l'`acquereur`, un seul communiqué, toutes essences) ;
+  * **« dégradé »** : `k_climat = 0,8`, **provisoire, sans source**, réglable.
+* **Deux `k_climat` de bascule** (formules fermées) : `k_capitaliser = (r Vc + pertes_retirées + seuil_decision × Vc)/δ`, `k_recolter = (r Vc + pertes_retirées − seuil_decision × Vc)/δ` : « la décision change quand la croissance tombe à tant de pour cent de ce qu'elle est ».
+* `k_climat > 1` : accepté, `indicatif`, raison `k_superieur_a_1` ; `k_climat < 0`, `NA`, non fini : erreur `nemeton_vr_k_invalide`.
 
-## 5. Test de crise (décision N2)
+## 5. Test de crise (D62)
 
-Un sinistre d'aléa `a` **et** une baisse des prix de `π` (part, `0 ≤ π ≤ 1`) en même temps. Entrées : `Vc` (€/ha), `δ` (€/ha/an), `d = d_a` (lot 3 § 4.1), `π`.
+Un sinistre d'aléa `a` **et** une baisse des prix `π` en même temps. Entrées : `Vc` (€/ha, **à prix constants**), `δ` (€/ha/an), `d = d_a` (lot 3 § 4.1 ; **en volume `part_perdue_volume`** quand elle existe, § 4.8), `π`, `durée_pi` (années).
+
+* **`π` ne porte que sur le bois sain restant** : le prix des bois chablis ou scolytés est déjà dans `d` (lot 3 § 4.6, décote). **`π` est temporaire** : il vaut pendant `durée_pi` ans (défaut **3 ans, provisoire**, réglable), puis les prix reviennent. Le sinistre est **daté** dans l'horizon (`annee_crise`, défaut 1).
 
 ```
-perte_stock          = d × Vc                                    volume emporté, valorisé à l'ancien prix (lot 3 § 4.6)
-Vc_choc              = (1 − d)(1 − π) × Vc                       stock restant, au nouveau prix
-perte_totale_valeur  = Vc − Vc_choc = Vc (d + π − d π)           PAS Vc (d + π) : le terme −dπ évite le double compte
-δ_choc               = (1 − d)(1 − π) × δ                        croissance du stock restant, prix baissé
-années_de_gain_perdues = perte_totale_valeur / δ
-T_reconstitution     = perte_totale_valeur / δ_choc              années pour retrouver Vc, sans nouveau sinistre
+perte_physique        = d × Vc                       volume emporté, à prix constants
+effet_des_cours       = (1 − d) π Vc                 valeur latente du bois sain restant ; temporaire, non réalisée si l'on ne vend pas
+perte_instantanee     = perte_physique + effet_des_cours = Vc (d + π − dπ)     jamais Vc (d + π) : le terme −dπ évite le double compte
+δ_choc                = (1 − d)(1 − π) δ             pendant durée_pi ; ensuite (1 − d) δ
+manque_a_gagner_cours = (1 − d) δ π × durée_pi       croissance valorisée au prix bas (€/ha)
+T_reconstitution      = d Vc / ((1 − d) δ)           années pour retrouver le capital physique, EN VOLUME (à prix constants), sans nouveau sinistre
+années_de_gain_perdues_physique = d Vc / δ ;  années_de_gain_perdues_cours = effet_des_cours / δ        rendues séparément
 ```
 
-* **Choix de l'aléa** : défaut = celui de plus grande `perte_si_sinistre` (égalité : ordre de P4) ; réglable ; `portee` lue (systémique : toute la forêt).
-* **`π`** : **provisoire, réglable, `0,30`** [C-2], **sans source**. Une mission `acquereur` (annexe A, 1) cherche l'ampleur observée après **1999** (Lothar, Martin), **2009** (Klaus) et la **crise des scolytes** (2018-2020), par essence, dans les mercuriales publiques (France Bois Forêt, Agreste, ONF, DSF) ; **tant qu'elle n'a pas rendu**, `π` est marqué `provisoire` et le statut est `indicatif` (`pi_provisoire`). Aucun chiffre de 1999, 2009 ou des scolytes n'est affirmé ici.
-* Le prix vient du lot 1 (grille) : `π` s'applique à **toute la grille** ; un `π` par essence est possible (vecteur nommé), non exigé.
-* Cas limites : `π = 1` ou `d = 1` ⇒ `Vc_choc = 0`, `δ_choc = 0` : `T_reconstitution = NA`, raison `capital_nul` (jamais `Inf`) ; `d = 0` ou `π = 0` : un seul des deux effets (formule inchangée) ; `δ = NA` : `NA`, `delta_absent`.
-* **Carbone et crise** : la perte de stock emporte `d × stock_C` (§ 9) ; **le prix ne touche pas le stock physique de carbone**.
+* **Perte physique (d) et effet des cours (π) sont rendus séparément**, jamais en un seul nombre.
+* **π par groupe d'essences** (vecteur nommé) : la crise des scolytes ne touche que l'épicéa et le sapin ; `effet_des_cours` est la somme sur les essences de `(1 − d) π_e Vc_e`. Un π scalaire s'applique à toutes.
+* **Défaut `π = 0,30`, provisoire**, appuyé sur 1999 (Lothar, Martin : −25 à −40 % sur le bois sain, **sources citées par le `contradicteur`, non relues par le `dev`**). La mission `acquereur` cherche **un indice de prix du bois SAIN sur pied** (France Bois Forêt, Agreste, ONF) avant et après 1999, 2009 et 2018-2020, par essence ; tant qu'elle n'a pas rendu, `provisoire` (`pi_provisoire`).
+* Choix de l'aléa : défaut = celui de plus grande `perte_si_sinistre` (égalité : ordre de P4) ; `portee` lue.
+* Cas limites : `π = 1` ou `d = 1` ⇒ `Vc_choc = 0` : `effet_des_cours = 0` si `d = 1`, `T_reconstitution = NA` (`capital_nul`) si `d = 1` ; `π ∉ [0,1]` : erreur ; `δ = NA` : `NA` (`delta_absent`).
+* **Carbone** : le sinistre retire `part_perdue_volume` du stock (§ 8.1) ; le prix ne touche pas le stock physique.
 
-## 6. Simulation des aléas (décision N3)
+## 6. Simulation des aléas (D59, D65)
 
-### 6.1 Modèle
+### 6.1 Modèle — entrée : la sortie du lot 3
 
-Forêt entière, UGF `u = 1…U`, surface `S_u`, capital `K_u = S_u × Vc_u` (ou en volume `S_u × V_u`), gain brut annuel `G_u = K_u × rendement_brut_u` (P4 : `p4_rendement_brut` ; volume : accroissement du lot 3 § 5.1), `K = Σ K_u`, `G = Σ G_u`. Pour chaque histoire `i`, année `t = 1, 2, …, H` :
+La simulation **prend `risque_valeur()` et `temps_rotation_capital()` du lot 3** (pas P4 seul). Elle sépare :
 
-1. gain `G` ;
-2. aléa **systémique** `a` : un seul tirage de Bernoulli(`λ_a`) pour toute la forêt ; s'il tombe, chaque UGF subit `d_{a,u}` ;
-3. aléa **localisé** `a` : un tirage de Bernoulli(`λ_a`) **par UGF**, indépendants ;
-4. tous les tirages sont **indépendants** entre aléas et entre années (décision 5 de Pascal, limite à afficher) ;
-5. perte de l'UGF `u` : `K_u × (1 − Π_{a touchant u}(1 − d_{a,u}))` (**jamais plus que `K_u`**, [C-3]) ; perte de la forêt = somme ;
-6. `C_t = C_{t−1} + G − perte_t` ; **`C` n'est pas plafonné à 0** (il peut être négatif) ;
-7. **`T_i`** = premier `t` où `C_t ≥ K`, **interpolé linéairement** dans l'année : `T = (t−1) + (K − C_{t−1})/(C_t − C_{t−1})`. Sans aléa, `T = K/G` exactement (critère du brief § 10). `T_i = +∞` (censuré) si non atteint à `H` ; **la part censurée est rendue, la simulation ne meurt pas** (brief § 7.5).
+* la **part déterministe** du gain annuel : `G_net = G − m_fond × Vc × S` en **mode référence** (lot 3 § 4.4 : la mortalité de fond n'est pas tirée) ; **rien à retirer en mode mesuré** (déjà dans δ) ;
+* la **part tirée au hasard** : les aléas de `aleas_rotation` (fichier du lot 3), de ℓ **calés** quand ils existent (`λ_cal`, `d_cal`), sinon `p_max` et `d` de P4 (`provisoire`). **Le multiplicateur de calage `k` du lot 3 (§ 4.3) porte sur λ (le taux)** : `λ' = k λ`, d inchangé ; non calés : `k = 1`.
+* **Modes** : (a) `reference` : gain `δ × S`, déterministe `m_fond`, aléas calés + non calés ; (b) `mesure_avec_sinistres` : gain `δ_mes × S`, aléas = pertes catastrophiques attendues (calés + non calés), pas de `m_fond` ; (c) **`mesure_sans_sinistres` : non simulé** (`mesure_sans_sinistres_non_simule`, les pertes catastrophiques sont déjà dans δ ; on rend seulement la **borne favorable** `T = K/G`, dite favorable) ; (d) `p4` : gain `p4_gain_valeur`, aléas de P4.
+* **Cumul** : `C_t` est un **cumul de production nette** (gains moins pertes), **pas un capital** (il peut être négatif) ; `T_i` = premier `t` où `C_t ≥ K` (capital de départ).
 
-`λ_a`, `d_{a,u}`, `portee` : **tirés du lot 3** (`risque_valeur()`) — `λ_cal` et `d_cal` quand ils existent, sinon `p_max` et `d` de P4 (`provisoire`). **Fourchette** (lot 3 § 4.1 : elle porte sur ℓ = λ·d) : `borne` ∈ `bas`, `central` (défaut), `haut` multiplie **λ** (pas d) par le facteur de la borne, **écrêté à λ ≤ 1** [C-4] ; `fourchette = TRUE` lance les trois (graine commune). **Volume et valeur** (décision 4 de Pascal) : le volume toujours (accroissement et `part_perdue_volume`, lot 3 § 4.8) ; la valeur seulement si le lot 3 la rend (table sur arbres sains **et** mercuriale par classe et qualité) ; sinon `valeur_non_disponible` avec **la raison dite** (pas de valeur muette).
+Pour chaque histoire `i`, année `t = 1…H` :
+
+1. gain net déterministe `G_net` ;
+2. aléa **systémique** : **un** tirage pour toute la forêt ; aléa **localisé** : un tirage **par UGF**, indépendants ;
+3. **probabilité de tirage d'un aléa par an** `P_a = 1 − e^{−λ_a}` où `λ_a = −ln(1 − p_max_a)` est le taux de Poisson équivalent à la probabilité annuelle `p_max_a` du lot 3 : **`P_a = p_max_a`** (calé : `P_a = 1 − e^{−kλ_a} = 1 − (1 − p_max_a)^k`) ; au plus un sinistre par aléa et par an ; **tous les tirages indépendants** (entre aléas, entre années, **et vis-à-vis du climat**, décision 5 de Pascal), limite à afficher ;
+4. perte de l'UGF `u` : `K_u × (1 − Π_{a touchant u}(1 − d_{a,u}))` (jamais plus que `K_u`) [C-3] ; perte de la forêt = somme ;
+5. `C_t = C_{t−1} + G_net − perte_t` ; **`T_i` interpolé** : `(t−1) + (K − C_{t−1})/(C_t − C_{t−1})` ; sans aléa, `T = K/G_net` exactement ; `T_i = +∞` (censuré) si non atteint à `H` ; **la part censurée est rendue, la simulation ne meurt pas**.
+
+**Fourchette** : avant calage, `λ` ×0,5 / ×2 (écrêté : `P ≤ 1`) [C-4] ; **après calage, la fourchette est l'intervalle de confiance de `m_cata`** transporté par `k` (lot 3 § 4.3, `k_bas`, `k_haut`), pas ×0,5 / ×2. `fourchette = TRUE` : trois jeux, graine commune. **Volume et valeur** (décision 4) : le volume toujours (`part_perdue_volume` mesurée sinon `part_perdue` en borne haute, lot 3 § 4.8) ; la valeur seulement si le lot 3 la rend, sinon `valeur_non_disponible` avec la raison.
 
 ### 6.2 Reproductibilité, nombre de tirages, erreur de Monte-Carlo
 
-* **Graine fixée** (`graine`, entier ; défaut du fichier de paramètres) **et rendue** avec le résultat, avec `RNGkind` (Mersenne-Twister, Inversion, Rejection) ; l'état aléatoire de l'appelant est **restauré** (`withr::with_seed` ou `set.seed` + `on.exit`). Même appel ⇒ mêmes nombres (au bit près). Tirages par **blocs de 1 000 histoires**, taille de bloc **non réglable** (la reproductibilité en dépend), mémoire bornée.
-* **`n_tirages`** : défaut **10 000** [C-5] (provisoire, réglable) ; minimum 100 (en deçà : erreur `nemeton_vr_n_tirages_trop_petit`) ; aucune dépendance nouvelle : `stats` suffit.
-* **Erreur de Monte-Carlo dite pour chaque sortie** : pour une **proportion** `p̂` : `se = √(p̂(1−p̂)/n)` (au pire `0,5/√n` : **0,005** à `n = 10 000`) ; pour un **quantile** `q` : intervalle à 95 % **sans loi**, par les rangs binomiaux `j = ⌊nq − 1,96 √(nq(1−q))⌋`, `k = ⌈nq + 1,96 √(nq(1−q))⌉` (David & Nagaraja, *Order Statistics*, 2003 ; **non relue**) ; pour une moyenne : `s/√n`. Un quantile dont l'intervalle touche la censure est rendu « `> H` ».
+* **Graine fixée et rendue** avec `RNGkind` (Mersenne-Twister, Inversion, Rejection) ; l'état aléatoire de l'appelant est **restauré**. Même appel ⇒ mêmes nombres. Tirages par **blocs de 1 000 histoires**, taille non réglable. **Les tests fixent la graine et prennent une tolérance en écarts-types.**
+* **`n_tirages`** : défaut **10 000** [C-5] ; minimum 100 (`nemeton_vr_n_tirages_trop_petit`) ; `stats` suffit.
+* **Quantile** : **statistique d'ordre**, type 1 de Hyndman & Fan (1996) : `x_(⌈n q⌉)` (cité de mémoire, non relu). **Intervalle d'un quantile** : rangs **exacts** `j = qbinom(0,025 ; n ; q)` et `k = qbinom(0,975 ; n ; q) + 1` (loi binomiale du nombre d'observations sous le quantile). **Proportion** : intervalle de **Wilson** (comme le lot 3, annexe C.2 ; Wilson 1927). **Moyenne** : `s/√n`. Un quantile dont l'intervalle touche la censure est rendu « `> H` ».
 
-### 6.3 Sorties (brief § 7.2)
+### 6.3 Sorties
 
-* `T_sans_sinistre` = `K/G` (borne basse) ; `mediane` ; **quantiles** (défaut 0,5 ; 0,75 ; 0,9 ; 0,95 ; 0,99), chacun avec son intervalle ;
-* **`T_prudence`** = quantile `1 − seuil_prudence` (**seuil de prudence 10 %**, décision 3 : « durée tenue neuf fois sur dix », convention, réglable comme le taux) ;
-* **`part_sans_sinistre_systemique`** : part des histoires sans aucun sinistre systémique **avant `T_i`** ; **médiane par nombre de sinistres systémiques** (0, 1, 2, 3 et plus) avec la part de chaque groupe ;
-* **`part_censuree`** à l'horizon `H` (défaut 100 ans [C-6]) ;
-* **`proba_perte_seuil`** : probabilité que les **pertes cumulées sur `horizon_perte` ans** (défaut `horizon_ans` de P4, 20) dépassent **`seuil_perte` = 10 % du capital** (strictement, tolérance relative 1e-9) [C-7]. Distincte du seuil de prudence (quantile du temps) : les deux « 10 % » du brief ne sont **pas** la même grandeur ; la question Q-L4-2 le fait confirmer ;
-* **`histogramme`** (partie D rendue en données) : effectifs par tranches de `tranche_ans = 5` ans, **dernière tranche « 70 ans et plus »** (`borne_queue = 70`) qui contient aussi les censurés, **jamais d'axe tronqué** ; somme des effectifs = `n_tirages` ;
-* `ecart_p4` : écart entre la perte annuelle moyenne simulée et la somme additive de P4 (§ 10, L4-T10) ; `diagnostic` : moyenne et écart-type de la perte d'une année ;
-* `hypotheses` : les six limites du brief § 7.4, **rendues avec le résultat** (années indépendantes ; aléas indépendants ; croissance inchangée après sinistre ; prix constants ; probabilités constantes ; paramètres P4 provisoires) ;
-* `statut` : `indicatif` tant que `provisoire: true` côté P4 ou lot 3 (`lambda_provisoire`) ; **`NA` avec statut** (`p4_absent`) quand P4 est `NA`, **sans erreur** (brief § 7.5).
+* `T_sans_sinistre` = `K/G_net` ; `mediane` ; **quantiles** (0,5 ; 0,75 ; 0,9 ; 0,95 ; 0,99) avec intervalle ;
+* **`T_prudence`** = quantile `1 − seuil_prudence` : **le seul seuil du lot** (décision 3 de Pascal, **10 %**, « durée tenue neuf fois sur dix », convention, réglable comme le taux) (D64) ;
+* **`part_sans_sinistre_systemique`** (sans sinistre systémique **avant `T_i`**) ; **médiane par nombre de sinistres systémiques** (0, 1, 2, 3 et plus) avec la part de chaque groupe ; `part_censuree` à `H` (défaut 100 ans [C-6]) ;
+* **`histogramme`** : tranches de `tranche_ans = 5`, dernière « 70 ans et plus » (`borne_queue = 70`), censurés compris, jamais d'axe tronqué, somme = `n_tirages` ;
+* **`hypotheses`** : les six limites du brief § 7.4 ; `statut` : `indicatif` tant que P4 ou le lot 3 est `provisoire` ; **`NA` avec statut** (`p4_absent`) sans erreur ;
+* **`controle`** (sous-liste **distincte du résultat**) : `ecart_p4` (perte annuelle moyenne simulée moins somme additive de P4), `perte_annuelle_moyenne`, `perte_annuelle_ecart_type`, `mode`, `graine`, `rng`.
 
-## 7. Tableau de regret (décision N4)
+*La probabilité de pertes cumulées au-delà de 10 % du capital est **retirée** (D64) : aucune décision ni source ne la fonde.*
 
-Options de gestion `o` et scénarios `s` ; **résultat** `W(o, s)` = richesse à l'horizon `h` (défaut 20 ans) en €/ha, **pour la forêt avec `Vc`, `δ`, pertes annuelles retirées `Π`, taux `r`** :
+## 7. Tableau de regret (D60)
+
+Le regret est une **information, jamais une recommandation** : le résultat ne contient aucun champ « recommandation » ; l'écran dit que le minimax de Savage **dépend des options proposées** (Chernoff 1954 ; Milnor 1954 : l'ajout d'une option peut changer le classement des autres ; **cités, non relus**).
+
+**Convention unique : les deux branches en composé**, richesse à l'horizon `h` (défaut 20 ans), €/ha. Par classe de diamètre `c` (brief économique § 6) : `Vc_c`, `δ_c`, `Π_c` (pertes annuelles retirées, lot 3), `g_c = (k_climat δ_c − Π_c)/Vc_c`.
 
 ```
-capitaliser          W_cap(s)  = Vc_s + h × (k_s δ − Π_s)                 le stock continue de croître, net du risque
-recolter_et_placer   W_rec(s)  = Vc × (1 + r)^h                          vente au prix du jour, produit placé au taux r (coût d'opportunité)
-mixte(f)             W_mix(s)  = f × W_rec + (1 − f) × W_cap(s)           f = part récoltée, défaut 0,5
-regret(o, s)         = max_{o'} W(o', s) − W(o, s)  ≥ 0
-règle minimax        = l'option dont le regret maximal sur les scénarios est le plus petit
+garder la classe c     :  W = Vc_c × (1 + g_c)^h
+récolter la classe c   :  W = Vc_c × (1 + r)^h              vente au prix du jour, produit placé au taux r (coût d'opportunité)
+option                 =  un choix garder / récolter pour CHAQUE classe : capitaliser (tout garder), recolter_<c>, recolter_tout, mixte(f)
+mixte(f)               =  f × W(recolter_tout) + (1 − f) × W(capitaliser)      f défaut 0,5
+regret(o, s)           =  max_{o'} W(o', s) − W(o, s) ≥ 0 ;   regret maximal d'une option = max_s regret(o, s)
 ```
 
-* **Scénarios par défaut** : `central` (`k = 1`, pas de crise) ; `climat_degrade` (`k` choisi par l'utilisateur, défaut `0,8` **provisoire** [C-8]) ; `crise` (test de crise § 5 en année 0 : `Vc_choc`, `δ_choc`, `Π_choc = Π × (1−d)(1−π)`). Scénarios et options **réglables** (liste nommée) ; aucun scénario n'est présenté comme prévision.
-* **`W_rec` suppose la vente avant la crise** (favorable à la récolte) : `crise_avant_vente = FALSE` par défaut [C-9] ; `TRUE` applique `(1 − π)` à `W_rec` (la plus prudente pour la comparaison, à retenir si Pascal préfère). Frais de vente, impôts, reboisement, aménités et biodiversité **ignorés** : dits avec le résultat.
-* Rendu : matrice des `W`, matrice des regrets, regret maximal par option, option minimax, **et** le meilleur scénario par option. Un regret n'est **jamais négatif**.
-* Statut `indicatif` : `k` et `π` provisoires, `r` de la vocation, `Π` du lot 3.
+* **Crise datée** dans le scénario (`annee_crise`, défaut 1) avec `π` temporaire (`durée_pi`) : le sinistre emporte `d` partout ; la branche « garder » vaut `Vc_c (1−d)(1+g_c)^h` (le taux `g_c` est inchangé par la mise à l'échelle) ; ×`(1 − π)` seulement si l'horizon tombe **dans** `[annee_crise ; annee_crise + durée_pi[`. **`crise_avant_vente = TRUE` par défaut (prudent)** : on vend après le début de la crise, `W(récolter) = Vc_c (1−d)(1−π)(1+r)^h` ; `FALSE` : vente avant la crise, `Vc_c (1+r)^h`.
+* **Scénarios par défaut** : `central` (`k_climat = 1`) ; `tendance_observee` (`k_climat = 0,96`) ; `climat_degrade` (`0,8`) ; `crise` (§ 5). Scénarios et options **réglables**. Frais de vente, impôts, reboisement, aménités, biodiversité **ignorés**, dits avec le résultat.
+* Rendu : matrice des `W`, matrice des regrets, regret maximal par option, option de regret maximal minimal (`option_regret_minimal`, **pas** « recommandée »). Un regret n'est jamais négatif.
 
-## 8. Bilan élargi (décision N5, décision 9 de Pascal)
+## 8. Bilan élargi (D61, D66, D67)
 
-Le bilan bois du lot 1 **ne change pas** (test L4-T22 : identique au bit près, avec ou sans le bilan élargi). Le lot 4 ajoute, **à côté**, deux blocs qui **ne s'additionnent à rien**.
+Le bilan bois du lot 1 **ne change pas** (L4-T22). Deux blocs **à côté**, **qui ne s'additionnent à rien**.
 
 ### 8.1 Carbone en euros
 
+**ΔC est calculé à partir des MÊMES volumes que le compte d'actifs du lot 1**, pas de C1 :
+
 ```
-ΔC_tC           = (C_t1 − C_t0) × S                       tC ; C en tC/ha (aérien)
-ΔC_tCO2         = ΔC_tC × 44/12                           44/12 = 3,6667 : rapport des masses molaires CO2 / C
-valeur_carbone  = ΔC_tCO2 × prix_carbone                  € ; prix_carbone en €/tCO2
-par an          = valeur_carbone / D                      D : durée entre inventaires (lot 1)
-stock_valeur    = C_t1 × S × 44/12 × prix_carbone         valeur du stock, pour mémoire
+C_tC/ha         = V (m³/ha) × infradensité_e (t/m³) × BEF × fraction_carbone
+ΔC_tC           = (C_t1 − C_t0) × S                       tC
+ΔC_tCO2         = ΔC_tC × 44/12                           44/12 = 3,6667, rapport des masses molaires CO2/C
+valeur_carbone  = ΔC_tCO2 × prix_carbone                  € ; SEUL LE FLUX ΔC est valorisé
 ```
 
-* **Méthode du stock** : biomasse aérienne × **fraction de carbone 0,47** de C1 (`R/indicators-families.R:651`, littéral aujourd'hui ; le `dev` en fait une **constante partagée**, sans changer C1). La fraction par défaut du GIEC (*2006 IPCC Guidelines*, vol. 4, ch. 4 : 0,47) est **citée de mémoire, à relire** ; l'unité exacte de C1 (`tC/ha` ?) est **à vérifier** par le `dev` avant d'écrire (`nemeton_vr_unite_c1_incertaine` si elle ne l'est pas).
-* **Périmètre dit avec le résultat** : biomasse **aérienne** seule ; sol, litière, bois mort, racines et produits bois **exclus** (raison `reservoirs_exclus`). Ce n'est **pas** un revenu : un stock n'est pas un crédit vendu (additionnalité, permanence) ; libellé « valeur de référence du carbone ».
-* **Prix du carbone** : **affiché et modifiable** (décision 9). **Défaut : aucun chiffre inventé** : `prix_carbone` du fichier de paramètres vaut `null` ; sans prix saisi, `valeur_carbone = NA`, raison `prix_carbone_absent`, et le prix attendu est **affiché vide à remplir**. Une mission `acquereur` (annexe A, 2) propose une référence sourcée (prix constatés du **Label bas carbone**, marché européen) ; si elle aboutit, elle devient le défaut `provisoire`, la source affichée à côté [C-10]. Le prix est **par tCO2**, **en euros constants** (lot 1, annexe), jamais déflaté deux fois.
-* Valeur **linéaire** du prix (doubler le prix double la valeur : L4-T21). Perte de carbone d'un sinistre : `d × C_t` (négative) ; ΔC négatif ⇒ valeur négative, signe rendu.
-* Statut `indicatif` (`prix_carbone_provisoire` si le défaut est celui de la mission ; `reservoirs_exclus` toujours).
+* **Une seule source de fraction** : la colonne `carbon_content_fraction` de `inst/extdata/wood_density.csv` (0,50 ; c'est aussi le défaut de `simuler_itineraire()`) ; **`infradensite_espar()`** pour la densité ; `BEF = 1,30` (défaut de `simuler_itineraire()`, `R/simuler_itineraire.R:195`). **La valeur 0,47 du GIEC (2006, vol. 4, ch. 4) est citée en contrôle** (de mémoire, à relire) : l'écart 0,50 / 0,47 (6 %) est rendu. **C1 n'est pas touché** ; son littéral 0,47 (`R/indicators-families.R:651`) est signalé comme incohérent, hors lot.
+* **Sinistre** : retire `part_perdue_volume` (lot 3 § 4.8 ; à défaut `part_perdue`, borne haute, raison dite) du stock **à la date du sinistre**, `C_{t_s}` (pas `C_t1`) ; le prix ne touche pas le stock.
+* **Contrôle d'ordre de grandeur** : l'IGN donne **81 tC/ha, branches et racines comprises** (communiqué du 12/10/2023, **non relu**) ; le stock aérien calculé est rendu avec son rapport à 81, **jamais bloquant** (l'aérien seul est plus bas).
+* **Périmètre dit** : biomasse **aérienne** (tige × BEF) ; sol, litière, racines, produits bois exclus (`reservoirs_exclus`). Ce n'est **pas un revenu** : un flux n'est pas un crédit vendu (additionnalité, permanence) ; libellé « valeur de référence ».
+* **`stock_valeur` est retiré** : un stock valorisé à un prix de flux n'a pas de sens.
+* **Prix du carbone : trois références, affichées avec leur sens** : (1) **valeur de l'action pour le climat** (Quinet 2019 : **250 €₂₀₁₈/tCO₂ en 2030**, citée par l'orchestrateur, **non relue**) ; (2) **prix du Label bas carbone** (prix constatés des projets) ; (3) **quota EU ETS** (les forêts sont **hors marché**, donné pour mémoire). **Défaut = (1), provisoire**, affiché et modifiable, **convertie en euros constants du bilan** (déflateur du lot 1) ; seul le point 2030 est connu : **aucune extrapolation inventée** (`prix_carbone_annee_reference = 2030` rendue ; l'`acquereur` rend la trajectoire). Même règle que π et `k_climat` : défauts provisoires sourcés partout. Le prix choisi, sa référence et sa source sont **dans le résultat** ; prix `< 0` : erreur.
+* Valeur **linéaire** du prix ; ΔC négatif ⇒ valeur négative.
 
-### 8.2 Biodiversité, sans monétisation
+### 8.2 Biodiversité, sans monétisation (D66)
 
-* Pour B1, B2, B3, N1, N2, N3 (et B4, B5, N5 quand calculés) : valeur à `t0`, valeur à `t1`, **différence** et **sens** (progrès / recul, selon le sens d'`indicator-config`, `R/indicator-config.R`), **sans euro, sans somme, sans moyenne** (aucune colonne `total`) ; indicateur absent d'un des deux inventaires : `NA`, `indicateur_absent`.
-* Un message dit, en clair : « la biodiversité n'est pas monétisée ; elle ne s'ajoute pas au bilan bois ni au carbone ».
+Deux groupes, **jamais fondus** :
+
+* **« sensibles à la gestion »** : B2, B3, N3 (et les indicateurs de structure), qui répondent à ce que fait le propriétaire ;
+* **« contexte »** : **B1, N1, N2** (protection, distance aux infrastructures, continuité : ils changent avec le voisinage, pas avec la gestion), et les **proxys de télédétection B4, N5**, **signalés** comme tels (`proxy_teledetection`).
+* Différence `t1 − t0` et sens **rendus seulement si la méthode et la source sont les mêmes à `t0` et `t1`**, sinon `NA`, raison **`methode_differente`** ; absent d'un inventaire : `indicateur_absent`. Aucun euro, aucune somme, aucune colonne `total`.
+* **IBP** (Indice de Biodiversité Potentielle, CNPF ; Larrieu & Gonin 2008, **à vérifier par l'`acquereur`**) : **en option** quand les données d'inventaire le permettent, rendu à part dans le groupe « sensibles à la gestion ».
+* Message : « la biodiversité n'est pas monétisée ; elle ne s'ajoute ni au bilan bois ni au carbone ».
 
 ## 9. Fonctions proposées
 
-Noms NMT (snake_case français, ≤ 30 caractères). Documentation `roxygen` en anglais, **`NAMESPACE` et `man/*.Rd` à la main** (pas de `devtools::document()`).
+Noms NMT (snake_case français, ≤ 30 caractères). `roxygen` en anglais, **`NAMESPACE` et `man/*.Rd` à la main**.
 
 ```r
-coefficient_climatique(x, k = 1, mode_delta = NULL)          # § 4 : δ_k, décisions, T_net, k de bascule
-test_de_crise(ugf, alea = NULL, pi = NULL, parametres = NULL) # § 5
-simulation_rotation(ugf, risque = NULL, n_tirages = NULL, graine = NULL, borne = "central",
-                    fourchette = FALSE, horizon_ans = NULL, parametres = NULL)   # § 6
-tableau_regret(ugf, options = NULL, scenarios = NULL, horizon_ans = 20, parametres = NULL) # § 7
-bilan_elargi(bilan, carbone = NULL, biodiversite = NULL, prix_carbone = NULL)   # § 8
+coefficient_climatique(x, k_climat = 1, mode_delta = NULL)    # § 4
+test_de_crise(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_crise = NULL, parametres = NULL)  # § 5
+simulation_rotation(risque, rotation = NULL, n_tirages = NULL, graine = NULL, borne = "central",
+                    fourchette = FALSE, horizon_ans = NULL, parametres = NULL)   # § 6 : risque = risque_valeur()
+tableau_regret(ugf, options = NULL, scenarios = NULL, horizon_ans = 20, parametres = NULL)  # § 7
+bilan_elargi(bilan, volumes = NULL, biodiversite = NULL, prix_carbone = NULL)    # § 8
 ```
 
-* `ugf` : sortie de P4 ou de `risque_valeur()` / `production_valeur()` (lots 2 et 3). **Pas de dépendance à `sommieR`**, aucune dépendance nouvelle de paquet.
-* Paramètres : `inst/extdata/vr_scenarios_parametres.yml` (nouveau, **`provisoire: true`**) : `k: 1`, `pi_crise: 0.30`, `n_tirages: 10000`, `graine`, `horizon_rotation_ans: 100`, `seuil_prudence: 0.10`, `seuil_perte: 0.10`, `horizon_perte_ans: 20`, `quantiles`, `tranche_ans: 5`, `borne_queue: 70`, `k_climat_degrade: 0.8`, `part_recoltee_mixte: 0.5`, `crise_avant_vente: false`, `prix_carbone: null`. **Aucune valeur de `p4_parametres.yml` ni de `vr_risque_parametres.yml` n'est dupliquée** (lues, jamais recopiées).
-* Retours : listes nommées (`valeurs`, `statut`, `indicatif_raisons`, `hypotheses`, `graine`) comme `risque_valeur()`.
+* Paramètres : `inst/extdata/vr_scenarios_parametres.yml` (nouveau, **`provisoire: true`**) : `k_climat: 1`, `k_climat_tendance: 0.96`, `k_climat_degrade: 0.8`, `pi_crise: 0.30`, `duree_pi_ans: 3`, `annee_crise: 1`, `n_tirages: 10000`, `graine`, `horizon_rotation_ans: 100`, `seuil_prudence: 0.10`, `quantiles`, `tranche_ans: 5`, `borne_queue: 70`, `part_recoltee_mixte: 0.5`, `crise_avant_vente: true`, `prix_carbone: {reference: action_climat, valeur: 250, euros_annee: 2018, annee: 2030, provisoire: true}`. **Rien de `p4_parametres.yml` ni de `vr_risque_parametres.yml` n'est dupliqué.**
+* Retours : listes nommées (`valeurs`, `statut`, `indicatif_raisons`, `hypotheses`, `controle`, `graine`).
 
 ## 10. Cas limites
 
 | Cas | Comportement |
 |---|---|
-| `λ = 0` partout | `T = K/G` pour toutes les histoires, dispersion nulle, part censurée 0 |
-| `d = 1` (perte = tout le capital) | pas d'erreur ; l'histoire se reconstitue plus tard ou est censurée ; `d = 1` et `λ = 1` : part censurée 1, quantiles « `> H` » |
-| `G ≤ 0` (UGF sans gain) | `T = ∞` pour tous (`gain_nul`) ; jamais de division par zéro |
-| P4 `NA` ou capital `NA` pour une UGF | l'UGF est écartée (comme `p4_ruine_foret()`, `R/p4_foret.R:93`), `ugf_ecartees` rendu ; toutes `NA` : résultat `NA` + statut |
-| Plusieurs aléas sur la même UGF et la même année | perte multiplicative `1 − Π(1 − d)`, jamais > `K_u` |
-| `n_tirages < 100`, `k` invalide, `π ∉ [0,1]`, `prix_carbone < 0` | erreurs de classe `nemeton_vr_*` |
-| `graine` absente | celle du fichier de paramètres, **rendue** |
-| Volume sans valeur | simulation en volume rendue, `valeur_non_disponible` + raison |
-| Option de gestion unique | tableau de regret : regret 0, avertissement `une_seule_option` |
+| `λ = 0` partout | `T = K/G_net` pour toutes les histoires, dispersion nulle, censure 0 |
+| `d = 1` | pas d'erreur ; reconstitution plus tard ou censure ; `d = 1` et `P = 1` : censure 1, quantiles « `> H` » |
+| `G_net ≤ 0` | `T = ∞` (`gain_nul`) |
+| P4 `NA` ou capital `NA` | UGF écartée (`R/p4_foret.R:93`), `ugf_ecartees` rendu ; toutes `NA` : `NA` + statut |
+| Plusieurs aléas, même UGF, même année | `1 − Π(1 − d)`, jamais > `K_u` |
+| Mode mesuré sans `sinistres.csv` | non simulé, borne favorable `K/G` dite |
+| `n_tirages < 100`, `k_climat` invalide, `π ∉ [0,1]`, `prix < 0` | erreurs `nemeton_vr_*` |
+| Volume sans valeur | `valeur_non_disponible` + raison |
+| Option unique | regret 0, `une_seule_option` |
 
 ## 11. Tests d'acceptation chiffrés
 
-Notations : **L4-A** = forêt de 2 UGF de 10 ha ; `Vc = 3 000 €/ha` ⇒ `K_u = 30 000`, `K = 60 000 €` ; rendement brut 3 % ⇒ `δ = 90 €/ha/an`, `G = 1 800 €/an`. Tout test de simulation est **indépendant de la graine** (tolérance en écarts-types) sauf L4-T7.
+Notations : **L4-A** = 2 UGF de 10 ha ; `Vc = 3 000 €/ha` ⇒ `K_u = 30 000`, `K = 60 000 €` ; mode `p4`, `δ = 90 €/ha/an` (3 %), `G = 1 800 €/an`. Les tests de simulation **fixent la graine** et prennent une tolérance en écarts-types (sauf L4-T7). `P` = probabilité annuelle de tirage (`P = p_max`, § 6.1) ; recalculés par script le 2026-12-12.
 
 | Test | Cas | Attendu |
 |---|---|---|
-| **L4-T1** | **k** : `δ = 90`, `Vc = 3 000`, `Π = 12 €/an`, `r = 0,02`, `seuil_decision = 0,005` (vocation mixte, `si_ecart_negatif = recolter`) | `k = 1` : `δ_k = 90`, écart `(90−12)/3 000 − 0,02 = 0,006` ⇒ `capitaliser`, `T_net = 3 000/78 = 38,4615` ; `k = 0,8` : `δ_k = 72`, écart `0` ⇒ `equilibre`, `T_net = 3 000/60 = 50` ; `k = 0,6` : écart `−0,006` ⇒ `recolter` ; **`k_capitaliser = (60+12+15)/90 = 0,96667`**, **`k_recolter = (60+12−15)/90 = 0,63333`** |
-| **L4-T2** | **domaine de k** | `k = −0,1`, `NA`, `Inf` : erreur `nemeton_vr_k_invalide` ; `k = 1,2` : accepté, raison `k_superieur_a_1` ; `k = 0` : `T_net = NA`, `rotation_infinie` ; δ mesuré : `δ` inchangé, raison `k_ignore_mode_mesure` ; `k = 1` redonne **exactement** le lot 3 (non-régression) |
-| **L4-T3** | **Test de crise**, `Vc = 3 000`, `δ = 90`, `d = 0,5`, `π = 0,30` | `perte_stock = 1 500` ; `Vc_choc = 3 000×0,5×0,7 = 1 050` ; `perte_totale_valeur = 3 000×(0,5+0,3−0,15) = 1 950` (et **≠ 2 400**, l'addition naïve) ; `δ_choc = 31,5` ; `années_de_gain_perdues = 1 950/90 = 21,6667` ; **`T_reconstitution = 1 950/31,5 = 61,9048`** |
-| **L4-T4** | **Crise, cas dégénérés** (mêmes entrées) | `π = 0` : `perte = 1 500`, `T_rec = 1 500/45 = 33,3333` ; `d = 0` : `perte = 900`, `T_rec = 900/63 = 14,2857` ; `π = 1` ou `d = 1` : `Vc_choc = 0`, `T_rec = NA`, `capital_nul` ; `π = 1,2` : erreur ; `δ = NA` : `NA`, `delta_absent` |
-| **L4-T5** | **Choix de l'aléa** : pertes si sinistre 1 500 (tempête), 1 200 (sécheresse), 800 (incendie), 150 (abroutissement) | aléa par défaut = `tempete` ; égalité 1 500 / 1 500 ⇒ le premier dans l'ordre de P4 ; `alea = "incendie"` imposé ⇒ `d` de l'incendie |
-| **L4-T6** | **Sans aléa** (`λ = 0`), L4-A | **`T = 60 000/1 800 = 33,3333`** pour toutes les histoires ; écart-type 0 ; `part_censuree = 0` ; tous les quantiles = `33,3333` ; `T_prudence = 33,3333` |
-| **L4-T7** | **Reproductibilité** | même `graine`, deux appels : `identical()` sur `T`, quantiles, histogramme ; graines différentes : `T` différents ; **la graine est dans le résultat** ; l'état `.Random.seed` de l'appelant est **le même avant et après** l'appel |
-| **L4-T8** | **Loi connue** : un aléa systémique, `λ = 0,02`, perte `L = 5 G = 9 000` (soit `d = 0,25`), `K = 20 G` (capital réglé à `36 000`), `n = 10 000` | **`T_i = 20 + 5 N_i`** pour **toute** histoire (`N_i` : sinistres avant `T_i`) ; `P(T = 20) = 0,98^20 = 0,667608` à `4 se` près (`se = 0,00471`, soit ±0,0188) ; `part_sans_sinistre_systemique` = la même proportion ; médiane des `T` sachant `N = 1` : **25** ; sachant `N = 2` : **30** |
-| **L4-T9** | **Systémique contre localisé, même moyenne, autre dispersion** : `λ = 0,1` ; (a) un aléa systémique de perte 600 € ; (b) deux UGF, chacune un aléa localisé de perte 300 € ; `n = 100 000`, horizon 1 an | moyennes de la perte annuelle **60** dans les deux cas (à `4 se` ≈ ±2,3) ; **variance (a) `0,09 × 600² = 32 400`, (b) `2 × 0,09 × 300² = 16 200`** : rapport (b)/(a) = `0,5` ± 0,03 |
-| **L4-T10** | **Convergence vers P4** : L4-A, tempête systémique `λ = 0,02`, `d = 0,5` ; incendie localisé `λ = 0,01`, `d = 0,8` ; `n = 100 000` | perte annuelle moyenne **exacte** `2 × 30 000 × (1 − 0,99 × 0,992) = 1 075,2` (P4 additif : `1 080`) ; gain net annuel moyen **`724,8`** ; `ecart_p4 = −4,8` (second ordre, rendu) ; tolérance `4 se` avec `sd ≈ 5 390` ⇒ ±68 |
-| **L4-T11** | **Erreur de Monte-Carlo** | `n = 10 000`, quantile `0,9` : rangs **`8 941`** et **`9 059`** ; proportion `p̂ = 0,5` : `se = 0,005` ; `p̂ = 0` : `se = 0` et l'intervalle n'est pas écrit comme exact (`proportion_extreme`) |
-| **L4-T12** | **Probabilité de perte au-delà du seuil** : un aléa systémique `λ = 0,02`, horizon 20 ans, seuil 10 % de `K` | perte par sinistre `0,15 K` : `1 − 0,98^20 = 0,332392` ; perte `0,05 K` : `P(N ≥ 3)` = `pbinom(2, 20, 0,02, lower.tail = FALSE) ≈ 0,0071` ; **perte `0,05 K` et exactement 2 sinistres = 10 % : non compté** (strict, tolérance 1e-9) ; tolérance `4 se` |
-| **L4-T13** | **Degenerescence `d = 1`, `λ = 1`** | `part_censuree = 1`, quantiles « `> H` », pas d'erreur ; `d = 1`, `λ = 0,02` : histoires reconstituées ou censurées, jamais de `T` négatif ; perte d'une UGF jamais > `K_u` |
-| **L4-T14** | **Histogramme** (brief § 8) | tranches de 5 ans, dernière « 70 et plus » ; `T = 33,33` ⇒ tranche `[30 ; 35)` ; `T = 70` ⇒ dernière ; `T = ∞` ⇒ dernière ; somme des effectifs = `n_tirages` ; aucune tranche tronquée |
-| **L4-T15** | **Volume et valeur** | volume seul : `valeur_non_disponible` avec **la raison** (`table_sains_absente` ou `mercuriale_absente`) ; volume et valeur : deux simulations, **même graine**, tirages **identiques** (mêmes sinistres, pertes en volume et en valeur proportionnelles à `part_perdue_volume` / `d`) |
-| **L4-T16** | **P4 `NA`** | résultat `NA`, statut `p4_absent`, **aucune erreur** ; une UGF `NA` parmi deux : écartée, rendue |
-| **L4-T17** | **Fourchette** | `borne = "haut"` : `λ` ×2 écrêté à 1 ; `bas` : ×0,5 ; `fourchette = TRUE` : trois jeux, `T_prudence` bas ≤ central ≤ haut |
-| **L4-T18** | **Tableau de regret** : `Vc = 3 000`, `δ = 90`, `Π = 12`, `r = 0,02`, `h = 20`, `k_dégradé = 0,8`, crise L4-T3 (`Π_choc = 12×0,35 = 4,2`) | `W_cap` : central **4 560**, dégradé **4 200**, crise **`1 050 + 20×(31,5 − 4,2) = 1 596`** ; `W_rec = 3 000 × 1,02^20 = 4 457,84` dans les trois ; regrets de `capitaliser` : **0 ; 257,84 ; 2 861,84** ; de `recolter_et_placer` : **102,16 ; 0 ; 0** ; regret maximal : 2 861,84 contre 102,16 ⇒ **minimax = `recolter_et_placer`** |
-| **L4-T19** | **Regret : propriétés** | tout regret ≥ 0 ; au moins un regret nul par scénario ; **option unique** : regrets 0 + `une_seule_option` ; `mixte(0)` = `capitaliser`, `mixte(1)` = `recolter_et_placer` ; `crise_avant_vente = TRUE` : `W_rec(crise) = 4 457,84 × 0,7 = 3 120,49` |
-| **L4-T20** | **Carbone** : `C_t0 = 80`, `C_t1 = 83` tC/ha, `S = 10`, `D = 3`, `prix = 50 €/tCO2` | `ΔC = 30 tC` ; `ΔC_tCO2 = 30 × 44/12 = 110` ; **`valeur_carbone = 5 500 €`** ; par an **`1 833,33`** ; `stock_valeur = 83×10×(44/12)×50 = 152 166,67` ; sinistre `d = 0,5` : `ΔC = −40 tC/ha`, `−146,67 tCO2/ha` ; **prix absent** : `NA`, `prix_carbone_absent` (pas de zéro) ; `reservoirs_exclus` toujours présent |
-| **L4-T21** | **Prix modifiable** | prix 100 au lieu de 50 : valeur **11 000** (linéaire) ; prix `< 0` : erreur ; le prix et sa source sont **dans le résultat** |
-| **L4-T22** | **Biodiversité à côté** | B1, B2, N1 à `t0` / `t1` : différence et sens rendus ; **aucune colonne `total`**, aucun euro ; **le bilan bois du lot 1 est identique au bit près** avec et sans `bilan_elargi()` ; indicateur absent à `t1` : `NA`, `indicateur_absent` |
-| **L4-T23** | **Aucun chiffre codé en dur** | `π`, `k`, `n_tirages`, seuils, `prix_carbone` viennent de `vr_scenarios_parametres.yml` ; changer une valeur du fichier change le résultat ; `0,47` lu de la constante partagée, C1 inchangé (non-régression de C1) |
+| **L4-T1** | **k_climat** : `δ = 90`, `Vc = 3 000`, `Π = 12`, `r = 0,02`, `seuil_decision = 0,005` (mixte, `recolter`) | `k = 1` : écart `0,006` ⇒ `capitaliser`, `T_net = 3 000/78 = 38,4615` ; `k = 0,8` : `δ_k = 72`, écart `0` ⇒ `equilibre`, `T_net = 50` ; `k = 0,6` : écart `−0,006` ⇒ `recolter` ; **`k_capitaliser = 0,96667`**, **`k_recolter = 0,63333`** ; scénario « tendance observée » `0,96` ⇒ `δ_k = 86,4`, écart `(86,4−12)/3 000 − 0,02 = 0,0048` ⇒ `equilibre` (`≤ 0,005`) |
+| **L4-T2** | **domaine** | `−0,1`, `NA`, `Inf` : `nemeton_vr_k_invalide` ; `1,2` : `k_superieur_a_1` ; `0` : `T_net = NA`, `rotation_infinie` ; **δ mesuré : `k_climat` s'applique aussi** (`δ_mes = 80`, `k = 0,9` ⇒ `72`) ; `k = 1` redonne exactement le lot 3 |
+| **L4-T3** | **Crise**, `Vc = 3 000`, `δ = 90`, `d = 0,5`, `π = 0,30`, `durée_pi = 3` | `perte_physique = 1 500` ; `effet_des_cours = 0,5×0,3×3 000 = 450` ; `perte_instantanee = 1 950` (≠ 2 400) ; `manque_a_gagner_cours = 0,5×90×0,3×3 = 40,5` ; **`T_reconstitution = 1 500/45 = 33,3333` (en volume)** ; années de gain perdues : physique `16,6667`, cours `5` (séparées) ; `δ_choc = 31,5` pendant 3 ans puis `45` |
+| **L4-T4** | **Dégénérés et groupes d'essences** | `π = 0` : `effet_des_cours = 0`, `T_rec = 33,3333` ; `d = 0` : `perte_physique = 0`, `effet = 900`, `T_rec = 0` ; `d = 1` : `T_rec = NA`, `capital_nul` ; `π = 1,2` : erreur ; **deux essences** : épicéa `Vc = 2 000`, `π = 0,30` ; hêtre `Vc = 1 000`, `π = 0` ; `d = 0,5` ⇒ `effet_des_cours = 0,5×0,30×2 000 = 300` ; `δ = NA` : `NA`, `delta_absent` |
+| **L4-T5** | **Choix de l'aléa** : pertes 1 500 (tempête), 1 200, 800, 150 | défaut `tempete` ; égalité : ordre de P4 ; `alea = "incendie"` imposé : son `d` |
+| **L4-T6** | **Sans aléa**, L4-A, mode `p4` | **`T = 60 000/1 800 = 33,3333`** partout ; écart-type 0 ; censure 0 ; tous quantiles `33,3333` ; **mode `reference` avec `m_fond = 0,001`** : déterministe `0,001×3 000×20 = 60`, `G_net = 1 740`, **`T = 60 000/1 740 = 34,4828`** |
+| **L4-T7** | **Reproductibilité** | même graine : `identical()` ; graines différentes : résultats différents ; graine et `RNGkind` rendues ; `.Random.seed` de l'appelant identique avant / après |
+| **L4-T8** | **Loi connue** — entrées en clair : **forêt L4-A (K = 60 000 €, 2 UGF) à rendement 5 %** (`δ = 150`, **`G = 3 000 €/an`**, `K/G = 20`) ; un seul aléa systémique, `P = 0,02`, perte `L = 5 G = 15 000 €` (`d = 0,25`) ; `n = 10 000` | **`T_i = 20 + 5 N_i`** pour toute histoire (`N_i` : sinistres avant `T_i`) ; `P(T = 20) = 0,98^20 = 0,667608` à 4 se (`0,00471` ⇒ ±0,0188) ; `part_sans_sinistre_systemique` idem ; médiane sachant `N = 1` : **25** ; `N = 2` : **30** |
+| **L4-T9** | **Systémique contre localisé** : `P = 0,1` ; (a) aléa systémique de perte 600 € ; (b) 2 UGF, aléa localisé de perte 300 € chacune ; `n = 100 000`, 1 an | moyennes **60** (±2,3) ; **variances `0,09×600² = 32 400` et `2×0,09×300² = 16 200`** : rapport `0,5 ± 0,03` |
+| **L4-T10** | **Convergence, un test par mode** (D59). L4-A, tempête systémique `P = 0,02`, `d = 0,5` ; incendie localisé `P = 0,01`, `d = 0,8` ; `n = 100 000` | perte annuelle moyenne **exacte** `2×30 000×(1−0,99×0,992) = 1 075,2` (P4 additif `1 080`, `ecart_p4 = −4,8`), **`sd = 5 347,2`, tolérance `4 sd/√n = ±67,6`** ; **(a) mode `p4`** : gain net moyen `1 800 − 1 075,2 = 724,8` ; **(b) mode `reference`** (`m_fond = 0,001`) : `1 800 − 60 − 1 075,2 = 664,8` (`= δ − pertes_retirées`, lot 3 § 4.4) ; **(c) mode `mesure_avec_sinistres`** (`δ_mes = 1 800`) : `724,8` (pas de `m_fond`) ; **(d) mode `mesure_sans_sinistres`** : non simulé, `T = K/G` et raison ; **(e) calé, `k = 0,5` sur λ** : `P' = 1−0,98^0,5 = 0,0100505`, `1−0,99^0,5 = 0,0050126` ⇒ perte moyenne `540,909`, `sd = 3 819,0` (tol ±48,3), gain net (mode référence) `1 199,09` |
+| **L4-T11** | **Erreurs de Monte-Carlo** | `n = 10 000`, `q = 0,9` : quantile type 1 `x_(9 000)` ; rangs exacts **`qbinom(0,025) = 8 941`** et **`qbinom(0,975)+1 = 9 059`** ; quantile `0,5` : rangs `4 902`/`5 099` ; moyenne : `s/√n` |
+| **L4-T12** | **Wilson** | `p̂ = 0,5`, `n = 10 000` : **[0,49020 ; 0,50980]** ; `p̂ = 0` : **[0 ; 0,000384]** (`z²/(n+z²)`) |
+| **L4-T13** | **Dégénérés** : `d = 1`, `P = 1` | censure 1, quantiles « `> H` », pas d'erreur ; `d = 1`, `P = 0,02` : jamais de `T` négatif ; perte d'UGF jamais > `K_u` |
+| **L4-T14** | **Histogramme** | tranches de 5, dernière « 70 et plus » ; `33,33` ⇒ `[30 ; 35)` ; `70` et `∞` ⇒ dernière ; somme = `n_tirages` |
+| **L4-T15** | **Volume et valeur** | volume seul : `valeur_non_disponible` + raison ; volume et valeur : **même graine**, mêmes sinistres, pertes proportionnelles à `part_perdue_volume` / `d` |
+| **L4-T16** | **P4 `NA`** | `NA`, `p4_absent`, aucune erreur ; une UGF `NA` sur deux : écartée et rendue |
+| **L4-T17** | **Fourchette** | avant calage : `P` ×2 écrêté à 1, ×0,5 ; après calage : bornes = IC de `m_cata` ; `T_prudence` bas ≤ central ≤ haut |
+| **L4-T18** | **Regret, minimax ≠ capitaliser.** Classes PB (`Vc = 1 000`, `δ = 60`, `Π = 4`, `g = 0,056`) et GB (`2 000`, `30`, `8`, `g = 0,011`) ; `r = 0,02`, `h = 20`, `d = 0,5`, `π = 0,3` ; `crise_avant_vente = TRUE` | `W` (central / dégradé `k=0,8` / crise) : **capitaliser 5 462,73 / 4 711,50 / 2 731,37** ; recolter_PB 3 975,11 / 3 831,48 / 1 764,66 ; **recolter_GB 5 945,47 / 5 337,87 / 2 526,95** ; recolter_tout **4 457,84 / 4 457,84 / 1 560,24** ; regrets maximaux **626,37 ; 1 970,36 ; 204,42 ; 1 487,62** ⇒ **option de regret minimal : `recolter_GB`** ; avec `crise_avant_vente = FALSE` : `recolter_GB` regret max 0 |
+| **L4-T19** | **Regret : minimax = capitaliser** : options `{capitaliser, recolter_tout}`, scénarios central et dégradé seuls | `W_cap` 5 462,73 / 4 711,50 > `W_rec` 4 457,84 ; regrets de `capitaliser` 0 / 0, de `recolter_tout` **1 004,89 / 253,66** ⇒ option de regret minimal : **`capitaliser`** ; **mixte** : `mixte(0) = capitaliser`, `mixte(1) = recolter_tout`, `mixte(0,5)` : **4 960,29 / 4 584,67** ; regret ≥ 0 ; au moins un regret nul par scénario ; option unique : `une_seule_option` ; aucun champ « recommandation » |
+| **L4-T20** | **Carbone** — volumes du lot 1 : `V_t0 = 200`, `V_t1 = 210 m³/ha`, `S = 10`, `D = 3`, infradensité injectée `0,45 t/m³`, `BEF = 1,30`, fraction `0,50`, prix injecté `50 €/tCO₂` | `ΔC = 10×0,45×1,3×0,5 = 2,925 tC/ha` ⇒ `29,25 tC` ⇒ **`107,25 tCO₂`** ⇒ **`valeur_carbone = 5 362,50 €`**, par an `1 787,50` ; fraction 0,47 en contrôle : `107,25×0,47/0,50 = 100,82 tCO₂` (écart rendu) ; **sinistre** : stock à la date du sinistre `C_{t_s} = 80 tC/ha`, `part_perdue_volume = 0,4` ⇒ `−32 tC/ha`, **`−117,33 tCO₂/ha`** (pas `d`, pas `C_t1`) ; ni `stock_valeur` ni C1 dans le résultat |
+| **L4-T21** | **Prix** | prix 100 : valeur **10 725** (linéaire) ; défaut = valeur de l'action pour le climat, `provisoire`, avec `annee_reference = 2030`, source et deux autres références affichées ; prix `< 0` : erreur |
+| **L4-T22** | **Biodiversité à côté** | B1, N1, N2 dans « contexte » ; B2, B3, N3 dans « sensibles » ; B4, N5 : `proxy_teledetection` ; méthode différente à `t0` / `t1` : `NA`, `methode_differente` ; **aucune colonne `total`**, aucun euro ; bilan bois du lot 1 **identique au bit près** avec et sans `bilan_elargi()` |
+| **L4-T23** | **Aucun chiffre en dur** | `π`, `durée_pi`, `k_climat`, `n_tirages`, seuil de prudence, prix du carbone lus de `vr_scenarios_parametres.yml` ; fraction lue de `wood_density.csv` ; C1 inchangé (non-régression) |
 
 ## 12. Décisions et choix
 
-| N° | Choix |
+| N° | Décision |
 |---|---|
-| **N1** | `k` multiplie la croissance seule ; `k` de bascule en formule fermée plutôt qu'une table de scénarios sans source |
-| **N2** | Test de crise composé `d + π − dπ`, δ et capital mis à l'échelle `(1−d)(1−π)` ; `T_reconstitution` |
-| **N3** | Simulation : forêt entière, aléas indépendants (décision 5 de Pascal), graine rendue, erreur de Monte-Carlo dite, temps interpolé, censure rendue, volume et valeur |
-| **N4** | Regret : options `capitaliser` / `recolter_et_placer` / `mixte`, minimax |
-| **N5** | Bilan élargi : carbone aérien en euros à prix saisi, biodiversité par indicateurs, **rien d'additionné** |
-| **[C-1]** | Illustration à `k`, `0,9 k`, `0,8 k` (réglable, non prédictive) |
-| **[C-2]** | `π = 0,30` provisoire jusqu'à la mission `acquereur` |
-| **[C-3]** | Pertes d'une UGF combinées multiplicativement (jamais > capital) ; écart à P4 additif rendu |
-| **[C-4]** | Fourchette portée par λ (d inchangé), écrêtée à 1 |
+| **D59** (B1) | La simulation prend la sortie du lot 3 : part déterministe (`m_fond × Vc` en mode référence, rien en mesuré) séparée de la part tirée ; `k` de calage sur λ ; mode mesuré sans sinistres non simulé (borne favorable dite) ; un test par mode (L4-T10) |
+| **D60** (B2) | Regret : deux branches en composé ; options par classe de diamètre ; crise datée, π temporaire ; `crise_avant_vente = TRUE` ; information, pas recommandation ; un test où le minimax est `capitaliser` (L4-T19) ; dépendance du minimax aux options dite (Chernoff, Milnor) |
+| **D61** (B3) | Carbone depuis les volumes du compte d'actifs × infradensité × BEF × fraction (colonne de `wood_density.csv`, 0,47 du GIEC en contrôle) ; C1 non utilisé ; le sinistre retire `part_perdue_volume` ; contrôle IGN 81 tC/ha |
+| **D62** (M1) | π sur le bois sain restant, temporaire (3 ans), 0,30 provisoire, par groupe d'essences ; perte physique et effet des cours séparés ; reconstitution en volume |
+| **D63** (M2) | `k_climat` (renommé), deux modes de δ, scénarios « tendance observée » 0,96 et « dégradé » 0,8 |
+| **D64** (M3) | Un seul seuil : le seuil de prudence ; probabilité de pertes cumulées retirée ; Q-L4-2 tranchée |
+| **D65** (M4) | Wilson ; quantile type 1 ; rangs exacts `qbinom` ; tirage `P = 1 − e^{−λ}` ; L4-T10 `sd = 5 347,2`, ±67,6 |
+| **D66** (M5) | Biodiversité en deux groupes, `methode_differente`, IBP en option |
+| **D67** (M6) | Trois références de prix du carbone ; défaut = valeur de l'action pour le climat, provisoire ; `stock_valeur` retiré ; seul le flux est valorisé |
+| **D68** (mineurs) | L4-T8 en clair ; date du `C_t` du sinistre ; `mixte` testé ; [C-4] : après calage, fourchette = IC de `m_cata` ; `C_t` = cumul de production ; `P_k` approximation dite ; sous-liste `controle` ; Q-L4-6 à 8 tenues, décision 5 aussi pour climat / λ |
+| **[C-3]** | Pertes d'UGF multiplicatives (jamais > capital) |
+| **[C-4]** | Avant calage λ ×0,5 / ×2 (écrêté) ; après calage IC de `m_cata` |
 | **[C-5]** | 10 000 tirages |
-| **[C-6]** | Horizon de rotation 100 ans, censure rendue |
-| **[C-7]** | `proba_perte_seuil` = pertes cumulées sur 20 ans > 10 % du capital (strict) |
-| **[C-8]** | Scénario `climat_degrade` à `k = 0,8` provisoire |
-| **[C-9]** | `W_rec` sans choc de prix (vente avant la crise) par défaut |
-| **[C-10]** | Prix du carbone : `null` tant qu'aucune source ; saisie obligatoire pour une valeur |
+| **[C-6]** | Horizon 100 ans, censure rendue |
+
+*Retirés de la révision 1 : [C-1] (illustration 0,9 k), [C-7] (probabilité de perte > 10 %), [C-8] (remplacé par D63), [C-9] (remplacé par D60), [C-10] (remplacé par D67).*
 
 ## 13. Questions ouvertes (recommandation)
 
-* **Q-L4-1.** Ampleur `π` de la baisse des prix après crise. *(Mission `acquereur` : 1999, 2009, scolytes ; en attendant `0,30` provisoire.)*
-* **Q-L4-2.** « Seuil de 10 % » du brief : seuil de prudence (quantile du temps) ou perte au-delà de 10 % du capital ? *(Les deux, deux champs distincts, § 6.3 ; Pascal confirme à la porte.)*
-* **Q-L4-3.** Prix du carbone par défaut. *(`null` + saisie ; la mission `acquereur` propose une référence Label bas carbone.)*
-* **Q-L4-4.** Carbone : seulement l'aérien de C1 ? *(Oui au lot 4, réservoirs exclus dits ; sol et litière si une source apparaît.)*
-* **Q-L4-5.** `W_rec` : crise avant la vente ? *(Non par défaut ; `TRUE` est le choix prudent pour l'orchestrateur après critique.)*
-* **Q-L4-6.** `k` aussi sur λ et d (le climat change les aléas) ? *(Non : hors source ; limite affichée.)*
-* **Q-L4-7.** Aléas corrélés. *(Hors lot, décision 5 ; piste : série annuelle DSF croisée avec sécheresses et tempêtes.)*
-* **Q-L4-8.** Prix de crise qui varie **dans** la simulation (limite 4 du brief § 7.4). *(Hors lot 4 : le test de crise le couvre en un coup, la simulation reste à prix constants.)*
+* **Q-L4-1.** Ampleur et durée de `π`, par groupe d'essences. *(Mission `acquereur` : indice de prix du bois sain ; 0,30 sur 3 ans provisoire.)*
+* **Q-L4-2.** *Tranchée (D64) : un seul seuil, celui de prudence.*
+* **Q-L4-3.** Trajectoire de la valeur de l'action pour le climat (Quinet 2019) autre que le point 2030. *(L'`acquereur` la rend ; sans elle, le point 2030, étiqueté.)*
+* **Q-L4-4.** Carbone : sol, litière, racines. *(Aérien seul au lot 4 ; contrôle IGN 81 tC/ha affiché.)*
+* **Q-L4-5.** *Tranchée (D60) : `crise_avant_vente = TRUE`.*
+* **Q-L4-6.** `k_climat` aussi sur λ et d. *(Non : la décision 5 de Pascal vaut aussi pour la corrélation climat / λ.)*
+* **Q-L4-7.** Aléas corrélés. *(Hors lot ; piste : série annuelle DSF.)*
+* **Q-L4-8.** Prix qui varient dans la simulation. *(Hors lot : le test de crise le couvre en un coup.)*
+* **Q-L4-9.** Incohérence C1 (0,47) / `wood_density.csv` (0,50) / `simuler_itineraire` (0,50). *(Signalée ; harmoniser C1 dans une mission à part, non bloquante.)*
 
 ## Annexe A — Découpage en missions par dépôt
 
 Ordre : `nemeton` (`acquereur`, `testeur`, `dev`), puis `nemetonshiny` **en dernier**. Préalable : lot 3 livré (`risque_valeur()`, `temps_rotation_capital()`).
 
 **`nemeton`** (ordre écrit = ordre d'exécution)
-1. **`acquereur` — baisse des prix** : mercuriales publiques (France Bois Forêt, Agreste, ONF, DSF) avant/après 1999, 2009 et 2018-2020, par essence ; au moins deux sources comparées ; sinon `π` reste provisoire.
-2. **`acquereur` — prix du carbone** : référence sourcée (Label bas carbone, marché européen) ; **relire** la fraction 0,47 (GIEC 2006) ; vérifier l'unité de C1.
-3. **`testeur`** : écrire L4-T1 à L4-T23 **sans lire l'implémentation**, recalculer à la main L4-T1, T3, T8, T10, T11, T18, T20.
+1. **`acquereur` — prix du bois sain** : indice de prix du bois **sain sur pied** (France Bois Forêt, Agreste, ONF) avant/après 1999, 2009, 2018-2020, par groupe d'essences ; durée du creux ; relire les « −25 à −40 % » du contradicteur ; au moins deux sources.
+2. **`acquereur` — carbone** : trajectoire de Quinet (2019), prix du Label bas carbone, quota EU ETS ; **relire** la fraction 0,47 du GIEC (2006) ; vérifier BEF 1,30 ; **relire le communiqué IGN du 12/10/2023** (81 tC/ha ; 91,5 → 87,8 Mm³/an) ; vérifier Larrieu & Gonin (2008) pour l'IBP.
+3. **`testeur`** : L4-T1 à L4-T23 **sans lire l'implémentation** ; recalculer à la main T1, T3, T8, T9, T10, T18, T19, T20.
 4. **`dev`** : `vr_scenarios_parametres.yml`, `coefficient_climatique()`, `test_de_crise()` ; L4-T1 à T5.
-5. **`dev`** : `simulation_rotation()` ; L4-T6 à T17.
-6. **`dev`** : `tableau_regret()` ; L4-T18, T19.
-7. **`dev`** : `bilan_elargi()` (constante carbone partagée, C1 inchangé) ; L4-T20 à T23.
-8. **`dev`** : documentation à la main (`NAMESPACE`, `man/*.Rd`), NEWS, PLAN, version, **brief `nemetonshiny`**.
+5. **`dev`** : `simulation_rotation()` (dépend du lot 3) ; L4-T6 à T17.
+6. **`dev`** : `tableau_regret()` (par classe, composé) ; L4-T18, T19.
+7. **`dev`** : `bilan_elargi()` (volumes du lot 1, infradensité, fraction de `wood_density.csv`) ; L4-T20 à T23.
+8. **`dev`** : documentation à la main, NEWS, PLAN, version, **brief `nemetonshiny`**.
 
-**`nemetonshiny`** (en dernier, par un brief du cœur) — 9. Onglet : `k`, test de crise, **graphique de la traîne** (histogramme par tranches de cinq ans, repères sans sinistre / médiane / seuil de prudence, dernière tranche « 70 ans et plus », explication en trois phrases, tableau « nombre de sinistres, part des histoires, rotation médiane ») ; tableau de regret ; bilan élargi (prix du carbone saisi, biodiversité à côté) ; textes par `i18n$t()` ; vocabulaire aléa / vulnérabilité / enjeu / risque (brief § 8).
+**`nemetonshiny`** (en dernier) — 9. Onglet : `k_climat` (deux scénarios), test de crise (perte physique et effet des cours séparés), **graphique de la traîne** (histogramme par 5 ans, repères sans sinistre / médiane / seuil de prudence, dernière tranche « 70 ans et plus », explication en trois phrases, tableau « nombre de sinistres, part des histoires, rotation médiane »), tableau de regret (information, hypothèses dont la dépendance aux options), bilan élargi (trois prix du carbone affichés, biodiversité en deux groupes) ; `i18n$t()`.
 
 **`sommieR`** : aucune mission au lot 4.
 
 ## Annexe B — Références
 
-* Brief économique § 5, Reed (1984), *J. Environ. Econ. Manage.* 11 (principe `r + λ`, **non relue**).
-* David & Nagaraja (2003), *Order Statistics* (intervalle d'un quantile, **non relue**).
-* IPCC (2006), *Guidelines for National Greenhouse Gas Inventories*, vol. 4, ch. 4 (fraction de carbone 0,47, **de mémoire, à relire**).
-* Patacca et al. (2023), *Glob Change Biol* 29:1359 ; Seidl et al. (2016), *J Appl Ecol* 53:530 : sens de l'enchaînement des aléas, pas la valeur (brief § 9 bis, décision 5).
-* Savage (1951), *J. Am. Stat. Assoc.* 46 (règle du regret minimax, **non relue**).
-* Specs 054, 072 (P4), 076 lots 1 à 3.
+* Brief économique § 5 ; Reed (1984), *J. Environ. Econ. Manage.* 11 (**non relue**).
+* Wilson (1927), *JASA* 22:209 ; Hyndman & Fan (1996), *Am. Stat.* 50:361 (quantiles, **de mémoire**) ; David & Nagaraja (2003), *Order Statistics*.
+* Savage (1951), *JASA* 46 ; Chernoff (1954), *Econometrica* 22:422 ; Milnor (1954) : regret minimax et dépendance aux options (**non relus**).
+* IPCC (2006), *Guidelines*, vol. 4, ch. 4 (0,47) ; IGN, communiqué du 12/10/2023 (**non relu**) ; Quinet (2019), *La valeur de l'action pour le climat* (**non relu**).
+* Larrieu & Gonin (2008), IBP, CNPF (**à vérifier**) ; Patacca et al. (2023) ; Seidl et al. (2016) ; specs 054, 072 (P4), 076 lots 1 à 3.
