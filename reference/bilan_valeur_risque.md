@@ -102,8 +102,10 @@ are full or the sampling plan is unknown; element `methode`:
 
 - `comptes_actifs`: `ouverture`, `croissance` (residual, contains the
   losses), `prelevements`, `pertes` (`NA` in lot 1), `reevaluation`
-  (`NA` without `prix_t0`) and `cloture`, with opening + growth -
-  withdrawals - losses + revaluation = closing.
+  (`NA` without `prix_t0`; memo item, outside the identity) and
+  `cloture`, with opening + growth - withdrawals - losses = closing
+  (opening and closing share the `t1` price grid, so revaluation does
+  not enter the account).
 
 - `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
   withdrawal of unharvested sales), `flux_eur` (net of ALL the flux

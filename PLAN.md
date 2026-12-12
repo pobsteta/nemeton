@@ -18085,3 +18085,12 @@ bloquant). Chiffres recalculés par script : L2-T12 = 14,5387 ans ;
 L2-T29 composition −258,9731, volume 483,3059 ; L2-T30 parts par LMDI du
 saut (volume 901,3883, composition 668,8974, somme 1 570,2857). SEEA et
 FAO citées sans relecture (numérotation 2012 non vérifiée).
+
+**Journal** — *2026-12-12* (mission 232, branche `mission/232`) :
+`R/vr_variation.R` : la croissance ne retranche plus la réévaluation
+(ouverture et clôture sont à la grille de t1) ; `reevaluation` reste
+rendue « pour mémoire, hors identité ». Spec 076 § 4.4, T33, Rd, NEWS
+mis à jour. nemetonshiny non lisible depuis ce poste (dépôt frère
+absent) : à vérifier côté app. Chiffres de la forêt fictive de la 166
+non retrouvés dans ce dépôt ; recettes et capital ne dépendent pas de la
+ligne modifiée.

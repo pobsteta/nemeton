@@ -232,8 +232,9 @@ sales not yet harvested at <code>t1</code>), <code>vc_partiel_eur</code>, <code>
 <code>surface_ha</code> (UGF present in both inventories) and <code>par_classe</code>.</p></li>
 <li><p><code>comptes_actifs</code>: <code>ouverture</code>, <code>croissance</code> (residual, contains the
 losses), <code>prelevements</code>, <code>pertes</code> (<code>NA</code> in lot 1), <code>reevaluation</code> (<code>NA</code>
-without <code>prix_t0</code>) and <code>cloture</code>, with opening + growth - withdrawals -
-losses + revaluation = closing.</p></li>
+without <code>prix_t0</code>; memo item, outside the identity) and <code>cloture</code>, with
+opening + growth - withdrawals - losses = closing (opening and closing share the <code>t1</code>
+price grid, so revaluation does not enter the account).</p></li>
 <li><p><code>par_ugf</code>: <code>id_ugf</code>, <code>variation_capital_eur</code> (gross value, before the
 withdrawal of unharvested sales), <code>flux_eur</code> (net of ALL the flux
 attached to the UGF, subsidies and investments included) and its
