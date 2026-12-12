@@ -209,3 +209,17 @@ test_that("libelle de producteur : la correspondance traduit l'essence du lot", 
               correspondance_essences = cor)
   expect_equal(r$prelevements, 8000, tolerance = 1e-9)
 })
+
+test_that("comptes d'actifs en m3 : vente non exploitee plafonnee + affouage (mission 236)", {
+  # 2000 m3 vendus non exploites sur 1200 m3 presents : retrait plafonne a 1200 m3 ; affouage 50 m3
+  f <- fl(ID1, "2024-11-01", q = 2000)
+  aff <- list(valeur_sur_pied_eur = 50 * 80, volume_delivre_m3 = 50)
+  expect_warning(r <- calcul(f, lot("L1", volume = 2000, id_flux = ID1, exploite = FALSE), affouage = aff),
+                 class = "nemeton_vr_vente_non_exploitee_excedent")
+  ca <- r$comptes
+  expect_equal(ca$prelevements_m3, 1200 + 50, tolerance = 1e-9)
+  # croissance = (V_t1 - retrait) - V_t0 + prelevements = (1200 - 1200) - 1000 + 1250
+  expect_equal(ca$croissance_m3, 1250 - 1000, tolerance = 1e-9)
+  # identite en volume : V_t0 + croissance - prelevements = V_t1 apres retrait (0)
+  expect_equal(1000 + ca$croissance_m3 - ca$prelevements_m3, 1200 - 1200, tolerance = 1e-9)
+})

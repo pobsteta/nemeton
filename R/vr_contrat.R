@@ -1,8 +1,8 @@
 # Lecteur du paquet de flux au contrat 1.0 (spec 076, contrat-flux.md).
 # nemeton lit, ne depend jamais de sommieR. Valide tout, ne corrige aucune valeur.
 
-# Postes du registre 7 (sommieR/R/registre7.R:30-60, 19 postes) et postes
-# dedies a creer cote producteur (contrat par. 3) : poste -> sens.
+# Postes du registre 7 (sommieR/R/registre7.R:42-79, 22 postes dont les 3 postes
+# dedies assurances, desserte_equipements, foncier ; contrat par. 3) : poste -> sens.
 .vr_postes <- function() {
   recettes <- c("bois_sur_pied", "bois_faconnes", "chasse_peche", "concessions",
                 "autres_produits", "bois_delivres", "subventions")
@@ -91,8 +91,11 @@
 #' @param chemin Path of the package directory, or of a flat `.zip`.
 #' @return A list with `contrat` (descriptor metadata), `ugf_sans_lien` (character vector, empty
 #'   when the key is absent), `flux`, `prelevements`,
-#'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`) and
-#'   `ecartes` (ids of replaced entries).
+#'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`),
+#'   `ecartes` (ids of replaced entries) and `postes_declares` (character vector of
+#'   the postes the producer declares it can write, i.e. the `enum` of the `poste`
+#'   field of the descriptor; `NULL` when the descriptor has no enumeration, in which
+#'   case the reader keeps the cautious behaviour and warns on any fallback poste).
 #' @md
 #' @export
 lire_paquet_flux <- function(chemin) {

@@ -168,6 +168,15 @@
   croissance <- cloture - ouverture + prelevements
   pertes <- NA_real_
 
+  # volumes (m3) du meme compte (lot 2, mission 236) : prelevements = lots exploites + retrait des
+  # ventes non exploitees (plafonne au volume present) + volume d'affouage ; croissance = V_t1 (apres
+  # retrait) - V_t0 + prelevements. NA des qu'un volume est inconnu, jamais zero.
+  retrait_m3 <- if (nrow(non_exploites)) non_exploites$volume_m3 * fac else numeric()
+  aff_m3 <- if (is.null(affouage)) 0 else as.numeric(affouage$volume_delivre_m3)
+  prelevements_m3 <- sum(exploites$volume_m3) + sum(retrait_m3) + aff_m3
+  v_somme <- function(cap) if (anyNA(cap$par_ugf$volume_m3)) NA_real_ else sum(cap$par_ugf$volume_m3)
+  croissance_m3 <- (v_somme(cap1) - sum(retrait_m3)) - v_somme(cap0) + prelevements_m3
+
   # ventes sans lot : supposees exploitees avant t1 (aucun retrait) ; recentes = indicatif
   sans_lot <- data.frame(id_flux = character(), date_evenement = as.Date(character()),
                          montant_eur = numeric(), quantite = numeric(), stringsAsFactors = FALSE)
@@ -194,5 +203,6 @@
        lots_sans_prix = sans_prix, affouage_non_valorise = aff_non_valorise,
        ventes_sans_lot_recentes = sans_lot, indicatif_ventes_sans_lot = nrow(sans_lot) > 0L,
        comptes = list(ouverture = ouverture, croissance = croissance, prelevements = prelevements,
-                      pertes = pertes, reevaluation = reevaluation, cloture = cloture))
+                      pertes = pertes, reevaluation = reevaluation, cloture = cloture,
+                      prelevements_m3 = prelevements_m3, croissance_m3 = croissance_m3))
 }
