@@ -156,7 +156,8 @@ lire_paquet_flux <- function(chemin) {
                                                  paste(ids, collapse = ", ")) else ""))
   }
   list(contrat = contrat, ugf_sans_lien = sans_lien, flux = flux, prelevements = lots, correspondance_ugf = ugf,
-       correspondance_essences = essences, ecartes = corr$ecartes)
+       correspondance_essences = essences, ecartes = corr$ecartes,
+       postes_declares = res$postes_declares)
 }
 
 # ug_uuid de `contrat$ugf_sans_lien` : liste de textes (forme de sommieR), d'objets portant `ug_uuid`, ou vecteur.
@@ -227,6 +228,12 @@ lire_paquet_flux <- function(chemin) {
     champs <- vapply(r$schema$fields, function(f) f$name, character(1))
     requis <- vapply(r$schema$fields, function(f) isTRUE(f$constraints$required), logical(1))
     sortie[[r$name]] <- list(fichier = fichier, requis = champs[requis])
+    if (identical(r$name, "flux")) {
+      # postes que le producteur declare savoir produire (enumeration du champ `poste`)
+      pf <- Filter(function(f) identical(f$name, "poste"), r$schema$fields)
+      en <- if (length(pf)) pf[[1]]$constraints$`enum`
+      sortie$postes_declares <- if (length(en)) as.character(unlist(en))
+    }
   }
   if (is.null(sortie$flux)) .vr_erreur("colonne", "Ressource 'flux' absente du descripteur.")
   sortie

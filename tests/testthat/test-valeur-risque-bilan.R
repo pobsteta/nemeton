@@ -290,3 +290,38 @@ test_that("T38 : poste dedie absent -> repli sur le poste existant, avertissemen
   expect_equal(r2$bilan$investissements_durables_eur, 900, tolerance = 1e-9)
   expect_equal(r2$bilan$depenses_gestion_eur, 0)
 })
+
+# mission 230 : le paquet du producteur declare ses postes dans l'enumeration du descripteur
+vr_declarer_postes <- function(dir, postes) {
+  f <- file.path(dir, "datapackage.json")
+  d <- jsonlite::read_json(f)
+  for (i in seq_along(d$resources)) {
+    if (d$resources[[i]]$name != "flux") next
+    for (j in seq_along(d$resources[[i]]$schema$fields)) {
+      if (d$resources[[i]]$schema$fields[[j]]$name == "poste") {
+        d$resources[[i]]$schema$fields[[j]]$constraints$enum <- as.list(postes)
+      }
+    }
+  }
+  jsonlite::write_json(d, f, auto_unbox = TRUE, null = "null")
+  dir
+}
+
+test_that("T38 (mission 230) : paquet a postes dedies -> pas d'avertissement de repli, chiffres identiques", {
+  skip_si_absent("bilan_valeur_risque")
+  env_test <- environment()
+  flux <- list(vr_depense("autres_frais", "2023-01-01", 700), vr_depense("equipement", "2023-01-01", 900))
+  ded <- vr_declarer_postes(vr_paquet(flux, env = env_test),
+                            c("autres_frais", "equipement", "assurances", "desserte_equipements", "foncier"))
+  ancien <- vr_declarer_postes(vr_paquet(flux, env = env_test), c("autres_frais", "equipement"))
+  w <- NULL
+  r <- withCallingHandlers(vr_calcul(ded, avertir = TRUE), warning = function(c) {
+    w <<- c(w, class(c)[1]); invokeRestart("muffleWarning")
+  })
+  expect_false("nemeton_vr_poste_de_repli" %in% w)
+  expect_warning(r0 <- vr_calcul(ancien, avertir = TRUE), class = "nemeton_vr_poste_de_repli")
+  expect_equal(r$bilan$depenses_gestion_eur, r0$bilan$depenses_gestion_eur)
+  expect_equal(r$bilan$investissements_durables_eur, r0$bilan$investissements_durables_eur)
+  expect_equal(r$bilan$depenses_gestion_eur, 700, tolerance = 1e-9)
+  expect_equal(r$bilan$investissements_durables_eur, 900, tolerance = 1e-9)
+})

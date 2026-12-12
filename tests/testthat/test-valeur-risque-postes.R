@@ -49,3 +49,37 @@ test_that("poste inconnu : classe par son sens ; flux vide : zeros", {
   expect_equal(s$depenses_par_ligne$autres, 30)
   expect_equal(.vr_solde_postes(rec("bois_sur_pied", 1)[0, ])$depenses_gestion_eur, 0)
 })
+
+# --- mission 230 : le repli n'avertit que s'il est reel ---------------------------------------
+POSTES_DEDIES <- c("assurances", "desserte_equipements", "foncier")
+
+test_that("repli reel : producteur sans postes dedies -> avertissement qui nomme poste et dedies", {
+  declares <- c("autres_frais", "equipement", "reboisement")
+  expect_warning(.vr_solde_postes(dep("autres_frais", 10), postes_declares = declares),
+                 "autres_frais tient lieu de assurances, foncier", class = "nemeton_vr_poste_de_repli", fixed = TRUE)
+  expect_warning(.vr_solde_postes(dep("equipement", 10), postes_declares = declares),
+                 "equipement tient lieu de desserte_equipements", class = "nemeton_vr_poste_de_repli", fixed = TRUE)
+  # un seul dedie manquant suffit, et il est le seul nomme
+  expect_warning(.vr_solde_postes(dep("autres_frais", 10), postes_declares = c(declares, "assurances")),
+                 "autres_frais tient lieu de foncier", class = "nemeton_vr_poste_de_repli", fixed = TRUE)
+})
+
+test_that("producteur a postes dedies : aucun avertissement, montants inchanges", {
+  declares <- c("autres_frais", "equipement", POSTES_DEDIES)
+  f <- rbind(dep("autres_frais", 700), dep("equipement", 900))
+  expect_no_warning(s <- .vr_solde_postes(f, postes_declares = declares))
+  expect_equal(s$depenses_par_ligne$autres, 700)
+  expect_equal(s$investissements_durables_eur, 900)
+})
+
+test_that("postes declares inconnus (NULL) : prudence, l'ancien avertissement reste", {
+  expect_warning(.vr_solde_postes(dep("autres_frais", 10)), class = "nemeton_vr_poste_de_repli")
+})
+
+test_that("mutation : la condition ancienne (tout flux autres_frais/equipement) serait detectee", {
+  declares <- c("autres_frais", "equipement", POSTES_DEDIES)
+  # avec l'ancienne condition cet appel avertissait ; le test echoue si elle revient
+  expect_no_warning(.vr_classer_postes(dep("equipement", 1), postes_declares = declares))
+  expect_identical(nrow(.vr_replis_reels(dep("autres_frais", 1), declares)), 0L)
+  expect_identical(nrow(.vr_replis_reels(dep("autres_frais", 1), NULL)), 1L)
+})
