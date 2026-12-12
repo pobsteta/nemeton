@@ -356,3 +356,7 @@ Ils complètent la spec sans en réécrire le corps ; en cas de divergence, **ce
 | Fourchette (§ 4.8) | Intervalle à 95 %, centré sur la valeur du bilan, pour `vc_t0`, `vc_t1`, `variation_capital` et `bilan_sans_aide`. Variance **entre placettes**, sans correction de population finie, moyenne pondérée par `poids`, loi de Student à `n − 1` degrés de liberté ; strate complète : variance stratifiée `Σ W_h² v_h`, `n − L` ddl (Cochran 1977, chap. 2 et 5) ; `t0` et `t1` indépendants (variances sommées, ddl de Welch-Satterthwaite) ; inventaire en plein : variance nulle ; `NULL` si les deux inventaires sont en plein, si le plan est inconnu ou s'il y a moins de deux placettes. Une `strate` partiellement renseignée est ignorée (échantillon simple). |
 
 Ces points sont livrés et testés par les missions 170 à 176 (voir `NEWS.md`) ; l'annexe les fixe comme décisions, pas comme options.
+
+### C.3 — 2026-12-12 : lot 2 (mission 229)
+
+Le lot 2 « Production de valeur » (δ, décomposition prix / volume, taux de fonctionnement, taux de prélèvement) est spécifié dans `spec-lot2.md` (brouillon, aucun code). Il n'amende pas le corps de cette spec ; il ajoute seulement `prelevements_m3` et `croissance_m3` aux `comptes_actifs` (additif, `spec-lot2.md` § 5.3) et ne change ni le contrat des flux ni la colonne `qualite` (ignorée, `spec-lot2.md` § 6).
