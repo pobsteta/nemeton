@@ -519,6 +519,12 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   par_ugf$flux_subventions_eur <- par_ug("subventions")
   par_ugf$flux_investissements_eur <- par_ug("investissement")
 
+  # etat interne rendu a production_valeur() (lot 2) : memes calculs, aucune duplication
+  etat$interne <- list(inv0 = inv0, inv1 = inv1, inv_g = inv_g, t0 = t0, t1 = t1, deux = deux, grille = grille,
+                       cap0 = cap0, cap1 = cap1, var = var, aff = aff, fp = fp, fl = fl, lots = lots,
+                       deflateur = deflateur, statut = statut,
+                       correspondance = paquet$correspondance_essences, communes = communes)
+
   list(
     statut = statut_bilan,
     periode = list(t0 = t0, t1 = t1, duree_ans = duree),

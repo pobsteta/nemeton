@@ -113,6 +113,15 @@
   vstar <- v1 + ex_v + sl_v + aff_v
   cstar <- vc1 + ex_c + sl_c + aff_c
 
+  # garde-fou : un lot exploite (ou une vente sans lot) dont l'essence n'est dans aucun des deux
+  # inventaires ne s'additionne a aucune essence : la somme des parts s'ecarterait de delta en silence
+  hors <- sort(unique(stats::na.omit(c(ex$code[!ex$code %in% ess],
+                                       sl$code[avec_q & !sl$code %in% ess]))))
+  if (length(hors)) {
+    rlang::warn(sprintf("Prelevement d'essence absente des deux inventaires, hors de la decomposition : %s.",
+                        paste(hors, collapse = ", ")),
+                class = "nemeton_vr_prod_essence_hors_inventaire")
+  }
   nouvelle <- !is.na(v0) & v0 <= 0
   disparue <- !nouvelle & !is.na(vstar) & !is.na(cstar) & (vstar <= 0 | cstar <= 0)
   dec <- !nouvelle & !disparue

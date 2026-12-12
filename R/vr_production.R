@@ -30,6 +30,18 @@
     rlang::abort("accroissement_diametre : accroissement_cm_an doit etre fini et positif ou nul.",
                  class = "nemeton_vr_prod_accroissement_invalide", call = NULL)
   }
+  # valeurs de D9 : jamais de repli silencieux sur une convention ou une grandeur inconnue
+  inval <- function(col, ok) {
+    x <- as.character(g[[col]])
+    if (any(is.na(x) | !x %in% ok)) {
+      rlang::abort(sprintf("accroissement_diametre : %s doit valoir %s.", col,
+                           paste(sprintf("'%s'", ok), collapse = " ou ")),
+                   class = "nemeton_vr_prod_accroissement_invalide", call = NULL)
+    }
+  }
+  inval("convention_classe", c("centree", "borne_inf"))
+  inval("grandeur", "diametre")
+  inval("ecorce", c("sous_ecorce", "sur_ecorce"))
   g$essence <- as.character(g$essence)
   g$classe_diametre_cm <- as.numeric(g$classe_diametre_cm)
   g$accroissement_cm_an <- acc
