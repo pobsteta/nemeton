@@ -171,7 +171,7 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
   if (!is.null(g)) {
     ref <- .vr_delta_reference(it$inv1, grille_ext$prix, g, tarif, "t1")
   }
-  nature_ref <- "de référence, brut, arbres sains — non comparable à ifn_taux_prelevement()"
+  nature_ref <- "de r\u00e9f\u00e9rence, brut, arbres sains \u2014 non comparable \u00e0 ifn_taux_prelevement()"
 
   prel <- list(volume_m3 = NA_real_, valeur_eur = NA_real_, taux_volume = NA_real_,
                taux_valeur = NA_real_, lecture = NA_character_, nature = NA_character_)
@@ -216,7 +216,7 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
     prel <- list(volume_m3 = net$prelevements$volume_m3, valeur_eur = net$prelevements$valeur_eur,
                  taux_volume = if (ok_c) net$prelevements$volume_m3 / cv else NA_real_,
                  taux_valeur = if (!is.na(cval) && cval > 0) net$prelevements$valeur_eur / cval else NA_real_,
-                 lecture = NA_character_, nature = "mesuré (comptes d'actifs)")
+                 lecture = NA_character_, nature = "mesur\u00e9 (comptes d'actifs)")
     prel$lecture <- lecture(prel$taux_volume)
     croissance_nulle <- !is.null(flux) && ((!is.na(cv) && cv <= 0) || (!is.na(cval) && cval <= 0))
     reevaluation <- it$var$comptes$reevaluation
@@ -242,11 +242,11 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
                           stringsAsFactors = FALSE)
     if (!is.null(ref)) {
       d_ref <- ref$production$delta_eur_ha_an
-      notes <- c(notes, "l'écart référence − mesuré a trois causes, non chiffrées séparément : vigueur des arbres sains (la référence est une borne haute), recrutement (absent de la référence), mortalité (absente de la référence)")
+      notes <- c(notes, "l'\u00e9cart r\u00e9f\u00e9rence \u2212 mesur\u00e9 a trois causes, non chiffr\u00e9es s\u00e9par\u00e9ment : vigueur des arbres sains (la r\u00e9f\u00e9rence est une borne haute), recrutement (absent de la r\u00e9f\u00e9rence), mortalit\u00e9 (absente de la r\u00e9f\u00e9rence)")
     }
   } else if (mode == "reference") {
     production <- fusion(prod_vide, ref$production)
-    libelle <- "accroissement de référence"
+    libelle <- "accroissement de r\u00e9f\u00e9rence"
     raisons <- c(raisons, ref$raisons)
     vc_moyen_ha <- it$cap1$vc_eur / surf
     denominateur <- "vc_t1"
@@ -289,15 +289,15 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
       croissance_nulle <- !is.null(flux) && !is.na(cv) && cv <= 0
     }
     if (any(par_classe$methode_passage == "passage")) {
-      notes <- c(notes, paste("échantillonnage : formule de passage (probabilité g/5 x saut de valeur), non comparable en niveau",
-                              "à un inventaire en plein (logarithmes ; environ +29 % sur la forêt d'essai L2-A)"))
+      notes <- c(notes, paste("\u00e9chantillonnage : formule de passage (probabilit\u00e9 g/5 x saut de valeur), non comparable en niveau",
+                              "\u00e0 un inventaire en plein (logarithmes ; environ +29 % sur la for\u00eat d'essai L2-A)"))
     }
   } else {
     production <- prod_vide
   }
 
   if (!is.null(g) && any(g$convention_classe == "centree")) {
-    notes <- c(notes, "convention `centree` : accroissement d'une classe = moyenne des deux classes centrées qui l'encadrent")
+    notes <- c(notes, "convention `centree` : accroissement d'une classe = moyenne des deux classes centr\u00e9es qui l'encadrent")
   }
 
   # taux de fonctionnement (D10) : delta / capital moyen (mesure) ou Vc_t1 (reference), a cote de r
@@ -317,9 +317,9 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
   if (mode == "mesure" && !is.null(ref)) {
     reference <- c(fusion(prod_vide, ref$production), list(par_classe = ref$par_classe, raisons = ref$raisons))
     ecart <- ref$production$delta_eur_ha_an - delta
-    causes <- c("vigueur des arbres sains (la référence est une borne haute)",
-                "recrutement (absent de la référence, présent du mesuré)",
-                "mortalité (absente de la référence, présente du mesuré)")
+    causes <- c("vigueur des arbres sains (la r\u00e9f\u00e9rence est une borne haute)",
+                "recrutement (absent de la r\u00e9f\u00e9rence, pr\u00e9sent du mesur\u00e9)",
+                "mortalit\u00e9 (absente de la r\u00e9f\u00e9rence, pr\u00e9sente du mesur\u00e9)")
   }
 
   raisons <- unique(raisons)
