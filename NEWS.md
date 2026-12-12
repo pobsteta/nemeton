@@ -1,5 +1,7 @@
 # nemeton 2026.12.9.9000 (development)
 
+- **fix: l'avertissement `nemeton_vr_poste_de_repli` ne sort plus que pour un repli reel** (mission 230, spec 076 T38). Constat (essai de bout en bout du 2026-12-12) : un flux `autres_frais` ou `equipement` suffisait a declencher l'avertissement, meme quand le producteur (sommieR >= 2026.12.1) a ses postes dedies. Le lecteur garde maintenant l'enumeration des postes declaree par le descripteur (`postes_declares` dans le paquet lu) ; l'avertissement ne sort que si un poste de repli est present ET qu'un de ses postes dedies manque a cette enumeration (`autres_frais` pour `assurances`/`foncier`, `equipement` pour `desserte_equipements`). Le message dit quel poste tient lieu de quel poste dedie. Choix (prudent, reversible) : descripteur sans enumeration -> ancien comportement (avertir). Classement et chiffres du bilan inchanges. Tests : `test-valeur-risque-postes.R` (dont mutation de l'ancienne condition) et `test-valeur-risque-bilan.R`.
+
 # nemeton 2026.12.9 (2026-12-10)
 
 Resume : RECONFORT garde les scenes Sentinel-2 decoupees sur l AOI dans un cache durable (mission 110) : au lancement suivant sur la meme AOI, elles sont relues sans telechargement ; le resultat de RECONFORT ne change pas. Limite connue : ce cache n est jamais purge (question laissee a Pascal).
