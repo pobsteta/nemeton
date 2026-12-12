@@ -2,6 +2,18 @@
 
 ## nemeton 2026.12.9.9000 (development)
 
+- **docs: spec 076 lot 4 « Scénarios », révision 3 (D59 à D72)**
+  (mission 237, sans code). `specs/076-valeur-et-risque/spec-lot4.md` :
+  `k_climat` (scénarios 0,96 et 0,8, `k` de bascule en formule fermée),
+  test de crise (perte physique et effet des cours séparés, π sur le
+  bois sain, temporaire), simulation branchée sur le lot 3 (forêt
+  entière, aléas indépendants, Wilson et rangs exacts), tableau de
+  regret par classe (information, pas recommandation), bilan élargi
+  (carbone par les volumes du compte d’actifs, trois prix du carbone,
+  biodiversité en deux groupes, rien d’additionné). 23 tests
+  d’acceptation chiffrés recalculés par script. Décisions D59 à D68. `π`
+  et les prix du carbone restent provisoires.
+
 - **docs: spec 076 lot 3, sources IFN de la mortalité versées** (mission
   238, decisions D53 a D58). Lecture de l’archive IFN locale : mortalite
   = `ARBRE` par revisite (`VEGET` / `VEGET5`), chablis a part, `m_fond`

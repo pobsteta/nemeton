@@ -18169,6 +18169,42 @@ le contrat, `k_freq` et `k_sev` au fichier de paramètres, annexe A,
 Garwood. `origin/main` fusionné (PLAN.md : deux côtés gardés). Sans
 code, doc pure.
 
+**Journal** — *2026-12-12* (mission 237, branche `mission/237`, ajout
+seul) : spec 076 lot 4 révision 1 (`spec-lot4.md`), sans code, avant
+critique du `contradicteur`. Choix prudents C-1 à C-10 (§ 12) :
+`π = 0,30` provisoire sans source, prix du carbone `null` (saisie
+obligatoire), pertes d’UGF combinées multiplicativement, temps
+interpolé, `W_rec` sans choc de prix. Deux « 10 % » du brief distingués
+(seuil de prudence ; perte \> 10 % du capital) : Q-L4-2. Aucun chiffre
+de crise (1999, 2009, scolytes) affirmé : mission `acquereur` en tête de
+l’annexe A.
+
+**Journal** — *2026-12-12* (mission 237, reprise 1, ajout seul) : spec
+076 lot 4 révision 2 après critique du `contradicteur` (3 bloquants, 6
+majeurs, 8 mineurs) ; décisions D59 à D68 intégrées (`spec-lot4.md` §
+12, annexe C.6 de `spec.md`). Tests recalculés par script R : L4-T10
+`sd = 5 347,2` (±67,6, P = p_max), regret par classe (L4-T18 minimax
+`recolter_GB`, L4-T19 minimax `capitaliser`), carbone 5 362,50 €
+(L4-T20). Incohérence relevée, non corrigée : C1 `0,47` en littéral
+contre `wood_density.csv` `0,50` (Q-L4-9). `k` de calage appliqué au
+taux λ : `P' = 1 − (1 − p_max)^k`.
+
+**Journal** — *2026-12-12* (mission 237, reprise 2, ajout seul) : spec
+076 lot 4 révision 3 après contre-critique (0 bloquant, 4 majeurs, 6
+mineurs, tous retenus) ; décisions D69 à D72 (`spec-lot4.md` § 12,
+annexe C.6 de `spec.md`). Valeurs recalculées par script : L4-T10 (e)
+`k = 0,5` sur la tempête seule : `P' = 0,0100505`, perte moyenne
+779,103, `sd = 4 486,7` (±56,8), gain net 960,90 simulé (960 en additif
+du lot 3) ; (b) 664,8 / 660, (c) 724,8 / 720 ; L4-T17 `P_haut = 0,0396`
+sans écrêtage ; L4-T18 en crise datée (a = 1) : recolter_PB 1 783,02,
+recolter_GB 2 517,77, recolter_tout 1 569,42 (le contradicteur donnait 1
+569,43 : arrondi de valeurs arrondies), regrets maximaux 626,37 / 1
+970,36 / 213,60 / 1 487,62 (le contradicteur : 213,59 et 1 487,63, même
+cause), minimax `recolter_GB`. `lambda_poisson` renommé ; carbone : ΔC
+`NA` avec un seul inventaire, sinistre rendu par `test_de_crise()`
+seulement ; prix du carbone : deux éditions (Quinet 2019, mars 2025)
+écrites, édition en vigueur à établir par l’`acquereur`, défaut 2019
+`edition_a_confirmer` ; B5 dans « sensibles à la gestion ». Sans code.
 **Journal** — *2026-12-12* (mission 238, branche `mission/238`, ajout
 seul) : spec 076 lot 3 révision 5, sources IFN versées (décisions D53 à
 D58), lecture de l’archive `export_dataifn_2005_2025.zip` : mortalité =
