@@ -1,5 +1,7 @@
 # nemeton 2026.12.9.9000 (development)
 
+- **fix: la reevaluation sort de l identite du compte d actifs** (mission 232, spec 076 par. 4.3, 4.4). Ouverture et cloture etant valorisees a la meme grille (celle de t1), `croissance` ne retranche plus la reevaluation : avec une grille de t0 elle etait faussee (classe 40 de 70 a 60 EUR, 300 m3 : 5 540 EUR au lieu de 8 540). `comptes_actifs$reevaluation` reste rendue, documentee « pour memoire, hors identite » ; identite : ouverture + croissance - prelevements - pertes = cloture. Tests : croissance identique avec et sans `prix_t0`, reevaluation calculee a la main ; T13 et T33 mis a jour. Choix (reversibles) : terme conserve dans la sortie plutot que supprime.
+
 # nemeton 2026.12.9 (2026-12-10)
 
 Resume : RECONFORT garde les scenes Sentinel-2 decoupees sur l AOI dans un cache durable (mission 110) : au lancement suivant sur la meme AOI, elles sont relues sans telechargement ; le resultat de RECONFORT ne change pas. Limite connue : ce cache n est jamais purge (question laissee a Pascal).
