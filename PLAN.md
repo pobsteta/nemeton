@@ -18086,6 +18086,18 @@ L2-T29 composition −258,9731, volume 483,3059 ; L2-T30 parts par LMDI du
 saut (volume 901,3883, composition 668,8974, somme 1 570,2857). SEEA et
 FAO citées sans relecture (numérotation 2012 non vérifiée).
 
+**Journal** — *2026-12-12* (mission 234, branche `mission/234`, rôle
+testeur) : 36 `test_that` couvrant L2-T1 à L2-T33 du lot 2 (spec 076,
+`spec-lot2.md` révision 3) dans
+`tests/testthat/test-valeur-risque-lot2-{reference,mesure,fourchette,divers}.R`,
+jeux d’essai `fixtures/valeur_risque/outils-lot2.R`, propositions
+d’interface `INTERFACE-lot2.md` (colonne `precomptage_cm`,
+`tarif_volume$inventaire`, `reference$delta_eur_ha_an`,
+`ecart_reference_mesure_causes`). Chiffres recalculés par script, aucun
+faux. Sautés tant que `production_valeur()` n’existe pas (« rouge
+attendu » de la mission 166). Aucun fichier de `R/`. Pour défaire :
+supprimer ces fichiers.
+
 **Journal** — *2026-12-12* (mission 232, branche `mission/232`) :
 `R/vr_variation.R` : la croissance ne retranche plus la réévaluation
 (ouverture et clôture sont à la grille de t1) ; `reevaluation` reste

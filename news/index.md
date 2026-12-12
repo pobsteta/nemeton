@@ -2,6 +2,17 @@
 
 ## nemeton 2026.12.9.9000 (development)
 
+- **test: tests d’acceptation L2-T1 a L2-T33 du lot 2 « Production de
+  valeur »** (mission 234, spec 076, role testeur). Ecrits a partir de
+  la spec seule, sans lire d’implementation :
+  `test-valeur-risque-lot2-{reference,mesure,fourchette,divers}.R`, jeux
+  d’essai `fixtures/valeur_risque/outils-lot2.R` et propositions
+  d’interface `INTERFACE-lot2.md`. Tous les chiffres de la spec ont ete
+  recalcules par script (L2-T10, T13, T27 compris) : aucun n’est faux,
+  arrondis pres (T1 : volume 700,4415 contre 700,4416). Rouge attendu :
+  les tests sont sautes tant que `production_valeur()` n’existe pas.
+  Aucun fichier de `R/`.
+
 - **fix: la reevaluation sort de l identite du compte d actifs**
   (mission 232, spec 076 par. 4.3, 4.4). Ouverture et cloture etant
   valorisees a la meme grille (celle de t1), `croissance` ne retranche
@@ -12,6 +23,7 @@
   pertes = cloture. Tests : croissance identique avec et sans `prix_t0`,
   reevaluation calculee a la main ; T13 et T33 mis a jour. Choix
   (reversibles) : terme conserve dans la sortie plutot que supprime.
+
 - **fix: l’avertissement `nemeton_vr_poste_de_repli` ne sort plus que
   pour un repli reel** (mission 230, spec 076 T38). Constat (essai de
   bout en bout du 2026-12-12) : un flux `autres_frais` ou `equipement`
