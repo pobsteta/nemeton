@@ -2,6 +2,7 @@
 # Rouge attendu : sautés tant que ifn_mortalite() / ifn_accroissement_diametre() n'existent pas.
 # Interface : INTERFACE-lot3.md (argument d'injection `arbres`).
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot3.R"), local = TRUE)
+testthat::local_edition(3)   # expect_warning(class =) / expect_error(class =) exigent : la classe doit etre levee
 
 test_that("L3-T7 : mortalite IFN, deux placettes de poids egaux (m_total, SE, intervalle)", {
   skip_si_absent("ifn_mortalite")
@@ -27,7 +28,7 @@ test_that("L3-T7 : N, T et coupes (6) ne sont jamais comptés en mortalité", {
   # le dénominateur (volume vivant) peut grandir selon la convention, le numérateur jamais
   expect_lte(m2$m_total, m1$m_total + 1e-12)
   expect_lte(m2$m_pied, m1$m_pied + 1e-12)
-  if ("n_non_retrouves" %in% names(m2)) expect_equal(m2$n_non_retrouves, 2)   # compté à part
+  expect_equal(m2$n_non_retrouves, 2)   # N et T comptes a part (colonne declaree dans INTERFACE-lot3.md ; coupes exclues)
 })
 
 test_that("L3-T8 : cascade SER -> GRECO -> national selon min_plac, niveau rendu", {

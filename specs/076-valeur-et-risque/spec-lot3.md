@@ -219,7 +219,7 @@ Le contrat passe de **1.0 à 1.1** (additif ; un paquet 1.0 sans sinistres reste
 | `valeur_recuperee_eur` | nombre | non | ≥ 0, HT, déflatée ; vide + `id_flux` : montant HT du flux |
 | `indemnite_assurance_eur` | nombre | non | ≥ 0, HT, déflatée |
 | `id_flux` | texte | non | absent de `flux` : **refus** (règle 1) |
-| `corrige_id` | UUID | non | comme les flux : la correction **suit** l'entrée courante (règle 3) ; orphelin : avertissement |
+| `corrige_id` | texte | non | **même type que `id_sinistre` (D74)** : `id_sinistre` de l'entrée remplacée ; la correction **suit** l'entrée courante (règle 3) ; orphelin : avertissement |
 | `commentaire` | texte | non | libre |
 
 * **Descripteur** : `exhaustif` (booléen) ; `annees_observees` (**obligatoire pour caler**, § 4.7).
@@ -231,14 +231,14 @@ Le contrat passe de **1.0 à 1.1** (additif ; un paquet 1.0 sans sinistres reste
 risque_valeur(ugf, production = NULL, bilan = NULL, sinistres = NULL, mortalite = NULL,
               parametres = NULL, taux_proprietaire = NULL, statut_foret = NULL, date_calcul = NULL)
 temps_rotation_capital(ugf, production = NULL, accroissement_diametre = NULL, prod_ifn = NULL,
-                       mercuriale = NULL, aleas_rotation = NULL, parametres = NULL)
+                       mortalite = NULL, mercuriale = NULL, aleas_rotation = NULL, parametres = NULL)
 ifn_accroissement_diametre(...)   # § 6.1
 ifn_mortalite(...)                # § 6.2
 ```
 
 * `ugf` : sortie de P4 ou résultat de `bilan_valeur_risque()` / `production_valeur()`. **Pas de dépendance à `sommieR`** (L3-T26).
 * Paramètres : `inst/extdata/vr_risque_parametres.yml` (nouveau, **`provisoire: true`**) : `facteur_ell_bas`, `facteur_ell_haut`, `k_freq` (50 ans), `k_sev` (5 événements), `R_ref` (50), `branches_mortes_max`, `min_plac`, `fenetre_ans`, `aleas_rotation`. Aucune valeur de `p4_parametres.yml` dupliquée ; lecture par `p4_parametres()`.
-* Retour de `risque_valeur()` : `ell` (bas / central / haut par aléa), `perte_si_sinistre`, `perte_attendue_annuelle` (trois bornes), `decision` (trois bornes, `decision_incertaine`), `pertes`, `calage` (IFN, sommier, niveau, `k`), `statut`, `indicatif_raisons`. Retour de `temps_rotation_capital()` : § 5.
+* Retour de `risque_valeur()` : `ell` (bas / central / haut par aléa), `perte_si_sinistre`, `perte_attendue_annuelle` (trois bornes), `decision` (trois bornes, `decision_incertaine`), `pertes`, `calage` (IFN, sommier, niveau, `k`), `statut`, `indicatif_raisons`. Retour de `temps_rotation_capital()` : § 5. **D73** : `mortalite` (sortie de `ifn_mortalite()` : `m_fond`, `m_cata` par essence) est un argument de `temps_rotation_capital()` comme de `risque_valeur()` ; `NULL` = mode sans mortalité (pas de `m_fond` retiré, tous les `ℓ` de P4 non calés), statut `indicatif`, raison `ifn_mortalite_absente` (§ 4.4, L3-T18 d).
 * Documentation à la main (`NAMESPACE`, `man/*.Rd`, sans `devtools::document()`).
 
 ## 9. Cas limites
@@ -278,7 +278,7 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 | L3-T12 | **Fichier vide** | `exhaustif = true` → `pertes = 0` ; sans `exhaustif` → `NA` |
 | L3-T13 | **Calage sommier** (D42, D48 ; `k_freq = 50`, `k_sev = 5`) : (i) 1 tempête (`perte_totale = 2 247,83`), `Vc_avant = 3 540 €/ha`, `S = 10`, `annees_observees = 12` ; (ii) 1 incendie `localisee` sur 5 UGF × 12 ans | (i) **systémique : λ non calé** (source régionale, `λ = 0,02`) ; `d_obs = 2 247,83/(3 540 × 10) = 0,063498` ; `Z_d = 1/6` ; `d_cal = 0,063498/6 + (5/6) × 0,25 = 0,218916` ; (ii) `n = 60` UGF-années, `λ_obs = 1/60 = 0,016667` ; `Z_λ = 60/110 = 0,545455` ; `λ_cal = 0,545455 × 0,016667 + 0,454545 × 0,01 = 0,013636` ; **intervalle de Garwood** de `k = 1`, `n = 60` : `[0,000422 ; 0,092861]` ; sans `annees_observees` : pas de calage, `periode_observation_absente` |
 | L3-T14 | **`s_obs`** (3 sinistres : `ΣW = 6 000`, `Σ valeur_saine = 15 000`, indemnités 1 500) | `s_obs = 0,4` ; avec indemnité `0,5` ; `foret_assuree` ; écart avec `part_perdue_tempete` rendu |
-| L3-T15 | **Contrat 1.1** | `volume_recupere > volume_sinistre` → `nemeton_vr_contrat_sinistre_volume` ; `id_flux` absent → refus ; aléa inconnu → avertissement, non calé ; `ug_uuid` absent de `correspondance_ugf.csv` → erreur **`nemeton_vr_contrat_ugf`** ; `ug_uuid` et `corrige_id` de type UUID ; doublon d'`id_sinistre` → `nemeton_vr_contrat_doublon` (réutilisé) ; volume > stock → `nemeton_vr_sinistre_volume_superieur_stock` ; `corrige_id` suit l'entrée courante ; `id_evenement` regroupe 2 exercices en 1 événement ; paquet 1.0 valide |
+| L3-T15 | **Contrat 1.1** | `volume_recupere > volume_sinistre` → `nemeton_vr_contrat_sinistre_volume` ; `id_flux` absent → refus ; aléa inconnu → avertissement, non calé ; `ug_uuid` absent de `correspondance_ugf.csv` → erreur **`nemeton_vr_contrat_ugf`** ; `ug_uuid` de type UUID, `corrige_id` du type de `id_sinistre` (texte, D74) ; doublon d'`id_sinistre` → `nemeton_vr_contrat_doublon` (réutilisé) ; volume > stock → `nemeton_vr_sinistre_volume_superieur_stock` ; `corrige_id` suit l'entrée courante ; `id_evenement` regroupe 2 exercices en 1 événement ; paquet 1.0 valide |
 | L3-T16 | **T_vol** (`V = 46`, `P = 0,8`, `P_bas = 0,6`, `P_haut = 1,0`, `m_fond = 0,0010`) | brut `46/0,8 = 57,5` ; **net de la mortalité de fond `46/(0,8 − 0,0010 × 46) = 46/0,754 = 61,0080 ans`** ; fourchette `[46/(1,0 − 0,046) = 48,2180 ; 46/(0,6 − 0,046) = 83,0325]` ; **net du risque** (L3-A, `Σℓ_a,u = 0,00142545 + 0,0016 = 0,00302545`, `× 46 = 0,139171`) : `T_net_vol = 46/(0,8 − 0,046 − 0,139171) = 74,8175 ans` ; synthétique → `indicatif` |
 | L3-T17 | **T_val de référence** (D30, D43) : **mercuriale injectée, une seule qualité aux prix 70, 90, 100 (classes 40, 45, 50)** | prix par classe = prix de l'unique qualité (moyenne pondérée triviale) → δ de référence **121,36813** ; `T = 3 540/121,36813 = 29,1675 ans` ; deux qualités sans volumes par qualité : `NA`, **`qualite_non_ventilee`** ; avec volumes par qualité : moyenne pondérée ; grille par classe sans qualité : `NA`, `mercuriale_classe_qualite_absente` ; FFB : `NA` ; sans table : `table_accroissement_absente` |
 | L3-T18 | **T_net par mode de δ** (D24, D38, D39, D47) ; L3-A, `m_fond = 0,0010`, `m_cata = 0,0016`, `k = 0,0016/0,011 = 0,145455`, `ℓ` calés avec le R de L3-A : `0,145455 × (0,005 + 0,0048) = 0,00142545` | **(a) référence** : retire `m_fond × Vc = 3,54` + calés `0,00142545 × 3 540 = 5,04609` + incendie `0,0016 × 3 540 = 5,664` = **14,25011** ; `δ_net = 107,11802` ; **`T = 3 540/107,11802 = 33,0477 ans`**. **(b) mesuré avec sinistres, calé** (L3-T11, `δ = 290,8371`, `Vc_moyen = 3 110`) : retire `(0,00142545 + 0,0016) × 3 110 = 9,40916` (pas de `m_fond`) ; `T_brut = 10,6933` ; `δ_net = 281,42794` ; **`T_net = 11,0508 ans`** ; (b') non calé (`Σℓ = 0,0114`) : `3 110/255,3831 = 12,1778`. **(c) mesuré sans sinistres** (L2-T5, `δ = 213,9122`) : central prudent, retire `9,40916` : `δ_net = 204,50304`, **`T = 15,2076 ans`** ; borne favorable (rien retiré) `14,5387` (= `1/taux`) ; raison `pertes_catastrophiques_dans_delta`. **(d) référence sans `m`** (IFN absent) : retire `Σℓ = 40,356` ; `δ_net = 81,01213` ; **`T = 43,6972 ans`**, `indicatif`, `ifn_mortalite_absente`. **(e) mode `p4`** : `T = 1/(p4_rendement_brut − p4_pertes_attendues)` |
@@ -354,6 +354,13 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 | **D56** | DFDE : pas de licence explicite, rien d'embarqué, contrôle seulement (0,23 à 0,27 %/an) ; tempête sur chablis IFN par essence × SER (repli de D27 activé) |
 | **D57** | Assurance : 3 à 4 ‰ (Sylvassur 2013) en contrôle de vraisemblance, jamais λ ; Gardiner 2010 qualitatif, pas de coefficient |
 | **D58** | Contrôle national : couple valeur et période (13,1 Mm³/an, 0,5 %/an, 2013-2021 ; 15,2 Mm³/an, 0,5 %/an, 2014-2022) |
+
+**Mission 239, reprise 1 (2026-12-12, orchestrateur sous la délégation de Pascal)** :
+
+| Décision | Contenu |
+|---|---|
+| **D73** | `temps_rotation_capital()` reçoit `m_fond` par l'argument `mortalite = NULL` (sortie de `ifn_mortalite()`), comme `risque_valeur()` ; `NULL` : mode sans mortalité, `ifn_mortalite_absente` (§ 8) |
+| **D74** | `sinistres.csv` : `corrige_id` est du même type que `id_sinistre` (texte), non un UUID (§ 7, L3-T15) |
 
 Aucun test chiffré de la spec n'est touché (L3-T1 à T21 ne dépendent ni de `m_fond` ni de la source de `m`) ; L3-T23 et L3-T25 renvoient aux colonnes et au contrôle ci-dessus.
 

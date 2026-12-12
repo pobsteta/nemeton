@@ -2,6 +2,7 @@
 # calage par multiplicateur. L3-T1 à T6, T9. Chiffres recalculés par script (m239 : tous confirmés).
 # Rouge attendu : sautés tant que risque_valeur() n'existe pas. Interface : INTERFACE-lot3.md.
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot3.R"), local = TRUE)
+testthat::local_edition(3)   # expect_warning(class =) / expect_error(class =) exigent : la classe doit etre levee
 
 risque <- function(ugf = vr_ugf_l3a(), ..., r = 0.02) {
   suppressWarnings(risque_valeur(ugf, taux_proprietaire = r, ...))

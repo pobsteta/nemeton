@@ -1,13 +1,16 @@
 # Spec 076 lot 3 (mission 239, rôle testeur) : sinistres.csv (contrat 1.1), perte d'un sinistre, poste « pertes »,
 # calage sommier. L3-T10 à T15. Interface : INTERFACE-lot3.md. Rouge attendu : sautés tant que le lecteur 1.1 manque.
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot3.R"), local = TRUE)
+testthat::local_edition(3)   # expect_warning(class =) / expect_error(class =) exigent : la classe doit etre levee
 
 # Bilan du lot 1 sur un paquet 1.1 (U1 400 -> 500 m3, U2 600 -> 700 m3, prix unique 80 EUR/m3).
-bilan_sin <- function(sin, ..., exhaustif = TRUE, annees = 2020:2024, env = parent.frame()) {
+# `visible = TRUE` : les avertissements ne sont pas supprimes (pour les capter et verifier leur classe).
+bilan_sin <- function(sin, ..., exhaustif = TRUE, annees = 2020:2024, env = parent.frame(), visible = FALSE) {
   d <- vr_paquet_11(sinistres = sin, exhaustif = exhaustif, annees_observees = annees, env = env, ...)
-  suppressWarnings(bilan_valeur_risque(vr_inv_plein(VR_T1, c(U1 = 500, U2 = 700)),
-                                       vr_inv_plein(VR_T0), flux = d, prix = vr_prix(80),
-                                       deflateur = vr_deflateur_plat()))
+  f <- function() bilan_valeur_risque(vr_inv_plein(VR_T1, c(U1 = 500, U2 = 700)),
+                                      vr_inv_plein(VR_T0), flux = d, prix = vr_prix(80),
+                                      deflateur = vr_deflateur_plat())
+  if (visible) f() else suppressWarnings(f())
 }
 
 
@@ -103,11 +106,12 @@ test_that("L3-T13 (ii) : incendie localise sur 5 UGF x 12 ans : Z_lambda, lambda
   u <- vr_ugf_l3a(); u <- u[rep(1, 5), ]; u$id_ugf <- paste0("U", 1:5)
   r <- suppressWarnings(risque_valeur(u, sinistres = d, taux_proprietaire = 0.02, bilan = bilan_pour(d)))
   c2 <- r$calage_sommier
-  expect_equal(c2$lambda_obs, 1 / 60, tolerance = 1e-9)
-  expect_equal(c2$Z_lambda, 60 / 110, tolerance = 1e-9)
-  expect_equal(c2$lambda_cal, 0.013636, tolerance = 1e-5)
-  expect_equal(c2$ic_lambda$bas, 0.000422, tolerance = 1e-5)                      # Garwood k = 1, n = 60
-  expect_equal(c2$ic_lambda$haut, 0.092861, tolerance = 1e-5)
+  # Attendus ecrits par leurs formules (spec § 4.7 : k_freq = 50, lambda de la source = 0,01 ; Garwood k = 1, n = 60).
+  expect_equal(c2$lambda_obs, 1 / 60, tolerance = 1e-12)
+  expect_equal(c2$Z_lambda, 60 / 110, tolerance = 1e-12)
+  expect_equal(c2$lambda_cal, 60 / 110 * 1 / 60 + 50 / 110 * 0.01, tolerance = 1e-12)   # 0,013636...
+  expect_equal(c2$ic_lambda$bas, qchisq(.025, 2) / 2 / 60, tolerance = 1e-9)            # 0,000422...
+  expect_equal(c2$ic_lambda$haut, qchisq(.975, 4) / 2 / 60, tolerance = 1e-9)           # 0,092861...
 })
 
 test_that("L3-T13 : sans annees_observees, pas de calage (periode_observation_absente)", {
@@ -158,12 +162,10 @@ test_that("L3-T15 : ug_uuid absent de correspondance_ugf -> nemeton_vr_contrat_u
   s <- vr_sinistre("S1", 50); s$ug_uuid <- "00000000-0000-4000-8000-0000000000aa"
   expect_error(lire_11(s), class = "nemeton_vr_contrat_ugf")
 })
-test_that("L3-T15 : ug_uuid ou corrige_id mal formes (non UUID) -> erreur", {
+test_that("L3-T15 : ug_uuid mal forme (non UUID) -> erreur (corrige_id est un texte comme id_sinistre, D74)", {
   skip_si_absent("risque_valeur", "lire_paquet_flux")
   s <- vr_sinistre("S1", 50); s$ug_uuid <- "pas-un-uuid"
   expect_error(lire_11(s))
-  s2 <- vr_sinistre("S1", 50); s2$corrige_id <- "pas-un-uuid"
-  expect_error(lire_11(s2))
 })
 test_that("L3-T15 : doublon d'id_sinistre -> nemeton_vr_contrat_doublon", {
   skip_si_absent("risque_valeur", "lire_paquet_flux")
@@ -171,8 +173,10 @@ test_that("L3-T15 : doublon d'id_sinistre -> nemeton_vr_contrat_doublon", {
 })
 test_that("L3-T15 : volume > stock de l'UGF -> nemeton_vr_sinistre_volume_superieur_stock", {
   skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
-  expect_warning(bilan_sin(vr_sinistre("S1", 5000, ug = "U1", recupere = 0, valeur = 0, mode_vente = "sur_pied")),
-                 class = "nemeton_vr_sinistre_volume_superieur_stock")
+  # l'avertissement doit etre visible : on capte les classes levees (vr_avertissements, outils-lot2.R)
+  cl <- vr_avertissements(bilan_sin(vr_sinistre("S1", 5000, ug = "U1", recupere = 0, valeur = 0,
+                                                mode_vente = "sur_pied"), visible = TRUE))
+  expect_true("nemeton_vr_sinistre_volume_superieur_stock" %in% cl)
 })
 test_that("L3-T15 : corrige_id suit l'entree courante ; id_evenement regroupe 2 exercices en 1 evenement", {
   skip_si_absent("risque_valeur", "lire_paquet_flux")
@@ -186,8 +190,7 @@ test_that("L3-T15 : corrige_id suit l'entree courante ; id_evenement regroupe 2 
   r <- suppressWarnings(risque_valeur(vr_ugf_l3a(), sinistres = d, taux_proprietaire = 0.02))
   expect_equal(r$calage_sommier$n_evenements, 1)
   # correction : S1' remplace S1 (corrige_id = id de S1) ; seule l'entree courante compte
-  id1 <- "30000000-0000-4000-8000-000000000001"
-  s2 <- rbind(vr_sinistre(id1, 20), vr_sinistre("S9", 35, corrige_id = id1))
+  s2 <- rbind(vr_sinistre("S1", 20), vr_sinistre("S9", 35, corrige_id = "S1"))   # corrige_id = id_sinistre (D74)
   p2 <- lire_11(s2)
   expect_equal(sum(p2$sinistres$volume_sinistre_m3), 35)
 })

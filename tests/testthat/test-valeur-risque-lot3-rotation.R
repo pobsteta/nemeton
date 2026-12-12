@@ -1,6 +1,7 @@
 # Spec 076 lot 3 (mission 239, rôle testeur) : temps de rotation du capital. L3-T16 à T20, T29.
 # Rouge attendu : sautés tant que temps_rotation_capital() n'existe pas. Interface : INTERFACE-lot3.md § 6.
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot3.R"), local = TRUE)
+testthat::local_edition(3)   # expect_warning(class =) / expect_error(class =) exigent : la classe doit etre levee
 
 rot <- function(ugf = vr_ugf_l3a(), ...) suppressWarnings(temps_rotation_capital(ugf, ...))
 central <- function(x) x$central
@@ -53,6 +54,14 @@ test_that("L3-T17 : deux qualites avec volumes -> prix de classe = moyenne ponde
   b <- transform(merc_unique(), qualite = "B", prix_eur_m3 = prix_eur_m3 - 10, volume_m3 = 50)
   r <- rot(ref_l2a(), accroissement_diametre = vr_g(c(`40` = 0.4, `45` = 0.3)), mercuriale = rbind(a, b))
   expect_equal(central(r$val$reference), 29.1675, tolerance = 1e-4)    # moyenne 50/50 = prix de la qualite unique
+})
+
+test_that("L3-T17 : grille FFB seule (sans qualite) -> NA", {
+  skip_si_absent("temps_rotation_capital", "production_valeur")
+  ffb <- transform(vr_prix_l2a(), source = "reference_ffb")      # grille de reference FFB : par classe, sans qualite
+  r <- rot(ref_l2a(), accroissement_diametre = vr_g(c(`40` = 0.4, `45` = 0.3)), mercuriale = ffb)
+  expect_true(is.na(central(r$val$reference)))
+  expect_identical(r$val$reference$raison, "mercuriale_classe_qualite_absente")   # meme raison que « classe sans qualite »
 })
 
 test_that("L3-T17 : sans mercuriale classe x qualite, ou sans table -> NA et raison nommee", {
