@@ -2,6 +2,7 @@
 # L2-T1 à T4, T10, T11, T15 à T19, T28 à T30, T32. Écrits sans lire l'implémentation ;
 # tous les chiffres sont recalculés par script (aucun chiffre de la spec n'est faux, arrondis près).
 # Rouge attendu : sautés tant que production_valeur() n'existe pas. Interface : INTERFACE-lot2.md.
+testthat::local_edition(3)
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot2.R"), local = TRUE)
 
 DELTA_T1 <- 1213.6813          # €/an sur 10 ha, L2-T1
@@ -168,21 +169,6 @@ test_that("L2-T29 : gradient de prix negatif garde, ni NA ni ecretage", {
   expect_equal(p$delta_eur_ha_an, 224.3327 / 10, tolerance = 1e-6)
   expect_true("gradient_prix_negatif" %in% r$indicatif_raisons)
 })
-
-# L2-A en echantillonnage « fidele » : 2 placettes de 5 000 m2, par placette 15 tiges de la classe 40
-# (15 m3) et 6 tiges de la classe 45 (8 m3) -> N = 300 et 120 sur 10 ha.
-vr_t1_echantillon_l2a <- function() {
-  d <- data.frame(id_ugf = "U1", vocation = "production", surface_ugf_ha = 10,
-                  date_inventaire = as.character(VR_T1), mode_inventaire = "echantillon",
-                  essence = "CHSE", stringsAsFactors = FALSE)
-  d <- rbind(cbind(d, classe_diametre_cm = 40, nb_tiges = 15, volume_m3 = 15),
-             cbind(d, classe_diametre_cm = 45, nb_tiges = 6, volume_m3 = 8))
-  d <- d[rep(1:2, each = 2), ]
-  d$id_placette <- rep(c("P1", "P2"), 2)
-  d$surface_placette_m2 <- 5000
-  d$poids <- 5
-  d
-}
 
 test_that("L2-T30 : a la classe (passage) contre a l'arbre (logarithmes), +29,38 %", {
   skip_si_absent("production_valeur")

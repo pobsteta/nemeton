@@ -3,6 +3,7 @@
 # T13 demi-largeur 65 736,32 (la spec arrondit a 65 736,33), bornes [-97,3232 ; 1 216,8635] ;
 # T27 delta 319,8686 et +/-714,4953 : tous confirmes.
 # Rouge attendu : sautes tant que production_valeur() n'existe pas. Interface : INTERFACE-lot2.md.
+testthat::local_edition(3)
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot2.R"), local = TRUE)
 
 # t0 plein : 1 500 tiges de 1 m3 (classe 40) sur U2 (20 ha) ; prix 80 EUR/m3.

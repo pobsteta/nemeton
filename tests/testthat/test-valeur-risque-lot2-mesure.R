@@ -1,6 +1,7 @@
 # Spec 076 lot 2 (mission 234, rôle testeur) : accroissement net (deux inventaires), LMDI,
 # taux, prélèvements, ventes sans lot, effet des cours. L2-T5 à T9, T12, T20, T25, T26, T31.
 # Rouge attendu : sautés tant que production_valeur() n'existe pas. Interface : INTERFACE-lot2.md.
+testthat::local_edition(3)
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot2.R"), local = TRUE)
 
 mesure_t5 <- function(..., env = parent.frame()) {
