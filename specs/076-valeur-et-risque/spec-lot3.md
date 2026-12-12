@@ -1,6 +1,6 @@
 # Spec 076 — Onglet « Valeur & risque », lot 3 : risque
 
-* **Statut** : révision 2 (mission 235, reprise 1, 2026-12-12), après critique du `contradicteur` (3 bloquants, 6 majeurs, 9 mineurs) ; l'orchestrateur a tranché sous la délégation de Pascal : **décisions D22 à D37** (§ 12). **Aucun code.** Les choix de la première rédaction restent marqués **[C-n]** ; les questions encore ouvertes sont au § 13.
+* **Statut** : révision 3 (mission 235, reprise 2, 2026-12-12), après la critique (3 bloquants, 6 majeurs, 9 mineurs) puis la contre-critique du `contradicteur` (2 bloquants, 5 majeurs, 12 mineurs) ; l'orchestrateur a tranché sous la délégation de Pascal : **décisions D22 à D50** (§ 12). **Aucun code.** Les choix de la première rédaction restent marqués **[C-n]** ; les questions encore ouvertes sont au § 13.
 * **Sources** : brief `nemetonplateforme/pilotage/briefs/brief-nemetonplateforme-onglet-economique.md` § 5, § 7 et § 11 bis (**décisions 6 et 7**, citées « décision N ») ; brief `brief-nemeton-rotation-capital-simulation.md`, **parties A et B** et **§ 9 bis** (source : `nemetonplateforme`, `pilotage/briefs/` ; une copie préexiste dans `briefs/brief-entrant-rotation-capital-simulation.md`, **non modifiée par cette PR**) ; lot 1 `spec.md` ; lot 2 `spec-lot2.md` (révision 3) ; `contrat-flux.md` (1.0, révision 7).
 * **Portée** : perte si sinistre, λ et d par aléa (calage IFN puis sinistres du sommier), règle `δ/Vc > r + Σ λ d` en fourchette, poste « pertes » du compte d'actifs, temps de rotation de référence, mesuré et net du risque, tables IFN (accroissement sur le diamètre, arbres sains ; mortalité de fond), `sinistres.csv`.
 * **Hors portée** : tout code ; le **lot 4** (simulation, graphique de la traîne) ; scénarios de crise ; valeur potentielle.
@@ -17,7 +17,7 @@ Lecture du 2026-12-12 sur `origin/main` (`9d4c2358f`).
 |---|---|---|
 | `indicateur_p4_rendement_net()` | `R/indicateur_p4_rendement_net.R:134` | Sort `p4_capital`, `p4_gain_valeur`, `p4_perte_<alea>`, `p4_pertes_attendues`, `p4_taux_exige`, `p4_ecart`, `p4_decision` (`:246-251`) |
 | `.p4_dommages()` | `R/indicateur_p4_rendement_net.R:41-45` | **`d_a = part_perdue_a × (1 − R_a/100)`** par aléa ; `R_a` : `min` des colonnes `_norm` (`.p4_score_alea`, `:7-39`) |
-| `p4_ruine_foret()` | `R/p4_foret.R:82-108` | Perte de sinistre par aléa, `w × dom[[a]]` (`:108`), portée `systemique` somme / `localisee` max ; **λ = `p_max`** (`probabilite_horizon`, `:110`) |
+| `p4_ruine_foret()` | `R/p4_foret.R:82-108` | Perte de sinistre par aléa, `w × dom[[a]]` (`:97`), portée `systemique` somme / `localisee` max ; **λ = `p_max`** (`probabilite_horizon`, `:108` ; `pmax_a` de P4, `R/indicateur_p4_rendement_net.R:224`) |
 | `p4_parametres.yml` | `inst/extdata/p4_parametres.yml:4-13` | `p_max`, `part_perdue`, `portee` par aléa ; **`provisoire: true`** ; `seuil_decision` ; `taux_exige` par vocation |
 | `p4_synthese_foret()` | `R/p4_foret.R:24` | Capital total, pertes attendues à l'échelle forêt |
 | IFN : production | `R/ifn_production.R:5-26` (**`IR5` en mètres**, `C13` sur écorce, `rg = 1 − (C_passé/C13)²` imputé en cascade, piège `C_passé` `:21-26`, prélèvement par revisite `VEGET5` `:14-17`), `ifn_production_ser()` `:252`, `ifn_production_reference()` `:315` | Production par SER ; **pas** d'accroissement par essence et classe |
@@ -37,7 +37,7 @@ Notations : `Vc` capital (€/ha) ; `δ` du lot 2 (€/ha/an) ; `r` taux du lot 
 ### 4.1 Probabilité λ, dommage d, perte si sinistre (D22)
 
 ```
-λ_a   = p_max_a                                  probabilité annuelle de sinistre de l'aléa a (comme p4_ruine_foret(), R/p4_foret.R:110)
+λ_a   = p_max_a                                  probabilité annuelle de sinistre de l'aléa a (comme p4_ruine_foret(), R/p4_foret.R:108)
 d_a   = part_perdue_a × (1 − R_a/100)            part du capital emportée par un sinistre (.p4_dommages(), R/indicateur_p4_rendement_net.R:41-45)
 ℓ_a   = λ_a × d_a                                perte annuelle attendue, en part du capital
 perte_si_sinistre_a       = Vc × d_a             €/ha : ce qu'un sinistre de l'aléa a emporte
@@ -52,39 +52,43 @@ perte_attendue_annuelle   = Σ_a ℓ_a × Vc         €/ha/an
 ### 4.2 Règle de décision en fourchette
 
 ```
-écart(ℓ) = δ/Vc − r − Σ_a ℓ_a
+écart(ℓ) = (δ − pertes_retirées(ℓ)) / Vc − r          pertes_retirées : tableau § 4.4, selon le mode de δ
 ```
 
-* Pour chacune des trois bornes de ℓ : `capitaliser` si `écart > seuil_decision`, `equilibre` si `|écart| ≤ seuil_decision`, sinon l'action `si_ecart_negatif` de la vocation (mêmes règles que `p4_decision`, `R/indicateur_p4_rendement_net.R:250`).
+* Pour chacune des trois bornes de ℓ : `capitaliser` si `écart > seuil_decision`, `equilibre` si `|écart| ≤ seuil_decision`, sinon l'action `si_ecart_negatif` de la vocation (mêmes règles que `p4_decision`, `R/indicateur_p4_rendement_net.R:218-220` et `:251`).
 * `decision_incertaine = TRUE` si les trois décisions ne sont pas identiques ; décision affichée = celle du **central** avec la mention « change dans la fourchette », jamais la plus favorable.
-* **`δ` selon son mode** : voir § 4.4 (aucune double pénalisation). `δ` `NA` → décision `NA` (`delta_absent`).
+* **`δ` selon son mode** (D41) : `pertes_retirées` est lu au tableau du § 4.4 (mode `p4` : `Σ ℓ_a Vc`, donc `écart = δ/Vc − Σ ℓ_a − r`) ; le **mode de δ est rendu** avec la décision. `δ` `NA` → décision `NA` (`delta_absent`).
 * Sans `taux_proprietaire`, `r = taux_exige` de la vocation et la décision redonne `p4_decision` (test L3-T6).
 
 ### 4.3 Calage de ℓ sur l'IFN (D25, D26, D27)
 
-L'IFN donne un **taux annuel de perte en volume** `m`, c'est-à-dire déjà un produit `λ × d` : on compare des produits.
+L'IFN donne un **taux annuel de perte en volume** `m`, produit `λ × d` ; on compare des produits. **D39 : `m = m_fond + m_cata`.**
 
 ```
-m(e,SER) = Σ W · V_mort(fenêtre) / fenêtre / Σ W · V_vivant        /an, en volume ; m_pied + m_chablis
+m(e,SER) = Σ W · V_mort(fenêtre) / fenêtre / Σ W · V_vivant        /an, volume ; m_fond + m_cata
+m_cata   = part de m due aux événements (tempête, sécheresse aiguë, scolytes) ; m_fond = le reste (ligne de base)
 ```
 
-* **Calage par multiplicateur (D25).** Pour chaque SER et essence, un multiplicateur `k` de `p_max` des aléas calés (`tempete`, `secheresse_sanitaire`) tel que la **moyenne de ℓ pondérée par le capital** rejoigne `m` : `Σ w_u k (ℓ_tempete,u + ℓ_secheresse,u) / Σ w_u = m`, `w_u` = capital de l'UGF `u`. `k` peut être inférieur ou supérieur à 1 ; **il n'y a plus de plancher** (l'ancienne règle « l'IFN relève P4 » est retirée, Q1 retirée). `incendie` et `abroutissement` ne sont **pas** calés par l'IFN.
-* **Fourchette après calage** : l'intervalle de confiance de `m` (estimateur de rapport, § 6.2) transporté sur ℓ par le même multiplicateur : `k_bas = ic_bas(m)/m × k`, etc. **C'est l'unique fourchette après calage.**
-* **Volume contre valeur** : `m` est en volume, ℓ en part du capital (valeur) ; `part_perdue_volume` n'existe pas (§ 4.7), l'égalité est donc **approchée** ; dit dans le statut [C-2].
+* **`m_fond` va aux `pertes_naturelles` et n'est jamais compté dans les aléas** ; les aléas ne sont calés que sur **`m_cata`** (tempête : DFDE ou chablis IFN ; sécheresse : mortalité au-dessus d'une **ligne de base que l'`acquereur` définit et source**). Tant que la séparation `m_fond` / `m_cata` n'est pas sourcée, pas de calage (`ifn_mortalite_absente` ou `ligne_de_base_absente`).
+* **Calage par multiplicateur (D25, D38).** Un multiplicateur `k` de `p_max` des aléas calés (`tempete`, `secheresse_sanitaire`) **par SER et essence**, calé sur une **vulnérabilité de référence de la SER**, pas sur la forêt :
+  `k = m_cata / Σ_{a calés} p_max_a × part_perdue_a × (1 − R_ref/100)`, avec `R_ref` = moyenne des scores R de la SER si la donnée existe, **sinon `R_ref = 50`, provisoire** [C-13]. Le **R propre de chaque UGF module ensuite le niveau** : `ℓ_a,u = k × p_max_a × part_perdue_a × (1 − R_a,u/100)` (décision 6 de Pascal : la formule de P4 pèse sur le niveau). `k` peut être inférieur ou supérieur à 1 ; **pas de plancher** (Q1 retirée).
+* **Fourchette après calage** : l'intervalle de confiance de `m_cata` (rapport, § 6.2) transporté par `k` (`k_bas = ic_bas/m_cata × k`, etc.). **C'est l'unique fourchette après calage.**
+* **Volume contre valeur** : `m` est en volume, ℓ en part du capital (valeur) ; `part_perdue_volume` n'existe pas (§ 4.8), l'égalité est donc **approchée** ; dit dans le statut [C-2].
 * **Tempête (D27)** : la série de référence est celle de la **base DFDE** (Patacca et al. 2023, *Glob Change Biol* 29:1359) pour la France, rapportée au stock IGN, **sous réserve de la licence des données** (vérifiée par l'`acquereur`) ; à défaut, repli sur les chablis IFN avec la **fenêtre affichée**. Les chablis IFN restent un **contrôle**. Les primes d'assurance servent de contrôle de vraisemblance de la **borne haute** du produit `ℓ_tempete + ℓ_incendie` (jamais d'entrée de calcul).
 * **Biais dits dans le statut** : seuls les arbres morts encore sur pied sont comptés (un dépérissant récolté avant le passage n'y est pas) → `m` sous-estimé, surtout pour l'épicéa (`mortalite_sous_estimee_pied`) ; la fenêtre peut s'arrêter avant la crise des scolytes ; tous les arbres, pas une gestion suivie.
 * **Cascade** (comme `.ifn_cascade()`, `R/ifn_tables.R:54`) : SER → GRECO → national si moins de `min_plac` placettes (30) ; niveau rendu. **Repli feuillus / résineux** (essence absente) : règle **nouvelle**, dite comme telle, niveau `groupe` rendu ; sinon `NA` (`calage_absent`), jamais zéro (D34).
 * **UGF mélangée (D34)** : un `k` par essence ; la valeur de l'UGF est la moyenne des `k` **pondérée par la part de capital de chaque essence** dans l'UGF.
 
-### 4.4 Quelle perte retirer de δ selon son mode (D24)
+### 4.4 Quelle perte retirer de δ selon son mode (D24, D41, D47)
 
 Les pertes de fond ne sont pas toutes dans δ de la même façon : **un tableau par mode**, aucune double pénalisation.
 
 | Mode de δ | Pertes déjà dans δ | À retirer pour le net du risque | Raison rendue |
 |---|---|---|---|
-| **référence** (un inventaire + table sur arbres sains) | aucune (arbres sains, hors mortalité et sinistres) | `m × Vc` (mortalité de fond) **+** `Σ ℓ_a × Vc` des aléas **non calés** sur la mortalité (`incendie`, et `abroutissement` si inclus) | `delta_reference_brut` |
-| **mesuré, avec `sinistres.csv`** | mortalité de fond (accroissement net) ; sinistres constatés **réintégrés** (§ 4.5) | seulement les **pertes catastrophiques attendues** : `Σ ℓ_a × Vc` des aléas catastrophiques | — |
-| **mesuré, sans `sinistres.csv`** | mortalité de fond **et** pertes catastrophiques (dans la croissance résiduelle) | central : rien de plus ; haut : retirer en plus les pertes attendues (borne de double compte) | `pertes_catastrophiques_dans_delta` ; la fourchette le dit |
+| **référence** (un inventaire + table sur arbres sains) | aucune (arbres sains, hors mortalité et sinistres) | `(m_fond + m_cata) × Vc` **+** `Σ ℓ_a × Vc` des aléas **non calés** (`incendie`, et `abroutissement` si inclus). **Sans `m` (IFN absent)** : tous les `ℓ` de P4 non calés, statut `indicatif`, raison `ifn_mortalite_absente` | `delta_reference_brut` |
+| **mesuré, avec `sinistres.csv`** | mortalité de fond (accroissement net) ; sinistres constatés **réintégrés** (§ 4.5) | seulement les **pertes catastrophiques attendues** `Σ ℓ_a × Vc` (aléas calés sur `m_cata`, plus les non calés) | — |
+| **mesuré, sans `sinistres.csv`** | mortalité de fond **et** pertes catastrophiques (dans la croissance résiduelle) | **central prudent (D47, § 4.2)** : retirer les pertes catastrophiques attendues calées sur `m_cata` ; **borne favorable** : rien retiré | `pertes_catastrophiques_dans_delta` ; la fourchette le dit |
+| **`p4`** (`δ = p4_gain_valeur`, sans IFN ni sinistres) | aucune | `Σ ℓ_a × Vc` de tous les aléas de P4, non calés | `lambda_provisoire` |
 
 * En **volume**, `T_vol` retire la mortalité : l'IGN rend production, mortalité et prélèvements comme trois flux ; `P_net = P − m × V` (§ 5.1).
 * Chaque cas a un test chiffré (L3-T18).
@@ -96,9 +100,11 @@ Les pertes de fond ne sont pas toutes dans δ de la même façon : **un tableau 
 | Poste | Définition | Source |
 |---|---|---|
 | `pertes_catastrophiques` | sinistres au drapeau **`exceptionnel = oui`** | `sinistres.csv` (observé) |
-| `pertes_naturelles` | mortalité de fond : sinistres `exceptionnel = non` observés, sinon **estimation** `m × V_moyen × D` (m³) et `m × Vc_moyen × D` (€) | IFN (estimé, **pour mémoire**, `indicatif`) |
+| `pertes_naturelles` | mortalité de fond : sinistres `exceptionnel = non` observés, sinon **estimation** `m_fond × V_moyen × D × S` (m³) et `m_fond × Vc_moyen × D × S` (€) | IFN (estimé, **pour mémoire**, `indicatif`) |
 
-* **Identité** : `croissance = clôture − ouverture + prélèvements + pertes_catastrophiques` ; `croissance_brute = croissance + pertes_naturelles` (affichage « avant mortalité de fond »).
+* **Identité** : `croissance = clôture − ouverture + prélèvements + pertes_catastrophiques` ; `croissance_brute = croissance + pertes_naturelles` (affichage « avant mortalité de fond »). **Unités** : les montants par hectare (€/ha, m³/ha) se multiplient par `S` pour passer au compte de l'UGF (€, m³) ; les postes du compte sont en € et m³ **totaux**, rendus aussi par hectare.
+* **Écart avec le SEEA (D46)** : le SEEA tient la croissance brute et les pertes naturelles en **lignes distinctes** du compte ; l'identité retenue ici garde la croissance **nette** de la mortalité de fond (comme le lot 2, D6) et ne rend la mortalité de fond qu'en ligne « pour mémoire » ; l'écart est voulu (le sommier n'observe pas la mortalité de fond).
+* **`exceptionnel` (D46)** : déclaré par le gestionnaire dans le sommier ; **par défaut `oui`** pour `tempete`, `incendie` et crise de scolytes, **`non`** pour les autres.
 * **Effet sur le lot 2** : δ mesuré = δ du lot 2 + `pertes_catastrophiques / (S × D)`. **Amendement du lot 2** : `production_valeur()` lit `pertes_catastrophiques` quand elles existent ; sinon inchangé.
 * **Pas de double compte** [C-4, corrigé] : en **volume**, `pertes_naturelles_vol = max(0, estimées_m³ − volume_sinistré_m³ des sinistres de même cause)` ; en **valeur**, `max(0, estimées_€ − perte_stock_€ des mêmes sinistres)`. Deux calculs séparés, jamais de m³ soustraits à des euros.
 * Fichier absent, ou non `exhaustif` : `pertes_catastrophiques = NA`, jamais `0`.
@@ -123,15 +129,15 @@ perte_totale_i   = perte_stock_i + decote_i
 * **Assurance (D29)** : `indemnite_assurance_eur` facultative (HT, déflatée) ; statut `foret_assuree` quand renseignée ; les deux `s` sont rendus.
 * `V_rec,i` absent : 0, `volume_recupere_absent` ; `Pu_e` absent : `NA` + `nemeton_vr_sinistre_prix_absent` ; **`V_i` > stock de l'UGF** : `nemeton_vr_sinistre_volume_superieur_stock` (D35).
 
-### 4.7 Calage sur les sinistres (décisions 6 et 7 ; D23)
+### 4.7 Calage sur les sinistres (décisions 6 et 7 ; D23, D42, D48)
 
 * **Événement** : les sinistres d'un même `id_evenement` (une crise sur plusieurs exercices) sont regroupés.
-* **Sévérité observée** par événement : `d_obs = perte_totale / (Vc_UGF × S_UGF)` (part du capital de l'UGF).
-* **Fréquence observée** : `λ_obs` par aléa ; pour un aléa `systemique`, par **année** ; pour un aléa `localisee`, par **UGF-année** (nombre d'UGF-années touchées / nombre d'UGF-années observées).
-* **Période d'observation** : tirée **du descripteur seulement** (`annees_observees`, **obligatoire pour caler** ; sinon pas de calage, raison `periode_observation_absente`) ; jamais déduite des dates des sinistres.
-* **Crédibilité de Bühlmann** à la place des seuils tout-ou-rien : `Z = n/(n + k_cred)` ; `λ_cal = Z λ_obs + (1 − Z) λ_P4` ; `d_cal = Z' d_obs + (1 − Z') d_P4` avec `Z' = n_ev/(n_ev + k_cred)`. **`k_cred = 10`, provisoire, réglable, sans source chiffrée** (Bühlmann 1967, citée, non relue) [C-5 révisé].
-* **Décision 7** : `part_perdue` reste par aléa (provisoire) ; affinée par essence seulement sur source écrite (aucune trouvée ; Gardiner et al. 2010 à lire par l'`acquereur`) ; l'écart avec P4 est rendu.
-* **Intervalle de la fréquence** : Wilson (1927) sur `k/n` à 95 % ; recommandé par Brown, Cai et DasGupta (2001, *Stat Sci* 16:101) ; Routledge (1980) cité par le contradicteur, **non vérifié**. **Hypothèse dite dans le statut** : tirage aléatoire simple des placettes (la variance de l'estimateur de rapport § 6.2 le suppose) et indépendance des années.
+* **Sévérité observée** par événement : `d_obs = perte_totale / (Vc_avant × S)`, **`Vc_avant` = capital avant l'événement** ; **échelle de la forêt pour un aléa `systemique`**, de l'UGF pour un aléa `localisee`.
+* **Fréquence** : pour un aléa **`systemique`, pas de calage de λ sur la forêt** (un seul réalisé par événement, série trop courte) : **λ vient de la source régionale** (DFDE ou IFN, § 4.3) ; **seul `d` est calé** sur le sommier. Pour un aléa `localisee` : `λ_obs` par **UGF-année** (UGF-années touchées / UGF-années observées).
+* **Période d'observation** : tirée **du descripteur seulement** (`annees_observees`, **obligatoire pour caler**, sinon `periode_observation_absente`).
+* **Crédibilité de Bühlmann, deux constantes (D42)** : `Z_λ = n/(n + k_freq)` (`n` en **années**, ou UGF-années) et `Z_d = n_ev/(n_ev + k_sev)` (`n_ev` en **événements**) ; `λ_cal = Z_λ λ_obs + (1 − Z_λ) λ_P4` ; `d_cal = Z_d d_obs + (1 − Z_d) d_P4`. **`k_freq = 50` ans et `k_sev = 5` événements : provisoires, réglables, sans valeur sourcée** (choix de l'orchestrateur, à revoir) ; Bühlmann (1967) cité, non relu.
+* **Décision 7** : `part_perdue` reste par aléa (provisoire) ; affinée par essence seulement sur source écrite (aucune ; Gardiner et al. 2010 à lire) ; l'écart avec P4 est rendu.
+* **Intervalle de la fréquence** (taux de Poisson, `k` événements pour une exposition `n`) : **Garwood (1936), exact** : `[χ²(2,k)/2 ; χ²(97,5 %, 2(k+1))/2] / n`. **Wilson (1927)** reste pour une **proportion** (Brown, Cai et DasGupta 2001, *Stat Sci* 16:101) ; Routledge (1980) non vérifié. **Hypothèse dite dans le statut** : tirage aléatoire simple des placettes (variance § 6.2) et années indépendantes.
 
 ### 4.8 Volume et valeur séparés
 
@@ -155,10 +161,10 @@ T_vol_net  = V / (P − m × V)          mortalité retirée (D24) ; P : product
 * `P` : `ifn_production_domaines()` pour l'UGF, à défaut `ifn_production_reference()` ; incertitude propagée : `T_bas = V/P_haut`, `T_haut = V/P_bas`. Champ `nature` lu : synthétique → `indicatif` (`production_synthetique`).
 * Libellé « de référence » ; remplacé par « mesuré » avec deux inventaires, l'**écart** rendu.
 
-### 5.2 En valeur (partie A, D30)
+### 5.2 En valeur (partie A, D30, D43)
 
-* **De référence** (décision 4 de Pascal du 2026-12-12 **respectée à la lettre**) : `T_val_ref = Vc_t1 / δ_ref`, calculé **seulement** avec : une table d'accroissement sur arbres sains **ET** une mercuriale **par classe ET qualité**. Sinon `NA`, raison nommée : `table_accroissement_absente` ou `mercuriale_classe_qualite_absente`. **Une grille FFB seule (un prix par essence), ou une grille par classe sans qualité, ne suffit pas.** La colonne `qualite` reste ignorée du lot 2 tant que la licence de `PUafi` est bloquante : le temps de rotation de référence en valeur est donc **`NA` en production tant qu'aucune mercuriale par qualité n'est embarquée** (testé avec une mercuriale injectée).
-* **Mesuré** : `T_val_mes = Vc_moyen / δ_mes` rendu **dès que δ du lot 2 existe, quel que soit son mode** (il ne dépend pas de la table), avec le statut du lot 2.
+* **De référence** (décision 4 de Pascal du 2026-12-12 **respectée à la lettre**) : `T_val_ref = Vc_t1 / δ_ref`, calculé **seulement** avec une table d'accroissement sur arbres sains **ET** une mercuriale **par classe ET qualité**. **Amendement du lot 2 (D43)** : le prix par classe est la **moyenne des prix par qualité pondérée par les volumes par qualité** quand ils sont connus (inventaire ou lots du sommier) ; sinon raison **`qualite_non_ventilee`** et `NA` pour `T_val_ref`. Sans table : `table_accroissement_absente` ; sans mercuriale : `mercuriale_classe_qualite_absente`. Une grille FFB seule ou une grille par classe sans qualité ne suffit pas. La colonne `qualite` reste ignorée du lot 2 tant que la licence de `PUafi` est bloquante : `T_val_ref` est donc `NA` en production tant qu'aucune mercuriale par qualité n'est embarquée (testé avec une mercuriale injectée).
+* **Mesuré** : `T_val_mes = Vc_moyen / δ_mes`, **seulement avec un δ mesuré (deux inventaires)** ; avec un seul inventaire : `NA`, raison `second_inventaire_absent`. Statut du lot 2 repris.
 
 ### 5.3 Net du risque (partie B)
 
@@ -178,7 +184,7 @@ T_net = Vc / (δ − pertes_retirées)          pertes_retirées : tableau § 4.
 * **Fonction** : `ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL, sains = TRUE, min_plac = 30)`.
 * **Source** : `ARBRE` : `IR5`, `C13`, `ESPAR`, `W`, `IDP` (`R/ifn_production.R:84`). **Imputation reprise de `R/ifn_production.R:93-106`**, pas réécrite : `C_passé = C13 × sqrt(1 − rg)` recalculé ; `IR5` équivalent `(C13 − C_passé)/(2π)`.
 * **Calcul** : par arbre, `D = C13/π`, `Δd = 2 × IR5 / 5` (m/an ; `× 100` cm/an, soit `40 × IR5` avec `IR5` en m). **Classe (D32) : au début de l'intervalle**, `D_passé = C_passé/π = D − 200 × IR5` (cm), borne inférieure `5 × floor(D_passé/5)` : l'accroissement sert à projeter la tige vers la classe suivante. Moyenne pondérée par `W` par essence × classe × SER, avec `n_arbres` et `n_placettes`, cascade SER → GRECO → national.
-* **Conventions (D9 du lot 2)** : `convention_classe = borne_inf` ; `grandeur = diametre` ; **`ecorce = sur_ecorce` (D33, Q5 tranchée)** : même convention que `C13` (sur écorce) à laquelle `IR5` est déjà appliqué (`R/ifn_production.R:94`, `C_passé = C13 − 2π IR5`), citée dans la table ; **pas de statut `indicatif` pour cette seule raison** ; `source` = « IFN, campagne <année>, arbres sains, IR5 imputé ». Sortie **exactement** au format `accroissement_diametre` du lot 2.
+* **Conventions (D9 du lot 2)** : `convention_classe = borne_inf` ; `grandeur = diametre` ; **`ecorce = sur_ecorce` (D33, Q5 tranchée)** : **c'est la convention du code** (`R/ifn_production.R:94`, `C_passé = C13 − 2π IR5`, `C13` sur écorce) ; **le fait physique (IR5 sur ou sous écorce) est à vérifier par l'`acquereur` dans la documentation IGN** (D49) ; **pas de statut `indicatif` pour cette seule raison** ; `source` = « IFN, campagne <année>, arbres sains, IR5 imputé ». Sortie **exactement** au format `accroissement_diametre` du lot 2.
 * **Filtre « arbres sains »** (Pascal, 2026-12-12) : vivants, sans accident, moins de 25 % de branches mortes, en pleine lumière — définition de PPtools `IFNacctD()` **citée, aucun code repris** (PPtools GPL-2, `nemeton` GPL-3). Seuil réglable. **Les colonnes de l'export IGN ne sont pas lues dans ce dépôt** : mission `acquereur` avant le code ; colonne absente : **erreur `nemeton_ifn_filtre_sain_indisponible`** [C-9].
 * **Conséquences dites** : borne **haute** de croissance ; non comparable à `ifn_production_ser()` (tous arbres), l'écart se mesure (L3-T25) ; recrutement (< 7,5 cm) absent.
 
@@ -188,7 +194,7 @@ T_net = Vc / (δ − pertes_retirées)          pertes_retirées : tableau § 4.
 * **Source : à trancher par l'`acquereur` avant le code.** On n'affirme **pas** que la table soit `BOIS_MORT` : la mortalité peut se lire par la **revisite** (modalités de `VEGET` / `VEGET5`, comme les prélèvements, `R/ifn_production.R:14-17`) ou dans une autre table de l'export ; la mission fixe la table, les colonnes et les codes. Colonne absente : `nemeton_ifn_mortalite_colonne`.
 * **Sortie** : par essence × SER (cascade) : `m_pied`, `m_chablis`, `m_total` (`/an`, volume), `se`, `ic_bas`, `ic_haut`, `n_placettes`, `niveau`, `campagne`, `fenetre_ans`, `source`. **La période est un paramètre affiché.**
 * **Variance** : estimateur de rapport sur les placettes, `Var(R̂) = Σ (y_i − R̂ x_i)² / (n (n − 1) x̄²)` ; `R̂ ± t(n−1) SE`, borné à 0 ; suppose un **tirage aléatoire simple** (dit dans le statut).
-* **Contrôle national (écrit dans L3-T25, pas dans le code)** : **0,5 %/an** (2013-2021, communiqué de l'IGN du 12/10/2023). L'ordre de grandeur du brief (0,31 %/an, 2008-2019, copie DataForet) ne sert à rien d'autre qu'à situer l'échelle.
+* **Contrôle national (écrit dans L3-T25, pas dans le code)** : **0,5 %/an** (2013-2021, communiqué de l'IGN du 12/10/2023), **à comparer au Mémento IGN de la même période que les campagnes utilisées** (édition 2024 : 15,2 Mm³/an sur 2014-2022) (D49). L'ordre de grandeur du brief (0,31 %/an, 2008-2019, copie DataForet) ne sert à rien d'autre qu'à situer l'échelle.
 
 ## 7. `sinistres.csv` et amendement du contrat des flux (D29, D31, D35)
 
@@ -258,32 +264,32 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 | L3-T1 | **λ, d, ℓ par aléa** (L3-A) | λ = `p_max` : 0,02 / 0,03 / 0,01 / 0,02 ; `d = part_perdue × (1 − R/100)` : tempête `0,5 × 0,5 = 0,25`, sécheresse `0,4 × 0,4 = 0,16`, incendie `0,8 × 0,2 = 0,16`, abroutissement `0,1 × 0 = 0` ; `ℓ = λ d` : **0,0050 ; 0,0048 ; 0,0016 ; 0** |
 | L3-T2 | **Perte attendue annuelle** | `Σ ℓ = 0,0114` ; `× 3 540 = 40,356 €/ha/an` ; **égal à `p4_pertes_attendues × Vc`** à 1e-9 (réutilisation de `.p4_dommages()`) |
 | L3-T3 | **Perte si sinistre** `Vc × d` | tempête **885 €/ha**, sécheresse **566,4**, incendie **566,4**, abroutissement **0** ; × 10 ha pour la forêt (8 850 ; 5 664 ; 5 664 ; 0) |
-| L3-T4 | **Décision en fourchette** : `δ = 300`, `Vc = 10 000` (`δ/Vc = 0,03`), `r = 0,02`, vocation `production` (`recolter`, seuil 0,005) | central : `0,03 − 0,02 − 0,0114 = −0,0014` → `equilibre` ; bas (`Σℓ = 0,0057`) : `+0,0043` → `equilibre` ; haut (`0,0228`) : `−0,0128` → **`recolter`** ; `decision_incertaine = TRUE`, affichée `equilibre` avec la mention |
+| L3-T4 | **Décision en fourchette**, **δ de mode `p4`** : `δ = 300` (`p4_gain_valeur`), `Vc = 10 000` (`δ/Vc = 0,03`), `r = 0,02`, vocation `production` (`recolter`, seuil 0,005) | `écart = (δ − Σℓ Vc)/Vc − r` : central `0,03 − 0,0114 − 0,02 = −0,0014` → `equilibre` ; bas (`Σℓ = 0,0057`) : `+0,0043` → `equilibre` ; haut (`0,0228`) : `−0,0128` → **`recolter`** ; `decision_incertaine = TRUE`, affichée `equilibre` avec la mention ; mode de δ rendu |
 | L3-T5 | Décision stable | `δ = 500` : `capitaliser` aux trois bornes, `decision_incertaine = FALSE` |
-| L3-T6 | **Sans `taux_proprietaire`** | `r = taux_exige` ; décision = `p4_decision` sur le même jeu |
+| L3-T6 | **Sans `taux_proprietaire`** (mode de δ `p4`) | `r = taux_exige` ; décision = `p4_decision` sur le même jeu ; mode de δ rendu |
 | L3-T7 | **Mortalité IFN** (deux placettes de poids égaux ; A : `V_vivant = 200`, mort sur pied ≤ 5 ans `2`, chablis 0 ; B : `300`, `1,5`, chablis `3`) ; `min_plac = 2` | `m_pied = 3,5/5/500 = 0,0014` ; `m_chablis = 3/5/500 = 0,0012` ; **`m_total = 0,0026`** ; **l'erreur type porte sur `m_total`** : `y` annualisés `0,4` et `0,9`, `Σ(y − R̂x)² = 0,0288`, `SE² = 0,0288/(2 × 1 × 250²) = 2,304e-7`, **`SE = 4,8e-4`** ; `t(1) = 12,7062` ; **intervalle `[0 ; 0,008699]`** (borne basse écrêtée à 0) ; niveau `ser` |
 | L3-T8 | **Cascade et UGF mélangée** | `min_plac = 30` avec 2 placettes → `greco` puis `national`, niveau rendu ; essence absente → groupe (règle nouvelle, niveau `groupe`) puis `NA` ; UGF 60 % / 40 % de capital, `k` 1,5 et 1,0 → `k_UGF = 0,6 × 1,5 + 0,4 × 1,0 = 1,3` |
-| L3-T9 | **Calage par multiplicateur** (L3-A, une UGF ; calés : tempête + sécheresse, `Σℓ = 0,0098`) ; `m_total` injecté `0,0147` | `k = 0,0147/0,0098 = 1,5` ; `ℓ_tempete = 0,0075`, `ℓ_secheresse = 0,0072` ; incendie inchangé `0,0016` ; `Σℓ = 0,0163` ; avec `m = 0,0098` : `k = 1` ; avec `m = 0,0049` : `k = 0,5` (**pas de plancher**) ; **aucun terme IFN ajouté** |
+| L3-T9 | **Calage par multiplicateur sur la SER** (D38, D39) : `R_ref = 50` (provisoire, pas de moyenne de SER) ; aléas calés tempête + sécheresse ; `Σ p_max × part_perdue × (1 − R_ref/100) = 0,02 × 0,5 × 0,5 + 0,03 × 0,4 × 0,5 = 0,005 + 0,006 = 0,011` ; `m_fond = 0,0010` à part | `m_cata = 0,0165` → **`k = 1,5`** ; **R propre de L3-A** (R2 = 50, R3 = 60) : `ℓ_tempete = 1,5 × 0,005 = 0,0075`, `ℓ_secheresse = 1,5 × 0,0048 = 0,0072` ; incendie inchangé `0,0016` ; `Σℓ = 0,0163` ; une UGF de R plus bas a un ℓ plus haut (le niveau suit son R) ; `m_cata = 0,011` → `k = 1` ; `m_cata = 0,0055` → `k = 0,5` (pas de plancher) ; **`m_fond` n'apparaît dans aucun ℓ** (il va aux `pertes_naturelles`) ; sans `R_ref` de SER : `R_ref = 50`, raison `r_ref_provisoire` |
 | L3-T10 | **Sinistre** (`Pu = 80 €/m³` prix unique, `CHSE`) : `V = 50 m³`, `V_rec = 30`, `W = 1 600 €`, `mode_vente = sur_pied` | `valeur_saine = 4 000` ; `s = 0,4` ; `perte_totale = 2 400` ; `perte_stock = 1 600` ; `decote = 30 × 80 − 1 600 = 800` ; `1 600 + 800 = 2 400` ; avec `indemnite_assurance_eur = 1 000` : `s^assure = 0,65` |
-| L3-T11 | **Poste « pertes » et δ** (L2-T5 + sinistre `V = 50`, `V_rec = 30`, `W = 1 600`, grille L2-A : `Pu = 76,9565`) | `valeur_saine = 3 847,83` ; `s = 0,4158` ; `perte_stock = 20 × 76,9565 = 1 539,13` ; `decote = 2 308,70 − 1 600 = 708,70` ; les **30 m³ récupérés passent par les prélèvements** : `2 100 + 2 308,70 = 4 408,70` ; `croissance = 35 400 − 26 800 + 4 408,70 + 1 539,13 = 14 547,83` ; **δ = 14 547,83/(10 × 5,002053) = 290,8371 €/ha/an** ; identité `26 800 + 14 547,83 − 4 408,70 − 1 539,13 = 35 400` ; sans fichier : `pertes = NA`, δ du lot 2 inchangé (213,9122). **Écart avec la valeur 245,8990 donnée par l'orchestrateur** : celle-ci vaut `12 300/(10 × 5,002053)` (perte de stock à 80 €/m³, sans les 30 m³ en prélèvements) ; elle n'est pas cohérente avec le prix de grille 76,9565 ni avec le passage des 30 m³ par les prélèvements, d'où la valeur recalculée ici (à confirmer) |
+| L3-T11 | **Poste « pertes » et δ** (L2-T5 + sinistre `V = 50`, `V_rec = 30`, `W = 1 600`, grille L2-A : `Pu = 76,9565`) ; **jeu d'essai : le second lot de 30 m³ récupéré est sans classe, au prix moyen, rattaché par l'`id_flux` de la vente de 1 600 €** | `valeur_saine = 3 847,83` ; `s = 0,4158` ; `perte_stock = 20 × 76,9565 = 1 539,13` ; `decote = 2 308,70 − 1 600 = 708,70` ; les 30 m³ récupérés passent par les prélèvements : `2 100 + 2 308,70 = 4 408,70` ; `croissance = 35 400 − 26 800 + 4 408,70 + 1 539,13 = 14 547,83` ; **δ = 14 547,83/(10 × 5,002053) = 290,8371 €/ha/an (confirmé, D40)** ; identité `26 800 + 14 547,83 − 4 408,70 − 1 539,13 = 35 400` ; **sans fichier** (le lot de 30 m³ reste un prélèvement, `pertes = NA`) : `croissance = 8 600 + 4 408,70 = 13 008,70`, **δ = 260,0671 €/ha/an**. La valeur 245,8990 de D28 est **retirée** (erreur de l'orchestrateur : `12 300/(10 × 5,002053)`, perte à 80 €/m³ sans les 30 m³ en prélèvements) |
 | L3-T12 | **Fichier vide** | `exhaustif = true` → `pertes = 0` ; sans `exhaustif` → `NA` |
-| L3-T13 | **Calage sommier** (Bühlmann, `k_cred = 10`) : 1 tempête (`perte_totale = 2 247,83`) en 12 années observées (`annees_observees = 12`, 1 UGF) | `λ_obs = 1/12 = 0,083333` ; `Z = 12/22 = 0,545455` ; `λ_cal = Z λ_obs + (1 − Z) × 0,02 = 0,054545` ; `d_obs = 2 247,83/(3 540 × 10) = 0,063498` ; `Z' = 1/11` ; `d_cal = Z' d_obs + (1 − Z') × 0,25 = 0,233045` ; sans `annees_observees` : pas de calage, `periode_observation_absente` ; aléa `localisee` : fréquence **par UGF-année** |
+| L3-T13 | **Calage sommier** (D42, D48 ; `k_freq = 50`, `k_sev = 5`) : (i) 1 tempête (`perte_totale = 2 247,83`), `Vc_avant = 3 540 €/ha`, `S = 10`, `annees_observees = 12` ; (ii) 1 incendie `localisee` sur 5 UGF × 12 ans | (i) **systémique : λ non calé** (source régionale, `λ = 0,02`) ; `d_obs = 2 247,83/(3 540 × 10) = 0,063498` ; `Z_d = 1/6` ; `d_cal = 0,063498/6 + (5/6) × 0,25 = 0,218916` ; (ii) `n = 60` UGF-années, `λ_obs = 1/60 = 0,016667` ; `Z_λ = 60/110 = 0,545455` ; `λ_cal = 0,545455 × 0,016667 + 0,454545 × 0,01 = 0,013636` ; **intervalle de Garwood** de `k = 1`, `n = 60` : `[0,000422 ; 0,092861]` ; sans `annees_observees` : pas de calage, `periode_observation_absente` |
 | L3-T14 | **`s_obs`** (3 sinistres : `ΣW = 6 000`, `Σ valeur_saine = 15 000`, indemnités 1 500) | `s_obs = 0,4` ; avec indemnité `0,5` ; `foret_assuree` ; écart avec `part_perdue_tempete` rendu |
-| L3-T15 | **Contrat 1.1** | `volume_recupere > volume_sinistre` → `nemeton_vr_contrat_sinistre_volume` ; doublon `id_sinistre` ; `id_flux` absent → refus ; aléa inconnu → avertissement, non calé ; `ug_uuid` sans lien → `nemeton_vr_contrat_ugf_sans_lien` ; volume > stock → `nemeton_vr_sinistre_volume_superieur_stock` ; `corrige_id` suit l'entrée courante ; `id_evenement` regroupe 2 exercices en 1 événement ; paquet 1.0 valide |
+| L3-T15 | **Contrat 1.1** | `volume_recupere > volume_sinistre` → `nemeton_vr_contrat_sinistre_volume` ; `id_flux` absent → refus ; aléa inconnu → avertissement, non calé ; `ug_uuid` absent de `correspondance_ugf.csv` → erreur **`nemeton_vr_contrat_ugf`** ; `ug_uuid` et `corrige_id` de type UUID ; doublon d'`id_sinistre` → `nemeton_vr_contrat_doublon` (réutilisé) ; volume > stock → `nemeton_vr_sinistre_volume_superieur_stock` ; `corrige_id` suit l'entrée courante ; `id_evenement` regroupe 2 exercices en 1 événement ; paquet 1.0 valide |
 | L3-T16 | **T_vol de référence** (`V = 46`, `P = 0,8`, `P_bas = 0,6`, `P_haut = 1,0`, `m = 0,0026`) | brut `46/0,8 = 57,5` ; **net `46/(0,8 − 0,0026 × 46) = 46/0,6804 = 67,6073 ans`** ; fourchette nette `[46/(1,0 − 0,1196) = 52,2490 ; 46/(0,6 − 0,1196) = 95,7535]` ; synthétique → `indicatif` |
-| L3-T17 | **T_val de référence** (D30) | avec table sains + **mercuriale par classe et qualité injectée** : `3 540/121,36813 = 29,1675 ans` ; avec grille par classe **sans** qualité : `NA`, `mercuriale_classe_qualite_absente` ; grille FFB : `NA` ; sans table : `table_accroissement_absente` |
-| L3-T18 | **T_net par mode de δ** (D24) | **(a) référence** : `m × Vc = 9,204` ; incendie `0,0016 × 3 540 = 5,664` ; `δ_net = 121,36813 − 9,204 − 5,664 = 106,50013` ; `T = 3 540/106,50013 = 33,2394 ans`. **(b) mesuré avec sinistres** (L3-T11, `δ = 290,8371`, `Vc_moyen = 3 110`) : retire `0,0114 × 3 110 = 35,454` ; `T_brut = 10,6933` ; **`T_net = 3 110/255,3831 = 12,1778 ans`**. **(c) mesuré sans sinistres** (L2-T5, `δ = 213,9122`) : central **`T = 14,5387`** (= `1/taux`, L2-T12), raison `pertes_catastrophiques_dans_delta` ; haut `3 110/(213,9122 − 35,454) = 17,4271 ans` |
+| L3-T17 | **T_val de référence** (D30, D43) : **mercuriale injectée, une seule qualité aux prix 70, 90, 100 (classes 40, 45, 50)** | prix par classe = prix de l'unique qualité (moyenne pondérée triviale) → δ de référence **121,36813** ; `T = 3 540/121,36813 = 29,1675 ans` ; deux qualités sans volumes par qualité : `NA`, **`qualite_non_ventilee`** ; avec volumes par qualité : moyenne pondérée ; grille par classe sans qualité : `NA`, `mercuriale_classe_qualite_absente` ; FFB : `NA` ; sans table : `table_accroissement_absente` |
+| L3-T18 | **T_net par mode de δ** (D24, D39, D47) | **(a) référence** (`m = m_fond + m_cata = 0,0010 + 0,0016`) : `0,0026 × 3 540 = 9,204` ; incendie `0,0016 × 3 540 = 5,664` ; `δ_net = 106,50013` ; `T = 3 540/106,50013 = 33,2394 ans`. **(b) mesuré avec sinistres, calé** (L3-T11, `δ = 290,8371`, `Vc_moyen = 3 110`) : `ℓ` calés sur `m_cata` (tempête + sécheresse = `0,0016`) + incendie `0,0016` : retire `0,0032 × 3 110 = 9,952` ; `T_brut = 10,6933` ; **`T_net = 3 110/280,8851 = 11,0721 ans`** ; (b') non calé (`Σℓ = 0,0114`) : `3 110/255,3831 = 12,1778`. **(c) mesuré sans sinistres** (L2-T5, `δ = 213,9122`) : central prudent (calé sur `m_cata`, retire `9,952`) **`T = 3 110/203,9602 = 15,2481 ans`** ; borne favorable (rien retiré) `14,5387` (= `1/taux`) ; raison `pertes_catastrophiques_dans_delta`. **(d) référence sans `m`** (IFN absent) : retire `Σℓ = 40,356` ; `δ_net = 81,01213` ; **`T = 43,6972 ans`**, `indicatif`, `ifn_mortalite_absente`. **(e) mode `p4`** : `T = 1/(p4_rendement_brut − p4_pertes_attendues)` |
 | L3-T19 | **Abroutissement et lien P4** | `R4 = 50` : `d = 0,05`, `ℓ = 0,001` ; mode référence avec abroutissement inclus : `δ_net = 106,50013 − 3,54 = 102,96013`, `T = 34,3822` ; par défaut exclu : `33,2394` ; **mode `p4`** (tous aléas, sans calage, `δ = p4_gain_valeur`) : `T_net = 1/(p4_rendement_brut − p4_pertes_attendues)` |
 | L3-T20 | **`δ ≤ pertes_retirées`** | `NA`, `rotation_infinie` |
-| L3-T21 | **Table d'accroissement, arbres sains** (4 arbres `W = 10`, `CHSE`, une SER ; A : `D = 42`, `IR5 = 0,004` ; B : `D = 42`, `0,006` ; C : `D = 47`, `0,005` ; E : `D = 41`, `0,001`, dépérissant) | `Δd = 40 × IR5` : `0,16 ; 0,24 ; 0,20 ; 0,04` ; classes **au début d'intervalle** `D − 200 IR5` : A 41,2, B 40,8, C 46,0, E 40,8 → classes 40, 40, 45, 40 ; classe 40 **sains** `(0,16 + 0,24)/2 = 0,20` (`n = 2`) ; classe 45 `0,20` ; **sans filtre** classe 40 : `(0,16 + 0,24 + 0,04)/3 = 0,146667` ; colonnes D9 présentes ; `convention_classe = borne_inf`, `grandeur = diametre`, **`ecorce = sur_ecorce`** |
+| L3-T21 | **Table d'accroissement, arbres sains** (5 arbres `W = 10`, `CHSE`, une SER ; A : `D = 42`, `IR5 = 0,004` ; B : `D = 42`, `0,006` ; C : `D = 47`, `0,005` ; E : `D = 41`, `0,001`, dépérissant ; **F : `D = 45,5`, `IR5 = 0,005`, sain**) | `Δd = 40 × IR5` : `0,16 ; 0,24 ; 0,20 ; 0,04` ; classes **au début d'intervalle** `D − 200 IR5` : A 41,2, B 40,8, C 46,0, E 40,8, **F 44,5 → classe 40 (et non 45 comme avec le diamètre actuel, D32)** ; classe 40 **sains** `(0,16 + 0,24 + 0,20)/3 = 0,20` (`n_arbres = 3`) ; classe 45 : `0,20` (`n_arbres = 1`, C seul) ; avec la classe du diamètre actuel (non retenue) : `n = 2` et `2` ; **sans filtre** classe 40 : `(0,16 + 0,24 + 0,04)/3 = 0,146667` ; colonnes D9 présentes ; `convention_classe = borne_inf`, `grandeur = diametre`, **`ecorce = sur_ecorce`** |
 | L3-T22 | **Arbre imputé** (sans `IR5`, `rg` donné) | `C_passé = C13 × sqrt(1 − rg)` ; l'arbre n'est pas perdu ; exemple chiffré du jeu de la spec 054 |
 | L3-T23 | **Colonnes manquantes** | `accident` / `branches mortes` / `éclairement` → `nemeton_ifn_filtre_sain_indisponible` ; mortalité → `nemeton_ifn_mortalite_colonne` ; jamais de repli silencieux |
 | L3-T24 | **Cohérence lot 2** | la table de L3-T21 passée à `production_valeur()` est acceptée sans transformation ; **`ecorce = sur_ecorce` : pas `indicatif` pour cette raison** |
 | L3-T25 | **Vraie lecture, une fois avant fusion** | table sains ≥ production de `ifn_production_ser()` sur une SER, **écart rendu** ; mortalité toutes essences comparée au **contrôle national 0,5 %/an (2013-2021, IGN, 12/10/2023)**, signe et échelle, **sans seuil codé** ; aucun nombre du brief en dur |
-| L3-T26 | **Indépendance** | `DESCRIPTION` sans `sommieR` ; tests sans réseau ; lectures IFN réelles `skip` hors cache |
-| L3-T27 | **Non-régression** | tests P4, lots 1 et 2 verts ; `p4_parametres.yml` inchangé ; sorties inchangées sans `sinistres` |
+| L3-T26 | **Indépendance** (mission 3, `dev`) | `DESCRIPTION` sans `sommieR` ; tests sans réseau ; lectures IFN réelles `skip` hors cache |
+| L3-T27 | **Non-régression** (mission 7, `dev`) | tests P4, lots 1 et 2 verts ; `p4_parametres.yml` inchangé ; sorties inchangées sans `sinistres` |
 | L3-T28 | **Constantes** | aucune constante hors `vr_risque_parametres.yml` (test de scan) ; `provisoire: true` rendu |
-| L3-T29 | **T_val mesuré** (D30) | rendu dès que δ du lot 2 existe, même sans table : `Vc_moyen/δ = 3 110/213,9122 = 14,5387 ans` ; statut du lot 2 repris ; `= 1/taux_fonctionnement` en mesuré comme en référence |
+| L3-T29 | **T_val mesuré** (D43) | **seulement avec un δ mesuré** : `Vc_moyen/δ = 3 110/213,9122 = 14,5387 ans` = `1/taux_fonctionnement` ; un seul inventaire (même avec table) : `NA`, `second_inventaire_absent` |
 
 ## 11. Ce que le lot 3 fournit au lot 4
 
@@ -292,7 +298,7 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 
 ## 12. Décisions et choix
 
-**Choix de la première rédaction** : C-1 (×0,5/×2 provisoire, désormais sur ℓ) ; C-2 (IFN comparé en volume, approximation dite) ; C-3 (**remplacé par D25**) ; C-4 (corrigé par D31) ; C-5 (seuils **remplacés** par Bühlmann, D23) ; C-6 ; C-7 ; C-8 (dénominateur : **remplacé par D37**) ; C-9 ; C-10 (**remplacé par D33**) ; C-11 ; C-12 (fichier absent ou non exhaustif = `NA`).
+**Choix de la première rédaction** : C-1 (×0,5/×2 provisoire, désormais sur ℓ) ; C-2 (IFN comparé en volume, approximation dite) ; C-3 (**remplacé par D25**) ; C-4 (corrigé par D31) ; C-5 (seuils **remplacés** par Bühlmann, D23) ; C-6 ; C-7 ; C-8 (dénominateur : **remplacé par D37**) ; C-9 ; C-10 (**remplacé par D33**) ; C-11 ; C-12 (fichier absent ou non exhaustif = `NA`) ; **C-13** (`R_ref = 50`, provisoire, D38).
 
 **Décisions de l'orchestrateur (délégation de Pascal du 2026-12-12), reprise 1** :
 
@@ -315,29 +321,46 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 | **D36** (m6) | La copie du brief de rotation préexiste dans le dépôt : **non touchée** ; la spec cite sa source |
 | **D37** (m7-m9, Q10) | Wilson 1927, Brown-Cai-DasGupta 2001, Routledge 1980 (non vérifié) ; dénominateur `Vc_t1` (référence) / `Vc_moyen` (mesuré), `T = 1/taux` ; hypothèse de tirage aléatoire simple ; Q10 : rester par aléa |
 
+**Décisions de l'orchestrateur, reprise 2 (D38 à D50)** :
+
+| Décision | Contenu |
+|---|---|
+| **D38** (B1) | `k` calé sur une vulnérabilité de référence de la SER (`R_ref`, 50 provisoire) ; le R de l'UGF module le niveau ; L3-T9 recalculé |
+| **D39** (B2) | `m = m_fond + m_cata` ; aléas calés sur `m_cata` seul ; `m_fond` aux pertes naturelles ; cas calé ajouté à L3-T18 |
+| **D40** | L3-T11 : 290,8371 confirmé ; sans fichier 260,0671 ; 245,8990 retiré |
+| **D41** | Règle `(δ − pertes_retirées)/Vc − r` ; ligne du mode `p4` ; mode de δ dit en L3-T4 et T6 |
+| **D42** | `k_freq = 50` ans, `k_sev = 5` événements, provisoires ; pas de calage de λ systémique sur la forêt ; Garwood pour un taux de Poisson |
+| **D43** | T_val mesuré seulement avec un δ mesuré ; référence : mercuriale classe × qualité, prix de classe pondéré par les volumes par qualité (amende le lot 2), `qualite_non_ventilee` |
+| **D44** | `nemeton_vr_contrat_ugf`, UUID, `nemeton_vr_contrat_doublon` réutilisés |
+| **D45** | Rectificatifs (C.5, `spec.md:264`), renvois, lignes de code, unités |
+| **D46** | Écart avec le SEEA dit ; `exceptionnel` déclaré par le gestionnaire, défaut oui pour tempête, incendie, scolytes |
+| **D47** | Mesuré sans sinistres : central prudent, borne favorable ; référence sans `m` : `ifn_mortalite_absente` |
+| **D48** | L3-T21 avec l'arbre F ; `d_obs` sur `Vc_avant`, échelle forêt si systémique |
+| **D49** | Contrôle national : Mémento IGN de la même période que les campagnes (2023 : 0,5 %/an sur 2013-2021 ; 2024 : 15,2 Mm³/an sur 2014-2022) ; DFDE rapporté au stock IGN de l'année ; licence DFDE non trouvée → `acquereur`, sinon chablis IFN ; D33 décrit la convention du code, **le fait (IR5 sur ou sous écorce) reste à vérifier par l'`acquereur`** |
+| **D50** | Ordre du découpage = ordre de la liste ; T26 et T27 attribués ; Q9 tranchée ; mission 4 dépend de la mission 3 |
+
 ## 13. Questions encore ouvertes (recommandation)
 
 * **Q2.** Quelle part des chablis IFN sont des tempêtes majeures ? *(L'`acquereur` vérifie ; DFDE en référence, chablis IFN en contrôle, fenêtre affichée.)*
 * **Q3.** Source des facteurs ×0,5 / ×2 avant calage. *(Aucune ; provisoire, contrôle de vraisemblance par les primes d'assurance.)*
 * **Q4.** Abroutissement hors rotation nette par défaut. *(Oui.)*
 * **Q7.** Colonnes du filtre « sains » dans l'export actuel. *(Mission `acquereur` bloquante pour le code.)*
-* **Q9.** Où inscrire un sinistre dans `sommieR`. *(Table dédiée en ajout seul, rattachée à l'UGF, hors registre haché.)*
-* Closes : Q1 (D25), Q5 (D33), Q6 (D37), Q8 (D37), Q10 (D37).
+* Closes : Q1 (D25), Q5 (D33), Q6 (D37), Q8 (D37), **Q9 (D50 : une table dédiée aux sinistres dans `sommieR`, exportée en `sinistres.csv` avec les champs de D29, D31 et D35)**, Q10 (D37).
 
 ## Annexe A — Découpage en missions par dépôt
 
 Ordre : `nemeton` (testeur d'abord), `sommieR`, `nemetonshiny` en dernier. Préalable : mission 232 (lot 1 corrigé) et lot 2 livré.
 
-**`nemeton`**
-1. **`acquereur` (en tête, D26, D27)** : lire **une fois** l'export IFN actuel (`metadonnees`) et **trancher la table de la mortalité** (revisite `VEGET` / `VEGET5` ou autre), les colonnes de mortalité, de chablis, d'accident, de branches mortes, d'éclairement ; vérifier la **licence de la base DFDE** (Patacca et al. 2023) ; chercher les primes d'assurance forêt (contrôle de vraisemblance) ; lire Gardiner et al. 2010 ; confirmer le communiqué IGN du 12/10/2023 (0,5 %/an). Aucun code.
-2. **`testeur`** : écrire L3-T1 à L3-T29 et les jeux (L3-A, L3-M, L3-G, paquet 1.1 avec sinistres) **sans lire l'implémentation** ; recalculer L3-T11, T13, T18.
-3. **`dev`** : `ifn_mortalite()`, `ifn_accroissement_diametre()` (L3-T7, T8, T21 à T25).
-4. **`dev`** : `vr_risque_parametres.yml`, λ / d / ℓ, perte si sinistre, règle en fourchette, calage IFN (L3-T1 à T6, T9, T28).
-5. **`dev`** : contrat 1.1, lecture de `sinistres.csv`, pertes du compte d'actifs, calage sommier, amendement du lot 2 (L3-T10 à T15).
-6. **`dev`** : `temps_rotation_capital()` (L3-T16 à T20, T29).
-7. **`dev`** : documentation à la main, NEWS, PLAN, version, brief `nemetonshiny`.
+**`nemeton`** (ordre écrit = ordre d'exécution : `acquereur`, puis `testeur`, puis `dev`)
+1. **`acquereur` (en tête, D26, D27, D49)** : lire **une fois** l'export IFN actuel (`metadonnees`) et **trancher la table de la mortalité** (revisite `VEGET` / `VEGET5` ou autre), les colonnes de mortalité, de chablis, d'accident, de branches mortes, d'éclairement ; **définir et sourcer la ligne de base** séparant `m_fond` de `m_cata` ; **vérifier si IR5 est sur ou sous écorce** ; vérifier la **licence de la base DFDE** (sans licence ouverte, repli sur les chablis IFN) ; primes d'assurance forêt ; Gardiner et al. 2010 ; Mémento IGN (0,5 %/an 2013-2021 ; 15,2 Mm³/an 2014-2022). Aucun code.
+2. **`testeur`** : écrire L3-T1 à L3-T29 et les jeux (L3-A, L3-M, L3-G, paquet 1.1 avec sinistres) **sans lire l'implémentation** ; recalculer L3-T9, T11, T13, T18.
+3. **`dev`** : `ifn_mortalite()`, `ifn_accroissement_diametre()` ; **L3-T7, T8, T21 à T26**.
+4. **`dev` — dépend de la mission 3 (`ifn_mortalite()`)** : `vr_risque_parametres.yml`, λ / d / ℓ, perte si sinistre, règle en fourchette, calage IFN ; L3-T1 à T6, T9, T28.
+5. **`dev`** : contrat 1.1, lecture de `sinistres.csv`, pertes du compte d'actifs, calage sommier, amendements du lot 2 (pertes, prix de classe par qualité) ; L3-T10 à T15.
+6. **`dev`** : `temps_rotation_capital()` ; L3-T16 à T20, T29.
+7. **`dev`** : documentation à la main, NEWS, PLAN, version, brief `nemetonshiny` ; L3-T27.
 
-**`sommieR`** — 8. Export `sinistres.csv` du contrat 1.1 (table dédiée, descripteur, `exhaustif`, `annees_observees`).
+**`sommieR`** — 8. **Une table dédiée aux sinistres** (Q9 tranchée), exportée en `sinistres.csv` du contrat 1.1 avec les champs de D29, D31 et D35 ( descripteur, `exhaustif`, `annees_observees`).
 
 **`nemetonshiny`** (en dernier) — 9. Onglet : perte si sinistre, ℓ en fourchette, décision et son incertitude, pertes, temps de rotation volume et valeur ; textes par `i18n$t()`. Le graphique de la traîne relève du lot 4.
 
@@ -346,7 +369,7 @@ Ordre : `nemeton` (testeur d'abord), `sommieR`, `nemetonshiny` en dernier. Préa
 * Reed (1984), *J. Environ. Econ. Manage.* 11 : principe `r + λ` (citée par le brief économique § 5, **non relue**).
 * Cochran (1977), estimateur de rapport (lot 1, annexe C.2).
 * Bühlmann (1967), crédibilité (citée, **non relue**).
-* Wilson (1927), *JASA* 22:209 ; Brown, Cai et DasGupta (2001), *Stat Sci* 16:101 (intervalle d'une proportion) ; Routledge (1980) : **non vérifié**.
+* Garwood (1936), intervalle exact d'un taux de Poisson ; Wilson (1927), *JASA* 22:209 ; Brown, Cai et DasGupta (2001), *Stat Sci* 16:101 (intervalle d'une proportion) ; Routledge (1980) : **non vérifié**.
 * Patacca et al. (2023), *Glob Change Biol* 29:1359 (DFDE) ; Gardiner et al. (2010), tempêtes en forêt européenne (à lire).
 * Specs 054 (production IFN, piège `C_passé`) et 072 (P4). PPtools `IFNacctD()` : définition du filtre seulement. IGN, communiqué du 12/10/2023 (mortalité 0,5 %/an, 2013-2021), à confirmer.
 * Max Bruciamacchie, Montpellier, Pro Silva France 2023 (propos oraux) : repère de lecture, pas un seuil.
