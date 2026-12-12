@@ -112,6 +112,7 @@ test_that("T13 : grille de t0 fournie -> reevaluation calculee ; absente -> NA",
   expect_equal(avec$comptes_actifs$reevaluation, 1200 * 80 - 1200 * 70, tolerance = 1e-9)
   expect_true(is.na(sans$comptes_actifs$reevaluation))
   expect_equal(avec$bilan$variation_capital_eur, 16000, tolerance = 1e-9)  # hors reevaluation
+  expect_equal(avec$comptes_actifs$croissance, sans$comptes_actifs$croissance, tolerance = 1e-9)
 })
 
 test_that("T16 : non-regression, les tests P4 existants restent verts", {
@@ -220,7 +221,7 @@ test_that("T26 : flux de foret gardes non repartis, bilan par UGF sans eux", {
   expect_equal(sum(r$par_ugf$flux_eur), 100, tolerance = 1e-9)
 })
 
-test_that("T33 : decomposition SEEA ouverture + croissance - prelevements - pertes + reevaluation = cloture", {
+test_that("T33 : decomposition SEEA ouverture + croissance - prelevements - pertes = cloture (reevaluation hors identite)", {
   skip_si_absent("bilan_valeur_risque")
   id <- "20000000-0000-4000-8000-000000000001"
   pk <- vr_paquet(vr_recette("bois_sur_pied", "2022-06-01", 8000, quantite = 100, unite = "m3",
@@ -229,8 +230,7 @@ test_that("T33 : decomposition SEEA ouverture + croissance - prelevements - pert
   for (pt0 in list(NULL, vr_prix(70))) {
     ca <- vr_calcul(pk, prix_t0 = pt0)$comptes_actifs
     pertes <- if (is.na(ca$pertes)) 0 else ca$pertes
-    reeval <- if (is.na(ca$reevaluation)) 0 else ca$reevaluation
-    expect_equal(ca$ouverture + ca$croissance - ca$prelevements - pertes + reeval, ca$cloture,
+    expect_equal(ca$ouverture + ca$croissance - ca$prelevements - pertes, ca$cloture,
                  tolerance = 1e-9)
     expect_equal(ca$ouverture, 80000, tolerance = 1e-9)
     expect_equal(ca$cloture, 96000, tolerance = 1e-9)

@@ -1,7 +1,7 @@
 # Variation du capital en comptes d'actifs SEEA (spec 076 par. 4.4 et 4.7, mission 174,
 # T13, T21, T33, T35). Fonction interne : bilan_valeur_risque() (mission 175) l'appellera.
 # Compte, en euros de t1 :
-#   ouverture + croissance - prelevements - pertes + reevaluation = cloture
+#   ouverture + croissance - prelevements - pertes = cloture   (reevaluation : pour memoire, hors identite)
 # Aucun prix n'est invente : un volume sans prix rend NA, jamais zero.
 # Fenetre des ventes sans lot : fenetre glissante de deux ans avant t1 (valeur provisoire
 # de Pascal, spec 4.7), ouverte a gauche, fermee a droite.
@@ -42,7 +42,8 @@
 # Calcule la variation du capital et les termes du compte d'actifs.
 # inventaire_t0, inventaire_t1 : tableaux du par. 7, deja restreints aux UGF communes ;
 # grille : `.vr_grille_prix()` de t1 (ou son `prix`), en euros de t1, pour t0 et t1 ;
-# grille_t0 : grille datee de t0 (euros de t1) ou NULL (reevaluation NA, « non mesuree ») ;
+# grille_t0 : grille datee de t0 (euros de t1) ou NULL (reevaluation NA, « non mesuree ») ; elle ne
+#   change ni la croissance ni la cloture, seulement la reevaluation pour memoire ;
 # flux : flux deja deflates en euros de t1 (id_flux, poste, sens, date_evenement,
 #   montant_eur, quantite, unite) ou NULL ; filtres ici a t0 < date <= t1 (idempotent) ;
 # lots : `prelevements` de lire_paquet_flux() ou NULL ; correspondance_essences : table du
@@ -151,7 +152,7 @@
   cloture_brute <- cap1$vc_eur
   cloture <- cloture_brute - retrait   # NA si essence sans prix ou lot sans prix
 
-  # reevaluation : meme cloture, grille de t0 contre grille de t1 (spec 4.4)
+  # reevaluation POUR MEMOIRE (hors identite) : meme cloture, grille de t1 contre grille de t0 (spec 4.4)
   reevaluation <- NA_real_
   if (!is.null(grille_t0)) {
     p0 <- if (is.data.frame(grille_t0)) grille_t0 else grille_t0$prix
@@ -162,7 +163,9 @@
   }
 
   # croissance residuelle : contient les pertes (non observees au lot 1)
-  croissance <- cloture - ouverture + prelevements - if (is.na(reevaluation)) 0 else reevaluation
+  # Ouverture et cloture sont a la meme grille (t1) : la reevaluation n'entre pas dans l'identite
+  # (SEEA : elle n'y figure que si l'ouverture est aux prix d'ouverture). Elle reste « pour memoire ».
+  croissance <- cloture - ouverture + prelevements
   pertes <- NA_real_
 
   # ventes sans lot : supposees exploitees avant t1 (aucun retrait) ; recentes = indicatif

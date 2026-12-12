@@ -36,7 +36,7 @@ bilan_valeur_risque(inventaire_t1, inventaire_t0 = NULL, flux = NULL, date_calcu
 | `bilan` | liste : `recettes_gestion_eur`, `depenses_gestion_eur`, `subventions_eur`, `solde_gestion_sans_aide_eur`, `solde_gestion_avec_aide_eur`, `variation_capital_eur`, `bilan_sans_aide_eur`, `bilan_avec_aide_eur`, `bilan_sans_aide_eur_ha_an`, `bilan_avec_aide_eur_ha_an`, `investissements_durables_eur`, `avantage_habitants_eur`, `depenses_par_ligne` (liste nommée `travaux`, `gestion`, `impots`, `assurances`, `autres`) |
 | `solde_tresorerie_eur` | solde de flux sans second inventaire (jamais appelé bilan) |
 | `capital` | liste : `vc_t0_eur`, `vc_t1_eur`, `vc_partiel_eur`, `essences_sans_prix`, `surface_ha`, `par_classe` (data.frame `id_ugf`, `inventaire` = `t0`/`t1`, `essence`, `classe_diametre_cm`, `niveau` = `arbre`/`classe`, `volume_m3`, `valeur_eur`) |
-| `comptes_actifs` | liste : `ouverture`, `croissance`, `prelevements`, `pertes` (NA au lot 1), `reevaluation` (NA sans `prix_t0`), `cloture` (euros de `t1`) |
+| `comptes_actifs` | liste : `ouverture`, `croissance`, `prelevements`, `pertes` (NA au lot 1), `reevaluation` (NA sans `prix_t0` ; pour mémoire, hors identité), `cloture` (euros de `t1`) |
 | `fourchette` | liste : `vc_t0`, `vc_t1`, `variation_capital`, `bilan_sans_aide` (chacun `c(bas, haut)` à 95 %) ; `NULL` si en plein ou plan inconnu |
 | `prix` | data.frame `essence`, `classe_diametre_cm`, `prix_eur_m3`, `source` (`saisie`, `ventes_foret`, `reference_ffb`, `reference_onf`), `annee_prix`, `provisoire`, `estime` (TRUE = « prix réel estimé ») |
 | `taux` | liste `valeur`, `source` (`vocation`/`proprietaire`) |

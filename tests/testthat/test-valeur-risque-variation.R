@@ -43,17 +43,34 @@ test_that("T13 : grille de t0 fournie -> reevaluation calculee ; absente -> NA, 
   expect_equal(avec$reevaluation, 1200 * 80 - 1200 * 70, tolerance = 1e-9)
   expect_true(is.na(sans$reevaluation))
   expect_equal(avec$variation_capital, 16000, tolerance = 1e-9)   # hors reevaluation
-  expect_equal(avec$croissance, 16000 - 12000, tolerance = 1e-9)
+  # la reevaluation est hors identite : la croissance ne depend pas de grille_t0 (mission 232)
+  expect_equal(avec$croissance, 16000, tolerance = 1e-9)
+  expect_equal(avec$croissance, sans$croissance, tolerance = 1e-9)
+  expect_equal(avec$cloture, sans$cloture, tolerance = 1e-9)
 })
 
-test_that("T33 : ouverture + croissance - prelevements - pertes + reevaluation = cloture", {
+test_that("mission 232 : croissance identique avec et sans grille_t0, reevaluation a la main", {
+  f <- fl(ID1, "2022-06-01")
+  l <- lot("L1", volume = 100, id_flux = ID1)
+  g0 <- grille(inv1, 70)
+  avec <- calcul(f, l, g0 = g0)
+  sans <- calcul(f, l)
+  expect_equal(avec$croissance, sans$croissance, tolerance = 1e-9)
+  expect_equal(avec$prelevements, sans$prelevements, tolerance = 1e-9)
+  # cloture 96000 a 80 EUR/m3 ; a 70 : 1200 * 70 = 84000 -> reevaluation (cloture a t1 moins cloture a t0)
+  # = 12000 (lot exploite : aucun retrait)
+  expect_equal(avec$reevaluation, 12000, tolerance = 1e-9)
+  # identite sans le terme de reevaluation
+  expect_equal(avec$ouverture + avec$croissance - avec$prelevements, avec$cloture, tolerance = 1e-9)
+})
+
+test_that("T33 : ouverture + croissance - prelevements - pertes = cloture (reevaluation hors identite)", {
   f <- fl(ID1, "2022-06-01")
   l <- lot("L1", volume = 100, id_flux = ID1)
   for (g0 in list(NULL, grille(inv1, 70))) {
     ca <- calcul(f, l, g0 = g0)
     pertes <- if (is.na(ca$pertes)) 0 else ca$pertes
-    reeval <- if (is.na(ca$reevaluation)) 0 else ca$reevaluation
-    expect_equal(ca$ouverture + ca$croissance - ca$prelevements - pertes + reeval, ca$cloture,
+    expect_equal(ca$ouverture + ca$croissance - ca$prelevements - pertes, ca$cloture,
                  tolerance = 1e-9)
     expect_equal(ca$prelevements, 100 * 80, tolerance = 1e-9)
     expect_equal(ca$cloture, 96000, tolerance = 1e-9)
