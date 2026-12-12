@@ -1,13 +1,13 @@
 # Spec 076 lot 4 (mission 243, rôle testeur) : erreurs de Monte-Carlo, cas dégénérés, histogramme, volume et valeur,
-# fourchette. L4-T11 à T17. Rouge attendu : sautés tant que simulation_rotation() manque.
+# fourchette. L4-T11 à T17. Rouge attendu : sautés tant que simulation_rotation() manque. Aucun avertissement étouffé.
 # Quantiles = statistique d'ordre type 1 (D65) : comparés au vecteur trié, jamais à stats::quantile() (type 7).
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot4.R"), local = TRUE)
 testthat::local_edition(3)
 
 SIM <- c("simulation_rotation", "risque_valeur", "temps_rotation_capital")
-sim <- function(risque, ..., graine = 20261212L) suppressWarnings(simulation_rotation(risque, graine = graine, ...))
-risque_t8 <- function(p = 0.02, d = 0.25, ...) suppressWarnings(vr_risque_l4a(
-  aleas = vr_aleas_l4(tempete = list(p_max = p, part_perdue = d)), gain = 150, ...))
+sim <- function(risque, ..., graine = 20261212L) simulation_rotation(risque, graine = graine, ...)
+risque_t8 <- function(p = 0.02, d = 0.25, ...) vr_risque_l4a(
+  aleas = vr_aleas_l4(tempete = list(p_max = p, part_perdue = d)), gain = 150, ...)
 
 test_that("L4-T11 : quantile x_(ceil(n q)) et rangs exacts qbinom (8 941 / 9 059 ; 4 902 / 5 099)", {
   skip_si_absent(SIM)
@@ -27,7 +27,7 @@ test_that("L4-T11 : quantile x_(ceil(n q)) et rangs exacts qbinom (8 941 / 9 059
   expect_equal(r$valeurs$T_prudence$valeur, Ts[9000])
 })
 
-test_that("L4-T11 : erreur de Monte-Carlo de la moyenne = s / sqrt(n)", {
+test_that("L4-T11 : erreur de Monte-Carlo de la moyenne = s / sqrt(n), sur les seuls T finis", {
   skip_si_absent(SIM)
   r <- sim(risque_t8(), n_tirages = 10000, graine = 11L)
   f <- r$valeurs$T[is.finite(r$valeurs$T)]
@@ -37,12 +37,11 @@ test_that("L4-T11 : erreur de Monte-Carlo de la moyenne = s / sqrt(n)", {
 test_that("L4-T12 : intervalle de Wilson (proportion) : [0,49020 ; 0,50980] et [0 ; 0,000384]", {
   skip_si_absent(SIM, ".vr_wilson")
   w <- .vr_wilson(5000, 10000)
-  expect_equal(unname(w), c(0.49020, 0.50980), tolerance = 1e-5)
+  expect_proche(w, c(0.49020, 0.50980), 1e-5)                         # arrondi de la spec a 5 decimales
   w0 <- .vr_wilson(0, 10000)
-  expect_equal(unname(w0[1]), 0, tolerance = 1e-12)
+  expect_proche(w0[1], 0, 1e-12)
   z <- stats::qnorm(0.975)
-  expect_equal(unname(w0[2]), z^2 / (10000 + z^2), tolerance = 1e-9)
-  expect_equal(unname(w0[2]), 0.000384, tolerance = 1e-6)
+  expect_equal(unname(w0[2]), z^2 / (10000 + z^2), tolerance = 1e-9)  # la formule
 })
 
 test_that("L4-T13 : d = 1, P = 1 : censure 1, quantiles « > H », pas d'erreur", {
@@ -58,8 +57,8 @@ test_that("L4-T13 : d = 1, P = 0,02 : jamais de T negatif ; perte d'UGF jamais >
   r <- sim(risque_t8(p = 0.02, d = 1), n_tirages = 2000)
   expect_true(all(r$valeurs$T >= 0))
   expect_lte(r$controle$perte_annuelle_max, 60000 + 1e-6)              # systemique : au plus K
-  l <- sim(suppressWarnings(vr_risque_l4a(aleas = vr_aleas_l4(
-    tempete = list(p_max = 0.5, part_perdue = 1), incendie = list(p_max = 0.5, part_perdue = 1)))),
+  l <- sim(vr_risque_l4a(aleas = vr_aleas_l4(
+    tempete = list(p_max = 0.5, part_perdue = 1), incendie = list(p_max = 0.5, part_perdue = 1))),
     n_tirages = 2000)
   expect_lte(l$controle$perte_annuelle_max, 60000 + 1e-6)              # 1 - prod(1 - d) : jamais > K_u
 })
@@ -67,18 +66,27 @@ test_that("L4-T13 : d = 1, P = 0,02 : jamais de T negatif ; perte d'UGF jamais >
 test_that("L4-T14 : histogramme par tranches de 5 ans, derniere « 70 et plus », somme = n_tirages", {
   skip_si_absent(SIM)
   n <- 500
-  h <- sim(suppressWarnings(vr_risque_l4a()), n_tirages = n)$valeurs$histogramme   # T = 33,33
+  h <- sim(vr_risque_l4a(), n_tirages = n)$valeurs$histogramme                     # T = 33,33
   expect_equal(sum(h$n), n)
   expect_equal(h$n[h$borne_inf == 30], n)                                          # [30 ; 35)
   expect_equal(h$borne_inf[nrow(h)], 70)
   expect_true(is.infinite(h$borne_sup[nrow(h)]))
   expect_true(grepl("70", h$libelle[nrow(h)]))
   expect_true(all(diff(h$borne_inf[-nrow(h)]) == 5))
-  # T = 70 exactement (delta = 3 000 / 70 par ha-an => G = K / 70) et T = Inf (G = 0) : derniere tranche
-  g70 <- sim(suppressWarnings(vr_risque_l4a(gain = 3000 / 70 * 1)), n_tirages = n, horizon_ans = 100)$valeurs
-  expect_equal(g70$T_sans_sinistre, 70, tolerance = 1e-9)
+})
+
+test_that("L4-T14 : T = 70 exactement et T = Inf tombent dans la derniere tranche", {
+  skip_si_absent(SIM)
+  n <- 500
+  # K = 20 ha x 6 300 = 126 000, G = 90 x 20 = 1 800 : K / G = 70 sans arrondi (entiers exacts en double)
+  g70 <- sim(vr_risque_l4a(capital = 6300, gain = 90), n_tirages = n, horizon_ans = 100)$valeurs
+  expect_identical(g70$T_sans_sinistre, 70)
+  expect_true(all(g70$T == 70))
+  expect_equal(g70$histogramme$borne_inf[nrow(g70$histogramme)], 70)
   expect_equal(g70$histogramme$n[nrow(g70$histogramme)], n)
-  g0 <- sim(suppressWarnings(vr_risque_l4a(gain = 0)), n_tirages = n)
+  expect_equal(sum(g70$histogramme$n[-nrow(g70$histogramme)]), 0)                  # rien dans [65 ; 70)
+  # T = Inf (G = 0) : derniere tranche aussi, somme = n_tirages
+  g0 <- sim(vr_risque_l4a(gain = 0), n_tirages = n)
   expect_true("gain_nul" %in% g0$indicatif_raisons)
   expect_equal(g0$valeurs$histogramme$n[nrow(g0$valeurs$histogramme)], n)
   expect_equal(sum(g0$valeurs$histogramme$n), n)
@@ -102,12 +110,12 @@ test_that("L4-T15 : volume seul : valeur_non_disponible ; volume et valeur : mem
 test_that("L4-T16 : P4 NA : NA + p4_absent sans erreur ; une UGF NA sur deux : ecartee et rendue", {
   skip_si_absent(SIM)
   u <- vr_ugf_l4a(); u$capital <- c(NA, NA)
-  r <- suppressWarnings(risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4()))))
+  r <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4())))
   s <- sim(r, n_tirages = 200)
   expect_true(is.na(s$valeurs$T_sans_sinistre))
   expect_true("p4_absent" %in% s$indicatif_raisons)
   u1 <- vr_ugf_l4a(); u1$capital[2] <- NA
-  r1 <- suppressWarnings(risque_valeur(u1, parametres = list(p4 = list(aleas = vr_aleas_l4()))))
+  r1 <- risque_valeur(u1, parametres = list(p4 = list(aleas = vr_aleas_l4())))
   s1 <- sim(r1, n_tirages = 200)
   expect_identical(s1$ugf_ecartees, "U2")
   expect_false(is.na(s1$valeurs$T_sans_sinistre))
@@ -135,8 +143,8 @@ test_that("L4-T17 : apres calage, la fourchette est l'IC de m_cata transporte pa
   skip_si_absent(SIM)
   mort <- data.frame(essence = "CHSE", m_fond = 0.001, m_cata = 0.0025, m_cata_ic_bas = 0.0015,
                      m_cata_ic_haut = 0.0040, niveau = "ser", stringsAsFactors = FALSE)
-  rk <- suppressWarnings(vr_risque_l4a(aleas = vr_aleas_l4(tempete = list(p_max = 0.02, part_perdue = 0.5)),
-                                       mode_delta = "reference", mortalite = mort))
+  rk <- vr_risque_l4a(aleas = vr_aleas_l4(tempete = list(p_max = 0.02, part_perdue = 0.5)),
+                      mode_delta = "reference", mortalite = mort)
   r <- sim(rk, n_tirages = 2000, fourchette = TRUE)
   k <- c(bas = 0.0015, central = 0.0025, haut = 0.0040) / 0.005                    # k = m_cata / (p x d x (1 - R_ref))
   for (b in names(k))

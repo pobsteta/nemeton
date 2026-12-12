@@ -1,6 +1,6 @@
 # Spec 076 lot 4 (mission 243, rôle testeur) : k_climat et test de crise. L4-T1 à T5.
 # Rouge attendu : sautés tant que coefficient_climatique() et test_de_crise() n'existent pas.
-# Interface : INTERFACE-lot4.md §§ 1 et 3.
+# Interface : INTERFACE-lot4.md §§ 1 et 3. Tolérances en absolu (expect_proche) ; aucun avertissement étouffé.
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot4.R"), local = TRUE)
 testthat::local_edition(3)
 
@@ -31,8 +31,8 @@ test_that("L4-T1 : k de bascule en formule fermee et scenario « tendance observ
   r <- coefficient_climatique(x_k(), k_climat = 1)$valeurs
   expect_equal(r$k_capitaliser, (0.02 * 3000 + 12 + 0.005 * 3000) / 90, tolerance = 1e-9)   # 0,96667
   expect_equal(r$k_recolter, (0.02 * 3000 + 12 - 0.005 * 3000) / 90, tolerance = 1e-9)      # 0,63333
-  expect_equal(r$k_capitaliser, 0.96667, tolerance = 1e-5)
-  expect_equal(r$k_recolter, 0.63333, tolerance = 1e-5)
+  expect_proche(r$k_capitaliser, 0.96667, 1e-5)                          # arrondi de la spec a 5 decimales
+  expect_proche(r$k_recolter, 0.63333, 1e-5)
   t <- coefficient_climatique(x_k(), k_climat = 0.96)$valeurs
   expect_equal(t$delta_k, 86.4, tolerance = 1e-9)
   expect_equal(t$ecart, (86.4 - 12) / 3000 - 0.02, tolerance = 1e-9)                         # 0,0048
@@ -66,7 +66,7 @@ test_that("L4-T2 : k_climat s'applique aussi au delta mesure ; k = 1 redonne le 
 # --- Test de crise -----------------------------------------------------------
 crise <- function(..., d = 0.5, pi = 0.3, duree_pi = 3, ugf = vr_ugf_crise(), alea = "tempete", parametres = list()) {
   p <- utils::modifyList(list(d = d), parametres)
-  suppressWarnings(test_de_crise(ugf, alea = alea, pi = pi, duree_pi = duree_pi, parametres = p, ...))
+  test_de_crise(ugf, alea = alea, pi = pi, duree_pi = duree_pi, parametres = p, ...)
 }
 
 test_that("L4-T3 : crise d = 0,5, pi = 0,30, duree 3 ans : composantes separees", {
@@ -97,7 +97,7 @@ test_that("L4-T3 : carbone du sinistre (D71) : -32 tC/ha, -117,33 tCO2/ha, recup
   r <- crise(stock_carbone = 80, prix_carbone = 50, parametres = list(part_perdue_volume = 0.4))$valeurs$carbone
   expect_equal(r$dC_tC_ha, -32, tolerance = 1e-9)                       # 0,4 x 80, pas d (0,5), pas C_t1
   expect_equal(r$dC_tCO2_ha, -32 * 44 / 12, tolerance = 1e-9)           # -117,3333
-  expect_equal(r$dC_tCO2_ha, -117.33, tolerance = 1e-2)
+  expect_proche(r$dC_tCO2_ha, -117.33, 0.005)                           # arrondi de la spec a 2 decimales
   # le prix ne touche pas le stock physique
   r0 <- crise(stock_carbone = 80, parametres = list(part_perdue_volume = 0.4))$valeurs$carbone
   expect_equal(r0$dC_tC_ha, r$dC_tC_ha, tolerance = 0)
@@ -130,16 +130,13 @@ test_that("L4-T4 : pi par groupe d'essences (vecteur nomme) puis defauts du yml 
   skip_si_absent("test_de_crise")
   u <- vr_ugf_crise(capital = c(2000, 1000), essence = c("epicea", "hetre"))
   expect_equal(nrow(u), 2L)
-  r <- suppressWarnings(test_de_crise(u, alea = "tempete", pi = c(epicea = 0.30, hetre = 0), duree_pi = 3,
-                                      parametres = list(d = 0.5)))$valeurs
+  r <- test_de_crise(u, alea = "tempete", pi = c(epicea = 0.30, hetre = 0), duree_pi = 3,
+                     parametres = list(d = 0.5))$valeurs
   expect_equal(r$effet_des_cours, 0.5 * 0.30 * 2000, tolerance = 1e-9)                # 300
-  # defauts par groupe : lus du yml (epicea 0,22 ; hetre 0,27), pas du code
+  # defauts par groupe : lus du yml (D79 : `pi_par_groupe`, epicea 0,22 ; hetre 0,27), pas du code
   p <- yaml::read_yaml(system.file("extdata", "vr_scenarios_parametres.yml", package = "nemeton"))
-  pe <- p$pi_par_groupe$epicea; ph <- p$pi_par_groupe$hetre
-  pe <- if (is.list(pe)) pe$valeur else pe
-  ph <- if (is.list(ph)) ph$valeur else ph
-  expect_equal(c(pe, ph), c(0.22, 0.27))
-  rd <- suppressWarnings(test_de_crise(u, alea = "tempete", duree_pi = 3, parametres = list(d = 0.5)))$valeurs
+  expect_equal(c(vr_val(p$pi_par_groupe$epicea), vr_val(p$pi_par_groupe$hetre)), c(0.22, 0.27))
+  rd <- test_de_crise(u, alea = "tempete", duree_pi = 3, parametres = list(d = 0.5))$valeurs
   expect_equal(rd$effet_des_cours, 0.5 * 0.22 * 2000 + 0.5 * 0.27 * 1000, tolerance = 1e-9)   # 355
   expect_equal(rd$effet_des_cours, 355, tolerance = 1e-9)
 })
@@ -148,14 +145,14 @@ test_that("L4-T5 : choix de l'alea (plus grande perte_si_sinistre), egalite, ale
   skip_si_absent("test_de_crise")
   # pertes : tempete 1 500 (d 0,5), secheresse 1 200 (0,4), incendie 800 (0,2667), abroutissement 150 (0,05)
   u <- vr_ugf_crise(); u$R1_norm <- 200 / 3; u$R2_norm <- 0; u$R3_norm <- 0; u$R4_norm <- 50; u$R5_norm <- 0
-  r <- suppressWarnings(test_de_crise(u, pi = 0.3, duree_pi = 3))
+  r <- test_de_crise(u, pi = 0.3, duree_pi = 3)
   expect_identical(r$valeurs$alea, "tempete")
-  expect_equal(r$valeurs$perte_physique, 1500, tolerance = 1e-6)
+  expect_proche(r$valeurs$perte_physique, 1500, 1e-6)
   # egalite incendie / tempete a 1 500 : l'ordre de P4 (incendie d'abord) departage
   u2 <- u; u2$R1_norm <- 37.5                                    # 0,8 x 0,625 = 0,5
-  r2 <- suppressWarnings(test_de_crise(u2, pi = 0.3, duree_pi = 3))
+  r2 <- test_de_crise(u2, pi = 0.3, duree_pi = 3)
   expect_identical(r2$valeurs$alea, "incendie")
   # alea impose : son propre d
-  r3 <- suppressWarnings(test_de_crise(u, alea = "incendie", pi = 0.3, duree_pi = 3))
-  expect_equal(r3$valeurs$perte_physique, 800, tolerance = 1e-6)
+  r3 <- test_de_crise(u, alea = "incendie", pi = 0.3, duree_pi = 3)
+  expect_proche(r3$valeurs$perte_physique, 800, 1e-6)
 })

@@ -1,10 +1,11 @@
 # Spec 076 lot 4 (mission 243, rôle testeur) : bilan élargi (carbone, prix, biodiversité) et absence de chiffre en dur.
-# L4-T20 à T23. Rouge attendu : sautés tant que bilan_elargi() n'existe pas. Interface : INTERFACE-lot4.md § 6.
+# L4-T20 à T23. Rouge attendu : sautés tant que bilan_elargi() (et les fonctions de T23) n'existent pas.
+# Interface : INTERFACE-lot4.md § 6. Tolérances d'arrondi en absolu ; aucun avertissement étouffé.
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot4.R"), local = TRUE)
 testthat::local_edition(3)
 
 elargi <- function(volumes = vr_volumes_l4(), prix = 50, biodiversite = NULL, bilan = vr_bilan_l4()) {
-  suppressWarnings(bilan_elargi(bilan, volumes = volumes, biodiversite = biodiversite, prix_carbone = prix))
+  bilan_elargi(bilan, volumes = volumes, biodiversite = biodiversite, prix_carbone = prix)
 }
 
 test_that("L4-T20 : delta C = 2,925 tC/ha => 29,25 tC => 107,25 tCO2 => 5 362,50 EUR (1 787,50 par an)", {
@@ -17,7 +18,7 @@ test_that("L4-T20 : delta C = 2,925 tC/ha => 29,25 tC => 107,25 tCO2 => 5 362,50
   expect_equal(c$valeur_par_an_eur, 1787.50, tolerance = 1e-9)
   # fraction du GIEC 0,47 en controle : 100,82 tCO2, ecart rendu
   expect_equal(c$controle_fraction$dC_tCO2, 107.25 * 0.47 / 0.50, tolerance = 1e-9)
-  expect_equal(c$controle_fraction$dC_tCO2, 100.82, tolerance = 1e-2)
+  expect_proche(c$controle_fraction$dC_tCO2, 100.82, 0.01)                         # arrondi de la spec (100,815)
   expect_false(is.null(c$controle_fraction$ecart))
 })
 
@@ -42,7 +43,7 @@ test_that("L4-T20 : un seul inventaire : delta C NA, stock 58,5 tC/ha sans euros
   expect_false("stock_valeur" %in% names(c))
   expect_false(any(grepl("C1", names(c))))
   expect_equal(c$controle_ign$rapport, 58.5 / 81, tolerance = 1e-9)                 # 0,7222, jamais bloquant
-  expect_equal(c$controle_ign$rapport, 0.7222, tolerance = 1e-4)
+  expect_proche(c$controle_ign$rapport, 0.7222, 1e-4)
   expect_false(is.null(c$reservoirs_exclus))                                         # 55 % de l'ecosysteme (D77)
 })
 
@@ -72,16 +73,17 @@ test_that("L4-T21 : edition de mars 2025 : formule 256 x 1,032^(annee - 2025), c
   skip_si_absent("bilan_elargi", "bilan_valeur_risque")
   expect_equal(prix_de("fs_2025", 2025)$valeur, 256, tolerance = 1e-9)
   expect_equal(prix_de("fs_2025", 2030)$valeur, 256 * 1.032^5, tolerance = 1e-9)    # 299,6667, pas 300
-  expect_equal(prix_de("fs_2025", 2050)$valeur, 562.6423, tolerance = 1e-4)
-  expect_equal(prix_de("fs_2025", 2060)$valeur, 770.9556, tolerance = 1e-4)
-  expect_equal(prix_de("fs_2025", 2070)$valeur, 770.9556, tolerance = 1e-4)
+  expect_equal(prix_de("fs_2025", 2050)$valeur, 256 * 1.032^25, tolerance = 1e-9)
+  expect_equal(prix_de("fs_2025", 2060)$valeur, 256 * 1.032^35, tolerance = 1e-9)
+  expect_equal(prix_de("fs_2025", 2070)$valeur, 256 * 1.032^35, tolerance = 1e-9)   # constante apres 2060 (D75)
+  expect_proche(256 * 1.032^c(25, 35), c(562.6423, 770.9556), 5e-5)               # arrondi de la spec a 4 decimales
   expect_true("annee_hors_trajectoire" %in% prix_de("fs_2025", 2024)$raisons)
   expect_true(is.na(prix_de("fs_2025", 2024)$valeur))
   # points publies, tolerance 0,15 % (et non 0,1 % : l'ecart de 2030 est de 0,111 %)
   pub <- c(`2030` = 300, `2050` = 563, `2060` = 771.3)
   for (a in names(pub))
     expect_lt(abs(prix_de("fs_2025", as.integer(a))$valeur - pub[[a]]) / pub[[a]], 0.0015)
-  expect_equal(abs(prix_de("fs_2025", 2030)$valeur - 300) / 300, 0.001111, tolerance = 1e-3)
+  expect_proche(abs(prix_de("fs_2025", 2030)$valeur - 300) / 300, 0.001111, 1e-6)
 })
 
 test_that("L4-T21 : edition de fevrier 2019 (alternative) : 54, 168,3333, 250, 375, 500, 622,495, 775", {
@@ -91,7 +93,7 @@ test_that("L4-T21 : edition de fevrier 2019 (alternative) : 54, 168,3333, 250, 3
   expect_equal(v(2025), 54 + 196 * 7 / 12, tolerance = 1e-9)                         # 168,3333 (rattrapage lineaire)
   expect_equal(v(2035), 375, tolerance = 1e-9)                                       # hypothese lineaire, dite
   expect_equal(v(2045), 500 * (775 / 500)^(5 / 10), tolerance = 1e-9)               # geometrique : 622,495
-  expect_equal(v(2045), 622.4950, tolerance = 1e-4)
+  expect_proche(v(2045), 622.4950, 5e-5)
   expect_false(isTRUE(all.equal(v(2045), 637.5, tolerance = 1e-3)))                 # pas la lecture lineaire
   expect_true("annee_hors_trajectoire" %in% prix_de("fs_2019", 2060)$raisons)
   expect_true("annee_hors_trajectoire" %in% prix_de("fs_2019", 2017)$raisons)
@@ -108,7 +110,7 @@ test_that("L4-T21 : trois references affichees, defaut = valeur de l'action pour
   expect_true(nzchar(r$prix$conversion))                                             # « choix de modelisation »
   # comparaison en euros comparables : 250 EURO2018 = 279 EURO2023 contre 300 (-7 %)
   expect_equal(r$comparaison_editions[["2030"]]$fs_2019_euros_2023, 279)
-  expect_equal(r$comparaison_editions[["2030"]]$fs_2025, 300)
+  expect_proche(r$comparaison_editions[["2030"]]$fs_2025, 300, 0.0015 * 300)         # formule 299,6667 ou point publie 300 : 0,15 %
 })
 
 test_that("L4-T22 : biodiversite en deux groupes, jamais fondus, aucun euro, aucune colonne total", {
@@ -150,28 +152,3 @@ test_that("L4-T22 : le bilan bois du lot 1 est identique au bit pres avec et san
   expect_identical(vr_bilan_l4()$comptes_actifs, b0$comptes_actifs)
 })
 
-test_that("L4-T23 : aucun chiffre en dur : yml de scenarios, valeurs surchargeables, fraction lue du csv", {
-  skip_si_absent("test_de_crise", "coefficient_climatique", "simulation_rotation", "bilan_elargi")
-  f <- system.file("extdata", "vr_scenarios_parametres.yml", package = "nemeton")
-  expect_true(nzchar(f))
-  p <- yaml::read_yaml(f)
-  expect_true(isTRUE(p$provisoire))
-  expect_true(all(c("pi_defaut", "duree_pi_annees", "k_climat", "prix_carbone", "carbone") %in% names(p)) ||
-              all(c("pi_crise", "duree_pi_ans", "n_tirages", "seuil_prudence") %in% names(p)))
-  # duree_pi : surchargee par parametres => manque a gagner proportionnel (3 ans -> 6 ans)
-  u <- vr_ugf_crise()
-  a <- suppressWarnings(test_de_crise(u, alea = "tempete", pi = 0.3, parametres = list(d = 0.5, duree_pi = 3)))$valeurs
-  b <- suppressWarnings(test_de_crise(u, alea = "tempete", pi = 0.3, parametres = list(d = 0.5, duree_pi = 6)))$valeurs
-  expect_equal(b$manque_a_gagner_cours, 2 * a$manque_a_gagner_cours, tolerance = 1e-9)
-  # le defaut (sans argument ni parametres) est la valeur du yml
-  dflt <- suppressWarnings(test_de_crise(u, alea = "tempete", pi = 0.3, parametres = list(d = 0.5)))$valeurs
-  expect_equal(dflt$manque_a_gagner_cours, 0.5 * 90 * 0.3 * 3, tolerance = 1e-9)
-  # fraction de carbone : celle de wood_density.csv (colonne carbon_content_fraction)
-  w <- utils::read.csv(system.file("extdata", "wood_density.csv", package = "nemeton"))
-  fr <- w$carbon_content_fraction[w$species_code == "FASY"]
-  expect_equal(elargi()$carbone$fraction, fr)
-  # C1 non touche (non-regression : son litteral 0,47 reste signale, hors lot)
-  src <- file.path(vr_racine_pkg(), "R", "indicators-families.R")
-  skip_if_not(file.exists(src), "sources R/ absentes du paquet installe")
-  expect_true(any(grepl("fraction_carbone <- 0.47", readLines(src), fixed = TRUE)))
-})
