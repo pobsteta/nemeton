@@ -443,7 +443,8 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   # bilan (spec 4.2) ; NA tant que le capital ou les flux manquent, jamais zero
   surface <- cap1$surface_ha
   duree <- as.numeric(t1 - t0) / 365.25
-  sol <- if (!is.null(fp)) .vr_solde_postes(fp[, c("poste", "sens", "montant_eur"), drop = FALSE])
+  sol <- if (!is.null(fp)) .vr_solde_postes(fp[, c("poste", "sens", "montant_eur"), drop = FALSE],
+                                                postes_declares = paquet$postes_declares)
   na <- NA_real_
   vc_var <- if (deux) var$variation_capital else na
   sans_aide <- if (!is.null(sol) && deux) sol$solde_gestion_sans_aide_eur + vc_var else na
