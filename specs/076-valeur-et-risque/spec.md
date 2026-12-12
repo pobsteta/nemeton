@@ -262,7 +262,7 @@ Un `testeur` écrit les tests d'acceptation à partir de cette spec, sans lire l
 ## 11. Perspective : lots 2 à 4
 
 * **Lot 2 — Production de valeur** : δ, décomposition prix / volume, taux de fonctionnement, taux de prélèvement.
-* **Lot 3 — Risque** : capital exposé, règle `δ/Vc > r + λ(1 − s)` en fourchette, calage IFN puis sinistres constatés (décisions 6, 7) ; alimente le terme « pertes ».
+* **Lot 3 — Risque** : perte si sinistre, règle `(δ − pertes)/Vc > r` avec `ℓ = λ × d` en fourchette, calage IFN puis sinistres constatés (décisions 6, 7) ; alimente le terme « pertes » (`spec-lot3.md`, révision 3).
 * **Lot 4 — Scénarios** : coefficient climatique, test de crise, simulation, tableau de regret, bilan élargi (décision 9).
 
 ## 12. Décisions et choix
@@ -373,3 +373,11 @@ Elles complètent `spec-lot2.md` (§ 11) ; en cas de divergence entre le corps d
 * **D51 — volume par le tarif (reprise 1 de la mission 234, 2026-12-12).** `v(c + 5) = volume observé par tige de la classe c × v_tarif(c + 5) / v_tarif(c)` : le tarif à une entrée ne donne que le **rapport**, aux deux modes, à la classe comme à l'arbre (rapport au diamètre de chaque arbre, D21). C'est la lecture qui reproduit les chiffres de la spec (L2-T30 = 1 570,2857). `spec-lot2.md` § 4.1 l'écrit désormais ; livré par la mission 236 (`R/vr_tarif.R`).
 * **D52 — gradient de prix négatif (même date).** D14 (composition négative **gardée**, drapeau `gradient_prix_negatif`) l'emporte sur la ligne « gradient négatif → `NA` » de D2 ; L2-T29 suit déjà D14. `spec-lot2.md` § 11 corrigé.
 * **Rectificatif de C.3** : C.3 dit encore « décomposition prix / volume » ; lire **« effet de composition / effet de volume »** (D5). Le lot 1 n'est pas modifié par cette ligne.
+
+### C.5 — 2026-12-12 : lot 3 (mission 235)
+
+Le lot 3 « Risque » (capital exposé, λ calé sur l'IFN puis sur les sinistres, règle `δ/Vc > r + λ(1 − s)` en fourchette, poste `pertes` scindé en pertes naturelles et catastrophiques, temps de rotation de référence et net du risque) est spécifié dans `spec-lot3.md` (révision 1, brouillon, aucun code). Il amende le contrat des flux (`sinistres.csv`, version 1.1, additif) et le lot 2 (`production_valeur()` réintègre les pertes catastrophiques constatées à la croissance). Il n'amende pas le corps de cette spec ; le terme `pertes` du § 4.4, `NA` au lot 1, est renseigné par le lot 3.
+
+* **C.5, reprise 1 (mission 235, 2026-12-12)** : `spec-lot3.md` révision 2 après critique du contradicteur ; décisions **D22 à D37** de l'orchestrateur (délégation de Pascal du 2026-12-12), détail dans `spec-lot3.md` § 12 : D22 λ = `p_max`, `d = part_perdue × (1 − R/100)`, `perte_si_sinistre` (« capital exposé » abandonné) ; D23 calage sommier par événement, UGF-année, période du descripteur, crédibilité de Bühlmann ; D24 δ retiré de ses pertes selon son mode ; D25 calage IFN par multiplicateur, sans plancher ; D26 table de mortalité à trancher par l'`acquereur`, contrôle 0,5 %/an ; D27 tempête sur DFDE, repli chablis IFN ; D28 chiffres et renvois corrigés ; D29 indemnité d'assurance ; D30 temps de rotation de référence en valeur seulement avec table et mercuriale classe × qualité, mesuré dès que δ existe ; D31 `exceptionnel` ; D32 classe au début d'intervalle ; D33 `ecorce = sur_ecorce` ; D34 UGF mélangée ; D35 contrat `sinistres.csv` (`ug_uuid`, `corrige_id`, `mode_vente`) ; D36 copie du brief de rotation non touchée ; D37 références statistiques, dénominateurs, Q10.
+
+* **C.5, reprise 2 (mission 235, 2026-12-12)** : `spec-lot3.md` révision 3 après contre-critique ; décisions **D38 à D50** (`spec-lot3.md` § 12). **Rectificatif de C.5** (modèle de C.3) : lire « perte si sinistre » (plus de « capital exposé »), `ℓ = λ × d` avec λ = `p_max` et `d = part_perdue × (1 − R/100)` (plus de « λ(1 − s) »), et la révision 3. **La valeur 245,8990 de D28 (L3-T11) est retirée** (erreur de l'orchestrateur) : 290,8371 avec sinistre, 260,0671 sans fichier. Le lot 3 **amende le lot 2** sur deux points : δ mesuré réintègre les pertes catastrophiques constatées ; le prix par classe est la moyenne des prix par qualité pondérée par les volumes par qualité (D43).
