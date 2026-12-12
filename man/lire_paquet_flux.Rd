@@ -12,8 +12,11 @@ lire_paquet_flux(chemin)
 \value{
 A list with \code{contrat} (descriptor metadata), \code{ugf_sans_lien} (character vector, empty
 when the key is absent), \code{flux}, \code{prelevements},
-\code{correspondance_ugf}, \code{correspondance_essences} (data frames or \code{NULL}) and
-\code{ecartes} (ids of replaced entries).
+\code{correspondance_ugf}, \code{correspondance_essences} (data frames or \code{NULL}),
+\code{ecartes} (ids of replaced entries) and \code{postes_declares} (character vector of
+the postes the producer declares it can write, i.e. the \code{enum} of the \code{poste}
+field of the descriptor; \code{NULL} when the descriptor has no enumeration, in which
+case the reader keeps the cautious behaviour and warns on any fallback poste).
 }
 \description{
 Reads and validates a Frictionless Data Package of financial flows

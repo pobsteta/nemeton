@@ -91,8 +91,11 @@
 #' @param chemin Path of the package directory, or of a flat `.zip`.
 #' @return A list with `contrat` (descriptor metadata), `ugf_sans_lien` (character vector, empty
 #'   when the key is absent), `flux`, `prelevements`,
-#'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`) and
-#'   `ecartes` (ids of replaced entries).
+#'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`),
+#'   `ecartes` (ids of replaced entries) and `postes_declares` (character vector of
+#'   the postes the producer declares it can write, i.e. the `enum` of the `poste`
+#'   field of the descriptor; `NULL` when the descriptor has no enumeration, in which
+#'   case the reader keeps the cautious behaviour and warns on any fallback poste).
 #' @md
 #' @export
 lire_paquet_flux <- function(chemin) {

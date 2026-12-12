@@ -57,7 +57,7 @@ part_volume      = N × Vc_tige × g/(c' − c) × ln v(c')/v(c)
 ```
 
 * **`c' = c + 5` toujours**, même si l'inventaire n'a pas la classe `c + 5` : `Pu(c')` est lu **dans la grille** (la mission étend la grille aux classes `c + 5` des classes inventoriées), `v(c')` et `v(c)` viennent du **tarif à une entrée de l'essence, calculé au diamètre de chaque arbre** (`v(D+5)/v(D)` avec `D` le diamètre de la tige, **pas** aux bornes de classe ; D21)  (`volume_tarif_schaeffer()` ou le tarif de P1 : `numéro` par essence, fourni ou lu par `ifn_tarif_schaeffer_ser()`), **pas** de la moyenne de classe de l'inventaire. Plus de différence arrière : le test avec classe manquante (L2-T28, classes 40 et 50) le garde.
-* Le volume observé par tige (`Vc_tige`, `N`) reste celui de l'inventaire ; le tarif ne sert qu'au **rapport** `v(c')/v(c)`.
+* Le volume observé par tige (`Vc_tige`, `N`) reste celui de l'inventaire ; le tarif ne sert qu'au **rapport** `v(c')/v(c)`. **Lecture D51** : `v(c + 5) = volume observé par tige de la classe c × v_tarif(c + 5) / v_tarif(c)`, aux deux modes (arbre et classe) ; le volume absolu du tarif n'est jamais lu (avec `numero = 10`, `SCHR` donne 1,35 m³ à 40 cm, pas le 1,0 m³ observé). C'est cette lecture qui donne les chiffres du § 10 (L2-T1, L2-T30 : 1 570,2857).
 * **Gradient de prix négatif** (prix plus bas à `c + 5` qu'à `c`, possible avec les catégories ONF) : l'**effet de composition négatif est gardé** tel quel (il dit que la tige passe à une classe moins bien payée), drapeau `gradient_prix_negatif` ; ni `NA` ni écrêtage à zéro. Le gradient de volume du tarif n'est jamais négatif.
 * Pas de tarif pour l'essence, ou pas de prix à `c + 5` : `NA`, raisons `tarif_absent` / `prix_classe_suivante_absent`.
 * Classe sans prix **dans une essence par ailleurs valorisée** : δ **partiel**, `delta_partiel_eur_ha_an`, avertissement `nemeton_vr_prod_classe_sans_prix` (la classe est listée ; jamais zéro).
@@ -68,7 +68,7 @@ part_volume      = N × Vc_tige × g/(c' − c) × ln v(c')/v(c)
 **À la classe (échantillonnage)** — probabilité de passage (modèles matriciels de projection de peuplement : Buongiorno et Michie 1980 ; méthode du contrôle : Biolley 1920 — *citées d'après le contradicteur, non relues*) :
 
 ```
-δ(e,c) = N × g/h × [ Vc(e,c+5) − Vc(e,c) ]       Vc(e,c+5) = Pu(c+5) × v(c+5), v par le tarif
+δ(e,c) = N × g/h × [ Vc(e,c+5) − Vc(e,c) ]       Vc(e,c+5) = Pu(c+5) × v(c+5), `v(c+5)` = volume observé × rapport du tarif (D51, § 4.1)
 ```
 
 `g/h` est la probabilité annuelle qu'une tige passe à la classe suivante. Parts par **LMDI appliquée au saut de valeur** (D15) : `L = (Vc(c+5) − Vc(c)) / ln(Vc(c+5)/Vc(c))` ; `part_volume = N × g/h × L × ln(v(c+5)/v(c))` ; `part_composition = N × g/h × L × ln(Pu(c+5)/Pu(c))` ; somme exacte `= N × g/h × [Vc(c+5) − Vc(c)]` (mêmes libellés que le mode mesuré). **Écart entre les deux méthodes, à écrire dans le statut et à l'affichage** : sur la forêt L2-A, la formule de passage donne **1 570,29 €/an** contre **1 213,68 €/an** pour les logarithmes, soit **+29 %** (la valeur « +17 % » citée par l'orchestrateur portait sur l'ancienne fixture, avant la prise en compte du tarif et de `c + 5` : non reproduite ici, chiffre à confirmer par le testeur). Un inventaire par échantillonnage donne donc un δ **non comparable en niveau** à celui d'un inventaire en plein ; l'onglet ne mélange pas les deux dans une même comparaison.
@@ -273,7 +273,7 @@ Tranché par l'orchestrateur (délégation de Pascal du 2026-12-12), sur critiqu
 | Décision | Contenu | Questions closes |
 |---|---|---|
 | **D1** | Une seule grille (voie a) ; réévaluation « pour mémoire », hors identité ; correction du lot 1 par la mission 232, avant le code du lot 2 | — (bloquant B1) |
-| **D2** | Facteur `g/(c' − c)`, `c' = c + 5` ; prix à `c + 5` lu dans la grille ; volume par tarif à une entrée par essence ; gradient négatif → `NA` avec raison ; test classe manquante (40 et 50) ; source `gf_Calculs()` | Q11 |
+| **D2** | Facteur `g/(c' − c)`, `c' = c + 5` ; prix à `c + 5` lu dans la grille ; volume par tarif à une entrée par essence (lu comme un rapport, D51) ; ~~gradient négatif → `NA` avec raison~~ **remplacé par D14 (gardé, D52)** ; test classe manquante (40 et 50) ; source `gf_Calculs()` | Q11 |
 | **D3** | L2-T4, L2-T19 et L2-T20 corrigés et chiffrés | — |
 | **D4** | À l'arbre : logarithmes (`gf_Calculs()`, source) ; à la classe : probabilité de passage × saut de valeur ; écart écrit (+29 % sur L2-A révisée) | — |
 | **D5** | LMDI par essence ; « effet de composition (bois mieux payés) » et « effet de volume », pas « prix » ; composition `indicatif` en mesuré | Q1, Q2 |

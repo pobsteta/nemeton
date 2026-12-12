@@ -42,7 +42,7 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 | `corrige_id` | UUID | | non | `entree_sommier.corrige_id` : entrée que celle-ci **remplace** (`001_schema.sql:120`) ; règles § 6 |
 | `reprise` | booléen | | non | `true` si l'entrée vient d'une reprise (transcription) et non d'une saisie au fil de l'eau ; défaut `false` |
 | `ndp` | entier ≥ 0 | | non | `entree_sommier.ndp` (`001_schema.sql:121`) : niveau de précision de l'entrée, informatif au lot 1 |
-| `poste` | texte | | oui | l'un des 19 postes de `SOMMIER_POSTES_COMPTABLES` (`registre7.R:30-60`) ; un poste inconnu de sens valide est accepté avec avertissement (§ 5) |
+| `poste` | texte | | oui | l'un des **22** postes connus de `nemeton` : les 19 de `SOMMIER_POSTES_COMPTABLES` (`registre7.R:30-60`) plus les 3 postes dédiés `assurances`, `desserte_equipements`, `foncier` (7 recettes et 15 dépenses, `.vr_postes()`) ; un poste inconnu de sens valide est accepté avec avertissement (§ 5) |
 | `sens` | `recette` / `depense` | | oui | doit correspondre au poste ; contradiction = erreur |
 | `rubrique` | texte | | non | `produits`, `travaux_entretien`, `travaux_neufs`, `autres_frais` ; informatif |
 | `date_evenement` | date ISO | | oui | `entree_sommier.date_evenement` (`001_schema.sql:118`, `NOT NULL`) : **date du fait enregistré**, distincte de `date_saisie` (moment de l'inscription au registre, non exportée) ; elle fixe la période (spec § 4.6) et l'année de déflation. Sa signification exacte pour le registre 7 (pièce ? paiement ?) est à fixer par la mission `sommieR` n° 12 (spec § 13) |
@@ -59,6 +59,8 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 **Pas de colonne parcelle** : le registre 7 n'en a pas (spec § 12). Rattachement possible : forêt (`ug_uuid` vide) ou UGF.
 
 **Postes dédiés (à créer dans `sommieR`).** `assurances`, `desserte_equipements`, `foncier` *(trois, et non quatre : `reboisement_investissement` est retiré, amendement du 2026-12-07, spec 076 annexe C.1 ; `reboisement` reste le poste de tout reboisement)* : tant qu'ils n'existent pas, `nemeton` les range par repli avec avertissement `nemeton_vr_poste_de_repli` (spec § 4.1). Un poste ajouté ne change pas la version majeure (§ 5).
+
+**Détection des postes dédiés par l'énumération.** Le producteur déclare les postes qu'il sait écrire dans l'`enum` du champ `poste` du schéma de `flux` du descripteur. `lire_paquet_flux()` garde cette énumération (`postes_declares`). L'avertissement `nemeton_vr_poste_de_repli` ne sort que si un poste de repli est **présent** dans les flux **et** qu'un de ses postes dédiés manque à l'énumération (`autres_frais` pour `assurances` et `foncier`, `equipement` pour `desserte_equipements`). Un descripteur sans énumération : on ne sait pas, le lecteur avertit comme avant (choix prudent, mission 230).
 
 **Affouage.** `bois_delivres` : `montant_eur` = taxe encaissée (à confirmer, spec § 13), `quantite` en `m3` = volume délivré.
 
