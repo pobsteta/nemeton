@@ -18153,3 +18153,17 @@ calés avec le R de l’UGF + non calés ; L3-T18 : 33,0477 / 11,0508 /
 le contrat, `k_freq` et `k_sev` au fichier de paramètres, annexe A,
 Garwood. `origin/main` fusionné (PLAN.md : deux côtés gardés). Sans
 code, doc pure.
+
+**Journal** — *2026-12-12* (mission 238, branche `mission/238`, ajout
+seul) : spec 076 lot 3 révision 5, sources IFN versées (décisions D53 à
+D58), lecture de l’archive `export_dataifn_2005_2025.zip` : mortalité =
+`ARBRE` par revisite, `VEGET5` `M` (mort), `1`/`2` (chablis, `A` avant
+2019), `6`/`7` (coupes), `N`/`T` à part ; `m_fond` / `m_cata` =
+convention de nemeton (fenêtre 2015-2017) ; IR5 : « carotte de bois »,
+mot « écorce » absent de la doc p. 9, sous écorce par déduction ; pas de
+colonne `DEPERIS`, filtre « sains » = `ACCI`, `MORTB` (\< 25 % : classes
+0 et 1), `LIB = 2` ; DFDE et assurance en contrôle seulement ; contrôle
+national en couple valeur et période. Choix tranchés sous la délégation
+: `N` et `T` jamais comptés en mortalité ; volume de mort non actualisé
+; seuil `MORTB` ∈ {0, 1}. Mission 1 de l’annexe A faite. Sans code, doc
+pure.

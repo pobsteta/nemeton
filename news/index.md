@@ -2,6 +2,13 @@
 
 ## nemeton 2026.12.9.9000 (development)
 
+- **docs: spec 076 lot 3, sources IFN de la mortalité versées** (mission
+  238, decisions D53 a D58). Lecture de l’archive IFN locale : mortalite
+  = `ARBRE` par revisite (`VEGET` / `VEGET5`), chablis a part, `m_fond`
+  / `m_cata` en convention nemeton (fenetre 2015-2017), IR5 sous ecorce
+  par deduction, pas de colonne `DEPERIS` (filtre « sains » = `ACCI`,
+  `MORTB`, `LIB`), DFDE et assurance en controle seulement. Aucun code.
+
 - **test: tests d’acceptation L2-T1 a L2-T33 du lot 2 « Production de
   valeur »** (mission 234, spec 076, role testeur). Ecrits a partir de
   la spec seule, sans lire d’implementation :
