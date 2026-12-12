@@ -159,5 +159,5 @@
   list(production = production,
        prelevements = list(volume_m3 = prel_vol, valeur_eur = prel_val),
        par_essence = par_essence, raisons = raisons,
-       libelle = if (neg) "décroissance nette" else "accroissement net")
+       libelle = if (neg) "d\u00e9croissance nette" else "accroissement net")
 }
