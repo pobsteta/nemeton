@@ -38,8 +38,8 @@ test_that("L2-T23 : independance (pas de sommieR, aucun reseau)", {
   d <- read.dcf(desc, fields = c("Imports", "Depends", "Suggests", "LinkingTo"))
   expect_false(any(grepl(paste0("sommie", "R"), unlist(d), ignore.case = TRUE)))
   # aucun reseau : tout acces echoue pendant l'appel, le calcul aboutit quand meme
-  testthat::local_mocked_bindings(download.file = function(...) stop("reseau interdit"),
-                                  url = function(...) stop("reseau interdit"), .package = "utils")
+  # Seul download.file est bouchonne (le reseau sort par lui) ; url() vient de base et n'est pas touche.
+  testthat::local_mocked_bindings(download.file = function(...) stop("reseau interdit"), .package = "utils")
   r <- vr_prod(g = vr_g(c(`40` = 0.4, `45` = 0.3)))
   expect_false(is.na(r$production$delta_eur_ha_an))
   # interface de la spec § 5.1 : aucun argument de chemin reseau ni d'URL
