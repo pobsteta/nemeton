@@ -360,3 +360,10 @@ Ces points sont livrés et testés par les missions 170 à 176 (voir `NEWS.md`) 
 ### C.3 — 2026-12-12 : lot 2 (mission 229)
 
 Le lot 2 « Production de valeur » (δ, décomposition prix / volume, taux de fonctionnement, taux de prélèvement) est spécifié dans `spec-lot2.md` (brouillon, aucun code). Il n'amende pas le corps de cette spec ; il ajoute seulement `prelevements_m3` et `croissance_m3` aux `comptes_actifs` (additif, `spec-lot2.md` § 5.3) et ne change ni le contrat des flux ni la colonne `qualite` (ignorée, `spec-lot2.md` § 6).
+
+### C.4 — 2026-12-12 : décisions de l'orchestrateur sur le lot 2 (délégation de Pascal du 2026-12-12, mission 229, reprise 1)
+
+Elles complètent `spec-lot2.md` (§ 11) ; en cas de divergence entre le corps du lot 1 et cette annexe, l'annexe l'emporte.
+
+* **D1 — une seule grille (B1).** Ouverture et clôture sont à la grille de `t1` (§ 4.3, § 4.4). La réévaluation devient un poste **« pour mémoire »**, hors de l'identité `ouverture + croissance − prélèvements − pertes = clôture` ; `croissance = clôture − ouverture + prélèvements + pertes`. Le lot 1 livré retire pourtant la réévaluation de la croissance (`R/vr_variation.R:165`) : elle est comptée deux fois. Correction par la mission `nemeton` **232**, avant le code du lot 2 ; elle porte aussi sur § 4.4 (ligne `croissance`) et sur T13 et T33.
+* **D2 à D11** : formule de δ (`g/(c' − c)`, prix et tarif à `c + 5`, gradient négatif), logarithmes à l'arbre et passage à la classe, LMDI et vocabulaire « effet de composition », « accroissement net », ventes sans lot, fourchette appariée, colonnes de la table d'accroissement, capital moyen, mineurs : voir `spec-lot2.md` § 4, § 5 et § 11. **Aucune question ne reste ouverte** ; tout est « tranché par l'orchestrateur (délégation de Pascal du 2026-12-12) ».
