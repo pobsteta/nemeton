@@ -1,6 +1,8 @@
 # Jeux d'essai du lot 2 « Production de valeur » (spec 076, spec-lot2.md § 10), mission 234.
 # Écrits à partir de la spec seule, sans lire d'implémentation. Charge outils.R (lot 1).
-# Forêt L2-A : U1 (10 ha), plein, CHSE, tarif SCHR, v(40)=1 m3, v(45)=4/3, v(50)=12/7.
+# Forêt L2-A : U1 (10 ha), plein, CHSE, tarif SCHR. Volumes par tige de l'inventaire : 1 ; 4/3 ; 12/7 m3.
+# Le tarif ne donne que les RAPPORTS v(c+5)/v(c) = 4/3, 9/7, 5/4 (D51) ; avec numero = 10 SCHR rend
+# en absolu 1,35 ; 1,8 ; 2,3143 m3, qui ne servent pas (volume de la classe c+5 = volume observe x rapport).
 
 source(testthat::test_path("fixtures", "valeur_risque", "outils.R"), local = TRUE)
 
@@ -77,4 +79,10 @@ vr_avertissements <- function(expr) {
     invokeRestart("muffleWarning")
   })
   unique(cl)
+}
+
+# Déflateur plat prolongé jusqu'à `fin` (2027 : lots exploités en 2027, L2-T4 / T32).
+vr_deflateur_plat <- function(fin = 2026L) {
+  data.frame(annee = 2015:fin, indice = 100, serie_id = "TEST-PLAT", source = "jeu d'essai",
+             stringsAsFactors = FALSE)
 }

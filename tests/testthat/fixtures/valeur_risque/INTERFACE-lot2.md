@@ -27,3 +27,10 @@ ou le change, en changeant d'abord ce fichier et les tests, dans la même PR.
 7. Pas testé faute de champ : « écart écrit dans le statut » (T30) ; à nommer à l'implémentation.
 8. Les tests sont **sautés** (`skip_si_absent("production_valeur")`) tant que la fonction n'existe pas :
    c'est le « rouge attendu » du dépôt (mission 166).
+
+## Décisions de la reprise 1 (orchestrateur, délégation de Pascal)
+9. **D51 — volume par le tarif** : `v(c+5) = volume observé par tige de la classe c × v_tarif(c+5) / v_tarif(c)`.
+   Le tarif ne donne que le rapport, aux deux modes, à la classe comme à l'arbre ; c'est la lecture qui donne
+   les chiffres de la spec (L2-T30 = 1 570,2857). La phrase du § 4.1 sera corrigée par la première mission de code.
+10. **D52 — gradient de prix négatif** : D14 (gardé tel quel, drapeau `gradient_prix_negatif`) prime sur D2 (`NA`) ;
+    L2-T29 suit déjà D14.

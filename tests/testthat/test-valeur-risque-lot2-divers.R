@@ -31,10 +31,16 @@ test_that("L2-T22 : qualite renseignee, ignoree avec avertissement", {
 
 test_that("L2-T23 : independance (pas de sommieR, aucun reseau)", {
   skip_si_absent("production_valeur")
-  desc <- testthat::test_path("..", "..", "DESCRIPTION")
-  skip_if_not(file.exists(desc), "DESCRIPTION introuvable (paquet installe)")
+  desc <- system.file("DESCRIPTION", package = "nemeton")
+  if (!nzchar(desc)) desc <- testthat::test_path("..", "..", "DESCRIPTION")
+  expect_true(file.exists(desc))
   d <- read.dcf(desc, fields = c("Imports", "Depends", "Suggests", "LinkingTo"))
   expect_false(any(grepl(paste0("sommie", "R"), unlist(d), ignore.case = TRUE)))
+  # aucun reseau : tout acces echoue pendant l'appel, le calcul aboutit quand meme
+  testthat::local_mocked_bindings(download.file = function(...) stop("reseau interdit"),
+                                  url = function(...) stop("reseau interdit"), .package = "utils")
+  r <- vr_prod(g = vr_g(c(`40` = 0.4, `45` = 0.3)))
+  expect_false(is.na(r$production$delta_eur_ha_an))
   # interface de la spec § 5.1 : aucun argument de chemin reseau ni d'URL
   expect_identical(names(formals(production_valeur)),
                    c("inventaire_t1", "inventaire_t0", "flux", "accroissement_diametre", "tarif_volume",
@@ -58,7 +64,8 @@ test_that("L2-T33 : tarifs differents entre t0 et t1, indicatif", {
   skip_si_absent("production_valeur")
   tarif <- data.frame(essence = "CHSE", type = c("SCHR", "SCHL"), numero = 10,
                       inventaire = c("t0", "t1"), stringsAsFactors = FALSE)
-  r <- vr_prod(t1 = vr_t1_l2a(), t0 = vr_t0_l2a(), tarif = tarif)
+  r <- vr_prod(t1 = vr_t1_l2a(), t0 = vr_t0_l2a(), tarif = tarif,
+               g = vr_g(c(`40` = 0.4, `45` = 0.3)))
   expect_identical(r$statut, "indicatif")
   expect_true("tarif_different" %in% r$indicatif_raisons)
 })

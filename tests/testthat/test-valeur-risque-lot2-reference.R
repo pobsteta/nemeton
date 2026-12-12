@@ -43,7 +43,8 @@ test_that("L2-T3 : accroissement en volume de reference", {
 
 test_that("L2-T4 : taux de prelevement de reference, fenetre ]date_inventaire, date_calcul]", {
   skip_si_absent("production_valeur")
-  r <- vr_prod(g = g_t1(), flux = vr_paquet_2027(), date_calcul = as.Date("2030-01-01"))
+  r <- vr_prod(g = g_t1(), flux = vr_paquet_2027(), date_calcul = as.Date("2030-01-01"),
+               deflateur = vr_deflateur_plat(2027L))
   pr <- r$prelevement
   d_prime <- 1826 / 365.25                                   # 2025-01-01 -> 2030-01-01
   expect_equal(pr$volume_m3, 25, tolerance = 1e-9)
@@ -51,7 +52,7 @@ test_that("L2-T4 : taux de prelevement de reference, fenetre ]date_inventaire, d
   expect_equal(pr$taux_volume, 0.536728, tolerance = 1e-5)
   expect_match(pr$nature, "de référence, brut, arbres sains", fixed = TRUE)
   # sans date_calcul : NA
-  r2 <- vr_prod(g = g_t1(), flux = vr_paquet_2027())
+  r2 <- vr_prod(g = g_t1(), flux = vr_paquet_2027(), deflateur = vr_deflateur_plat(2027L))
   expect_true(is.na(r2$prelevement$taux_volume))
 })
 
@@ -74,13 +75,16 @@ test_that("L2-T10 (avertissement) : prix moyen toutes classes signale", {
 })
 
 test_that("L2-T11 : garantie d'interface avec P4 (delta = P2 x prix, prix uniforme)", {
-  skip_si_absent("production_valeur")
+  skip_si_absent("production_valeur", "p4_parametres", ".p4_capital_gain")
   p <- vr_prod(g = g_t1(), prix = vr_prix(80))$production
   p2 <- p$delta_volume_m3_ha_an                    # P2 = 0,931699 m3/ha/an
   expect_equal(p$delta_eur_ha_an, p2 * 80, tolerance = 1e-9)
   expect_equal(p$delta_eur_ha_an, 74.5359, tolerance = 1e-6)
-  # p4_gain_valeur = P2 x prix : meme nombre ; P4 reste une fonction distincte, non modifiee
-  expect_true(exists("indicateur_p4_rendement_net", mode = "function"))
+  # gain de P4 (p4_gain_valeur = P2 x prix) : meme nombre a 1e-9 ; P4 reste distinct, non modifie
+  par <- p4_parametres()
+  par$prix$par_essence <- list(CHSE = 80)
+  gain <- .p4_capital_gain(data.frame(species = "CHSE", P1 = 46, P2 = p2), "species", par)$gain
+  expect_equal(p$delta_eur_ha_an, gain, tolerance = 1e-9)
 })
 
 test_that("L2-T15 : essence sans prix, delta NA, partiel et liste rendus", {
@@ -196,7 +200,8 @@ test_that("L2-T30 : a la classe (passage) contre a l'arbre (logarithmes), +29,38
 
 test_that("L2-T32 : coupes apres l'inventaire (mode reference), indicatif", {
   skip_si_absent("production_valeur")
-  r <- vr_prod(g = g_t1(), flux = vr_paquet_2027(), date_calcul = as.Date("2030-01-01"))
+  r <- vr_prod(g = g_t1(), flux = vr_paquet_2027(), date_calcul = as.Date("2030-01-01"),
+               deflateur = vr_deflateur_plat(2027L))
   expect_identical(r$statut, "indicatif")
   expect_true("coupes_apres_inventaire" %in% r$indicatif_raisons)
   expect_equal(r$production$delta_eur_ha_an, 121.36813, tolerance = 1e-6)   # delta conserve
