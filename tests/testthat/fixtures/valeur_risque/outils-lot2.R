@@ -63,26 +63,50 @@ vr_paquet_2027 <- function(env = parent.frame()) {
             env = env)
 }
 
-# Appel de production_valeur() avec les défauts du jeu d'essai. Avertissements masqués.
+# Appel de production_valeur() avec les défauts du jeu d'essai. Les avertissements ne fuient pas dans
+# la sortie de test : ils sont captés (classes conservées) dans `VR_AVERT` et lus par vr_avertissements().
+# (L'argument `avertir` est conservé pour compatibilité ; il n'a plus d'effet : on capte toujours.)
+VR_AVERT <- new.env()
+VR_AVERT$classes <- character()
 vr_prod <- function(t1 = vr_t1_l2a(), t0 = NULL, g = NULL, tarif = vr_tarif(), prix = vr_prix_l2a(),
                     flux = NULL, deflateur = vr_deflateur_plat(), ..., avertir = FALSE) {
-  f <- function() production_valeur(inventaire_t1 = t1, inventaire_t0 = t0, flux = flux,
-                                    accroissement_diametre = g, tarif_volume = tarif,
-                                    prix = prix, deflateur = deflateur, ...)
-  if (avertir) f() else suppressWarnings(f())
+  withCallingHandlers(
+    production_valeur(inventaire_t1 = t1, inventaire_t0 = t0, flux = flux,
+                      accroissement_diametre = g, tarif_volume = tarif,
+                      prix = prix, deflateur = deflateur, ...),
+    warning = function(w) {
+      VR_AVERT$classes <- c(VR_AVERT$classes, class(w))
+      invokeRestart("muffleWarning")
+    })
 }
-# Classes de tous les avertissements levés par `expr`.
+# Classes de tous les avertissements levés par `expr`, y compris ceux captés par vr_prod() dedans.
 vr_avertissements <- function(expr) {
+  VR_AVERT$classes <- character()
   cl <- character()
   withCallingHandlers(force(expr), warning = function(w) {
     cl <<- c(cl, class(w))
     invokeRestart("muffleWarning")
   })
-  unique(cl)
+  unique(c(cl, VR_AVERT$classes))
 }
 
 # Déflateur plat prolongé jusqu'à `fin` (2027 : lots exploités en 2027, L2-T4 / T32).
 vr_deflateur_plat <- function(fin = 2026L) {
   data.frame(annee = 2015:fin, indice = 100, serie_id = "TEST-PLAT", source = "jeu d'essai",
              stringsAsFactors = FALSE)
+}
+
+# L2-A en echantillonnage « fidele » : 2 placettes de 5 000 m2, par placette 15 tiges de la classe 40
+# (15 m3) et 6 tiges de la classe 45 (8 m3) -> N = 300 et 120 sur 10 ha.
+vr_t1_echantillon_l2a <- function() {
+  d <- data.frame(id_ugf = "U1", vocation = "production", surface_ugf_ha = 10,
+                  date_inventaire = as.character(VR_T1), mode_inventaire = "echantillon",
+                  essence = "CHSE", stringsAsFactors = FALSE)
+  d <- rbind(cbind(d, classe_diametre_cm = 40, nb_tiges = 15, volume_m3 = 15),
+             cbind(d, classe_diametre_cm = 45, nb_tiges = 6, volume_m3 = 8))
+  d <- d[rep(1:2, each = 2), ]
+  d$id_placette <- rep(c("P1", "P2"), 2)
+  d$surface_placette_m2 <- 5000
+  d$poids <- 5
+  d
 }

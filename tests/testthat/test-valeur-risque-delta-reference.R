@@ -4,21 +4,6 @@
 # du testeur restent sautes. Les jeux d'essai sont ceux du testeur (outils-lot2.R).
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot2.R"), local = TRUE)
 
-# Forêt L2-A en echantillonnage « fidele » (comme test-valeur-risque-lot2-reference.R) : 2 placettes
-# de 5 000 m2, par placette 15 tiges de la classe 40 (15 m3) et 6 tiges de la classe 45 (8 m3).
-vr_t1_echantillon_l2a <- function() {
-  d <- data.frame(id_ugf = "U1", vocation = "production", surface_ugf_ha = 10,
-                  date_inventaire = as.character(VR_T1), mode_inventaire = "echantillon",
-                  essence = "CHSE", stringsAsFactors = FALSE)
-  d <- rbind(cbind(d, classe_diametre_cm = 40, nb_tiges = 15, volume_m3 = 15),
-             cbind(d, classe_diametre_cm = 45, nb_tiges = 6, volume_m3 = 8))
-  d <- d[rep(1:2, each = 2), ]
-  d$id_placette <- rep(c("P1", "P2"), 2)
-  d$surface_placette_m2 <- 5000
-  d$poids <- 5
-  d
-}
-
 # Calcul interne sur un inventaire t1 : grille etendue (c + 5) puis delta de reference.
 delta_ref <- function(t1 = vr_t1_l2a(), g = vr_g(c(`40` = 0.4, `45` = 0.3)), prix = vr_prix_l2a(),
                       tarif = vr_tarif()) {

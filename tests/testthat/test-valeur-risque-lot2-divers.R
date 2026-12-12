@@ -2,6 +2,7 @@
 # non-regression, tarifs differents. L2-T21, T22, T23, T24, T33.
 # Rouge attendu : sautes tant que production_valeur() n'existe pas. Interface : INTERFACE-lot2.md
 # (colonne `precomptage_cm`, colonne `tarif_volume$inventaire` : propositions du testeur).
+testthat::local_edition(3)
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot2.R"), local = TRUE)
 
 test_that("L2-T21 : precomptage different entre t0 et t1, indicatif", {
