@@ -308,23 +308,33 @@ Preuve : **[P]** page ouverte et lue par l'`acquereur` ; **[R]** relayée par un
 
 ## Annexe C — Paramètres proposés et points au sol (rapport de l'`acquereur`, 2026-12-12)
 
-Extrait du `vr_scenarios_parametres.yml` proposé (statuts : `source` = lu à la source ; `source_derive` = calculé d'une valeur lue ; `source_secondaire` ; `provisoire` ; `observation_du_jour`) :
+Extrait du `vr_scenarios_parametres.yml` proposé (**schéma unique : les noms du § 9, D79** ; une valeur est un scalaire ou `{valeur:, statut:}`) (statuts : `source` = lu à la source ; `source_derive` = calculé d'une valeur lue ; `source_secondaire` ; `provisoire` ; `observation_du_jour`) :
 
 ```yaml
-pi_defaut:
-  valeur_scalaire: 0.30           # provisoire ; haut de la fourchette sur bois sain (0.07-0.32)
-  par_groupe_essences:
-    epicea:  {valeur: 0.22, statut: source}      # FBF 2020 p.15
-    sapin:   {valeur: 0.10, statut: source}      # FBF 2020 p.17
-    hetre:   {valeur: 0.27, statut: provisoire}  # lu sur graphique
-    chene:   {valeur: 0.30, statut: provisoire}  # lu sur graphique
-    resineux_autres: {valeur: 0.17, statut: provisoire}
-  plage_observee: [0.07, 0.32]
-  plage_1999_prix_moyen: [0.25, 0.40]            # prix moyens, pas « sain »
-duree_pi_annees: {valeur: 3, sensibilite: [2, 6]}   # provisoire
-k_climat:
-  tendance_observee: {valeur: 0.96, statut: source_derive}   # IGN 2023 et 2024
-  degrade:           {valeur: 0.80, statut: provisoire}
+provisoire: true
+k_climat: 1
+k_climat_tendance: {valeur: 0.96, statut: source_derive}     # IGN 2023 et 2024
+k_climat_degrade:  {valeur: 0.80, statut: provisoire}
+pi_crise: {valeur: 0.30, statut: provisoire}                 # scalaire ; haut de la fourchette sur bois sain (0.07-0.32)
+pi_par_groupe:
+  epicea:  {valeur: 0.22, statut: source}                    # FBF 2020 p.15
+  sapin:   {valeur: 0.10, statut: source}                    # FBF 2020 p.17
+  hetre:   {valeur: 0.27, statut: provisoire}                # lu sur graphique
+  chene:   {valeur: 0.30, statut: provisoire}                # lu sur graphique
+  resineux_autres: {valeur: 0.17, statut: provisoire}
+plage_pi_observee: [0.07, 0.32]
+plage_pi_1999_prix_moyen: [0.25, 0.40]                       # prix moyens, pas « sain »
+duree_pi_ans: {valeur: 3, sensibilite: [2, 6], statut: provisoire}
+annee_crise: 1
+crise_avant_vente: true
+part_recoltee_mixte: 0.5
+n_tirages: 10000
+graine: 20261212                                             # valeur indicative ; rendue avec le résultat
+horizon_rotation_ans: 100
+seuil_prudence: 0.10
+quantiles: [0.5, 0.75, 0.9, 0.95, 0.99]
+tranche_ans: 5
+borne_queue: 70
 prix_carbone:
   defaut: vac
   vac:
