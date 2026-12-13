@@ -43,9 +43,14 @@ codes d'erreur et d'avertissement (`nemeton_vr_contrat_sinistre_volume`, `nemeto
 5. **`ifn_mortalite()` / `ifn_accroissement_diametre()`** : argument d'injection `arbres` (data.frame de la
    table `ARBRE` avec `SER`, `GRECO`, `CAMPAGNE`, `A`), ajouté après les arguments de la spec, comme au
    lot IFN existant ; `essence` (code ESPAR) en filtre facultatif de `ifn_mortalite`. La sortie de la mortalité porte aussi
-   **`n_non_retrouves`** (arbres `N` et `T`, comptés à part, jamais en mortalité ; T7 le vérifie sans condition). Sortie de la mortalité :
-   colonnes `essence`, `m_pied`, `m_chablis`, `m_total`, `se`, `ic_bas`, `ic_haut`, `n_placettes`, `niveau`
-   (`ser`, `greco`, `national`, `groupe`), `campagne`, `fenetre_ans`, `source`. L'accroissement ajoute
+   **`n_non_retrouves`** (arbres `N` et `T`, comptés à part, jamais en mortalité ; T7 le vérifie sans condition). Sortie de la mortalité : **une ligne par essence x SER**, colonnes `essence`, `ser`, `m_pied`, `m_chablis`, `m_total`,
+   `m_fond`, `m_cata`, `m_cata_ic_bas`, `m_cata_ic_haut`, `se`, `ic_bas`, `ic_haut`, `n_placettes`, `niveau`
+   (`ser`, `greco`, `national`, `groupe`, ou `NA`), `niveau_fond`, `n_placettes_fond`, `n_non_retrouves`, `campagne`,
+   `campagne_ref`, `fenetre_ans`, `source`. `m_fond` = mortalité sur pied (`M`) des revisites `campagne_ref`
+   (défaut 2015:2017), avec sa propre cascade ; `m_cata = max(m_pied - m_fond, 0) + m_chablis` ; `NA` (jamais zéro)
+   sans placette de référence. Les filtres `ser` / `greco` ne portent que sur les lignes de sortie ; `essence` à plusieurs
+   codes se croise avec les SER. Avertissement `nemeton_ifn_periode_recouvrement` quand `campagne` recouvre `campagne_ref`.
+   L'accroissement ajoute
    `n_arbres` et `n_placettes` aux colonnes D9 du lot 2.
 6. **`temps_rotation_capital()` retourne** : `vol` (`brut`, `net_fond`, `net_risque`) et `val` (`reference`,
    `mesure`, `net`) ; chacun est une liste `bas`, `central`, `haut`, `raison` (NA si calculé) ; `statut`,

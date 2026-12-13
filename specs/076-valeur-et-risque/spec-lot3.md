@@ -362,6 +362,14 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 | **D73** | `temps_rotation_capital()` reçoit `m_fond` par l'argument `mortalite = NULL` (sortie de `ifn_mortalite()`), comme `risque_valeur()` ; `NULL` : mode sans mortalité, `ifn_mortalite_absente` (§ 8) |
 | **D74** | `sinistres.csv` : `corrige_id` est du même type que `id_sinistre` (texte), non un UUID (§ 7, L3-T15) |
 
+**Mission 247, reprises 1 à 3 (2026-12-13, orchestrateur sous la délégation de Pascal)** :
+
+| Décision | Contenu |
+|---|---|
+| **D85** | `ifn_mortalite()` rend une ligne par essence × SER ; `m_fond` = M des revisites `campagne_ref` (2015:2017 par défaut) ; `m_cata = max(m_pied − m_fond, 0) + m_chablis` ; IC de `m_cata` décalé de `min(m_pied, m_fond)`, sans la variance de `m_fond` |
+| **D86** | Période courante par défaut = revisites postérieures à `campagne_ref` (2018 et suivantes) ; une `campagne` qui recouvre `campagne_ref` lève `nemeton_ifn_periode_recouvrement` |
+| **D88** | `m_pied` et `m_fond` suivent chacun leur cascade ; leurs niveaux peuvent différer (la ligne de base, sur trois campagnes, remonte plus souvent) ; `niveau` et `niveau_fond` sont toujours rendus et la vue doit les montrer. Les filtres `ser` / `greco` ne portent que sur les lignes de sortie (la cascade voit toutes les données) |
+
 Aucun test chiffré de la spec n'est touché (L3-T1 à T21 ne dépendent ni de `m_fond` ni de la source de `m`) ; L3-T23 et L3-T25 renvoient aux colonnes et au contrôle ci-dessus.
 
 ## 13. Questions encore ouvertes (recommandation)
