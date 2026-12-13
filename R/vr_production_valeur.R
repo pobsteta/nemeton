@@ -411,7 +411,7 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
                         variation_capital_eur_ha_an = (pu1$vc_eur - cc[, "retrait"] - c0) / surf_u / duree,
                         stringsAsFactors = FALSE)
   if (nonrat) {
-    notes <- c(notes, "des prélèvements ne portent sur aucune UGF : le delta par UGF n'est pas calculé (NA)")
+    notes <- c(notes, "des pr\u00e9l\u00e8vements ne portent sur aucune UGF : le delta par UGF n'est pas calcul\u00e9 (NA)")
   }
 
   # --- par classe ---
@@ -448,12 +448,12 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
                            stringsAsFactors = FALSE)
   par_classe <- par_classe[order(par_classe$id_ugf, par_classe$essence, par_classe$classe_diametre_cm), , drop = FALSE]
   rownames(par_classe) <- NULL
-  notes <- c(notes, paste("par classe : variation du stock de la classe plus prélèvements de la classe ;",
-                          "sans identifiant d'arbre, le passage d'une classe à l'autre n'est pas suivi",
+  notes <- c(notes, paste("par classe : variation du stock de la classe plus pr\u00e9l\u00e8vements de la classe ;",
+                          "sans identifiant d'arbre, le passage d'une classe \u00e0 l'autre n'est pas suivi",
                           "(seule la somme des classes est un accroissement net)"))
   if (bloque) {
-    notes <- c(notes, paste("des prélèvements ou l'affouage ne se rattachent pas à une classe :",
-                            "le delta par classe n'est pas calculé (NA)"))
+    notes <- c(notes, paste("des pr\u00e9l\u00e8vements ou l'affouage ne se rattachent pas \u00e0 une classe :",
+                            "le delta par classe n'est pas calcul\u00e9 (NA)"))
   }
   list(par_ugf = par_ugf, par_classe = par_classe, notes = notes)
 }
