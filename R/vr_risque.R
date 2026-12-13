@@ -326,6 +326,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
                        decision_incertaine = incertaine, mode_delta = mode,
                        ecart = list(bas = unname(e_bas), central = unname(e_cen), haut = unname(e_hau))),
        calage = list(k = k_out, niveau = niv_out, niveau_fond = nf_out,
+                     m_fond = if (n == 1L) m_fond else stats::setNames(m_fond, ids),
                      source = if (is.null(mortalite)) NA_character_ else "ifn_mortalite"),
        calage_sommier = sommier, parametres_provisoires = provisoire, statut = statut,
        indicatif_raisons = unique(raisons), statut_foret = statut_foret, date_calcul = date_calcul)

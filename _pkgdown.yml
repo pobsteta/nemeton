@@ -665,6 +665,7 @@ reference:
     - bilan_valeur_risque
     - production_valeur
     - risque_valeur
+    - temps_rotation_capital
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
