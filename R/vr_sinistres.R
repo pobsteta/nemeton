@@ -216,7 +216,9 @@
 # Mortalite de fond estimee (par. 4.5, D98) : m_fond x V_moyen x D x S par essence, en m3 et en euros
 # (V_moyen x S = moyenne des stocks de t0 et t1, de l'essence ; D en annees). `mortalite` : sortie de
 # ifn_mortalite() ; la ligne de l'essence est prise au niveau national / GRECO (le bilan ne connait pas
-# la SER). Une essence sans ligne ou sans m_fond : NA (jamais 0). Sans mortalite : NA.
+# la SER ; `.vr_ligne_mortalite()` est appele sans SER ni GRECO). Si la sortie n'a pas de colonne `ser`, la
+# ligne prise est, parmi celles de l'essence, la premiere par niveau le plus fin (ser, greco, national,
+# groupe, autre) puis par le plus de n_placettes. Une essence sans ligne ou sans m_fond : NA (jamais 0). Sans mortalite : NA.
 .vr_pertes_naturelles_estimees <- function(cap0, cap1, mortalite, t0, t1) {
   na <- list(eur = NA_real_, m3 = NA_real_)
   if (is.null(mortalite) || is.null(cap0) || !is.data.frame(mortalite)) return(na)
@@ -241,8 +243,10 @@
 
 # Poste "pertes" du compte d'actifs (par. 4.5) : fichier absent ou non exhaustif = NA, jamais 0.
 # Pertes naturelles : les sinistres non exceptionnels observes ; si rien n'est observe dans un fichier
-# exhaustif, l'estimation `estim` (D98) si la mortalite est fournie, sinon NA. Observe present : il est
-# garde tel quel, l'estimation n'est pas ajoutee (pas de double compte, C-4).
+# exhaustif, l'estimation `estim` (D98) si la mortalite est fournie, sinon NA, DIMINUEE des sinistres
+# observes dans la periode (C-4, D100) : max(0, estimees_m3 - volume_sinistre_m3) et
+# max(0, estimees_eur - perte_stock_eur), deux calculs separes. Naturel observe present : il est garde
+# tel quel, l'estimation n'est pas ajoutee (pas de double compte).
 .vr_sinistres_comptes <- function(tab, exhaustif, estim = NULL) {
   if (is.null(tab) || !isTRUE(exhaustif)) {
     return(list(cat_eur = NA_real_, nat_eur = NA_real_, cat_m3 = NA_real_, nat_m3 = NA_real_,
@@ -254,8 +258,12 @@
   nat_eur <- somme(nat$perte_stock_eur); nat_m3 <- somme(nat$perte_stock_m3); src <- "observe"
   if (!nrow(nat)) {
     est <- if (is.null(estim)) list(eur = NA_real_, m3 = NA_real_) else estim
-    nat_eur <- est$eur; nat_m3 <- est$m3
-    src <- if (is.na(est$eur) && is.na(est$m3)) NA_character_ else "estime_ifn"
+    # C-4 (D100) : on retire de l'estimation les sinistres observes dans la periode (deux calculs
+    # separes : volume sinistre en m3, perte de stock en euros ; jamais des m3 soustraits a des euros)
+    retire <- function(estimee, observe) if (is.na(estimee)) NA_real_ else max(0, estimee - observe)
+    nat_eur <- retire(est$eur, somme(t$perte_stock_eur))
+    nat_m3 <- retire(est$m3, somme(t$volume_sinistre_m3))
+    src <- if (is.na(nat_eur) && is.na(nat_m3)) NA_character_ else "estime_ifn"
   }
   list(cat_eur = somme(t$perte_stock_eur[t$exceptionnel]), nat_eur = nat_eur,
        cat_m3 = somme(t$perte_stock_m3[t$exceptionnel]), nat_m3 = nat_m3, nat_source = src)

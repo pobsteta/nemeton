@@ -237,7 +237,7 @@ test_that("s_obs : les ventes faconnees ne sont pas comparables et sortent de s_
 })
 
 test_that("D98 : rien d'observe dans un fichier exhaustif : m_fond x V x D x S avec la mortalite, sinon NA", {
-  s <- vr_sinistre("S1", 50, recupere = 30, valeur = 1600, ug = "U1", mode_vente = "sur_pied")
+  s <- vr_sinistre("S1", 1, recupere = 0, valeur = 0, ug = "U1", mode_vente = "sur_pied")
   d <- vr_paquet_11(sinistres = s, exhaustif = TRUE, annees_observees = 12L)
   # la mortalite se pose sur la liste de lire_paquet_flux() (la signature du bilan est gelee, L2-T24 / L3-T27)
   f <- function(mortalite = NULL, flux = d) {
@@ -249,11 +249,12 @@ test_that("D98 : rien d'observe dans un fichier exhaustif : m_fond x V x D x S a
   sans <- f()$comptes_actifs
   expect_true(is.na(sans$pertes_naturelles))
   expect_true(is.na(sans$pertes_naturelles_m3))
-  expect_equal(sans$pertes_catastrophiques, 20 * 80)           # le poste catastrophique ne change pas
+  expect_equal(sans$pertes_catastrophiques, 1 * 80)            # le poste catastrophique ne change pas
   avec <- f(vr_mortalite(m_fond = 0.002))$comptes_actifs
   duree <- as.numeric(VR_T1 - VR_T0) / 365.25
-  expect_equal(avec$pertes_naturelles_m3, 0.002 * 1100 * duree, tolerance = 1e-9)   # V moyen x S = (1 000 + 1 200) / 2
-  expect_equal(avec$pertes_naturelles, 0.002 * 1100 * 80 * duree, tolerance = 1e-9)
+  # V moyen x S = (1 000 + 1 200) / 2 ; moins le sinistre observe de 1 m3 (80 EUR), D100
+  expect_equal(avec$pertes_naturelles_m3, 0.002 * 1100 * duree - 1, tolerance = 1e-9)
+  expect_equal(avec$pertes_naturelles, 0.002 * 1100 * 80 * duree - 80, tolerance = 1e-9)
   expect_identical(avec$pertes_naturelles_source, "estime_ifn")
   # essence sans ligne de mortalite : NA (jamais zero)
   autre <- f(vr_mortalite(essence = "ZZZZ"))$comptes_actifs
@@ -262,6 +263,31 @@ test_that("D98 : rien d'observe dans un fichier exhaustif : m_fond x V x D x S a
   d2 <- vr_paquet_11(sinistres = s, exhaustif = FALSE, annees_observees = 12L)
   ne <- f(vr_mortalite(), flux = d2)$comptes_actifs
   expect_true(is.na(ne$pertes_naturelles))
+})
+
+test_that("D100 (C-4) : l'estimation est diminuee des sinistres observes, m3 et EUR separement, plafonnee a 0", {
+  # sinistre de 50 m3 dont 30 recuperes : volume sinistre 50 m3, perte de stock (50 - 30) x 80 = 1 600 EUR
+  s <- vr_sinistre("S1", 50, recupere = 30, valeur = 1600, ug = "U1", mode_vente = "sur_pied")
+  d <- vr_paquet_11(sinistres = s, exhaustif = TRUE, annees_observees = 12L)
+  f <- function(m_fond) {
+    p <- lire_paquet_flux(d)
+    p$mortalite <- vr_mortalite(m_fond = m_fond)
+    suppressWarnings(bilan_valeur_risque(vr_inv_plein(VR_T1, c(U1 = 500, U2 = 700)), vr_inv_plein(VR_T0),
+                                         flux = p, prix = vr_prix(80),
+                                         deflateur = vr_deflateur_plat()))$comptes_actifs
+  }
+  duree <- as.numeric(VR_T1 - VR_T0) / 365.25
+  # la soustraction mord : estimees 0,02 x 1 100 x D = 110,06 m3 et 8 805 EUR environ
+  mord <- f(0.02)
+  expect_equal(mord$pertes_naturelles_m3, 0.02 * 1100 * duree - 50, tolerance = 1e-9)
+  expect_equal(mord$pertes_naturelles, 0.02 * 1100 * 80 * duree - 1600, tolerance = 1e-9)
+  expect_identical(mord$pertes_naturelles_source, "estime_ifn")
+  # la soustraction plafonne : estimees 11,0 m3 et 880 EUR < 50 m3 et 1 600 EUR -> 0, jamais negatif
+  plaf <- f(0.002)
+  expect_identical(plaf$pertes_naturelles_m3, 0)
+  expect_identical(plaf$pertes_naturelles, 0)
+  # deux calculs separes : en EUR, le sinistre retire 1 600 EUR (perte de stock) et non 50 x 80 = 4 000 EUR
+  expect_gt(mord$pertes_naturelles, 0.02 * 1100 * 80 * duree - 4000)
 })
 
 test_that("D98 : du naturel observe est garde tel quel, l'estimation n'est pas ajoutee (pas de double compte)", {
@@ -275,4 +301,22 @@ test_that("D98 : du naturel observe est garde tel quel, l'estimation n'est pas a
                                              deflateur = vr_deflateur_plat()))$comptes_actifs
   expect_equal(ca$pertes_naturelles, 10 * 80)
   expect_identical(ca$pertes_naturelles_source, "observe")
+})
+
+test_that("D48 : alea systemique sur deux UGF de R et de capital differents : d de P4 = moyenne ponderee par le capital", {
+  u <- ugf_deux()
+  u$R1_norm <- c(80, 10); u$R2_norm <- c(50, 10); u$R3_norm <- c(60, 10); u$R4_norm <- c(100, 10)
+  u$capital <- c(4000, 1000)                          # poids du capital : 4 000 x 10 et 1 000 x 10 EUR
+  dp4 <- as.matrix(.p4_dommages(u, p4_parametres()))
+  s <- rbind(vr_sinistre("S1", 50, recupere = 0, valeur = 0, ug = "U1", mode_vente = "sur_pied", id_evenement = "E1"),
+             vr_sinistre("S2", 30, recupere = 0, valeur = 0, ug = "U2", mode_vente = "sur_pied", id_evenement = "E1"))
+  d <- vr_paquet_11(sinistres = s, exhaustif = TRUE, annees_observees = 12L)
+  c1 <- suppressWarnings(risque_valeur(u, sinistres = d, taux_proprietaire = 0.02, bilan = bilan_deux(d)))$calage_sommier
+  a <- c1$par_alea[[1]]$alea
+  expect_identical(c1$par_alea[[1]]$portee, "systemique")
+  dd <- unname(dp4[, a])
+  expect_false(isTRUE(all.equal(dd[1], dd[2])))
+  d_foret <- (dd[1] * 40000 + dd[2] * 10000) / 50000
+  expect_false(isTRUE(all.equal(d_foret, mean(dd))))   # la moyenne simple se distingue de la ponderee
+  expect_equal(c1$d_cal, c1$Z_d * c1$d_obs + (1 - c1$Z_d) * d_foret, tolerance = 1e-9)
 })

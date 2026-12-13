@@ -72,8 +72,10 @@
 # Ligne de la mortalite pour une essence (codes candidats, ESPAR d'abord) et une SER (D91).
 # La SER de la foret choisit la ligne. SER inconnue ou absente de la sortie : la ligne GRECO si la GRECO est
 # connue, sinon la ligne nationale (rendue par ifn_mortalite() ou, a defaut, moyenne ponderee par n_placettes
-# des lignes de la sortie) ; jamais la SER d'une autre region. Sans colonne `ser` dans la mortalite : le niveau
-# le plus fin puis le plus de placettes. Rend list(ligne, ser_inconnue).
+# des lignes de la sortie) ; jamais la SER d'une autre region. Sans colonne `ser` dans la mortalite : parmi les
+# lignes de l'essence, UNE seule est prise, celle du niveau le plus fin (ordre ser, greco, national, groupe ;
+# niveau absent ou autre = dernier rang) puis, a rang egal, celle de plus grand n_placettes (NA = 0) ; en cas
+# d'egalite, la premiere dans l'ordre de la sortie. Aucune moyenne ni agregation dans ce cas. Rend list(ligne, ser_inconnue).
 .vr_ligne_mortalite <- function(mortalite, essences, ser = NA_character_, greco = NA_character_) {
   vide <- list(ligne = NULL, ser_inconnue = FALSE)
   essences <- unique(essences[!is.na(essences) & nzchar(essences)])

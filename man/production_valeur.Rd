@@ -25,7 +25,9 @@ no \code{inventaire_t0} it is the only inventory.}
 \item{inventaire_t0}{Data frame of the inventory of \code{t0}, or \code{NULL}.}
 
 \item{flux}{Path of a flux package (directory or \code{.zip}, see
-\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only).}
+\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only). On that list, an optional
+element \code{mortalite} (output of \code{\link[=ifn_mortalite]{ifn_mortalite()}}, columns \code{essence}, \code{m_fond}) lets the bilan
+estimate \code{pertes_naturelles} (spec 076 lot 3, section 4.5, see \code{comptes_actifs}).}
 
 \item{accroissement_diametre}{Data frame \code{essence}, \code{classe_diametre_cm},
 \code{accroissement_cm_an}, \code{convention_classe} (\code{centree} / \code{borne_inf}),

@@ -85,7 +85,7 @@ resource of a flux package 1.1: \code{pertes_catastrophiques} and \code{pertes_n
 \code{pertes_catastrophiques}; \code{croissance = closing - opening + withdrawals + pertes_catastrophiques}. Without a \code{sinistres} file, or when it is not declared
 \code{exhaustif}, the losses are \code{NA}, never 0. \code{pertes_naturelles} is the observed
 non-exceptional claims; when none is observed in an exhaustive file it is the
-estimate \code{m_fond x V_moyen x D x S} if \code{flux$mortalite} is given, else \code{NA}.
+estimate \code{m_fond x V_moyen x D x S} if \code{flux$mortalite} is given, else \code{NA}, minus the claims observed in the period (D100: \code{max(0, estimate_m3 - volume_sinistre_m3)} and \code{max(0, estimate_eur - perte_stock_eur)}, computed separately).
 \item \code{sinistres}: \code{NULL} without the resource, else one row per claim
 (\code{id_sinistre}, \code{id_evenement}, \code{id_ugf}, \code{alea}, \code{exceptionnel}, \code{date_evenement},
 \code{essence}, \code{volume_sinistre_m3}, \code{volume_recupere_m3}, \code{valeur_saine_eur},

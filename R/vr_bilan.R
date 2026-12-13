@@ -252,7 +252,7 @@
 #'     pertes_catastrophiques`. Without a `sinistres` file, or when it is not declared
 #'     `exhaustif`, the losses are `NA`, never 0. `pertes_naturelles` is the observed
 #'     non-exceptional claims; when none is observed in an exhaustive file it is the
-#'     estimate `m_fond x V_moyen x D x S` if `flux$mortalite` is given, else `NA`.
+#'     estimate `m_fond x V_moyen x D x S` if `flux$mortalite` is given, else `NA`, minus the claims observed in the period (D100: `max(0, estimate_m3 - volume_sinistre_m3)` and `max(0, estimate_eur - perte_stock_eur)`, computed separately).
 #'   * `sinistres`: `NULL` without the resource, else one row per claim
 #'     (`id_sinistre`, `id_evenement`, `id_ugf`, `alea`, `exceptionnel`, `date_evenement`,
 #'     `essence`, `volume_sinistre_m3`, `volume_recupere_m3`, `valeur_saine_eur`,
