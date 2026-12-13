@@ -141,3 +141,36 @@ test_that("mortalite : une ligne par essence x SER, cascade propre a chaque esse
   # colonnes consommees par risque_valeur() / temps_rotation_capital() (INTERFACE-lot3.md, point 3)
   expect_true(all(c("essence", "m_fond", "m_cata", "m_cata_ic_bas", "m_cata_ic_haut", "niveau") %in% names(m)))
 })
+
+# D86 : periode courante par defaut = revisites posterieures a campagne_ref (2018 et suivantes), sinon l'exces est dilue.
+# Reference : R17 (campagne 2017), V = (195, 5), M : x = 200, m_fond = 5 / 5 / 200 = 0,005.
+# Courante : K18 (campagne 2018), V = (190, 10), M : x = 200, m_pied = 10 / 5 / 200 = 0,01 ; m_cata = 0,01 - 0,005 = 0,005.
+# Si la reference etait comptee (ancien defaut) : x = 400, m_pied = 15 / 5 / 400 = 0,0075, m_cata = 0,0025.
+test_that("periode courante par defaut : revisites apres campagne_ref, 2017 exclue, 2018 incluse (D86)", {
+  a <- rbind(vr_arbre_mort("R17", c(195, 5), c("0", "M"), campagne = "2017"),
+             vr_arbre_mort("K18", c(190, 10), c("0", "M"), campagne = "2018"))
+  expect_no_warning(m <- ifn_mortalite(arbres = a, min_plac = 1))
+  expect_equal(m$n_placettes, 1)
+  expect_identical(m$campagne, "2018")
+  expect_equal(m$m_pied, 0.01, tolerance = 1e-12)
+  expect_equal(m$m_fond, 0.005, tolerance = 1e-12)
+  expect_equal(m$m_cata, 0.005, tolerance = 1e-12)
+  expect_equal(m$n_placettes_fond, 1)
+})
+
+test_that("periode courante par defaut : sans revisite posterieure, ligne NA (pas de repli sur la reference)", {
+  a <- vr_arbre_mort("R16", c(195, 5), c("0", "M"), campagne = "2016")
+  m <- ifn_mortalite(arbres = a, min_plac = 1)
+  expect_true(is.na(m$m_pied) && is.na(m$m_cata))
+})
+
+test_that("campagne qui recouvre campagne_ref : avertissement nemeton_vr_ifn_periode_recouvrement, pas d'erreur", {
+  a <- rbind(vr_arbre_mort("R1", c(195, 5), c("0", "M"), campagne = "2016"),
+             vr_arbre_mort("C1", c(190, 6, 4), c("0", "M", "1"), campagne = "2021"))
+  expect_warning(m <- ifn_mortalite(arbres = a, campagne = 2016:2021, min_plac = 1),
+                 class = "nemeton_vr_ifn_periode_recouvrement")
+  # periode 2016 + 2021 : x = 400, m_pied = 11 / 5 / 400 = 0,0055 (reference diluee), m_cata = 0,0005 + 0,004 / 2 = 0,0025
+  expect_equal(m$m_pied, 0.0055, tolerance = 1e-12)
+  expect_equal(m$m_cata, 0.0005 + 4 / 5 / 400, tolerance = 1e-12)
+  expect_no_warning(ifn_mortalite(arbres = a, campagne = 2021, min_plac = 1))
+})

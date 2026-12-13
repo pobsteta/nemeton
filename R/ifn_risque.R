@@ -306,8 +306,10 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #'   separated. The interval of `m_cata` (`m_cata_ic_bas`, `m_cata_ic_haut`)
 #'   is that of `m_total` shifted by the part of the baseline it contains
 #'   (`min(m_pied, m_fond)`), floored at 0; the variance of `m_fond` is
-#'   ignored. The current period is `campagne` (default: all revisits from
-#'   2015, so the reference window is part of it unless `campagne` excludes it).
+#'   ignored. The current period is `campagne`; by default (D86) the revisits
+#'   **after** `campagne_ref` (with 2015-2017: 2018 and later), so that the
+#'   baseline is not diluted. A `campagne` that overlaps `campagne_ref` gives a
+#'   warning of class `nemeton_vr_ifn_periode_recouvrement` (not an error).
 #' * Felled trees (`6`, `7`) are never mortality. `N` and `T` (not found, broken
 #'   or lost) are neither dead nor alive: they are left out of numerator and
 #'   denominator and counted in `n_non_retrouves`.
@@ -329,6 +331,7 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #' @param ser,greco Optional SER / GRECO codes. With `ser = NULL`, one row per
 #'   species present in each SER.
 #' @param campagne Optional revisit campaign year(s) of the current period.
+#'   Default: the revisits after `campagne_ref`.
 #' @param min_plac Minimum number of plots for a level to be used. Default `30`.
 #' @param fenetre_ans Length of the revisit interval, years. Default `5`.
 #' @param arbres Optional data.frame of the `ARBRE` table (with `SER`, `GRECO`,
@@ -358,7 +361,19 @@ ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 
   tout <- .ifn_mortalite_arbres(arbres, NULL)
   tout$grp <- .ifn_groupe_espar(tout$ESPAR)
   ref <- tout[tout$camp_rev %in% as.character(campagne_ref), , drop = FALSE]
-  b <- if (is.null(campagne)) tout else tout[tout$camp_rev %in% as.character(campagne), , drop = FALSE]
+  if (is.null(campagne)) {
+    # D86 : par defaut, les seules revisites posterieures a la fenetre de reference (sinon l'exces est dilue)
+    cr <- suppressWarnings(as.integer(tout$camp_rev))
+    b <- tout[!is.na(cr) & cr > max(as.integer(campagne_ref)), , drop = FALSE]
+  } else {
+    b <- tout[tout$camp_rev %in% as.character(campagne), , drop = FALSE]
+    commun <- intersect(as.character(campagne), as.character(campagne_ref))
+    if (length(commun)) {
+      rlang::warn(sprintf(paste0("IFN mortality: the current period (campagne) overlaps the baseline window ",
+                                 "(campagne_ref) on %s; m_cata is diluted."), paste(commun, collapse = ", ")),
+                  class = "nemeton_vr_ifn_periode_recouvrement")
+    }
+  }
   if (!is.null(greco)) b <- b[b$GRECO %in% greco, , drop = FALSE]
   src <- paste0("IFN, ARBRE, revisites par VEGET / VEGET5, volume de 1re visite non actualise, ",
                 "poids W recalcules (non fournis par l'export), tirage aleatoire simple, N et T a part ; ",

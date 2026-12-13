@@ -11,7 +11,8 @@ ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
 \item{ser,greco}{Optional SER / GRECO codes. With \code{ser = NULL}, one row per
   species present in each SER.}
 
-\item{campagne}{Optional revisit campaign year(s) of the current period.}
+\item{campagne}{Optional revisit campaign year(s) of the current period.
+Default: the revisits after \code{campagne_ref}.}
 
 \item{min_plac}{Minimum number of plots for a level to be used. Default \code{30}.}
 
@@ -53,8 +54,10 @@ zero, when the reference window has no plot. Storm and drought are not
 separated. The interval of \code{m_cata} (\code{m_cata_ic_bas}, \code{m_cata_ic_haut})
 is that of \code{m_total} shifted by the part of the baseline it contains
 (\code{min(m_pied, m_fond)}), floored at 0; the variance of \code{m_fond} is
-ignored. The current period is \code{campagne} (default: all revisits from
-2015, so the reference window is part of it unless \code{campagne} excludes it).
+ignored. The current period is \code{campagne}; by default (D86) the revisits
+\strong{after} \code{campagne_ref} (with 2015-2017: 2018 and later), so that the
+baseline is not diluted. A \code{campagne} that overlaps \code{campagne_ref} gives a
+warning of class \code{nemeton_vr_ifn_periode_recouvrement} (not an error).
 \item Felled trees (\code{6}, \code{7}) are never mortality. \code{N} and \code{T} (not found, broken
 or lost) are neither dead nor alive: they are left out of numerator and
 denominator and counted in \code{n_non_retrouves}.
