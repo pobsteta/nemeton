@@ -219,7 +219,9 @@ an <code>indicatif</code> status: <code>id_placette_absent</code>, <code>surface
 <code>poids_absent</code>, <code>moins_de_deux_placettes</code>, <code>fourchette_non_calculable</code>, <code>ventes_sans_lot_recentes</code>,
 <code>deflateur_annee_non_publiee</code>,
 <code>bilan_non_calculable</code>; a <code>NA</code> balance is never <code>complet</code>) and
-<code>lots_non_exploites</code>. Contents:</p><ul><li><p><code>bilan</code>: <code>recettes_gestion_eur</code>, <code>depenses_gestion_eur</code>,
+<code>lots_non_exploites</code> (one row per lot sold and not harvested at <code>t1</code>: <code>id_prelevement</code>,
+<code>id_flux</code>, <code>code</code>, <code>volume_m3</code>, <code>ug_uuid</code>, <code>retrait_eur</code> and <code>retrait_m3</code>, the value and the volume
+withdrawn from the closing stock). Contents:</p><ul><li><p><code>bilan</code>: <code>recettes_gestion_eur</code>, <code>depenses_gestion_eur</code>,
 <code>subventions_eur</code>, <code>solde_gestion_sans_aide_eur</code>,
 <code>solde_gestion_avec_aide_eur</code>, <code>variation_capital_eur</code>,
 <code>bilan_sans_aide_eur</code>, <code>bilan_avec_aide_eur</code>, their <code>_ha_an</code> versions

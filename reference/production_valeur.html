@@ -228,7 +228,9 @@ the INSEE CPI.</p></dd>
 <code>methode</code>; <code>NULL</code> when not computable), <code>par_ugf</code> and <code>par_classe</code> (measured
 mode: increment in euros and cubic metres per hectare and year, rates per UGF,
 stock variation per class; <code>NA</code>, never zero, when a withdrawal has no UGF or
-class; no split of the volume and composition shares), <code>reference</code>
+class; no split of the volume and composition shares; <code>par_ugf$variation_capital_eur_ha_an</code>
+is NET of the withdrawal of unharvested stand sales, unlike <code>variation_capital_eur</code> of
+<code><a href="bilan_valeur_risque.html">bilan_valeur_risque()</a></code> which is gross), <code>reference</code>
 and <code>ecart_reference_mesure_eur_ha_an</code> (both modes), <code>ecart_reference_mesure_causes</code>,
 <code>notes</code>, and <code>capital</code>, <code>taux</code>, <code>prix</code>, <code>deflateur</code>, <code>ugf_exclues</code> taken from
 the lot 1.</p>

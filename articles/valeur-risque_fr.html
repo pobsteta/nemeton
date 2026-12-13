@@ -305,13 +305,83 @@ décembre 2025 ; pour <code>t1</code> en 2026 ou après, l’erreur
 </ul>
 </div>
 <div class="section level2">
+<h2 id="lot-2-la-production-de-valeur">Lot 2 : la production de valeur<a class="anchor" aria-label="anchor" href="#lot-2-la-production-de-valeur"></a>
+</h2>
+<p><code><a href="../reference/production_valeur.html">production_valeur()</a></code> répond à une autre question :
+<strong>combien le bois sur pied gagne-t-il en valeur chaque
+année</strong>, avant toute coupe ? C’est δ, en €/ha/an. Il a deux
+modes, rendus dans <code>mode</code> et <code>libelle</code> :</p>
+<ul>
+<li>
+<strong>accroissement net</strong> (<code>mesure</code>) : deux
+inventaires ; δ est la croissance du compte d’actifs du lot 1 rapportée
+à la surface et à la durée, net de la mortalité naturelle et, tant que
+le lot 3 n’est pas là, des pertes non observées ;</li>
+<li>
+<strong>accroissement de référence</strong> (<code>reference</code>)
+: un inventaire et une table <code>accroissement_diametre</code>
+(colonnes <code>essence</code>, <code>classe_diametre_cm</code>,
+<code>accroissement_cm_an</code>, <code>convention_classe</code>,
+<code>grandeur</code>, <code>ecorce</code>, <code>source</code>), avec
+un <code>tarif_volume</code> (type Schaeffer et numéro par essence).
+Rien n’a de valeur par défaut. Avec deux inventaires <strong>et</strong>
+la table, le net est le résultat principal et la référence est rendue à
+côté, avec l’écart et ses trois causes (vigueur, recrutement,
+mortalité).</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/production_valeur.html">production_valeur</a></span><span class="op">(</span>inventaire_t1 <span class="op">=</span> <span class="va">inv_t1</span>, inventaire_t0 <span class="op">=</span> <span class="va">inv_t0</span>,</span>
+<span>                       flux <span class="op">=</span> <span class="st">"&lt;dossier ou .zip&gt;"</span>, tarif_volume <span class="op">=</span> <span class="va">tarifs</span>,</span>
+<span>                       prix <span class="op">=</span> <span class="va">prix</span>, deflateur <span class="op">=</span> <span class="va">deflateur</span><span class="op">)</span></span>
+<span><span class="va">p</span><span class="op">$</span><span class="va">statut</span>; <span class="va">p</span><span class="op">$</span><span class="va">production</span><span class="op">$</span><span class="va">delta_eur_ha_an</span></span>
+<span><span class="va">p</span><span class="op">$</span><span class="va">taux_fonctionnement</span><span class="op">$</span><span class="va">valeur</span>   <span class="co"># δ / capital moyen, avant prise en compte du risque</span></span>
+<span><span class="va">p</span><span class="op">$</span><span class="va">prelevement</span><span class="op">$</span><span class="va">taux_volume</span>      <span class="co"># repère à 100 %</span></span></code></pre></div>
+<p>Ce qu’il faut savoir pour le lire :</p>
+<ul>
+<li>
+<strong>Deux effets, jamais le mot « prix ».</strong>
+<code>part_volume_eur_ha_an</code> (plus de bois) et
+<code>part_composition_eur_ha_an</code> (bois mieux payés, par le
+gradient du prix avec le diamètre à grille constante). Une grille sans
+classes de diamètre ne mesure pas la composition : la part est
+<code>NA</code>, pas 0 %. En mode mesuré la composition est
+<code>indicatif</code> (le recrutement n’est pas séparé).</li>
+<li>
+<strong>Taux de fonctionnement</strong> = δ / capital moyen
+(<code>denominateur</code>, <code>vc_eur_ha</code>), avec le taux r
+utilisé et sa source. <strong>Taux de prélèvement</strong> = prélèvement
+/ croissance, en volume et en valeur ; en référence il est « brut,
+arbres sains », non comparable à l’IFN.</li>
+<li>
+<strong>Effet des cours</strong> :
+<code>reevaluation_pour_memoire_eur</code>, hors de l’identité,
+<code>NA</code> sans <code>prix_t0</code>.</li>
+<li>
+<strong><code>par_ugf</code> et <code>par_classe</code></strong>
+(mode mesuré) : δ, δ en volume, taux. <code>NA</code>, jamais zéro,
+quand un prélèvement n’a ni UGF ni classe. Les parts de volume et de
+composition ne sont pas découpées (la décomposition est définie par
+essence). <code>par_ugf$variation_capital_eur_ha_an</code> est
+<strong>net</strong> du retrait des ventes non exploitées ; celle du lot
+1 (<code><a href="../reference/bilan_valeur_risque.html">bilan_valeur_risque()</a></code>) est brute.</li>
+<li>
+<strong>Statuts</strong> : <code>complet</code>,
+<code>indicatif</code> (avec ses raisons),
+<code>sans_second_inventaire</code>, <code>sans_accroissement</code>,
+<code>croissance_nulle_ou_negative</code>. Un résultat <code>NA</code>
+n’est jamais <code>complet</code>.</li>
+<li>δ ne remplace pas <code>p4_gain_valeur</code> (P4).</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="pour-aller-plus-loin">Pour aller plus loin<a class="anchor" aria-label="anchor" href="#pour-aller-plus-loin"></a>
 </h2>
 <p>Spec : <code>specs/076-valeur-et-risque/spec.md</code> (annexe C :
 amendements) ; contrat d’échange :
 <code>specs/076-valeur-et-risque/contrat-flux.md</code> ; sources du
-déflateur : <code>inst/extdata/deflateur_ipc_SOURCES.md</code>. Lots 2 à
-4 (production de valeur, risque, scénarios) : pas encore livrés.</p>
+déflateur : <code>inst/extdata/deflateur_ipc_SOURCES.md</code>. Lot 2 :
+<code>specs/076-valeur-et-risque/spec-lot2.md</code>. Lots 3 et 4
+(risque, scénarios) : pas encore livrés.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

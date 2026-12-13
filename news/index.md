@@ -2,6 +2,31 @@
 
 ## nemeton 2026.12.10.9000 (development)
 
+- **docs: lot 2 « Production de valeur » : documentation, reliquats des
+  relectures de la 245 et brief `nemetonshiny`** (mission 246, spec 076
+  lot 2, annexe A mission 6). Vignette « Valeur & risque » complétée
+  (section « Lot 2 »). Spec § 5.2 et § 9 amendées (D84) : les parts LMDI
+  ne sont rendues qu’à l’échelle de la forêt et de l’essence,
+  `vc_eur_ha` n’existe qu’à l’échelle de la forêt (la colonne par UGF
+  est retirée de la spec, plus simple que de l’ajouter).
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  : `lots_non_exploites` gagne `ug_uuid` et `retrait_m3` (Rd et
+  roxygen). `par_ugf$variation_capital_eur_ha_an` de
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  est documentée **nette** du retrait des ventes non exploitées (celle
+  du lot 1 est brute). `par_ugf` n’a plus de nom de ligne parasite
+  (`croissance`). Test : `par_ugf` en mode mesuré avec un lot vendu non
+  exploité ; la mutation « retrait oublié dans le capital moyen par UGF
+  » échoue. Brief vers `nemetonshiny` :
+  `specs/076-valeur-et-risque/briefs/brief-nemetonshiny-vr-production-valeur.md`
+  (copie déposée dans `~/dev/briefs/vers-nemetonshiny/`). Pas de
+  changement de version : la release se fera à part. Choix (réversibles)
+  : brief déposé dans la boîte d’échange et non par une PR dans
+  `nemetonshiny` (règle n° 11 de CLAUDE.md : aucune opération git dans
+  le dépôt frère) ; plancher de version = première release stable
+  contenant
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md).
+
 - **feat:
   [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md),
   production de valeur du lot 2 de « Valeur & risque »** (mission 245,

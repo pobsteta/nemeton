@@ -18395,3 +18395,19 @@ extrait de `.vr_accroissement_net()`). D83 :
 lot exploité (la mutation `decalage <- 0` échoue). Avertissement de plan
 factorisé (`.vr_avertir_plan_inconnu()`), `d_ref` supprimée, `export` à
 sa place, Rd écrit comme `document()` l’écrirait.
+
+**Journal** — *2026-12-13* (mission 246, branche `mission/246`, ajout
+seul) : lot 2, mission 6 de l’annexe A : documentation et reliquats de
+la 245. D84 : parts LMDI à l’échelle de la forêt et de l’essence
+seulement, `vc_eur_ha` par UGF retiré de la spec (§ 5.2, § 9) ; Rd de
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+(`lots_non_exploites` : `ug_uuid`, `retrait_m3`) et de
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+(`par_ugf$variation_capital_eur_ha_an` nette du retrait) ; noms de ligne
+parasites de `par_ugf` retirés ; test `par_ugf` avec un lot vendu non
+exploité (mutation détectée) ; vignette « Valeur & risque » complétée.
+Brief `nemetonshiny` écrit
+(`specs/076-valeur-et-risque/briefs/brief-nemetonshiny-vr-production-valeur.md`)
+et déposé dans `~/dev/briefs/vers-nemetonshiny/` plutôt que par PR dans
+le dépôt frère (règle n° 11). Version `.9000` inchangée. Pour défaire :
+revert de la PR et suppression de la copie dans la boîte d’échange.

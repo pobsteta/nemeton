@@ -94,9 +94,68 @@ Avec un sommier, on passe le chemin du paquet de flux
   pour `t1` en 2026 ou après, l’erreur `nemeton_vr_deflateur_manquant`
   persiste jusqu’à la moyenne 2026 (janvier 2027). Rien n’est extrapolé.
 
+## Lot 2 : la production de valeur
+
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+répond à une autre question : **combien le bois sur pied gagne-t-il en
+valeur chaque année**, avant toute coupe ? C’est δ, en €/ha/an. Il a
+deux modes, rendus dans `mode` et `libelle` :
+
+- **accroissement net** (`mesure`) : deux inventaires ; δ est la
+  croissance du compte d’actifs du lot 1 rapportée à la surface et à la
+  durée, net de la mortalité naturelle et, tant que le lot 3 n’est pas
+  là, des pertes non observées ;
+- **accroissement de référence** (`reference`) : un inventaire et une
+  table `accroissement_diametre` (colonnes `essence`,
+  `classe_diametre_cm`, `accroissement_cm_an`, `convention_classe`,
+  `grandeur`, `ecorce`, `source`), avec un `tarif_volume` (type
+  Schaeffer et numéro par essence). Rien n’a de valeur par défaut. Avec
+  deux inventaires **et** la table, le net est le résultat principal et
+  la référence est rendue à côté, avec l’écart et ses trois causes
+  (vigueur, recrutement, mortalité).
+
+``` r
+
+p <- production_valeur(inventaire_t1 = inv_t1, inventaire_t0 = inv_t0,
+                       flux = "<dossier ou .zip>", tarif_volume = tarifs,
+                       prix = prix, deflateur = deflateur)
+p$statut; p$production$delta_eur_ha_an
+p$taux_fonctionnement$valeur   # δ / capital moyen, avant prise en compte du risque
+p$prelevement$taux_volume      # repère à 100 %
+```
+
+Ce qu’il faut savoir pour le lire :
+
+- **Deux effets, jamais le mot « prix ».** `part_volume_eur_ha_an` (plus
+  de bois) et `part_composition_eur_ha_an` (bois mieux payés, par le
+  gradient du prix avec le diamètre à grille constante). Une grille sans
+  classes de diamètre ne mesure pas la composition : la part est `NA`,
+  pas 0 %. En mode mesuré la composition est `indicatif` (le recrutement
+  n’est pas séparé).
+- **Taux de fonctionnement** = δ / capital moyen (`denominateur`,
+  `vc_eur_ha`), avec le taux r utilisé et sa source. **Taux de
+  prélèvement** = prélèvement / croissance, en volume et en valeur ; en
+  référence il est « brut, arbres sains », non comparable à l’IFN.
+- **Effet des cours** : `reevaluation_pour_memoire_eur`, hors de
+  l’identité, `NA` sans `prix_t0`.
+- **`par_ugf` et `par_classe`** (mode mesuré) : δ, δ en volume, taux.
+  `NA`, jamais zéro, quand un prélèvement n’a ni UGF ni classe. Les
+  parts de volume et de composition ne sont pas découpées (la
+  décomposition est définie par essence).
+  `par_ugf$variation_capital_eur_ha_an` est **net** du retrait des
+  ventes non exploitées ; celle du lot 1
+  ([`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md))
+  est brute.
+- **Statuts** : `complet`, `indicatif` (avec ses raisons),
+  `sans_second_inventaire`, `sans_accroissement`,
+  `croissance_nulle_ou_negative`. Un résultat `NA` n’est jamais
+  `complet`.
+- δ ne remplace pas `p4_gain_valeur` (P4).
+
 ## Pour aller plus loin
 
 Spec : `specs/076-valeur-et-risque/spec.md` (annexe C : amendements) ;
 contrat d’échange : `specs/076-valeur-et-risque/contrat-flux.md` ;
-sources du déflateur : `inst/extdata/deflateur_ipc_SOURCES.md`. Lots 2 à
-4 (production de valeur, risque, scénarios) : pas encore livrés.
+sources du déflateur : `inst/extdata/deflateur_ipc_SOURCES.md`. Lot 2 :
+`specs/076-valeur-et-risque/spec-lot2.md`. Lots 3 et 4 (risque,
+scénarios) : pas encore livrés.

@@ -102,9 +102,12 @@ A list: `statut`, `indicatif_raisons`, `mode`, `libelle`, `periode`,
 (measured mode: increment in euros and cubic metres per hectare and
 year, rates per UGF, stock variation per class; `NA`, never zero, when a
 withdrawal has no UGF or class; no split of the volume and composition
-shares), `reference` and `ecart_reference_mesure_eur_ha_an` (both
-modes), `ecart_reference_mesure_causes`, `notes`, and `capital`, `taux`,
-`prix`, `deflateur`, `ugf_exclues` taken from the lot 1.
+shares; `par_ugf$variation_capital_eur_ha_an` is NET of the withdrawal
+of unharvested stand sales, unlike `variation_capital_eur` of
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+which is gross), `reference` and `ecart_reference_mesure_eur_ha_an`
+(both modes), `ecart_reference_mesure_causes`, `notes`, and `capital`,
+`taux`, `prix`, `deflateur`, `ugf_exclues` taken from the lot 1.
 
 ## Details
 
