@@ -25,7 +25,9 @@ no \code{inventaire_t0} it is the only inventory.}
 \item{inventaire_t0}{Data frame of the inventory of \code{t0}, or \code{NULL}.}
 
 \item{flux}{Path of a flux package (directory or \code{.zip}, see
-\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only).}
+\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only). On that list, an optional
+element \code{mortalite} (output of \code{\link[=ifn_mortalite]{ifn_mortalite()}}, columns \code{essence}, \code{m_fond}) lets the bilan
+estimate \code{pertes_naturelles} (spec 076 lot 3, section 4.5, see \code{comptes_actifs}).}
 
 \item{accroissement_diametre}{Data frame \code{essence}, \code{classe_diametre_cm},
 \code{accroissement_cm_an}, \code{convention_classe} (\code{centree} / \code{borne_inf}),
@@ -73,7 +75,10 @@ is NET of the withdrawal of unharvested stand sales, unlike \code{variation_capi
 \code{bilan_valeur_risque()} which is gross), \code{reference}
 and \code{ecart_reference_mesure_eur_ha_an} (both modes), \code{ecart_reference_mesure_causes},
 \code{notes}, and \code{capital}, \code{taux}, \code{prix}, \code{deflateur}, \code{ugf_exclues} taken from
-the lot 1.
+the lot 1, plus (spec 076 lot 3, mission 251) \code{comptes_actifs} (with
+\code{pertes_catastrophiques}, \code{pertes_naturelles} and their \verb{_m3} versions, \code{NA} without an
+exhaustive \code{sinistres} file) and \code{sinistres} (one row per claim, as in
+\code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}}). The catastrophic losses of a UGF enter its \code{par_ugf} growth.
 }
 \description{
 Net annual increment of the value of the stock, in euros per hectare and year,

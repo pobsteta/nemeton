@@ -197,7 +197,9 @@
 #'   no `inventaire_t0` it is the only inventory.
 #' @param inventaire_t0 Data frame of the inventory of `t0`, or `NULL`.
 #' @param flux Path of a flux package (directory or `.zip`, see
-#'   [lire_paquet_flux()]), the list it returns, or `NULL` (capital view only).
+#'   [lire_paquet_flux()]), the list it returns, or `NULL` (capital view only). On that list, an optional
+#'   element `mortalite` (output of [ifn_mortalite()], columns `essence`, `m_fond`) lets the bilan
+#'   estimate `pertes_naturelles` (spec 076 lot 3, section 4.5, see `comptes_actifs`).
 #' @param date_calcul Date of `t1` when there is no second inventory (ignored
 #'   otherwise). Defaults to the inventory date.
 #' @param prix Data frame `essence`, `prix_eur_m3`, optional `annee_prix` and
@@ -235,15 +237,29 @@
 #'   * `capital`: `vc_t0_eur`, `vc_t1_eur` (closing value, corrected for stand
 #'     sales not yet harvested at `t1`), `vc_partiel_eur`, `essences_sans_prix`,
 #'     `surface_ha` (UGF present in both inventories) and `par_classe`.
-#'   * `comptes_actifs`: `ouverture`, `croissance` (residual, contains the
-#'     losses), `prelevements`, `pertes` (`NA` in lot 1), `reevaluation` (`NA`
-#'     without `prix_t0`; memo item, outside the identity) and `cloture`, with
-#'     opening + growth - withdrawals - losses = closing (opening and closing
-#'     share the `t1` price grid, so revaluation does not enter the account).
-#'     The same account in volume: `prelevements_m3` (harvested lots, unharvested
-#'     stand sales capped at the volume present, fuelwood delivered) and
-#'     `croissance_m3` (`V_t1 - V_t0 + prelevements_m3`), `NA` when a volume
-#'     is unknown.
+#'   * `comptes_actifs`: `ouverture`, `croissance`, `prelevements`, `pertes`,
+#'     `reevaluation` (`NA` without `prix_t0`; memo item, outside the identity)
+#'     and `cloture`, with opening + growth - withdrawals - losses = closing
+#'     (opening and closing share the `t1` price grid, so revaluation does not
+#'     enter the account). The same account in volume: `prelevements_m3` (harvested
+#'     lots, unharvested stand sales capped at the volume present, fuelwood
+#'     delivered) and `croissance_m3` (`V_t1 - V_t0 + prelevements_m3`), `NA` when a
+#'     volume is unknown. Losses (spec 076 lot 3, section 4.5), from the `sinistres`
+#'     resource of a flux package 1.1: `pertes_catastrophiques` and `pertes_naturelles`
+#'     (EUR) with `pertes_catastrophiques_m3` and `pertes_naturelles_m3`, and
+#'     `pertes_naturelles_source` (`"observe"`, `"estime_ifn"` or `NA`). `pertes` is
+#'     `pertes_catastrophiques`; `croissance = closing - opening + withdrawals +
+#'     pertes_catastrophiques`. Without a `sinistres` file, or when it is not declared
+#'     `exhaustif`, the losses are `NA`, never 0. `pertes_naturelles` is the observed
+#'     non-exceptional claims; when none is observed in an exhaustive file it is the
+#'     estimate `m_fond x V_moyen x D x S` if `flux$mortalite` is given, else `NA`, minus the claims observed in the period (D100: `max(0, estimate_m3 - volume_sinistre_m3)` and `max(0, estimate_eur - perte_stock_eur)`, computed separately).
+#'   * `sinistres`: `NULL` without the resource, else one row per claim
+#'     (`id_sinistre`, `id_evenement`, `id_ugf`, `alea`, `exceptionnel`, `date_evenement`,
+#'     `essence`, `volume_sinistre_m3`, `volume_recupere_m3`, `valeur_saine_eur`,
+#'     `valeur_recuperee_eur`, `indemnite_assurance_eur`, `s`, `s_assure`,
+#'     `perte_totale_eur`, `perte_stock_eur`, `decote_eur`, `perte_stock_m3`,
+#'     `en_periode`, `statut`); a claim outside `]t0 ; t1]` is listed but kept out of the
+#'     account. `sinistres_meta`: `exhaustif` and `annees_observees` read from the package.
 #'   * `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
 #'     withdrawal of unharvested sales), `flux_eur` (net of ALL the flux
 #'     attached to the UGF, subsidies and investments included) and its
@@ -453,6 +469,37 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
                           affouage = aff, capital_t0 = cap0, capital_t1 = cap1)
   }
 
+  # sinistres (contrat 1.1, lot 3 par. 4.5 et 4.6) : perte de chaque sinistre, puis poste "pertes"
+  # du compte d'actifs. Sans fichier : pertes NA, jamais 0 ; le compte n'est pas touche.
+  sin_tab <- NULL
+  if (!is.null(paquet) && is.data.frame(paquet$sinistres)) {
+    sin_tab <- .vr_sinistres_pertes(paquet$sinistres, grille, inv1, cap1, deflateur, an1, t0, t1,
+                                    paquet$correspondance_essences)
+    if (deux) .vr_sinistres_avertir(sin_tab, cap1)
+  }
+  # mortalite (sortie de ifn_mortalite()) : element facultatif `mortalite` de la liste `flux` (la signature de
+  # bilan_valeur_risque() est gelee par L2-T24 / L3-T27) ; sert seulement a estimer les pertes naturelles (D98)
+  mortalite <- if (is.list(paquet)) paquet[["mortalite"]]
+  estim <- if (deux && !is.null(sin_tab) && is.data.frame(mortalite)) {
+    .vr_pertes_naturelles_estimees(cap0, cap1, mortalite, t0, t1)
+  }
+  pc <- .vr_sinistres_comptes(sin_tab, if (is.null(paquet)) NA else paquet$exhaustif, estim)
+  if (deux && !is.null(sin_tab) && !is.na(pc$cat_eur)) {
+    # croissance = cloture - ouverture + prelevements + pertes catastrophiques (par. 4.5)
+    var$croissance <- var$croissance + pc$cat_eur
+    var$comptes$croissance <- var$croissance
+    var$comptes$croissance_m3 <- var$comptes$croissance_m3 + pc$cat_m3
+  }
+  if (deux) {
+    var$pertes <- pc$cat_eur
+    var$comptes$pertes <- pc$cat_eur
+    var$comptes$pertes_catastrophiques <- pc$cat_eur
+    var$comptes$pertes_naturelles <- pc$nat_eur
+    var$comptes$pertes_naturelles_source <- pc$nat_source
+    var$comptes$pertes_catastrophiques_m3 <- pc$cat_m3
+    var$comptes$pertes_naturelles_m3 <- pc$nat_m3
+  }
+
   # bilan (spec 4.2) ; NA tant que le capital ou les flux manquent, jamais zero
   surface <- cap1$surface_ha
   duree <- as.numeric(t1 - t0) / 365.25
@@ -511,7 +558,8 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
 
   comptes <- if (deux) var$comptes else
     list(ouverture = na, croissance = na, prelevements = na, pertes = na, reevaluation = na, cloture = na,
-         prelevements_m3 = na, croissance_m3 = na)
+         prelevements_m3 = na, croissance_m3 = na, pertes_catastrophiques = na, pertes_naturelles = na,
+         pertes_catastrophiques_m3 = na, pertes_naturelles_m3 = na)
 
   # par UGF : variation du capital (valeur brute, hors retrait des ventes non exploitees)
   vc_ug <- function(cap) cap$par_ugf$vc_eur[match(communes, cap$par_ugf$id_ugf)]
@@ -529,7 +577,16 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   par_ugf$flux_investissements_eur <- par_ug("investissement")
 
   # etat interne rendu a production_valeur() (lot 2) : memes calculs, aucune duplication
-  etat$interne <- list(inv0 = inv0, inv1 = inv1, inv_g = inv_g, t0 = t0, t1 = t1, deux = deux, grille = grille,
+  sin_pertes <- NULL
+  if (deux && !is.null(sin_tab) && !is.na(pc$cat_eur)) {
+    t_ <- sin_tab[sin_tab$en_periode & sin_tab$exceptionnel, , drop = FALSE]
+    if (nrow(t_)) {
+      sin_pertes <- list(sans_ugf = anyNA(t_$id_ugf),
+                         eur = tapply(t_$perte_stock_eur, t_$id_ugf, sum),
+                         m3 = tapply(t_$perte_stock_m3, t_$id_ugf, sum))
+    }
+  }
+  etat$interne <- list(sin_pertes = sin_pertes, inv0 = inv0, inv1 = inv1, inv_g = inv_g, t0 = t0, t1 = t1, deux = deux, grille = grille,
                        cap0 = cap0, cap1 = cap1, var = var, aff = aff, fp = fp, fl = fl, lots = lots,
                        deflateur = deflateur, statut = statut,
                        correspondance = paquet$correspondance_essences, correspondance_ugf = paquet$correspondance_ugf,
@@ -548,6 +605,9 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
       surface_ha = surface,
       par_classe = rbind(cap0$par_classe, cap1$par_classe)),
     comptes_actifs = comptes,
+    sinistres = sin_tab,
+    sinistres_meta = if (is.null(paquet)) NULL else
+      list(exhaustif = paquet$exhaustif, annees_observees = paquet$annees_observees),
     fourchette = four,
     prix = grille$prix,
     taux = .vr_taux(taux_p, inv1, communes),
