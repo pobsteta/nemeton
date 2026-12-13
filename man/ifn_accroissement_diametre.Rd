@@ -44,6 +44,9 @@ the production tables (\code{C_past = C13 * sqrt(1 - rg)}, spec 054). The class
 is that of \code{D_past = D - 200 * IR5} (cm), lower bound \code{5 * floor(D_past / 5)}.
 Means are weighted by \code{W}.
 
+Trees without weight (\code{W} missing or \code{0}) are left out (a weight of zero would
+give a \code{0/0} mean).
+
 \strong{Healthy trees} (\code{sains = TRUE}): live, no accident (\code{ACCI = 0}), dead
 branches below 25 percent (\code{MORTB} in \code{branches_mortes_codes}, default \code{0}
 and \code{1}) and in full light (\code{LIB = 2}). A missing column is an error of

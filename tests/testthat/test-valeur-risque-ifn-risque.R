@@ -54,3 +54,90 @@ test_that("accroissement : repli GRECO puis national quand la SER n'a pas assez 
   expect_identical(t$niveau, c("greco", "greco"))
   expect_equal(t$accroissement_cm_an, rep(0.20, 2), tolerance = 1e-9)
 })
+
+test_that("accroissement : un arbre de poids W = 0 est exclu (pas de NaN 0/0), n_arbres inchange", {
+  z <- vr_arbre_g("Z", 42, 0.004); z$W <- 0
+  ref <- ifn_accroissement_diametre(arbres = vr_arbres_t21(), min_plac = 1)
+  t <- ifn_accroissement_diametre(arbres = rbind(vr_arbres_t21(), z), min_plac = 1)
+  expect_identical(t, ref)
+  # seul arbre de la cellule, poids nul : la cellule disparait au lieu de rendre NaN
+  seul <- ifn_accroissement_diametre(arbres = z, min_plac = 1)
+  expect_equal(nrow(seul), 0)
+  # NA de poids : exclu aussi
+  n <- vr_arbre_g("N", 42, 0.004); n$W <- NA_real_
+  expect_false(anyNA(ifn_accroissement_diametre(arbres = rbind(vr_arbres_t21(), n), min_plac = 1)$accroissement_cm_an))
+})
+
+# Chiffres a la main. Reference (revisite 2016, ESPAR 09, SER A11) : placette R1, V = (195, 5), M sur le 2e :
+#   x = 200, y_pied = 5 -> m_fond = 5 / 5 / 200 = 0,005.
+# Periode courante (campagne 2021) : C1, V = (190, 6, 4), M puis 1 (chablis) : x = 200,
+#   m_pied = 6/5/200 = 0,006 ; m_chablis = 4/5/200 = 0,004 ;
+#   m_cata = max(0,006 - 0,005; 0) + 0,004 = 0,005.
+test_that("m_fond / m_cata : ligne de base 2015-2017 et exces de la periode courante + chablis", {
+  a <- rbind(vr_arbre_mort("R1", c(195, 5), c("0", "M"), campagne = "2016"),
+             vr_arbre_mort("C1", c(190, 6, 4), c("0", "M", "1"), campagne = "2021"))
+  m <- ifn_mortalite(arbres = a, campagne = 2021, min_plac = 1)
+  expect_equal(nrow(m), 1)
+  expect_equal(m$m_fond, 0.005, tolerance = 1e-12)
+  expect_equal(m$m_pied, 0.006, tolerance = 1e-12)
+  expect_equal(m$m_chablis, 0.004, tolerance = 1e-12)
+  expect_equal(m$m_cata, 0.005, tolerance = 1e-12)
+  expect_identical(m$niveau_fond, "ser")
+  expect_equal(m$n_placettes_fond, 1)
+  expect_identical(m$campagne_ref, "2015,2016,2017")
+  expect_true(is.na(m$m_cata_ic_bas) && is.na(m$m_cata_ic_haut))   # une placette : pas d'intervalle
+})
+
+# Deux placettes courantes : C1 (x = 200, y_pied = 6, y_chablis = 4) et C2, V = (297, 3), M (x = 300, y_pied = 3).
+#   m_pied = 9/5/500 = 0,0036 ; m_chablis = 4/5/500 = 0,0016 ; m_total = 0,0052 ;
+#   y = (2 ; 0,6) ; y - R x = (0,96 ; -0,96) ; SE = sqrt(1,8432 / (2 * 250^2)) = 0,00384.
+#   m_pied < m_fond (0,005) : m_cata = 0 + 0,0016 ; part de la base dans m_total = min(0,0036 ; 0,005) = 0,0036 ;
+#   m_cata_ic = (ic_total - 0,0036), borne a 0.
+test_that("m_fond / m_cata : excedent borne a 0, intervalle de m_cata decale de la ligne de base", {
+  a <- rbind(vr_arbre_mort("R1", c(195, 5), c("0", "M"), campagne = "2016"),
+             vr_arbre_mort("C1", c(190, 6, 4), c("0", "M", "1"), campagne = "2021"),
+             vr_arbre_mort("C2", c(297, 3), c("0", "M"), campagne = "2021"))
+  m <- ifn_mortalite(arbres = a, campagne = 2021, min_plac = 1)
+  expect_equal(m$m_pied, 0.0036, tolerance = 1e-12)
+  expect_equal(m$m_chablis, 0.0016, tolerance = 1e-12)
+  expect_equal(m$se, 0.00384, tolerance = 1e-9)
+  expect_equal(m$m_fond, 0.005, tolerance = 1e-12)
+  expect_equal(m$m_cata, 0.0016, tolerance = 1e-12)           # excedent (0,0036 - 0,005) borne a 0, plus les chablis
+  expect_equal(m$m_cata_ic_bas, 0, tolerance = 1e-12)
+  expect_equal(m$m_cata_ic_haut, 0.0052 + qt(0.975, 1) * 0.00384 - 0.0036, tolerance = 1e-9)
+})
+
+test_that("m_fond / m_cata : fenetre de reference sans placette -> NA, jamais zero", {
+  a <- rbind(vr_arbre_mort("P09", c(190, 6, 4), c("0", "M", "1"), campagne = "2021"),
+             vr_arbre_mort("P51", c(180, 20), c("0", "M"), essence = "51", campagne = "2021"))
+  m <- ifn_mortalite(arbres = a, min_plac = 1)
+  expect_identical(m$essence, c("09", "51"))                  # une ligne par essence x SER
+  expect_equal(m$m_pied, c(6 / 5 / 200, 20 / 5 / 200), tolerance = 1e-12)
+  expect_true(all(is.na(m$m_fond)) && all(is.na(m$m_cata)))
+  expect_true(all(is.na(m$niveau_fond)))
+  expect_equal(m$n_placettes_fond, c(0, 0))
+})
+
+test_that("m_fond : essence absente de la reference -> repli sur le groupe (niveau_fond = groupe)", {
+  a <- rbind(vr_arbre_mort("R1", c(195, 5), c("0", "M"), essence = "09", campagne = "2016"),
+             vr_arbre_mort("C1", c(190, 10), c("0", "M"), essence = "02", campagne = "2021"))
+  m <- ifn_mortalite(arbres = a, campagne = 2021, min_plac = 1)
+  expect_identical(m$essence, "02")
+  expect_identical(m$niveau_fond, "groupe")                   # feuillu absent de la reference : groupe des feuillus
+  expect_equal(m$m_fond, 0.005, tolerance = 1e-12)
+  expect_equal(m$m_cata, (10 / 5 / 200 - 0.005) + 0, tolerance = 1e-12)
+})
+
+test_that("mortalite : une ligne par essence x SER, cascade propre a chaque essence", {
+  a <- rbind(vr_arbre_mort("P1", c(190, 10), c("0", "M"), ser = "A11", essence = "09"),
+             vr_arbre_mort("P2", c(180, 20), c("0", "M"), ser = "A12", essence = "09"),
+             vr_arbre_mort("P3", c(100), c("0"), ser = "A11", essence = "51"))
+  m <- ifn_mortalite(arbres = a, min_plac = 2)
+  expect_identical(paste(m$essence, m$ser), c("09 A11", "09 A12", "51 A11"))
+  # 09 : une placette par SER < 2 -> niveau GRECO (les deux placettes) ; 51 : une placette, national
+  expect_identical(m$niveau, c("greco", "greco", "national"))
+  expect_equal(m$m_pied[1:2], rep(30 / 5 / 400, 2), tolerance = 1e-12)
+  expect_equal(m$m_pied[3], 0)
+  # colonnes consommees par risque_valeur() / temps_rotation_capital() (INTERFACE-lot3.md, point 3)
+  expect_true(all(c("essence", "m_fond", "m_cata", "m_cata_ic_bas", "m_cata_ic_haut", "niveau") %in% names(m)))
+})
