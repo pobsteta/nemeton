@@ -1,4 +1,4 @@
-# Contrat d'échange des flux — `sommieR` → `nemeton` (version 1.0, révision 7)
+# Contrat d'échange des flux — `sommieR` → `nemeton` (version 1.1, révision 8)
 
 * **Spec** : 076 (`spec.md`), décision 3 de Pascal (2026-12-05). Brouillon, à valider avec la spec.
 * **Principe** : `sommieR` **exporte**, `nemeton` **lit**. Le contrat est un paquet de fichiers, pas une API : `nemeton` ne dépend pas de `sommieR` (ni `Imports`, ni `Suggests`, ni appel) ; `sommieR` exporte sans `nemeton` ; tout autre producteur peut fournir le même paquet.
@@ -15,7 +15,7 @@ Standard ouvert (Frictionless Data, *Data Package* et *Table Schema*), texte, sa
 | `prelevements.csv` | lots de bois prélevés ou vendus (§ 4) | non |
 | `correspondance_ugf.csv` | `ug_uuid` ↔ clé d'UGF de l'inventaire (§ 5) | oui dès qu'un flux porte `ug_uuid` |
 | `correspondance_essences.csv` | libellé du producteur ↔ code d'essence (§ 5) | non |
-| `sinistres.csv` | **réservé** au lot 3 ; ignoré en 1.0 avec avertissement | non |
+| `sinistres.csv` | **1.1** : un sinistre par ligne (§ 4 bis) ; en 1.0, ignoré avec avertissement `nemeton_vr_contrat_sinistres_ignore` | non |
 
 Les schémas (types, `required`, `enum`, `minimum`, `unique`, clés étrangères) sont déclarés dans les **Table Schema** du descripteur. Le paquet R CRAN `frictionless` sert à lire et écrire le descripteur ; il est en **Suggests** de `nemeton` (jamais en Imports). **Les classes d'erreur `nemeton_vr_contrat_*` (§ 7) restent côté lecteur** : `nemeton` valide lui-même, que `frictionless` soit installé ou non, et ne s'en remet pas à lui pour décider de refuser un fichier (choix C7).
 
@@ -25,7 +25,9 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 
 | Clé | Type | Règle |
 |---|---|---|
-| `contrat_version` | `MAJEUR.MINEUR` | `"1.0"` ; obligatoire |
+| `contrat_version` | `MAJEUR.MINEUR` | `"1.0"` ou `"1.1"` ; obligatoire. `sinistres` n'est lu qu'à partir de `"1.1"` |
+| `exhaustif` | booléen (`true` / `false`) | **1.1**, facultatif, **écrit sur la ressource `sinistres`** du descripteur par sommieR (D94) ; lu aussi dans le bloc `contrat` : `true` si `sinistres.csv` liste **tous** les sinistres de la période (fichier vide = aucune perte). Absent ou `false` : `pertes_catastrophiques = NA`, jamais `0` |
+| `annees_observees` | entier ≥ 1 (nombre d'années) | **1.1**, facultatif, **écrit sur la ressource `sinistres`** par sommieR (D94) ; lu aussi dans le bloc `contrat`, où une liste d'années est acceptée et comptée. **Obligatoire pour caler** (spec lot 3 § 4.7) : sans elle, `periode_observation_absente`, pas de calage. Valeur invalide : `nemeton_vr_contrat_colonne` |
 | `producteur` | texte | ex. `"sommieR 2026.11.2"` ; informatif |
 | `exporte_le` | date-heure ISO 8601 | obligatoire |
 | `foret_id` | UUID | identifiant de la forêt chez le producteur |
@@ -84,6 +86,29 @@ Règles :
 * un lot **vendu et non exploité** à la date du second inventaire (`id_flux` renseigné, `date_exploitation` vide ou postérieure) est **retiré du capital** à `t1` (spec § 4.7) ;
 * pour une vente `bois_sur_pied`, Σ `volume_m3` des lots liés = `quantite` (`m3`) de l'écriture à 1 % près ; sinon avertissement `nemeton_vr_contrat_volume_incoherent`, rien n'est corrigé.
 
+## 4 bis. Table `sinistres.csv` (contrat 1.1, un sinistre = une ligne)
+
+Reconnue **seulement si le descripteur la déclare** (`name: sinistres`, règle 4). Spec 076 lot 3 § 7.
+
+| Colonne | Type | Obligatoire | Règle |
+|---|---|---|---|
+| `id_sinistre` | texte | oui | unique ; doublon → `nemeton_vr_contrat_doublon` |
+| `id_evenement` | texte | non | regroupe une crise sur plusieurs exercices |
+| `date_evenement` | date ISO | oui | l'exercice en est l'année |
+| `alea` | texte | oui | `incendie`, `tempete`, `secheresse_sanitaire`, `autre` ; inconnu : avertissement `nemeton_vr_contrat_alea_inconnu`, non calé |
+| `exceptionnel` | booléen | oui | **`true` / `false`** (type `boolean` du descripteur, D87) ; `oui` / `non` aussi acceptés. Vrai → perte catastrophique ; faux → perte naturelle |
+| `ug_uuid` | UUID | non | vide = forêt ; mal formé → `nemeton_vr_contrat_colonne` ; absent de `correspondance_ugf` → `nemeton_vr_contrat_ugf` |
+| `essence` | texte | non | code à quatre lettres |
+| `surface_ha` | nombre ≥ 0 | non | |
+| `volume_sinistre_m3` | nombre ≥ 0 | oui | vide : le sinistre ne compte pas (`nemeton_vr_sinistre_sans_volume`) ; > stock de l'UGF : `nemeton_vr_sinistre_volume_superieur_stock` |
+| `volume_recupere_m3` | nombre ≥ 0 | non | ≤ `volume_sinistre_m3`, sinon erreur `nemeton_vr_contrat_sinistre_volume` ; vide = 0 |
+| `mode_vente` | texte | non | `sur_pied` ou `faconne` (façonné : `s = NA`) |
+| `valeur_recuperee_eur` | nombre ≥ 0 | non | HT ; vide + `id_flux` : montant HT du flux |
+| `indemnite_assurance_eur` | nombre ≥ 0 | non | HT |
+| `id_flux` | texte | non | absent de `flux` → `nemeton_vr_contrat_lot_orphelin` ; suit l'entrée courante d'une correction |
+| `corrige_id` | texte | non | `id_sinistre` de l'entrée remplacée (même type que `id_sinistre`, D74) ; mêmes règles que § 6 |
+| `commentaire` | texte | non | libre |
+
 ## 5. Correspondances, valeurs inconnues et versions
 
 * **`correspondance_ugf.csv`** : `ug_uuid`, `id_ugf` (clé de l'UGF dans le tableau d'inventaire, spec § 7). Un `ug_uuid` absent de la table → erreur `nemeton_vr_contrat_ugf`.
@@ -121,7 +146,7 @@ Le lecteur valide tout avant de calculer et ne corrige jamais une valeur.
 
 **Règles ajoutées** (amendement 2026-12-06) : (1) un lot dont l'`id_flux` est absent de `flux` est **refusé** (erreur ci-dessus), comme le ferait Frictionless ; (3) un lot rattaché à une entrée remplacée par correction **suit l'entrée courante**, sans avertissement (cas normal d'une correction) ; (4) une ressource (dont `sinistres`) n'est reconnue que si le descripteur la déclare, jamais par un nom de fichier.
 
-Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` (`nemeton_vr_contrat_exercice_incoherent`) ; `corrige_id` orphelin ; lot rattaché à un flux qui n'est pas une sortie de bois (`bois_sur_pied`, `bois_faconnes` ou `bois_delivres`) (`nemeton_vr_contrat_lot_hors_vente`).
+Avertissements : colonne inconnue ignorée ; `tiers` ignoré ; `sinistres.csv` ignoré en 1.0 ; (1.1) `nemeton_vr_contrat_alea_inconnu`, `nemeton_vr_sinistre_sans_volume`, `nemeton_vr_sinistre_volume_superieur_stock`, `nemeton_vr_sinistre_prix_absent`, `nemeton_vr_sinistre_hors_periode`, `nemeton_vr_sinistre_s_superieur_a_1` ; poste inconnu de sens valide ; `regime_tva = inconnu` ; volume incohérent ; `exercice` ≠ année de `date_evenement` (`nemeton_vr_contrat_exercice_incoherent`) ; `corrige_id` orphelin ; lot rattaché à un flux qui n'est pas une sortie de bois (`bois_sur_pied`, `bois_faconnes` ou `bois_delivres`) (`nemeton_vr_contrat_lot_hors_vente`).
 
 ## 8. Exemple minimal (`flux.csv`)
 
@@ -133,6 +158,8 @@ id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,re
 ```
 
 ## Journal des versions
+
+* **1.1, révision 8 (2026-12-13)** : mission 251 (spec 076 lot 3 § 7). Ajoute la ressource `sinistres` (§ 4 bis) et les clés `exhaustif` et `annees_observees` (§ 2 ; sur la ressource `sinistres` pour sommieR, D94, et lues aussi dans le bloc `contrat`) ; `exceptionnel` s'écrit `true` / `false` (D87), `oui` / `non` restent lus. Additif : un paquet 1.0 reste valide (sa ressource `sinistres` éventuelle est ignorée avec avertissement) ; le lecteur 1.x lit tout 1.y. Erreurs : `nemeton_vr_contrat_sinistre_volume` (nouvelle), `doublon`, `ugf`, `lot_orphelin`, `colonne`, `date` réutilisées.
 
 * **1.0, révision 7 (2026-12-07)** : correction documentaire de la révision 6 (mission 205, reprise). Les éléments de `contrat.ugf_sans_lien` sont des `ug_uuid`, pas des `id_ugf` ; l'avertissement les nomme et ajoute les `id_ugf` de `correspondance_ugf`. Aucun champ de table, aucune erreur ni aucun sens existant ne change ; version mineure inchangée (1.0).
 

@@ -23,7 +23,9 @@ no \code{inventaire_t0} it is the only inventory.}
 \item{inventaire_t0}{Data frame of the inventory of \code{t0}, or \code{NULL}.}
 
 \item{flux}{Path of a flux package (directory or \code{.zip}, see
-\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only).}
+\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only). On that list, an optional
+element \code{mortalite} (output of \code{\link[=ifn_mortalite]{ifn_mortalite()}}, columns \code{essence}, \code{m_fond}) lets the bilan
+estimate \code{pertes_naturelles} (spec 076 lot 3, section 4.5, see \code{comptes_actifs}).}
 
 \item{date_calcul}{Date of \code{t1} when there is no second inventory (ignored
 otherwise). Defaults to the inventory date.}
@@ -69,15 +71,28 @@ withdrawn from the closing stock). Contents:
 \item \code{capital}: \code{vc_t0_eur}, \code{vc_t1_eur} (closing value, corrected for stand
 sales not yet harvested at \code{t1}), \code{vc_partiel_eur}, \code{essences_sans_prix},
 \code{surface_ha} (UGF present in both inventories) and \code{par_classe}.
-\item \code{comptes_actifs}: \code{ouverture}, \code{croissance} (residual, contains the
-losses), \code{prelevements}, \code{pertes} (\code{NA} in lot 1), \code{reevaluation} (\code{NA}
-without \code{prix_t0}; memo item, outside the identity) and \code{cloture}, with
-opening + growth - withdrawals - losses = closing (opening and closing share the \code{t1}
-price grid, so revaluation does not enter the account).
-The same account in volume: \code{prelevements_m3} (harvested lots, unharvested
-stand sales capped at the volume present, fuelwood delivered) and
-\code{croissance_m3} (\code{V_t1 - V_t0 + prelevements_m3}), \code{NA} when a volume
-is unknown.
+\item \code{comptes_actifs}: \code{ouverture}, \code{croissance}, \code{prelevements}, \code{pertes},
+\code{reevaluation} (\code{NA} without \code{prix_t0}; memo item, outside the identity)
+and \code{cloture}, with opening + growth - withdrawals - losses = closing
+(opening and closing share the \code{t1} price grid, so revaluation does not
+enter the account). The same account in volume: \code{prelevements_m3} (harvested
+lots, unharvested stand sales capped at the volume present, fuelwood
+delivered) and \code{croissance_m3} (\code{V_t1 - V_t0 + prelevements_m3}), \code{NA} when a
+volume is unknown. Losses (spec 076 lot 3, section 4.5), from the \code{sinistres}
+resource of a flux package 1.1: \code{pertes_catastrophiques} and \code{pertes_naturelles}
+(EUR) with \code{pertes_catastrophiques_m3} and \code{pertes_naturelles_m3}, and
+\code{pertes_naturelles_source} (\code{"observe"}, \code{"estime_ifn"} or \code{NA}). \code{pertes} is
+\code{pertes_catastrophiques}; \code{croissance = closing - opening + withdrawals + pertes_catastrophiques}. Without a \code{sinistres} file, or when it is not declared
+\code{exhaustif}, the losses are \code{NA}, never 0. \code{pertes_naturelles} is the observed
+non-exceptional claims; when none is observed in an exhaustive file it is the
+estimate \code{m_fond x V_moyen x D x S} if \code{flux$mortalite} is given, else \code{NA}, minus the claims observed in the period (D100: \code{max(0, estimate_m3 - volume_sinistre_m3)} and \code{max(0, estimate_eur - perte_stock_eur)}, computed separately).
+\item \code{sinistres}: \code{NULL} without the resource, else one row per claim
+(\code{id_sinistre}, \code{id_evenement}, \code{id_ugf}, \code{alea}, \code{exceptionnel}, \code{date_evenement},
+\code{essence}, \code{volume_sinistre_m3}, \code{volume_recupere_m3}, \code{valeur_saine_eur},
+\code{valeur_recuperee_eur}, \code{indemnite_assurance_eur}, \code{s}, \code{s_assure},
+\code{perte_totale_eur}, \code{perte_stock_eur}, \code{decote_eur}, \code{perte_stock_m3},
+\code{en_periode}, \code{statut}); a claim outside \verb{]t0 ; t1]} is listed but kept out of the
+account. \code{sinistres_meta}: \code{exhaustif} and \code{annees_observees} read from the package.
 \item \code{par_ugf}: \code{id_ugf}, \code{variation_capital_eur} (gross value, before the
 withdrawal of unharvested sales), \code{flux_eur} (net of ALL the flux
 attached to the UGF, subsidies and investments included) and its
