@@ -40,6 +40,10 @@ codes d'erreur et d'avertissement (`nemeton_vr_contrat_sinistre_volume`, `nemeto
    `lire_paquet_flux()` lisent `sinistres.csv` (`$sinistres`), `comptes_actifs$pertes_catastrophiques`,
    `$pertes_naturelles`. Le descripteur porte `exhaustif` et `annees_observees` **dans le bloc `contrat`**
    (liste d'années pour `annees_observees`).
+   **Marqueur de la mission 5** : la fonction interne **`.vr_lire_sinistres()`** (lecture et validation de la
+   ressource `sinistres` du contrat 1.1) ; seule la mission 5 la crée. Les tests L3-T10 à T15 (`test-valeur-risque-lot3-sinistres.R`)
+   sautent tant qu'elle est absente (`skip_si_absent(..., ".vr_lire_sinistres")`). Le nom est libre à la mission 5 si
+   elle le change ici et dans ce garde.
 5. **`ifn_mortalite()` / `ifn_accroissement_diametre()`** : argument d'injection `arbres` (data.frame de la
    table `ARBRE` avec `SER`, `GRECO`, `CAMPAGNE`, `A`), ajouté après les arguments de la spec, comme au
    lot IFN existant ; `essence` (code ESPAR) en filtre facultatif de `ifn_mortalite`. La sortie de la mortalité porte aussi
