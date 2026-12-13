@@ -1,0 +1,16 @@
+# Parametres du lot 3 "Risque" de Valeur & risque (spec 076, spec-lot3.md section 8).
+# TOUTES ces valeurs sont des valeurs de depart NON calibrees, sans source (provisoire: true).
+# Aucune valeur de p4_parametres.yml n'est dupliquee ici (lambda et part_perdue viennent de p4_parametres()).
+# Surchargeable : risque_valeur(parametres = list(k_freq = 80)).
+version: 1
+provisoire: true
+facteur_ell_bas: 0.5       # fourchette de ell avant calage : x0,5 (section 4.1, provisoire, sans source)
+facteur_ell_haut: 2        # x2, ecrete a d
+R_ref: 50                  # vulnerabilite de reference de la SER quand aucune moyenne n'existe (provisoire)
+k_freq: 50                 # Buhlmann, annees (credibilite de la frequence), provisoire
+k_sev: 5                   # Buhlmann, evenements (credibilite de la severite), provisoire
+branches_mortes_max: 1     # plus grand code MORTB compte comme "branches mortes sous 25 %" (arbres sains)
+min_plac: 30               # placettes minimum par niveau de la cascade SER -> GRECO -> national
+fenetre_ans: 5             # fenetre de la mortalite IFN (revisite a cinq ans)
+aleas_calables: [tempete, secheresse_sanitaire]   # aleas calés sur m_cata (section 4.3)
+aleas_rotation: [incendie, tempete, secheresse_sanitaire]   # l'abroutissement touche les semis (section 4.9)
