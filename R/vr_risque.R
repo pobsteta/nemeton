@@ -78,6 +78,7 @@
   vide <- list(ligne = NULL, ser_inconnue = FALSE)
   essences <- unique(essences[!is.na(essences) & nzchar(essences)])
   if (is.null(mortalite) || !length(essences) || !"essence" %in% names(mortalite)) return(vide)
+  ser <- toupper(ser); greco <- toupper(greco)       # SER et GRECO en majuscules avant toute deduction
   m <- NULL
   for (e in essences) {
     m <- mortalite[!is.na(mortalite$essence) & as.character(mortalite$essence) == e, , drop = FALSE]
@@ -92,7 +93,7 @@
     return(list(ligne = m[order(rang, -npl)[1L], , drop = FALSE], ser_inconnue = FALSE))
   }
   if (!is.na(ser)) {
-    s <- m[!is.na(m$ser) & as.character(m$ser) == ser, , drop = FALSE]
+    s <- m[!is.na(m$ser) & toupper(as.character(m$ser)) == ser, , drop = FALSE]
     if (nrow(s)) return(list(ligne = s[1L, , drop = FALSE], ser_inconnue = FALSE))
   }
   # SER inconnue ou absente de la sortie
@@ -159,7 +160,8 @@
 #'
 #' @param ugf Data frame, one row per UGF: `id_ugf`, `vocation`, `capital` (Vc,
 #'   EUR/ha), `gain_valeur` (delta, EUR/ha/yr), `surface_ha`, `R1_norm` to
-#'   `R4_norm`; optional `essence`, `ser`, `composition`, `mode_delta`.
+#'   `R4_norm`; optional `essence`, `ser` (upper-cased before use; lower case
+#'   accepted), `greco` (else the letter of the SER), `composition`, `mode_delta`.
 #'   (`p4_capital` and `p4_gain_valeur` are read when `capital` / `gain_valeur`
 #'   are absent.)
 #' @param production,bilan Reserved (output of [production_valeur()] and
@@ -223,7 +225,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
       comp <- if ("composition" %in% names(ugf) && is.data.frame(ugf$composition[[i]])) ugf$composition[[i]] else
         data.frame(essence = ess_u[i], part_capital = 1, stringsAsFactors = FALSE)
       part <- comp$part_capital / sum(comp$part_capital)
-      ke <- kb <- kh <- mf <- numeric(length(part)); niv <- nf <- character(length(part))
+      ke <- kb <- kh <- mf <- numeric(length(part)); niv <- nf <- rep(NA_character_, length(part))   # NA (jamais "") sans calage
       for (j in seq_along(part)) {
         code <- as.character(comp$essence[j])
         espar <- .vr_essence_espar(code)                      # D90 : ESPAR d'abord, puis le code tel quel

@@ -54,6 +54,7 @@ test_that("D90 : le code d'essence de l'UGF est traduit en ESPAR par les referen
   expect_identical(.vr_essence_espar("QUPE"), "03")      # code_p4
   expect_identical(.vr_essence_espar("FASY"), "09")
   expect_identical(.vr_essence_espar("CHSE"), "03")      # alias vr_essence_espar.csv
+  expect_identical(.vr_essence_espar("POSP"), "19")      # code_p4 (p4_prix_essences.csv)
   expect_true(is.na(.vr_essence_espar("XXXX")))
   expect_true(is.na(.vr_essence_espar(NA_character_)))
 })
@@ -183,4 +184,22 @@ test_that("UGF melangee : le l applique porte le k pondere par la part de capita
     expect_equal(r$ell$haut[[a]], 1.3 * 1.5 * base, tolerance = 1e-9, info = a)
   }
   expect_equal(r$ell$central[["incendie"]], 0.0016, tolerance = 1e-12)   # non cale
+})
+
+test_that("calage$niveau vaut NA (jamais \"\") quand il n'y a pas de calage", {
+  m <- vr_chaine_mortalite()
+  r <- risque_m(vr_ugf_l3a(essence = "XXXX"), mortalite = m)
+  expect_true(all(is.na(r$calage$niveau)))
+  expect_false(any(r$calage$niveau %in% "", na.rm = TRUE))
+  expect_true(all(is.na(r$calage$niveau_fond)))
+})
+
+test_that("D93 : une SER en minuscules est acceptee (mise en majuscules avant la deduction de la GRECO)", {
+  m <- vr_chaine_mortalite()
+  la <- m[m$ser == "A11", ]
+  expect_equal(risque_m(vr_ugf_l3a(ser = "a11"), mortalite = m)$calage$k[["CHSE"]], vr_k_attendu(la$m_cata), tolerance = 1e-9)
+  # SER absente de la sortie, GRECO deduite de la lettre minuscule : jamais la region B
+  r <- risque_m(vr_ugf_l3a(ser = "a12"), mortalite = m)
+  expect_equal(r$calage$k[["CHSE"]], vr_k_attendu(la$m_cata), tolerance = 1e-9)
+  expect_true("ser_inconnue" %in% r$indicatif_raisons)
 })

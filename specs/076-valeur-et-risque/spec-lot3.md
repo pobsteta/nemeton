@@ -370,6 +370,15 @@ Jeu **L3-A** (reprend L2-A, `spec-lot2.md` § 10) : `U1`, 10 ha, `CHSE`, `V_t1 =
 | **D86** | Période courante par défaut = revisites postérieures à `campagne_ref` (2018 et suivantes) ; une `campagne` qui recouvre `campagne_ref` lève `nemeton_ifn_periode_recouvrement` |
 | **D88** | `m_pied` et `m_fond` suivent chacun leur cascade ; leurs niveaux peuvent différer (la ligne de base, sur trois campagnes, remonte plus souvent) ; `niveau` et `niveau_fond` sont toujours rendus et la vue doit les montrer. Les filtres `ser` / `greco` ne portent que sur les lignes de sortie (la cascade voit toutes les données) |
 
+**Mission 250, reprise 1 et 2 (2026-12-13, orchestrateur sous la délégation de Pascal)** :
+
+| Décision | Contenu |
+|---|---|
+| **D90** | Le code d'essence de l'UGF est traduit en ESPAR par les référentiels du paquet (code ESPAR tel quel, `code_p4`, `code_p1`, puis la table d'alias `vr_essence_espar.csv` pour les codes des jeux de la spec, `CHSE` → 03). Sans correspondance : pas de calage, ℓ de P4 gardés, statut `indicatif`, raison `essence_sans_correspondance`, jamais de décision `NA` |
+| **D91** | SER inconnue ou absente de la sortie de `ifn_mortalite()` : ligne GRECO, puis nationale, puis moyenne pondérée par `n_placettes` des lignes SER de la région voulue ; le niveau est dit dans `calage$niveau` (`greco_agrege`, `national_agrege`) ; jamais la SER d'une autre région ; raison `ser_inconnue` |
+| **D92** | L'abroutissement reste dans ℓ et dans la décision (non calé) ; exclu par défaut de la rotation seulement (§ 4.9) ; `portee` (`systemique` / `localisee`) rendue par aléa. Il n'est pas « retiré » de la décision |
+| **D93** | La GRECO se déduit de la lettre de la SER (convention IFN, `A11` → `A`) quand la colonne `greco` manque ; SER et GRECO sont mises en majuscules avant la déduction |
+
 Aucun test chiffré de la spec n'est touché (L3-T1 à T21 ne dépendent ni de `m_fond` ni de la source de `m`) ; L3-T23 et L3-T25 renvoient aux colonnes et au contrôle ci-dessus.
 
 ## 13. Questions encore ouvertes (recommandation)

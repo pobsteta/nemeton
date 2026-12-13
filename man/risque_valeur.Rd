@@ -18,7 +18,8 @@ risque_valeur(
 \arguments{
 \item{ugf}{Data frame, one row per UGF: \code{id_ugf}, \code{vocation}, \code{capital} (Vc,
 EUR/ha), \code{gain_valeur} (delta, EUR/ha/yr), \code{surface_ha}, \code{R1_norm} to
-\code{R4_norm}; optional \code{essence}, \code{ser}, \code{composition}, \code{mode_delta}.
+\code{R4_norm}; optional \code{essence}, \code{ser} (upper-cased before use; lower case
+accepted), \code{greco} (else the letter of the SER), \code{composition}, \code{mode_delta}.
 (\code{p4_capital} and \code{p4_gain_valeur} are read when \code{capital} / \code{gain_valeur}
 are absent.)}
 
