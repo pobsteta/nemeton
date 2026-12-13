@@ -17,7 +17,7 @@ codes d'erreur et d'avertissement (`nemeton_vr_contrat_sinistre_volume`, `nemeto
 ## Propositions du testeur (la spec ne nomme pas)
 1. **`ugf`** (`risque_valeur`, `temps_rotation_capital`) : data.frame d'une ligne par UGF, style P4 :
    `id_ugf`, `vocation`, `capital` (€/ha, = Vc), `gain_valeur` (δ, €/ha/an), `surface_ha`, `R1_norm`..`R4_norm`,
-   facultatifs `essence`, `capital_moyen` (mode mesuré), `volume_m3_ha`, `composition` (list-colonne
+   facultatifs `essence`, `ser`, `greco` (D93 : lettre de la SER si absente ; majuscules), `capital_moyen` (mode mesuré), `volume_m3_ha`, `composition` (list-colonne
    `essence`, `part_capital`) et **`mode_delta`** ∈ `p4` (défaut), `reference`, `mesure_avec_sinistres`,
    `mesure_sans_sinistres` (§ 4.4). Une sortie de `production_valeur()` est aussi acceptée (T17, T29).
 2. **`risque_valeur()` retourne** : `lambda`, `d` (vecteurs nommés par aléa : `incendie`, `tempete`,
@@ -25,7 +25,11 @@ codes d'erreur et d'avertissement (`nemeton_vr_contrat_sinistre_volume`, `nemeto
    `perte_si_sinistre` (€/ha) et `perte_si_sinistre_foret` (× surface) ; `perte_attendue_annuelle` = liste
    `bas` / `central` / `haut` (€/ha/an) ; `decision` = liste `bas`, `central`, `haut`, `affichee`,
    `decision_incertaine`, `mode_delta`, `ecart` (liste bas/central/haut) ; `calage` = liste `k` (nommé par
-   essence, et `k` pour l'UGF), `niveau`, `source` ; `calage_sommier` = liste `d_obs`, `Z_d`, `d_cal`, `lambda_obs`,
+   essence, et `k` pour l'UGF), `niveau` (par essence ; `ser`, `greco`, `national`, `greco_agrege`, `national_agrege`
+   ou `NA` sans calage, jamais `""`), `niveau_fond` (même domaine), `source` ; `portee` (par aléa : `systemique` ou
+   `localisee`, de `p4_parametres()`) ; `indicatif_raisons` y ajoute `ser_inconnue` (SER absente de la sortie de
+   `ifn_mortalite()` : ligne GRECO, nationale, ou agrégat pondéré par `n_placettes`, D91) et
+   `essence_sans_correspondance` (code d'essence non traduit en ESPAR : pas de calage, D90) ; `calage_sommier` = liste `d_obs`, `Z_d`, `d_cal`, `lambda_obs`,
    `Z_lambda`, `lambda_cal`, `ic_lambda` (`bas`, `haut`), `s_obs`, `s_obs_assure`, `ecart_part_perdue`, `n_evenements` (nombre d'événements après regroupement par
    `id_evenement`, lu par T15), `statut` ; `parametres_provisoires` (booléen, vrai tant que
    `vr_risque_parametres.yml` porte `provisoire: true`, lu par T28) ;
@@ -40,6 +44,10 @@ codes d'erreur et d'avertissement (`nemeton_vr_contrat_sinistre_volume`, `nemeto
    `lire_paquet_flux()` lisent `sinistres.csv` (`$sinistres`), `comptes_actifs$pertes_catastrophiques`,
    `$pertes_naturelles`. Le descripteur porte `exhaustif` et `annees_observees` **dans le bloc `contrat`**
    (liste d'années pour `annees_observees`).
+   **Marqueur de la mission 5** : la fonction interne **`.vr_lire_sinistres()`** (lecture et validation de la
+   ressource `sinistres` du contrat 1.1) ; seule la mission 5 la crée. Les tests L3-T10 à T15 (`test-valeur-risque-lot3-sinistres.R`)
+   sautent tant qu'elle est absente (`skip_si_absent(..., ".vr_lire_sinistres")`). Le nom est libre à la mission 5 si
+   elle le change ici et dans ce garde.
 5. **`ifn_mortalite()` / `ifn_accroissement_diametre()`** : argument d'injection `arbres` (data.frame de la
    table `ARBRE` avec `SER`, `GRECO`, `CAMPAGNE`, `A`), ajouté après les arguments de la spec, comme au
    lot IFN existant ; `essence` (code ESPAR) en filtre facultatif de `ifn_mortalite`. La sortie de la mortalité porte aussi

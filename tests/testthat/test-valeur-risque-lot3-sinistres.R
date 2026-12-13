@@ -20,7 +20,7 @@ bilan_pour <- function(d, prix = vr_prix_l2a(), t1 = vr_t1_l2a(), t0 = vr_t0_l2a
 }
 
 test_that("L3-T10 : perte d'un sinistre (50 m3, 30 recuperes, vendus 1 600 a 80 EUR/m3)", {
-  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux", ".vr_lire_sinistres")
   r <- bilan_sin(vr_sinistre("S1", 50, recupere = 30, valeur = 1600, ug = "U1", mode_vente = "sur_pied"))
   s <- r$sinistres[r$sinistres$id_sinistre == "S1", ]
   expect_equal(s$valeur_saine_eur, 4000, tolerance = 1e-9)
@@ -32,7 +32,7 @@ test_that("L3-T10 : perte d'un sinistre (50 m3, 30 recuperes, vendus 1 600 a 80 
 })
 
 test_that("L3-T10 : avec indemnite d'assurance de 1 000, s_assure = 0,65 ; s inchange", {
-  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux", ".vr_lire_sinistres")
   r <- bilan_sin(vr_sinistre("S1", 50, recupere = 30, valeur = 1600, ug = "U1", mode_vente = "sur_pied",
                              indemnite = 1000))
   s <- r$sinistres[1, ]
@@ -41,13 +41,13 @@ test_that("L3-T10 : avec indemnite d'assurance de 1 000, s_assure = 0,65 ; s inc
 })
 
 test_that("L3-T10 : mode facone -> s = NA (prix non comparable), jamais s > 1", {
-  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux", ".vr_lire_sinistres")
   r <- bilan_sin(vr_sinistre("S1", 50, recupere = 30, valeur = 5000, ug = "U1", mode_vente = "faconne"))
   expect_true(is.na(r$sinistres$s[1]))
 })
 
 test_that("L3-T11 : poste pertes et delta mesure (L2-T5 + sinistre), identite du compte", {
-  skip_si_absent("risque_valeur", "production_valeur", "bilan_valeur_risque")
+  skip_si_absent("risque_valeur", "production_valeur", "bilan_valeur_risque", ".vr_lire_sinistres")
   r <- vr_prod(t1 = vr_t1_l2a(), t0 = vr_t0_l2a(), flux = vr_paquet_t11())
   expect_equal(r$prelevement$valeur_eur, 2100 + 30 * 35400 / 460, tolerance = 1e-6)        # 4 408,70
   expect_equal(r$production$croissance_valeur_eur, 14547.83, tolerance = 1e-5)
@@ -58,14 +58,14 @@ test_that("L3-T11 : poste pertes et delta mesure (L2-T5 + sinistre), identite du
 })
 
 test_that("L3-T11 : sans fichier, le lot de 30 m3 reste un prelevement, pertes = NA, delta = 260,0671", {
-  skip_si_absent("risque_valeur", "production_valeur")
+  skip_si_absent("risque_valeur", "production_valeur", ".vr_lire_sinistres")
   r <- vr_prod(t1 = vr_t1_l2a(), t0 = vr_t0_l2a(), flux = vr_paquet_t11(avec_fichier = FALSE))
   expect_equal(r$production$delta_eur_ha_an, 260.0671, tolerance = 1e-6)
   expect_true(is.na(r$comptes_actifs$pertes_catastrophiques))
 })
 
 test_that("L3-T12 : fichier vide : exhaustif -> pertes 0 ; non exhaustif ou absent -> NA", {
-  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux", ".vr_lire_sinistres")
   vide <- vr_sinistre()[0, ]
   expect_equal(bilan_sin(vide, exhaustif = TRUE)$comptes_actifs$pertes_catastrophiques, 0)
   expect_true(is.na(bilan_sin(vide, exhaustif = NULL)$comptes_actifs$pertes_catastrophiques))
@@ -75,7 +75,7 @@ test_that("L3-T12 : fichier vide : exhaustif -> pertes 0 ; non exhaustif ou abse
 })
 
 test_that("L3-T12 : exceptionnel = non -> pertes_naturelles, pas catastrophiques", {
-  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux", ".vr_lire_sinistres")
   r <- bilan_sin(vr_sinistre("S2", 10, exceptionnel = FALSE, ug = "U1", alea = "autre", valeur = 100,
                              recupere = 0, mode_vente = "sur_pied"))
   expect_equal(r$comptes_actifs$pertes_catastrophiques, 0)
@@ -84,7 +84,7 @@ test_that("L3-T12 : exceptionnel = non -> pertes_naturelles, pas catastrophiques
 
 # --- L3-T13 : calage sommier (k_freq = 50, k_sev = 5) -------------------------
 test_that("L3-T13 (i) : tempete systemique, d_obs et d_cal ; lambda non calé", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   # perte_totale = 2 247,83 : V = 50 m3 a 76,9565 (prix moyen L2-A), W = 1 600
   d <- vr_paquet_11(sinistres = vr_sinistre("S1", 50, recupere = 30, valeur = 1600, ug = "U1",
                                             mode_vente = "sur_pied", id_evenement = "E1"),
@@ -99,7 +99,7 @@ test_that("L3-T13 (i) : tempete systemique, d_obs et d_cal ; lambda non calé", 
 })
 
 test_that("L3-T13 (ii) : incendie localise sur 5 UGF x 12 ans : Z_lambda, lambda_cal, Garwood", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   d <- vr_paquet_11(sinistres = vr_sinistre("S1", 20, alea = "incendie", ug = "U1", recupere = 0,
                                             valeur = 0, mode_vente = "sur_pied"),
                     exhaustif = TRUE, annees_observees = 2013:2024)
@@ -115,7 +115,7 @@ test_that("L3-T13 (ii) : incendie localise sur 5 UGF x 12 ans : Z_lambda, lambda
 })
 
 test_that("L3-T13 : sans annees_observees, pas de calage (periode_observation_absente)", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   d <- vr_paquet_11(sinistres = vr_sinistre("S1", 20, alea = "incendie", ug = "U1", valeur = 0, recupere = 0,
                                             mode_vente = "sur_pied"), exhaustif = TRUE)
   r <- suppressWarnings(risque_valeur(vr_ugf_l3a(), sinistres = d, taux_proprietaire = 0.02))
@@ -124,7 +124,7 @@ test_that("L3-T13 : sans annees_observees, pas de calage (periode_observation_ab
 })
 
 test_that("L3-T14 : s_obs sur 3 sinistres (sum W = 6 000, sum valeur saine = 15 000, indemnites 1 500)", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   s <- rbind(vr_sinistre("S1", 50, recupere = 30, valeur = 1600, ug = "U1", mode_vente = "sur_pied", indemnite = 500,
                          id_evenement = "E1"),
              vr_sinistre("S2", 75, recupere = 30, valeur = 2400, ug = "U1", mode_vente = "sur_pied", indemnite = 500,
@@ -146,40 +146,40 @@ lire_11 <- function(sin, ..., env = parent.frame()) {
   lire_paquet_flux(vr_paquet_11(sinistres = sin, env = env, ...))
 }
 test_that("L3-T15 : volume recupere > sinistre -> nemeton_vr_contrat_sinistre_volume", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   expect_error(lire_11(vr_sinistre("S1", 50, recupere = 60)), class = "nemeton_vr_contrat_sinistre_volume")
 })
 test_that("L3-T15 : id_flux absent de flux -> refus", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   expect_error(lire_11(vr_sinistre("S1", 50, id_flux = vr_id(77))))
 })
 test_that("L3-T15 : alea inconnu -> avertissement, non calé", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   expect_warning(lire_11(vr_sinistre("S1", 50, alea = "meteorite")), class = "nemeton_vr_contrat_alea_inconnu")
 })
 test_that("L3-T15 : ug_uuid absent de correspondance_ugf -> nemeton_vr_contrat_ugf", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   s <- vr_sinistre("S1", 50); s$ug_uuid <- "00000000-0000-4000-8000-0000000000aa"
   expect_error(lire_11(s), class = "nemeton_vr_contrat_ugf")
 })
 test_that("L3-T15 : ug_uuid mal forme (non UUID) -> erreur (corrige_id est un texte comme id_sinistre, D74)", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   s <- vr_sinistre("S1", 50); s$ug_uuid <- "pas-un-uuid"
   expect_error(lire_11(s))
 })
 test_that("L3-T15 : doublon d'id_sinistre -> nemeton_vr_contrat_doublon", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   expect_error(lire_11(rbind(vr_sinistre("S1", 50), vr_sinistre("S1", 20))), class = "nemeton_vr_contrat_doublon")
 })
 test_that("L3-T15 : volume > stock de l'UGF -> nemeton_vr_sinistre_volume_superieur_stock", {
-  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "bilan_valeur_risque", "lire_paquet_flux", ".vr_lire_sinistres")
   # l'avertissement doit etre visible : on capte les classes levees (vr_avertissements, outils-lot2.R)
   cl <- vr_avertissements(bilan_sin(vr_sinistre("S1", 5000, ug = "U1", recupere = 0, valeur = 0,
                                                 mode_vente = "sur_pied"), visible = TRUE))
   expect_true("nemeton_vr_sinistre_volume_superieur_stock" %in% cl)
 })
 test_that("L3-T15 : corrige_id suit l'entree courante ; id_evenement regroupe 2 exercices en 1 evenement", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   s <- rbind(vr_sinistre("S1", 20, id_evenement = "E1", date = "2021-03-01", recupere = 0, valeur = 0,
                          mode_vente = "sur_pied", ug = "U1"),
              vr_sinistre("S2", 20, id_evenement = "E1", date = "2022-03-01", recupere = 0, valeur = 0,
@@ -195,7 +195,7 @@ test_that("L3-T15 : corrige_id suit l'entree courante ; id_evenement regroupe 2 
   expect_equal(sum(p2$sinistres$volume_sinistre_m3), 35)
 })
 test_that("L3-T15 : un paquet 1.0 sans sinistres reste valide", {
-  skip_si_absent("risque_valeur", "lire_paquet_flux")
+  skip_si_absent("risque_valeur", "lire_paquet_flux", ".vr_lire_sinistres")
   p <- expect_no_error(lire_paquet_flux(vr_paquet(list(vr_recette("bois_sur_pied", "2021-06-01", 100,
                                                                    quantite = 1, unite = "m3", essence = "CHSE")))))
   expect_true(is.null(p$sinistres) || nrow(p$sinistres) == 0)

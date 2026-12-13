@@ -664,6 +664,7 @@ reference:
     - valider_inventaire_vr
     - bilan_valeur_risque
     - production_valeur
+    - risque_valeur
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >

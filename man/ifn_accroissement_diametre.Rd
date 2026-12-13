@@ -5,8 +5,8 @@
 \title{IFN diameter increment by species and diameter class (healthy trees)}
 \usage{
 ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
-  sains = TRUE, min_plac = 30, arbres = NULL,
-  branches_mortes_codes = c("0", "1"))
+  sains = TRUE, min_plac = .vr_param_ifn("min_plac"), arbres = NULL,
+  branches_mortes_codes = .vr_param_ifn("branches_mortes_codes"))
 }
 \arguments{
 \item{ser, greco}{Optional SER / GRECO codes. They filter the output rows only:
@@ -18,13 +18,15 @@ rows per SER present.}
 \item{sains}{\code{TRUE} (default) keeps healthy trees only.}
 
 \item{min_plac}{Minimum number of plots for a level (SER, then GRECO) to be
-used; the national level is always accepted. Default \code{30}.}
+used; the national level is always accepted. Default: \code{min_plac} of
+\code{vr_risque_parametres.yml} (\code{30}).}
 
 \item{arbres}{Optional data.frame of the \code{ARBRE} table (with \code{SER}, and
 \code{GRECO} / \code{CAMPAGNE}) to use instead of reading the IFN export (tests).}
 
 \item{branches_mortes_codes}{\code{MORTB} codes counted as "below 25 percent of
-dead branches". Default \code{c("0", "1")}.}
+dead branches". Default: \code{0} to \code{branches_mortes_max} of
+\code{vr_risque_parametres.yml} (\code{c("0", "1")}).}
 }
 \value{
 A data.frame: \code{ser}, \code{essence} (ESPAR code), \code{classe_diametre_cm},
