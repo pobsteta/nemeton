@@ -221,7 +221,9 @@
 #'   `poids_absent`, `moins_de_deux_placettes`, `fourchette_non_calculable`, `ventes_sans_lot_recentes`,
 #'   `deflateur_annee_non_publiee`,
 #'   `bilan_non_calculable`; a `NA` balance is never `complet`) and
-#'   `lots_non_exploites`. Contents:
+#'   `lots_non_exploites` (one row per lot sold and not harvested at `t1`: `id_prelevement`,
+#'   `id_flux`, `code`, `volume_m3`, `ug_uuid`, `retrait_eur` and `retrait_m3`, the value and the volume
+#'   withdrawn from the closing stock). Contents:
 #'   * `bilan`: `recettes_gestion_eur`, `depenses_gestion_eur`,
 #'     `subventions_eur`, `solde_gestion_sans_aide_eur`,
 #'     `solde_gestion_avec_aide_eur`, `variation_capital_eur`,

@@ -143,7 +143,7 @@ production_valeur(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
 | `prelevement` | `volume_m3`, `valeur_eur`, `taux_volume`, `taux_valeur`, `lecture`, `nature` (« de référence, brut, arbres sains » en mode référence) |
 | `effet_des_cours` | `reevaluation_pour_memoire_eur` (hors de l'identité, `NA` sans `prix_t0`) |
 | `fourchette` | `delta_eur_ha_an` = `c(bas, haut)` (mode mesuré, échantillonnage) ; `methode` = `appariee` / `independante` ; `NULL` sinon |
-| `par_ugf`, `par_classe` | δ, taux, parts, `gradient` (`avant` / `NA`), `niveau` (`arbre` / `classe`), `methode_passage` (`log` / `passage`) |
+| `par_ugf`, `par_classe` | Mode mesuré. δ (€/ha/an), δ en volume, croissance et prélèvement (valeur et volume), taux de fonctionnement et de prélèvement ; `par_ugf$variation_capital_eur_ha_an` est **net** du retrait des ventes non exploitées (celle du lot 1 est brute) ; `par_classe` : `niveau` (`arbre` / `classe`), `gradient`, `methode_passage` (aujourd'hui `NA`). **Pas de parts** : les parts de volume et de composition (LMDI) ne sont rendues qu'à l'échelle de la forêt et de l'essence (D84). `NA`, jamais zéro, quand un prélèvement n'a ni UGF ni classe |
 | `reference`, `ecart_reference_mesure_eur_ha_an` | si les deux modes |
 | `capital`, `taux`, `prix`, `deflateur`, `ugf_exclues` | repris du lot 1 |
 
@@ -209,7 +209,7 @@ Vue « Production de valeur » ; textes par `i18n$t()` ; aucune logique métier 
 
 ## 9. Ce que le lot 2 fournit aux lots 3 et 4
 
-* `delta_eur_ha_an` et `delta_volume_m3_ha_an` par UGF et classe ; `vc_eur_ha` ; `taux_fonctionnement`.
+* `delta_eur_ha_an` et `delta_volume_m3_ha_an` par UGF et classe ; `taux_fonctionnement` par UGF et à l'échelle de la forêt ; `vc_eur_ha` (capital moyen) **à l'échelle de la forêt seulement**, dans `taux_fonctionnement` : par UGF il n'est pas rendu (il se déduit de `delta_eur_ha_an / taux_fonctionnement`) ; la colonne `vc_eur_ha` par UGF est retirée de la spec (D84), plus simple que de l'ajouter.
 * `1 / taux_fonctionnement` (capital moyen) est un temps de rotation **moyen** ; le temps de rotation du brief entrant § 4.2 se calcule sur `Vc` à l'ouverture ou clôture : le lot 3 choisit ; le lot 2 n'expose pas de temps de rotation. L2-T12 garantit l'égalité `Vc_moyen / δ`.
 * Format d'entrée de la table d'accroissement (§ 5.1), dont **la production depuis l'IFN reste au lot 3** ; poste `pertes_naturelles` annoncé pour le lot 3 (§ 4.2).
 
@@ -284,6 +284,7 @@ Tranché par l'orchestrateur (délégation de Pascal du 2026-12-12), sur critiqu
 | **D10** | Taux de fonctionnement sur le capital moyen, dénominateur affiché ; convention AFI non lue | Q3 |
 | **D11** | Mineurs repris (part `NA` rattachée à la source de prix, `qualite` : `PUafi` existe, licence bloquante ; δ négatif ; coupes après inventaire ; classe sans prix → δ partiel ; L2-T11 garantie d'interface) | — |
 | **D12 à D21** (reprise 2) | D12 : L2-T9 hors ventes sans lot, `ecart_ventes_sans_lot_eur`, vente récente `indicatif` même avec `quantite` ; D13 : « ordre de grandeur » ; D14 : gradient de prix négatif gardé ; D15 : LMDI du saut à la classe ; D16 : L2-T12 = 14,5387 ; D17 : dernière année publiée 2026, prix après `t1` ramené à `t1` ; D18 : `centree` = moyenne des deux classes centrées ; D19 : `sous_ecorce` indicatif ; D20 : citations NAI et SEEA ; D21 : tarif au diamètre de l'arbre | — |
+| **D84** (mission 246) | Parts LMDI (volume, composition) à l'échelle de la forêt et de l'essence seulement, pas par UGF ni par classe ; `vc_eur_ha` par UGF retiré de la spec (§ 5.2, § 9) ; `par_ugf$variation_capital_eur_ha_an` net du retrait, documenté ; `lots_non_exploites` gagne `ug_uuid` et `retrait_m3` (NEWS et Rd de `bilan_valeur_risque()`) | reliquats de la relecture de la mission 245 |
 
 Retenues telles que proposées : Q6 (fonction séparée `production_valeur()`), Q7 (P4 non modifié), Q9 (`NA` si croissance ≤ 0), Q10 (recrutement ignoré en référence).
 

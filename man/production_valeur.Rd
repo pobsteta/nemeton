@@ -68,7 +68,9 @@ A list: \code{statut}, \code{indicatif_raisons}, \code{mode}, \code{libelle}, \c
 \code{methode}; \code{NULL} when not computable), \code{par_ugf} and \code{par_classe} (measured
 mode: increment in euros and cubic metres per hectare and year, rates per UGF,
 stock variation per class; \code{NA}, never zero, when a withdrawal has no UGF or
-class; no split of the volume and composition shares), \code{reference}
+class; no split of the volume and composition shares; \code{par_ugf$variation_capital_eur_ha_an}
+is NET of the withdrawal of unharvested stand sales, unlike \code{variation_capital_eur} of
+\code{bilan_valeur_risque()} which is gross), \code{reference}
 and \code{ecart_reference_mesure_eur_ha_an} (both modes), \code{ecart_reference_mesure_causes},
 \code{notes}, and \code{capital}, \code{taux}, \code{prix}, \code{deflateur}, \code{ugf_exclues} taken from
 the lot 1.
