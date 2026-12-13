@@ -35,7 +35,7 @@
   existent, sinon estime (voir D98 et D100 ci-dessous). **Pas fait** :
   l’amendement du lot 2 « prix de classe par qualite » (D43, mercuriale
   classe x qualite), hors des tests L3-T10 a T15, rattache a
-  `temps_rotation_capital()`.
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md).
 
 - **feat: sinistres, reprise 1 de la mission 251 (D94 a D98)**. Le
   producteur (sommieR) ecrit `exhaustif` (booleen) et `annees_observees`
@@ -69,6 +69,30 @@
   bornes de la periode, D98.
 
 - **feat:
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md),
+  temps de rotation du capital du lot 3 « Risque »** (mission 252, spec
+  076 lot 3, annexe A mission 6). `R/vr_rotation.R`, fonction exportee
+  (Rd a la main, `_pkgdown.yml`). Volume (`brut`, `net_fond`,
+  `net_risque`) et valeur (`reference`, `mesure`, `net`), chacun en
+  `bas` / `central` / `haut` avec `raison` ; `mortalite` consomme
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  telle quelle par
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  (essence ESPAR D90, SER D91, `niveau` et `niveau_fond` remontes, D88)
+  ; abroutissement exclu par defaut (`aleas_rotation`, D92) ;
+  `delta <= pertes` : `NA` et `rotation_infinie`.
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  rend aussi `calage$m_fond`. L3-T16 a T20, T26, T29. D101 (D43) : une
+  mercuriale a colonne `qualite` est ramenee au prix de classe pondere
+  par les volumes ; avec `production_args`, `delta_ref` et `Vc_t1` sont
+  recalcules par
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  (qui ne change pas) et le temps de reference change ; sans, un
+  resultat aux prix differents donne `NA`
+  (`prix_mercuriale_differents`). D102 : mode `p4` = tous les aleas,
+  sans `aleas_rotation`. Prix de classe rendu dans `prix_classe`.
+
+- **feat:
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
   risque du lot 3 de « Valeur & risque »** (mission 250, spec 076 lot 3,
   annexe A mission 4). `R/vr_risque.R`, fonction exportee (Rd a la
@@ -90,11 +114,12 @@
   passent (T8 aussi ; T26 saute). **Reste pour les missions suivantes**
   : calage sur `sinistres.csv` (Buhlmann ;
   `calage_sommier$statut = "non_implemente"`), poste `pertes`,
-  `temps_rotation_capital()`. Choix (reversibles) : ligne de mortalite
-  choisie par la colonne `ser` de l’UGF, sinon niveau le plus fin puis
-  plus de placettes ; `abroutissement` retire comme les autres aleas en
-  modes reference et mesure (prudent) ; `branches_mortes_max: 1` (plus
-  grand code `MORTB`, deduit de `branches_mortes_codes = c("0", "1")` de
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md).
+  Choix (reversibles) : ligne de mortalite choisie par la colonne `ser`
+  de l’UGF, sinon niveau le plus fin puis plus de placettes ;
+  `abroutissement` retire comme les autres aleas en modes reference et
+  mesure (prudent) ; `branches_mortes_max: 1` (plus grand code `MORTB`,
+  deduit de `branches_mortes_codes = c("0", "1")` de
   [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)),
   `fenetre_ans: 5`, `min_plac: 30` repris du code existant ; `m_fond` NA
   ou essence absente = pas de calage, jamais zero ; plusieurs UGF =
@@ -137,11 +162,11 @@
   (CHSE, QUPE, 03), SER inconnue, code inconnu, et trois mutations du
   relecteur tuees (ecretage de l haut a d, frontiere `equilibre`, k non
   pondere dans le l applique). **L3-T26 saute** (il depend de
-  `temps_rotation_capital()`, mission suivante) : il ne passe pas.
-  Reprise 2 : `calage$niveau` vaut `NA` (jamais `""`) sans calage ; SER
-  et GRECO mises en majuscules (D93, GRECO = lettre de la SER) ;
-  `INTERFACE-lot3.md` et spec § 12 (D90 a D93) a jour ; Rd : `ugf` cite
-  `ser` et `greco`.
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md),
+  mission suivante) : il ne passe pas. Reprise 2 : `calage$niveau` vaut
+  `NA` (jamais `""`) sans calage ; SER et GRECO mises en majuscules
+  (D93, GRECO = lettre de la SER) ; `INTERFACE-lot3.md` et spec § 12
+  (D90 a D93) a jour ; Rd : `ugf` cite `ser` et `greco`.
 
 - **feat:
   [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
@@ -181,7 +206,9 @@
   reference ; la sortie se passe telle quelle a l’argument `mortalite`
   de
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
-  / `temps_rotation_capital()` (D73).
+  /
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+  (D73).
   [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
   exclut les arbres de poids nul (`W = 0` : 1 402 arbres vivants dans
   l’export, moyenne 0/0 = `NaN` qui faisait echouer L3-T25 en lecture
@@ -193,7 +220,9 @@
   leur cascade, `niveau` et `niveau_fond` peuvent differer. L3-T26 reste
   saute (depend de
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
-  et `temps_rotation_capital()`, missions suivantes).
+  et
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md),
+  missions suivantes).
 
 ## nemeton 2026.12.11 (2026-12-13)
 
@@ -322,7 +351,7 @@ pas.
   `sinistres.csv`) et `INTERFACE-lot3.md` (noms que la spec ne fixe
   pas). Sautes par `skip_si_absent()` tant que
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
-  `temps_rotation_capital()`,
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md),
   [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
   et
   [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
@@ -333,8 +362,9 @@ pas.
   formules, avertissement de T15 capte et non supprime, T26 sans bouchon
   d’[`url()`](https://rdrr.io/r/base/connections.html), T27 contre des
   valeurs figees du lot 1, T7 et T17 (FFB seule) completes ; spec du lot
-  3 amendee (D73 : argument `mortalite` de `temps_rotation_capital()` ;
-  D74 : `corrige_id` de `sinistres.csv` en texte).
+  3 amendee (D73 : argument `mortalite` de
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+  ; D74 : `corrige_id` de `sinistres.csv` en texte).
 
 - **feat: accroissement net du lot 2 « Production de valeur » et sa
   décomposition LMDI par essence** (mission 241, spec 076 lot 2, annexe

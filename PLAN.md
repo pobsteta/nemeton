@@ -18241,19 +18241,21 @@ CI. Prochaine étape : mission 3 (`dev`,
 
 **Journal** — *2026-12-12* (mission 239, reprise 1, ajout seul) :
 relecture de la PR \#809 (4 tests faux d’eux-mêmes) corrigée par le
-`testeur`. D73 : `temps_rotation_capital()` reçoit `mortalite = NULL`
-(spec-lot3 § 8, spec.md C.5) ; D74 : `corrige_id` de `sinistres.csv` en
-texte, comme `id_sinistre`. Tests : `local_edition(3)` en tête des 5
-fichiers (vérifié : un bouchon qui n’émet que
-`nemeton_vr_contrat_sinistres_ignore` fait échouer T15 « alea inconnu »)
-; T26 sans bouchon d’[`url()`](https://rdrr.io/r/base/connections.html),
-arguments par inclusion ; T13 (ii) par formules ; T15 volume \> stock
-visible et capté par classe ; T27 contre valeurs figées (16 000, 80 000,
-96 000) ; T7 `n_non_retrouves` sans condition ; T28 saute avec « sources
-R/ absentes du paquet installé » sous R CMD check (seule exception) ;
-T17 FFB seule → NA. T22 : pas d’exemple chiffré d’arbre dans la spec 054
-(piège § 8.9 seulement). T25 : écart accepté. Reste pour Pascal : un
-échantillon terrain pour T25 sur une SER réelle.
+`testeur`. D73 :
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+reçoit `mortalite = NULL` (spec-lot3 § 8, spec.md C.5) ; D74 :
+`corrige_id` de `sinistres.csv` en texte, comme `id_sinistre`. Tests :
+`local_edition(3)` en tête des 5 fichiers (vérifié : un bouchon qui
+n’émet que `nemeton_vr_contrat_sinistres_ignore` fait échouer T15 « alea
+inconnu ») ; T26 sans bouchon
+d’[`url()`](https://rdrr.io/r/base/connections.html), arguments par
+inclusion ; T13 (ii) par formules ; T15 volume \> stock visible et capté
+par classe ; T27 contre valeurs figées (16 000, 80 000, 96 000) ; T7
+`n_non_retrouves` sans condition ; T28 saute avec « sources R/ absentes
+du paquet installé » sous R CMD check (seule exception) ; T17 FFB seule
+→ NA. T22 : pas d’exemple chiffré d’arbre dans la spec 054 (piège § 8.9
+seulement). T25 : écart accepté. Reste pour Pascal : un échantillon
+terrain pour T25 sur une SER réelle.
 
 **Journal** — *2026-12-12* (mission 236, reprise 1, ajout seul) : note
 pour la mission 3
@@ -18519,7 +18521,8 @@ L3-T10 a T15 passent. Choix tranches sous la delegation du 2026-11-18,
 tous reversibles : calage rendu mais non injecte dans `ell` / decision ;
 seuls les sinistres exceptionnels calent ; `Vc_avant` = capital de l’UGF
 ; `exceptionnel` lu en true/false et oui/non. Reste : amendement « prix
-de classe par qualite » (D43), a faire avec `temps_rotation_capital()`.
+de classe par qualite » (D43), a faire avec
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md).
 
 **Journal** — *2026-12-13* (mission 251, reprise 1 « a reprendre »,
 branche `mission/251`, ajout seul) : D94 : sommieR ecrit `exhaustif` et
@@ -18535,3 +18538,36 @@ de P4 de l’UGF touchee, `s_obs` sans les ventes faconnees, code mort
 retire, Rd a jour. D96 et D97 gardes tels quels et ecrits en spec par.
 12 avec D94, D95 (prix de classe par qualite D43 reporte a la mission
 252) et D98.
+
+**Journal** — *2026-12-13* (mission 252, branche `mission/252`, ajout
+seul) :
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+(lot 3, annexe A mission 6) : `R/vr_rotation.R`, exportee, Rd a la main.
+Choix tranches sous la delegation : ell et `m_fond` lus dans
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+(ajout de `calage$m_fond`, rien de recode) ; `aleas_rotation` s’applique
+a tous les modes, y compris `p4` ; sortie de
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+en entree : `reference` seulement en mode reference (la mercuriale
+conditionne le calcul, le delta est celui de l’appel), `net` `NA`
+(`ugf_sans_risque`) ; une seule UGF par appel (erreur
+`nemeton_vr_rotation_ugf`). Pour defaire : revenir sur la PR.
+
+**Journal** — *2026-12-13* (mission 252, reprise 2, ajout seul) :
+couverture codecov de la PR 823 : `R/vr_rotation.R` a 100 % de lignes
+couvertes par des tests de comportement (parametres en liste ou en
+chemin, `aleas_rotation`, erreurs d’entree, donnees manquantes nommees,
+`rotation_infinie` en volume, prix de classe par qualite) ; aucun test
+du testeur modifie, aucun code retire.
+
+**Journal** — *2026-12-13* (mission 252, reprise 3, ajout seul) : D101 :
+le prix de classe pondere par qualite change `T_val_ref`
+(`production_args` : recalcul de `delta_ref` et `Vc_t1` par
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md),
+inchangee ; sans lui, prix du resultat compares a la mercuriale
+ponderee, sinon NA `prix_mercuriale_differents`) ; D102 : mode `p4` =
+tous les aleas, `aleas_rotation` ignore (annule le choix de la reprise 0
+« s’applique a tous les modes ») ; raison `mercuriale_colonnes_absentes`
+; comptage des qualites numerique ; tests du dev chiffres a la main,
+mutation de D101 detectee (4 echecs). Spec § 12 : D101, D102. Pour
+defaire : revenir sur la PR.

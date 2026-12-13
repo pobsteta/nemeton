@@ -868,6 +868,9 @@ Frictionless Data Package)
 - [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
   : Risk of a forest: lambda, d, loss given a disaster and the decision
   rule (spec 076, lot 3)
+- [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+  : Capital rotation time, in volume and in value, gross and net of risk
+  (spec 076, lot 3)
 
 ### Modeles de fondation et N5 (spec 064)
 
