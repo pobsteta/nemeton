@@ -35,8 +35,8 @@ in the production code).
 
 ``` r
 ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
-  sains = TRUE, min_plac = 30, arbres = NULL,
-  branches_mortes_codes = c("0", "1"))
+  sains = TRUE, min_plac = .vr_param_ifn("min_plac"), arbres = NULL,
+  branches_mortes_codes = .vr_param_ifn("branches_mortes_codes"))
 ```
 
 ## Arguments
@@ -58,7 +58,8 @@ ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
 - min_plac:
 
   Minimum number of plots for a level (SER, then GRECO) to be used; the
-  national level is always accepted. Default `30`.
+  national level is always accepted. Default: `min_plac` of
+  `vr_risque_parametres.yml` (`30`).
 
 - arbres:
 
@@ -67,8 +68,9 @@ ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
 
 - branches_mortes_codes:
 
-  `MORTB` codes counted as "below 25 percent of dead branches". Default
-  `c("0", "1")`.
+  `MORTB` codes counted as "below 25 percent of dead branches". Default:
+  `0` to `branches_mortes_max` of `vr_risque_parametres.yml`
+  (`c("0", "1")`).
 
 ## Value
 

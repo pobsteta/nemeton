@@ -51,8 +51,8 @@ argument of the risk functions.
 ## Usage
 
 ``` r
-ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
-  fenetre_ans = 5, arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
+ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = .vr_param_ifn("min_plac"),
+  fenetre_ans = .vr_param_ifn("fenetre_ans"), arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
 ```
 
 ## Arguments
@@ -70,11 +70,13 @@ ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
 
 - min_plac:
 
-  Minimum number of plots for a level to be used. Default `30`.
+  Minimum number of plots for a level to be used. Default: `min_plac` of
+  `vr_risque_parametres.yml` (`30`).
 
 - fenetre_ans:
 
-  Length of the revisit interval, years. Default `5`.
+  Length of the revisit interval, years. Default: `fenetre_ans` of
+  `vr_risque_parametres.yml` (`5`).
 
 - arbres:
 

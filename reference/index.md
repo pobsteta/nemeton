@@ -865,6 +865,9 @@ Frictionless Data Package)
   : Value-and-risk balance sheet of a forest over a period
 - [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
   : Value production of a forest (spec 076, lot 2)
+- [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  : Risk of a forest: lambda, d, loss given a disaster and the decision
+  rule (spec 076, lot 3)
 
 ### Modeles de fondation et N5 (spec 064)
 

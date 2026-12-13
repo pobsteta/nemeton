@@ -18428,8 +18428,9 @@ Choix tranches sous la delegation : denominateur de la mortalite =
 volume vivant des arbres observes (coupes, N, T exclus du numerateur
 comme du denominateur) ; sans `ser`, une ligne par SER ; recrutement
 exclu de l’accroissement ; la separation `m_fond` / `m_cata` (D54) reste
-pour `risque_valeur()`. L3-T25 (lecture reelle) non lance ici. Pour
-defaire : revenir sur la PR.
+pour
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md).
+L3-T25 (lecture reelle) non lance ici. Pour defaire : revenir sur la PR.
 
 **Journal** — *2026-12-13* (mission 247, reprise 1, ajout seul) : D85.
 [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
@@ -18463,3 +18464,46 @@ ne portent plus que sur les lignes de sortie (la cascade SER -\> GRECO
 avertissement renommee `nemeton_ifn_periode_recouvrement` (l entree de
 la reprise 2 garde l ancien nom, ajout seul) ; `niveau` et `niveau_fond`
 peuvent differer. Pour defaire : revenir sur la PR.
+
+**Journal** — *2026-12-13* (mission 250, branche `mission/250`, ajout
+seul) :
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+(lot 3, annexe A mission 4) : `R/vr_risque.R`,
+`vr_risque_parametres.yml`, Rd a la main. Choix tranches sous la
+delegation : ligne de mortalite par `ser` de l’UGF puis niveau le plus
+fin ; abroutissement retire en modes reference et mesure ;
+`branches_mortes_max` = 1 ; calage sur sinistres, poste `pertes` et
+rotation laisses aux missions suivantes. Pour defaire : revenir sur la
+PR.
+
+**Journal** — *2026-12-13* (mission 250, reprise testeur, ajout seul) :
+garde des tests L3-T10 a T15 (`test-valeur-risque-lot3-sinistres.R`) :
+ils attendent desormais `.vr_lire_sinistres()`, fonction interne que
+seule la mission 5 creera (nommee dans `INTERFACE-lot3.md`), au lieu de
+`lire_paquet_flux` / `bilan_valeur_risque` / `risque_valeur`, deja la ;
+aucune attente changee ; autres fichiers du lot 3 verifies, gardes
+corrects.
+
+**Journal** — *2026-12-13* (mission 250, reprise 1, ajout seul) : D90 :
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+traduit le code d’essence de l’UGF en ESPAR (referentiels du paquet,
+table d’alias `vr_essence_espar.csv` pour `CHSE` = ESPAR 03) avant de
+chercher la ligne de
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+; sans correspondance : pas de calage, raison
+`essence_sans_correspondance`, indicatif ; jamais de decision NA faute
+de `m_fond` en mode reference (4.4). D91 : SER inconnue = ligne GRECO
+sinon nationale (moyenne ponderee par `n_placettes` si la sortie n’a que
+des lignes SER, dite dans `niveau`), raison `ser_inconnue`. D92 :
+abroutissement documente (dans `ell` et la decision, hors rotation par
+defaut) ; `portee` rendue. `min_plac`, `fenetre_ans`,
+`branches_mortes_max` : defauts des fonctions `ifn_*` pris du yml.
+`risque_valeur` dans `_pkgdown.yml`. Trois mutations du relecteur tuees
+par des tests de `test-valeur-risque-lot3-risque-modes.R`. T26 saute.
+
+**Journal** — *2026-12-13* (mission 250, reprise 2, ajout seul) : forme
+: `INTERFACE-lot3.md` (raisons `ser_inconnue` et
+`essence_sans_correspondance`, domaine de `calage$niveau`,
+`niveau_fond`, `portee`) et spec lot 3 § 12 (D90 a D93) mis a jour ;
+`calage$niveau` = `NA` sans calage ; SER en minuscules acceptee ; test
+de la branche `code_p4` (`POSP` = 19).

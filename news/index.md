@@ -3,6 +3,81 @@
 ## nemeton 2026.12.11.9000 (development)
 
 - **feat:
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
+  risque du lot 3 de « Valeur & risque »** (mission 250, spec 076 lot 3,
+  annexe A mission 4). `R/vr_risque.R`, fonction exportee (Rd a la
+  main), parametres dans `inst/extdata/vr_risque_parametres.yml`
+  (`provisoire: true`, aucune valeur sourcee). lambda, d, ell par alea
+  ([`p4_parametres()`](https://pobsteta.github.io/nemeton/reference/p4_parametres.md)
+  et `.p4_dommages()` reutilises), fourchette de ell x0,5 / x2 ecretee a
+  d, perte si sinistre (par hectare et pour la foret), perte attendue
+  annuelle, regle de decision en fourchette (modes de delta `p4`,
+  `reference`, `mesure_avec_sinistres`, `mesure_sans_sinistres`, tableau
+  du par. 4.4), decision de P4 retrouvee sans `taux_proprietaire`.
+  Calage par multiplicateur `k` de `tempete` et `secheresse_sanitaire`
+  sur `m_cata` de
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  (pris tel quel, argument `mortalite`) : `R_ref` = 50 par defaut
+  (`r_ref_provisoire`), R de l’UGF qui module le niveau, fourchette = IC
+  de `m_cata` transporte par `k`, UGF melangee ponderee par la part de
+  capital, `niveau` et `niveau_fond` rendus. L3-T1 a T6, T9 et T28
+  passent (T8 aussi ; T26 saute). **Reste pour les missions suivantes**
+  : calage sur `sinistres.csv` (Buhlmann ;
+  `calage_sommier$statut = "non_implemente"`), poste `pertes`,
+  `temps_rotation_capital()`. Choix (reversibles) : ligne de mortalite
+  choisie par la colonne `ser` de l’UGF, sinon niveau le plus fin puis
+  plus de placettes ; `abroutissement` retire comme les autres aleas en
+  modes reference et mesure (prudent) ; `branches_mortes_max: 1` (plus
+  grand code `MORTB`, deduit de `branches_mortes_codes = c("0", "1")` de
+  [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)),
+  `fenetre_ans: 5`, `min_plac: 30` repris du code existant ; `m_fond` NA
+  ou essence absente = pas de calage, jamais zero ; plusieurs UGF =
+  matrices (une ligne par UGF).
+
+- **feat:
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
+  reprise 1 (D90 a D92)** (mission 250). Le code d’essence de l’UGF est
+  traduit en ESPAR par les referentiels du paquet avant de chercher la
+  ligne de mortalite (`.vr_essence_espar()` : code ESPAR tel quel,
+  `code_p4` de `p4_prix_essences.csv`, `code_p1` de
+  `ifn_espar_correspondance.csv`, puis la nouvelle table d’alias
+  `inst/extdata/vr_essence_espar.csv` ou `CHSE` = chene sessile = ESPAR
+  03, seul code ajoute) ; un code non traduit est encore cherche tel
+  quel dans `mortalite`. Code sans correspondance ni ligne : pas de
+  calage, l de P4 gardes, raisons `essence_sans_correspondance` et
+  `calage_absent`, statut `indicatif`. SER de la foret inconnue ou
+  absente de la sortie (raison `ser_inconnue`) : ligne GRECO si la GRECO
+  est connue (colonne `greco` de l’UGF, sinon la lettre d’une SER du
+  type `A11`), sinon ligne nationale ; quand la sortie de
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  n’a que des lignes SER, moyenne ponderee par `n_placettes` des lignes
+  de la region voulue, dite dans `calage$niveau` (`greco_agrege`,
+  `national_agrege`) ; jamais la SER d’une autre region (avant : la SER
+  la plus peuplee). Mode `reference` sans `m_fond` : rien n’est retire
+  de delta, la decision n’est plus `NA` (4.4). `portee` (`systemique` /
+  `localisee`) rendue par alea. `abroutissement` reste dans `ell` et la
+  decision (non cale), exclu par defaut seulement de la rotation
+  (`aleas_rotation`, 4.9), documente. `min_plac`, `fenetre_ans` et
+  `branches_mortes_max` de `vr_risque_parametres.yml` sont les valeurs
+  par defaut de
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  et
+  [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+  (une seule source, valeurs inchangees). `risque_valeur` ajoute a
+  `_pkgdown.yml`. Tests : chaine reelle
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  -\>
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  (CHSE, QUPE, 03), SER inconnue, code inconnu, et trois mutations du
+  relecteur tuees (ecretage de l haut a d, frontiere `equilibre`, k non
+  pondere dans le l applique). **L3-T26 saute** (il depend de
+  `temps_rotation_capital()`, mission suivante) : il ne passe pas.
+  Reprise 2 : `calage$niveau` vaut `NA` (jamais `""`) sans calage ; SER
+  et GRECO mises en majuscules (D93, GRECO = lettre de la SER) ;
+  `INTERFACE-lot3.md` et spec § 12 (D90 a D93) a jour ; Rd : `ugf` cite
+  `ser` et `greco`.
+
+- **feat:
   [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
   et
   [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md),
@@ -38,7 +113,9 @@
   `m_cata_ic_haut` (IC de `m_total` decale de `min(m_pied, m_fond)`,
   variance de `m_fond` ignoree) ; `NA`, jamais zero, sans placette de
   reference ; la sortie se passe telle quelle a l’argument `mortalite`
-  de `risque_valeur()` / `temps_rotation_capital()` (D73).
+  de
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  / `temps_rotation_capital()` (D73).
   [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
   exclut les arbres de poids nul (`W = 0` : 1 402 arbres vivants dans
   l’export, moyenne 0/0 = `NaN` qui faisait echouer L3-T25 en lecture
@@ -48,8 +125,9 @@
   `ser = "A11"` rendait un faux niveau national) ; `essence` a plusieurs
   codes se croise avec les SER ; `m_pied` et `m_fond` suivent chacun
   leur cascade, `niveau` et `niveau_fond` peuvent differer. L3-T26 reste
-  saute (depend de `risque_valeur()` et `temps_rotation_capital()`,
-  missions suivantes).
+  saute (depend de
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  et `temps_rotation_capital()`, missions suivantes).
 
 ## nemeton 2026.12.11 (2026-12-13)
 
@@ -141,16 +219,17 @@ pas.
   biodiversite) et `INTERFACE-lot4.md` (noms que la spec ne fixe pas).
   Sautes par `skip_si_absent()` tant que `coefficient_climatique()`,
   `test_de_crise()`, `simulation_rotation()`, `tableau_regret()`,
-  `bilan_elargi()` (et `risque_valeur()` du lot 3) n’existent pas.
-  Chiffres de L4-T1, T3, T8, T9, T10, T18, T19, T20, T21 recalcules par
-  script : tous confirmes. Monte-Carlo : graine fixee, tolerances en
-  ecarts-types, quantiles par statistique d’ordre (D65). **Reprise 1** :
-  toutes les tolerances de convergence en ABSOLU (`expect_proche()`, 4
-  sd/racine(n) calcules sur la loi exacte ; `expect_equal(tolerance=)`
-  est relatif des que \|y\| \> tolerance) ; identite exacte
-  `gain_net_moyen + perte_annuelle_moyenne = G_net` pour attraper un
-  `m_fond` oublie (60 \< tolerance 67,6) ; richesses du regret ecrites
-  par formule ; aucun
+  `bilan_elargi()` (et
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  du lot 3) n’existent pas. Chiffres de L4-T1, T3, T8, T9, T10, T18,
+  T19, T20, T21 recalcules par script : tous confirmes. Monte-Carlo :
+  graine fixee, tolerances en ecarts-types, quantiles par statistique
+  d’ordre (D65). **Reprise 1** : toutes les tolerances de convergence en
+  ABSOLU (`expect_proche()`, 4 sd/racine(n) calcules sur la loi exacte ;
+  `expect_equal(tolerance=)` est relatif des que \|y\| \> tolerance) ;
+  identite exacte `gain_net_moyen + perte_annuelle_moyenne = G_net` pour
+  attraper un `m_fond` oublie (60 \< tolerance 67,6) ; richesses du
+  regret ecrites par formule ; aucun
   [`suppressWarnings()`](https://rdrr.io/r/base/warning.html) ; L4-T23
   en `test-valeur-risque-lot4-parametres.R` (une surcharge par parametre
   lu du yml, C1 fige) ; schema du yml aligne sur le § 9 de la spec (D79,
@@ -175,7 +254,8 @@ pas.
   `test-valeur-risque-lot3-{risque,ifn,sinistres,rotation,divers}.R`,
   jeux `outils-lot3.R` (L3-A, L3-M, L3-G, paquet de flux 1.1 avec
   `sinistres.csv`) et `INTERFACE-lot3.md` (noms que la spec ne fixe
-  pas). Sautes par `skip_si_absent()` tant que `risque_valeur()`,
+  pas). Sautes par `skip_si_absent()` tant que
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
   `temps_rotation_capital()`,
   [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
   et
