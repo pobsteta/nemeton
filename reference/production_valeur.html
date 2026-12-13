@@ -167,7 +167,9 @@ no <code>inventaire_t0</code> it is the only inventory.</p></dd>
 
 <dt id="arg-flux">flux<a class="anchor" aria-label="anchor" href="#arg-flux"></a></dt>
 <dd><p>Path of a flux package (directory or <code>.zip</code>, see
-<code><a href="lire_paquet_flux.html">lire_paquet_flux()</a></code>), the list it returns, or <code>NULL</code> (capital view only).</p></dd>
+<code><a href="lire_paquet_flux.html">lire_paquet_flux()</a></code>), the list it returns, or <code>NULL</code> (capital view only). On that list, an optional
+element <code>mortalite</code> (output of <code><a href="ifn_mortalite.html">ifn_mortalite()</a></code>, columns <code>essence</code>, <code>m_fond</code>) lets the bilan
+estimate <code>pertes_naturelles</code> (spec 076 lot 3, section 4.5, see <code>comptes_actifs</code>).</p></dd>
 
 
 <dt id="arg-accroissement-diametre">accroissement_diametre<a class="anchor" aria-label="anchor" href="#arg-accroissement-diametre"></a></dt>
@@ -233,7 +235,10 @@ is NET of the withdrawal of unharvested stand sales, unlike <code>variation_capi
 <code><a href="bilan_valeur_risque.html">bilan_valeur_risque()</a></code> which is gross), <code>reference</code>
 and <code>ecart_reference_mesure_eur_ha_an</code> (both modes), <code>ecart_reference_mesure_causes</code>,
 <code>notes</code>, and <code>capital</code>, <code>taux</code>, <code>prix</code>, <code>deflateur</code>, <code>ugf_exclues</code> taken from
-the lot 1.</p>
+the lot 1, plus (spec 076 lot 3, mission 251) <code>comptes_actifs</code> (with
+<code>pertes_catastrophiques</code>, <code>pertes_naturelles</code> and their <code>_m3</code> versions, <code>NA</code> without an
+exhaustive <code>sinistres</code> file) and <code>sinistres</code> (one row per claim, as in
+<code><a href="bilan_valeur_risque.html">bilan_valeur_risque()</a></code>). The catastrophic losses of a UGF enter its <code>par_ugf</code> growth.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

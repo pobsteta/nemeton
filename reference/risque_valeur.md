@@ -37,17 +37,26 @@ risque_valeur(
   `mode_delta`. (`p4_capital` and `p4_gain_valeur` are read when
   `capital` / `gain_valeur` are absent.)
 
-- production, bilan:
+- production:
 
   Reserved (output of
-  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
-  and
-  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md));
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md));
   not read yet.
+
+- bilan:
+
+  Output of
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  on the same package: its `sinistres` table gives the loss of each
+  claim (`perte_totale_eur`).
 
 - sinistres:
 
-  Reserved (claims file); not read yet.
+  Path of a flux package 1.1, or the result of
+  [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md),
+  with its `sinistres` resource (claims). Gives `calage_sommier`
+  (Buhlmann credibility, Garwood interval). The calibration is returned,
+  not injected into `ell` nor the decision.
 
 - mortalite:
 
@@ -125,7 +134,11 @@ only from the rotation (`aleas_rotation`, spec 4.9), a later mission.
 `reference`, `mesure_avec_sinistres`, `mesure_sans_sinistres`; the
 losses withdrawn follow the table of section 4.4.
 
-**Not done here.** The calibration on the claims file (`sinistres`,
-Buhlmann credibility) and the `pertes` account are left to a later
-mission: `sinistres` and `bilan` are accepted and recorded,
-`calage_sommier$statut` says `non_implemente`.
+**Calibration on the claims (mission 251).** `calage_sommier` gives the
+observed severity `d_obs` (per event, `perte_totale / (Vc_avant x S)`,
+forest scale for a systemic hazard), the observed frequency of a
+localised hazard (UGF-years hit / observed, Garwood interval), the
+Buhlmann credibility (`k_freq`, `k_sev`) and `s_obs`. It needs
+`annees_observees` (else `periode_observation_absente`) and the losses
+of `bilan`. It is **returned, not injected** into `ell` nor the decision
+(`statut` says `calage_non_injecte_dans_ell`).

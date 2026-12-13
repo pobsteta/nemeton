@@ -174,7 +174,9 @@ no <code>inventaire_t0</code> it is the only inventory.</p></dd>
 
 <dt id="arg-flux">flux<a class="anchor" aria-label="anchor" href="#arg-flux"></a></dt>
 <dd><p>Path of a flux package (directory or <code>.zip</code>, see
-<code><a href="lire_paquet_flux.html">lire_paquet_flux()</a></code>), the list it returns, or <code>NULL</code> (capital view only).</p></dd>
+<code><a href="lire_paquet_flux.html">lire_paquet_flux()</a></code>), the list it returns, or <code>NULL</code> (capital view only). On that list, an optional
+element <code>mortalite</code> (output of <code><a href="ifn_mortalite.html">ifn_mortalite()</a></code>, columns <code>essence</code>, <code>m_fond</code>) lets the bilan
+estimate <code>pertes_naturelles</code> (spec 076 lot 3, section 4.5, see <code>comptes_actifs</code>).</p></dd>
 
 
 <dt id="arg-date-calcul">date_calcul<a class="anchor" aria-label="anchor" href="#arg-date-calcul"></a></dt>
@@ -232,15 +234,28 @@ withdrawn from the closing stock). Contents:</p><ul><li><p><code>bilan</code>: <
 <li><p><code>capital</code>: <code>vc_t0_eur</code>, <code>vc_t1_eur</code> (closing value, corrected for stand
 sales not yet harvested at <code>t1</code>), <code>vc_partiel_eur</code>, <code>essences_sans_prix</code>,
 <code>surface_ha</code> (UGF present in both inventories) and <code>par_classe</code>.</p></li>
-<li><p><code>comptes_actifs</code>: <code>ouverture</code>, <code>croissance</code> (residual, contains the
-losses), <code>prelevements</code>, <code>pertes</code> (<code>NA</code> in lot 1), <code>reevaluation</code> (<code>NA</code>
-without <code>prix_t0</code>; memo item, outside the identity) and <code>cloture</code>, with
-opening + growth - withdrawals - losses = closing (opening and closing share the <code>t1</code>
-price grid, so revaluation does not enter the account).
-The same account in volume: <code>prelevements_m3</code> (harvested lots, unharvested
-stand sales capped at the volume present, fuelwood delivered) and
-<code>croissance_m3</code> (<code>V_t1 - V_t0 + prelevements_m3</code>), <code>NA</code> when a volume
-is unknown.</p></li>
+<li><p><code>comptes_actifs</code>: <code>ouverture</code>, <code>croissance</code>, <code>prelevements</code>, <code>pertes</code>,
+<code>reevaluation</code> (<code>NA</code> without <code>prix_t0</code>; memo item, outside the identity)
+and <code>cloture</code>, with opening + growth - withdrawals - losses = closing
+(opening and closing share the <code>t1</code> price grid, so revaluation does not
+enter the account). The same account in volume: <code>prelevements_m3</code> (harvested
+lots, unharvested stand sales capped at the volume present, fuelwood
+delivered) and <code>croissance_m3</code> (<code>V_t1 - V_t0 + prelevements_m3</code>), <code>NA</code> when a
+volume is unknown. Losses (spec 076 lot 3, section 4.5), from the <code>sinistres</code>
+resource of a flux package 1.1: <code>pertes_catastrophiques</code> and <code>pertes_naturelles</code>
+(EUR) with <code>pertes_catastrophiques_m3</code> and <code>pertes_naturelles_m3</code>, and
+<code>pertes_naturelles_source</code> (<code>"observe"</code>, <code>"estime_ifn"</code> or <code>NA</code>). <code>pertes</code> is
+<code>pertes_catastrophiques</code>; <code>croissance = closing - opening + withdrawals + pertes_catastrophiques</code>. Without a <code>sinistres</code> file, or when it is not declared
+<code>exhaustif</code>, the losses are <code>NA</code>, never 0. <code>pertes_naturelles</code> is the observed
+non-exceptional claims; when none is observed in an exhaustive file it is the
+estimate <code>m_fond x V_moyen x D x S</code> if <code>flux$mortalite</code> is given, else <code>NA</code>, minus the claims observed in the period (D100: <code>max(0, estimate_m3 - volume_sinistre_m3)</code> and <code>max(0, estimate_eur - perte_stock_eur)</code>, computed separately).</p></li>
+<li><p><code>sinistres</code>: <code>NULL</code> without the resource, else one row per claim
+(<code>id_sinistre</code>, <code>id_evenement</code>, <code>id_ugf</code>, <code>alea</code>, <code>exceptionnel</code>, <code>date_evenement</code>,
+<code>essence</code>, <code>volume_sinistre_m3</code>, <code>volume_recupere_m3</code>, <code>valeur_saine_eur</code>,
+<code>valeur_recuperee_eur</code>, <code>indemnite_assurance_eur</code>, <code>s</code>, <code>s_assure</code>,
+<code>perte_totale_eur</code>, <code>perte_stock_eur</code>, <code>decote_eur</code>, <code>perte_stock_m3</code>,
+<code>en_periode</code>, <code>statut</code>); a claim outside <code>]t0 ; t1]</code> is listed but kept out of the
+account. <code>sinistres_meta</code>: <code>exhaustif</code> and <code>annees_observees</code> read from the package.</p></li>
 <li><p><code>par_ugf</code>: <code>id_ugf</code>, <code>variation_capital_eur</code> (gross value, before the
 withdrawal of unharvested sales), <code>flux_eur</code> (net of ALL the flux
 attached to the UGF, subsidies and investments included) and its

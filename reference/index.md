@@ -851,7 +851,7 @@ Lecture et validation du paquet de flux au contrat 1.0 (sommier,
 Frictionless Data Package)
 
 - [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
-  : Read a flux package (contract 1.0)
+  : Read a flux package (contract 1.0 or 1.1)
 - [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md)
   : Read the CPI deflator (spec 076)
 - [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)

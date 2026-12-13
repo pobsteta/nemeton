@@ -169,13 +169,19 @@ accepted), <code>greco</code> (else the letter of the SER), <code>composition</c
 are absent.)</p></dd>
 
 
-<dt id="arg-production-bilan">production, bilan<a class="anchor" aria-label="anchor" href="#arg-production-bilan"></a></dt>
-<dd><p>Reserved (output of <code><a href="production_valeur.html">production_valeur()</a></code> and
-<code><a href="bilan_valeur_risque.html">bilan_valeur_risque()</a></code>); not read yet.</p></dd>
+<dt id="arg-production">production<a class="anchor" aria-label="anchor" href="#arg-production"></a></dt>
+<dd><p>Reserved (output of <code><a href="production_valeur.html">production_valeur()</a></code>); not read yet.</p></dd>
+
+
+<dt id="arg-bilan">bilan<a class="anchor" aria-label="anchor" href="#arg-bilan"></a></dt>
+<dd><p>Output of <code><a href="bilan_valeur_risque.html">bilan_valeur_risque()</a></code> on the same package: its <code>sinistres</code> table
+gives the loss of each claim (<code>perte_totale_eur</code>).</p></dd>
 
 
 <dt id="arg-sinistres">sinistres<a class="anchor" aria-label="anchor" href="#arg-sinistres"></a></dt>
-<dd><p>Reserved (claims file); not read yet.</p></dd>
+<dd><p>Path of a flux package 1.1, or the result of <code><a href="lire_paquet_flux.html">lire_paquet_flux()</a></code>, with its
+<code>sinistres</code> resource (claims). Gives <code>calage_sommier</code> (Buhlmann credibility, Garwood
+interval). The calibration is returned, not injected into <code>ell</code> nor the decision.</p></dd>
 
 
 <dt id="arg-mortalite">mortalite<a class="anchor" aria-label="anchor" href="#arg-mortalite"></a></dt>
@@ -241,10 +247,13 @@ rotation (<code>aleas_rotation</code>, spec 4.9), a later mission.</p>
 <p><strong>Mode of <code>delta</code></strong> (column <code>mode_delta</code> of <code>ugf</code>, default <code>p4</code>): <code>p4</code>,
 <code>reference</code>, <code>mesure_avec_sinistres</code>, <code>mesure_sans_sinistres</code>; the losses
 withdrawn follow the table of section 4.4.</p>
-<p><strong>Not done here.</strong> The calibration on the claims file (<code>sinistres</code>,
-Buhlmann credibility) and the <code>pertes</code> account are left to a later mission:
-<code>sinistres</code> and <code>bilan</code> are accepted and recorded, <code>calage_sommier$statut</code>
-says <code>non_implemente</code>.</p>
+<p><strong>Calibration on the claims (mission 251).</strong> <code>calage_sommier</code> gives the observed
+severity <code>d_obs</code> (per event, <code>perte_totale / (Vc_avant x S)</code>, forest scale for a
+systemic hazard), the observed frequency of a localised hazard (UGF-years hit /
+observed, Garwood interval), the Buhlmann credibility (<code>k_freq</code>, <code>k_sev</code>) and
+<code>s_obs</code>. It needs <code>annees_observees</code> (else <code>periode_observation_absente</code>) and the
+losses of <code>bilan</code>. It is <strong>returned, not injected</strong> into <code>ell</code> nor the decision
+(<code>statut</code> says <code>calage_non_injecte_dans_ell</code>).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

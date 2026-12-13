@@ -40,7 +40,12 @@ bilan_valeur_risque(
 
   Path of a flux package (directory or `.zip`, see
   [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)),
-  the list it returns, or `NULL` (capital view only).
+  the list it returns, or `NULL` (capital view only). On that list, an
+  optional element `mortalite` (output of
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md),
+  columns `essence`, `m_fond`) lets the bilan estimate
+  `pertes_naturelles` (spec 076 lot 3, section 4.5, see
+  `comptes_actifs`).
 
 - date_calcul:
 
@@ -103,15 +108,37 @@ the closing stock). Contents:
   `essences_sans_prix`, `surface_ha` (UGF present in both inventories)
   and `par_classe`.
 
-- `comptes_actifs`: `ouverture`, `croissance` (residual, contains the
-  losses), `prelevements`, `pertes` (`NA` in lot 1), `reevaluation`
-  (`NA` without `prix_t0`; memo item, outside the identity) and
-  `cloture`, with opening + growth - withdrawals - losses = closing
-  (opening and closing share the `t1` price grid, so revaluation does
-  not enter the account). The same account in volume: `prelevements_m3`
-  (harvested lots, unharvested stand sales capped at the volume present,
-  fuelwood delivered) and `croissance_m3`
+- `comptes_actifs`: `ouverture`, `croissance`, `prelevements`, `pertes`,
+  `reevaluation` (`NA` without `prix_t0`; memo item, outside the
+  identity) and `cloture`, with opening + growth - withdrawals - losses
+  = closing (opening and closing share the `t1` price grid, so
+  revaluation does not enter the account). The same account in volume:
+  `prelevements_m3` (harvested lots, unharvested stand sales capped at
+  the volume present, fuelwood delivered) and `croissance_m3`
   (`V_t1 - V_t0 + prelevements_m3`), `NA` when a volume is unknown.
+  Losses (spec 076 lot 3, section 4.5), from the `sinistres` resource of
+  a flux package 1.1: `pertes_catastrophiques` and `pertes_naturelles`
+  (EUR) with `pertes_catastrophiques_m3` and `pertes_naturelles_m3`, and
+  `pertes_naturelles_source` (`"observe"`, `"estime_ifn"` or `NA`).
+  `pertes` is `pertes_catastrophiques`;
+  `croissance = closing - opening + withdrawals + pertes_catastrophiques`.
+  Without a `sinistres` file, or when it is not declared `exhaustif`,
+  the losses are `NA`, never 0. `pertes_naturelles` is the observed
+  non-exceptional claims; when none is observed in an exhaustive file it
+  is the estimate `m_fond x V_moyen x D x S` if `flux$mortalite` is
+  given, else `NA`, minus the claims observed in the period (D100:
+  `max(0, estimate_m3 - volume_sinistre_m3)` and
+  `max(0, estimate_eur - perte_stock_eur)`, computed separately).
+
+- `sinistres`: `NULL` without the resource, else one row per claim
+  (`id_sinistre`, `id_evenement`, `id_ugf`, `alea`, `exceptionnel`,
+  `date_evenement`, `essence`, `volume_sinistre_m3`,
+  `volume_recupere_m3`, `valeur_saine_eur`, `valeur_recuperee_eur`,
+  `indemnite_assurance_eur`, `s`, `s_assure`, `perte_totale_eur`,
+  `perte_stock_eur`, `decote_eur`, `perte_stock_m3`, `en_periode`,
+  `statut`); a claim outside `]t0 ; t1]` is listed but kept out of the
+  account. `sinistres_meta`: `exhaustif` and `annees_observees` read
+  from the package.
 
 - `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
   withdrawal of unharvested sales), `flux_eur` (net of ALL the flux

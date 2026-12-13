@@ -39,7 +39,12 @@ production_valeur(
 
   Path of a flux package (directory or `.zip`, see
   [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)),
-  the list it returns, or `NULL` (capital view only).
+  the list it returns, or `NULL` (capital view only). On that list, an
+  optional element `mortalite` (output of
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md),
+  columns `essence`, `m_fond`) lets the bilan estimate
+  `pertes_naturelles` (spec 076 lot 3, section 4.5, see
+  `comptes_actifs`).
 
 - accroissement_diametre:
 
@@ -107,7 +112,13 @@ of unharvested stand sales, unlike `variation_capital_eur` of
 [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
 which is gross), `reference` and `ecart_reference_mesure_eur_ha_an`
 (both modes), `ecart_reference_mesure_causes`, `notes`, and `capital`,
-`taux`, `prix`, `deflateur`, `ugf_exclues` taken from the lot 1.
+`taux`, `prix`, `deflateur`, `ugf_exclues` taken from the lot 1, plus
+(spec 076 lot 3, mission 251) `comptes_actifs` (with
+`pertes_catastrophiques`, `pertes_naturelles` and their `_m3` versions,
+`NA` without an exhaustive `sinistres` file) and `sinistres` (one row
+per claim, as in
+[`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)).
+The catastrophic losses of a UGF enter its `par_ugf` growth.
 
 ## Details
 

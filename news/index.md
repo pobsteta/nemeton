@@ -2,6 +2,72 @@
 
 ## nemeton 2026.12.11.9000 (development)
 
+- **feat: sinistres du contrat des flux 1.1, poste « pertes » et calage
+  sur le sommier** (mission 251, spec 076 lot 3, annexe A mission 5).
+  `R/vr_sinistres.R`, aucune fonction exportee en plus.
+  [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
+  lit la ressource `sinistres` (`.vr_lire_sinistres()`) depuis le
+  contrat 1.1 (`sinistres`, `exhaustif`, `annees_observees` rendus) ; un
+  paquet 1.0 reste valide, sa ressource est ignoree avec avertissement.
+  Erreurs `nemeton_vr_contrat_sinistre_volume`, `doublon`, `ugf`,
+  `lot_orphelin`, `colonne` ; avertissements `alea_inconnu` et
+  `nemeton_vr_sinistre_*`.
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  rend `sinistres` (valeur saine, `s`, `s_assure`, perte totale, perte
+  de stock, decote, par. 4.6) et renseigne
+  `comptes_actifs$pertes_catastrophiques` / `pertes_naturelles` (+
+  `_m3`) : fichier absent ou non exhaustif = `NA`, jamais 0 ;
+  `croissance = cloture - ouverture + prelevements + pertes_catastrophiques`.
+  **Amendement du lot 2** :
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  en tient compte (delta mesure, par UGF aussi) et rend `comptes_actifs`
+  et `sinistres`. `risque_valeur(sinistres =, bilan =)` rend
+  `calage_sommier` : `d_obs` par evenement (echelle foret si
+  systemique), `lambda_obs` par UGF-annee avec Garwood, Buhlmann
+  `k_freq` / `k_sev`, `s_obs`, `s_obs_assure`, `n_evenements`. L3-T10 a
+  T15 passent. Choix (reversibles) : le calage est **rendu, pas
+  injecte** dans `ell` ni dans la decision (deux calages, IFN et
+  sommier, a articuler par Pascal) ; seuls les sinistres `exceptionnel`
+  des quatre aleas de P4 dans `annees_observees` calent ; `Vc_avant` =
+  `capital` de l’UGF ; sinistre sans `mode_vente` avec bois recupere :
+  `s = NA` ; valeur recuperee prise au flux lie, brute ;
+  `pertes_naturelles` : observe si des sinistres non exceptionnels
+  existent, sinon estime (voir D98 et D100 ci-dessous). **Pas fait** :
+  l’amendement du lot 2 « prix de classe par qualite » (D43, mercuriale
+  classe x qualite), hors des tests L3-T10 a T15, rattache a
+  `temps_rotation_capital()`.
+
+- **feat: sinistres, reprise 1 de la mission 251 (D94 a D98)**. Le
+  producteur (sommieR) ecrit `exhaustif` (booleen) et `annees_observees`
+  (nombre d’annees) **sur la ressource `sinistres`** du descripteur :
+  [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
+  les lit la, puis dans le bloc `contrat` ; `annees_observees` rend un
+  nombre (`annees_liste` garde la liste d’annees quand elle est donnee)
+  ; valeur invalide : `nemeton_vr_contrat_colonne` (D94). Le calage
+  sommier compare `d_obs` au `d` de P4 de l’UGF touchee (ou de la foret,
+  ponderee par le capital, si l’alea est systemique) et non plus a celui
+  de la premiere UGF ; `s_obs` exclut les ventes `faconne` ; code mort
+  retire. `pertes_naturelles` : quand rien n’est observe dans un fichier
+  exhaustif, estimation `m_fond x V_moyen x D x S` si la mortalite
+  (sortie de
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md))
+  est posee sur `flux$mortalite`, sinon `NA`, **diminuee des sinistres
+  observes dans la periode** (D100, C-4 du par. 4.5 :
+  `max(0, estimees_m3 - volume_sinistre_m3)` et
+  `max(0, estimees_eur - perte_stock_eur)`, deux calculs separes, jamais
+  de m3 soustraits a des euros ; le naturel observe reste garde tel
+  quel) ; `comptes_actifs$pertes_naturelles_source` (D98 ; la signature
+  de
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
+  ne change pas). Le calage reste rendu, non injecte (D96) ; `Vc_avant`
+  = capital de l’UGF a `t1` (D97) ; le prix de classe par qualite (D43)
+  est reporte a la mission 252 (D95). Rd a jour (`lire_paquet_flux`,
+  `bilan_valeur_risque`, `production_valeur`). Tests du dev : forme
+  exacte de sommieR, calage a deux UGF touchees (systemique et
+  localise), pertes par UGF de
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md),
+  bornes de la periode, D98.
+
 - **feat:
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
   risque du lot 3 de « Valeur & risque »** (mission 250, spec 076 lot 3,

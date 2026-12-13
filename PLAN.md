@@ -18507,3 +18507,31 @@ par des tests de `test-valeur-risque-lot3-risque-modes.R`. T26 saute.
 `niveau_fond`, `portee`) et spec lot 3 § 12 (D90 a D93) mis a jour ;
 `calage$niveau` = `NA` sans calage ; SER en minuscules acceptee ; test
 de la branche `code_p4` (`POSP` = 19).
+
+**Journal** — *2026-12-13* (mission 251, branche `mission/251`, ajout
+seul) : sinistres du contrat 1.1 (lot 3, annexe A mission 5) :
+`R/vr_sinistres.R`, `.vr_lire_sinistres()`, `contrat-flux.md` en 1.1
+(revision 8), poste `pertes` du compte d’actifs, amendement du lot 2
+([`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+tient compte des pertes catastrophiques), `calage_sommier` de
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md).
+L3-T10 a T15 passent. Choix tranches sous la delegation du 2026-11-18,
+tous reversibles : calage rendu mais non injecte dans `ell` / decision ;
+seuls les sinistres exceptionnels calent ; `Vc_avant` = capital de l’UGF
+; `exceptionnel` lu en true/false et oui/non. Reste : amendement « prix
+de classe par qualite » (D43), a faire avec `temps_rotation_capital()`.
+
+**Journal** — *2026-12-13* (mission 251, reprise 1 « a reprendre »,
+branche `mission/251`, ajout seul) : D94 : sommieR ecrit `exhaustif` et
+`annees_observees` (nombre d’annees) sur la ressource `sinistres`,
+nemeton les lit la (puis dans `contrat`), test sur un paquet ecrit comme
+`export_valeur_risque.R`. Mutations survivantes tuees : d_obs systemique
+a l’echelle de la foret (D48) et pertes par UGF de
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+(tests a deux UGF), borne `> t0`. D98 : pertes naturelles estimees
+`m_fond x V x D x S` quand rien n’est observe (mortalite sur
+`flux$mortalite`, signature du bilan gelee), sinon `NA`. Mineurs : `d`
+de P4 de l’UGF touchee, `s_obs` sans les ventes faconnees, code mort
+retire, Rd a jour. D96 et D97 gardes tels quels et ecrits en spec par.
+12 avec D94, D95 (prix de classe par qualite D43 reporte a la mission
+252) et D98.
