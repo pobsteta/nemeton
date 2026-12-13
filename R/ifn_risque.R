@@ -134,37 +134,35 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
   src <- sprintf("IFN, campagne %s, %s, IR5 imput\u00e9",
                  if (length(camp)) paste(camp, collapse = "-") else "inconnue",
                  if (isTRUE(sains)) "arbres sains" else "tous arbres")
-  stat <- function(d) {
-    data.frame(accroissement_cm_an = sum(d$W * d$acc) / sum(d$W), n_arbres = nrow(d),
-               n_placettes = length(unique(d$IDP)))
+  # Trois niveaux agreges d'un coup (somme ponderee, effectifs, placettes distinctes) : la cascade
+  # choisit ensuite par cellule ; pas de boucle sur les cellules (la table nationale en a des milliers).
+  agreger <- function(cle) {
+    s <- rowsum(cbind(p$W * p$acc, p$W, 1), cle)
+    u <- unique(data.frame(cle = cle, idp = p$IDP, stringsAsFactors = FALSE))
+    np <- table(u$cle)
+    data.frame(cle = rownames(s), acc = s[, 1] / s[, 2], n_arbres = as.integer(s[, 3]),
+               n_placettes = as.integer(np[rownames(s)]), stringsAsFactors = FALSE)
   }
-  sers <- sort(unique(p$SER))
-  cellules <- unique(p[, c("ESPAR", "classe")])
-  sortie <- list()
-  for (s in sers) {
-    gr <- p$GRECO[match(s, p$SER)]
-    for (k in seq_len(nrow(cellules))) {
-      e <- cellules$ESPAR[k]; cl <- cellules$classe[k]
-      cel <- p$ESPAR == e & p$classe == cl
-      niveaux <- list(ser = cel & p$SER == s, greco = cel & p$GRECO == gr, national = cel)
-      if (!any(niveaux$ser)) next    # la SER n'a aucun arbre de cette cellule : pas de ligne
-      for (niv in names(niveaux)) {
-        d <- p[niveaux[[niv]], , drop = FALSE]
-        if (!nrow(d)) next
-        st <- stat(d)
-        if (niv == "national" || st$n_placettes >= min_plac) {
-          sortie[[length(sortie) + 1L]] <- cbind(
-            data.frame(ser = s, essence = e, classe_diametre_cm = cl, stringsAsFactors = FALSE),
-            st[, "accroissement_cm_an", drop = FALSE],
-            data.frame(convention_classe = "borne_inf", grandeur = "diametre", ecorce = "sur_ecorce",
-                       source = src, stringsAsFactors = FALSE),
-            st[, c("n_arbres", "n_placettes")], data.frame(niveau = niv, stringsAsFactors = FALSE))
-          break
-        }
-      }
-    }
-  }
-  out <- do.call(rbind, sortie)
+  cel <- paste(p$ESPAR, format(p$classe, trim = TRUE), sep = "|")
+  n_ser <- agreger(paste(p$SER, cel, sep = "|"))
+  n_gre <- agreger(paste(p$GRECO, cel, sep = "|"))
+  n_nat <- agreger(cel)
+  parts <- strsplit(n_ser$cle, "|", fixed = TRUE)
+  ser_l <- vapply(parts, `[`, "", 1L)
+  esp_l <- vapply(parts, `[`, "", 2L)
+  cla_c <- vapply(parts, `[`, "", 3L)
+  greco_l <- p$GRECO[match(ser_l, p$SER)]
+  g <- n_gre[match(paste(greco_l, esp_l, cla_c, sep = "|"), n_gre$cle), ]
+  n <- n_nat[match(paste(esp_l, cla_c, sep = "|"), n_nat$cle), ]
+  ok_ser <- n_ser$n_placettes >= min_plac
+  ok_gre <- !ok_ser & !is.na(g$n_placettes) & g$n_placettes >= min_plac
+  choix <- ifelse(ok_ser, "ser", ifelse(ok_gre, "greco", "national"))
+  pick <- function(col) ifelse(choix == "ser", n_ser[[col]], ifelse(choix == "greco", g[[col]], n[[col]]))
+  out <- data.frame(ser = ser_l, essence = esp_l, classe_diametre_cm = as.numeric(cla_c),
+                    accroissement_cm_an = pick("acc"), convention_classe = "borne_inf",
+                    grandeur = "diametre", ecorce = "sur_ecorce", source = src,
+                    n_arbres = pick("n_arbres"), n_placettes = pick("n_placettes"), niveau = choix,
+                    stringsAsFactors = FALSE)
   out <- out[order(out$ser, out$essence, out$classe_diametre_cm), , drop = FALSE]
   rownames(out) <- NULL
   out
@@ -303,14 +301,22 @@ ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 
                fenetre_ans = fenetre_ans, source = src, stringsAsFactors = FALSE)
   }
   # cascade ser -> greco -> national sur un sous-ensemble d'arbres ; NULL si aucun
-  cascade <- function(sub, s) {
+  cache_nat <- list()   # le national ne depend pas de la SER : calcule une fois par jeu d'arbres
+  cascade <- function(sub, s, cle_cache) {
     gr <- b$GRECO[match(s, b$SER)]
     niv <- list(ser = sub[sub$SER == s, , drop = FALSE],
                 greco = sub[!is.na(sub$GRECO) & sub$GRECO %in% gr, , drop = FALSE],
                 national = sub)
     for (nm in names(niv)) {
       d <- niv[[nm]]
-      r <- .ifn_mortalite_estimer(d, fenetre_ans)
+      if (nm == "national") {
+        if (is.null(cache_nat[[cle_cache]])) {
+          cache_nat[[cle_cache]] <<- list(r = .ifn_mortalite_estimer(d, fenetre_ans))
+        }
+        r <- cache_nat[[cle_cache]]$r
+      } else {
+        r <- .ifn_mortalite_estimer(d, fenetre_ans)
+      }
       if (is.null(r)) next
       if (nm == "national" || r$n_placettes >= min_plac) return(list(r = r, niveau = nm, d = d))
     }
@@ -318,10 +324,10 @@ ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 
   }
   sortie <- lapply(sers, function(s) {
     sub <- if (is.null(essence)) b else b[b$ESPAR == ess, , drop = FALSE]
-    res <- cascade(sub, s)
+    res <- cascade(sub, s, "essence")
     if (is.null(res) && !is.null(essence)) {
       grp <- .ifn_groupe_espar(ess)
-      res <- cascade(b[.ifn_groupe_espar(b$ESPAR) == grp, , drop = FALSE], s)
+      res <- cascade(b[.ifn_groupe_espar(b$ESPAR) == grp, , drop = FALSE], s, "groupe")
       if (!is.null(res)) res$niveau <- "groupe"
     }
     if (is.null(res)) {
