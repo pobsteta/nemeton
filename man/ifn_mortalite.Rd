@@ -4,8 +4,8 @@
 \alias{ifn_mortalite}
 \title{IFN mortality by species and SER, from the revisit state of the trees}
 \usage{
-ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
-  fenetre_ans = 5, arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
+ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = .vr_param_ifn("min_plac"),
+  fenetre_ans = .vr_param_ifn("fenetre_ans"), arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
 }
 \arguments{
 \item{ser,greco}{Optional SER / GRECO codes. They filter the output rows only:
@@ -15,9 +15,11 @@ ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
 \item{campagne}{Optional revisit campaign year(s) of the current period.
 Default: the revisits after \code{campagne_ref}.}
 
-\item{min_plac}{Minimum number of plots for a level to be used. Default \code{30}.}
+\item{min_plac}{Minimum number of plots for a level to be used. Default:
+\code{min_plac} of \code{vr_risque_parametres.yml} (\code{30}).}
 
-\item{fenetre_ans}{Length of the revisit interval, years. Default \code{5}.}
+\item{fenetre_ans}{Length of the revisit interval, years. Default:
+\code{fenetre_ans} of \code{vr_risque_parametres.yml} (\code{5}).}
 
 \item{arbres}{Optional data.frame of the \code{ARBRE} table (with \code{SER}, \code{GRECO},
   \code{CAMPAGNE}, \code{A}) to use instead of reading the IFN export (tests).}

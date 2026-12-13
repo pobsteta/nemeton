@@ -23,6 +23,13 @@
   p
 }
 
+# Valeur par defaut d'un parametre des fonctions ifn_*() : le yml du lot 3 est la source unique.
+.vr_param_ifn <- function(nom) {
+  vp <- .vr_risque_parametres()
+  if (identical(nom, "branches_mortes_codes")) return(as.character(0:vp$branches_mortes_max))
+  vp[[nom]]
+}
+
 # Vecteur nomme (une UGF) ou matrice (plusieurs).
 .vr_collapse <- function(m, ids) {
   if (nrow(m) == 1L) return(m[1L, ])
@@ -30,21 +37,74 @@
   m
 }
 
-# Ligne de la mortalite pour une essence (et une SER si connue) : la SER de la foret choisit la ligne ;
-# sinon le niveau le plus fin (ser, greco, national, groupe), puis le plus de placettes.
-.vr_ligne_mortalite <- function(mortalite, essence, ser = NA_character_) {
-  if (is.null(mortalite) || is.na(essence) || !"essence" %in% names(mortalite)) return(NULL)
-  m <- mortalite[!is.na(mortalite$essence) & as.character(mortalite$essence) == essence, , drop = FALSE]
-  if (!nrow(m)) return(NULL)
-  if (!is.na(ser) && "ser" %in% names(m)) {
-    s <- m[!is.na(m$ser) & as.character(m$ser) == ser, , drop = FALSE]
-    if (nrow(s)) return(s[1L, , drop = FALSE])
+# Code d'essence de l'UGF -> code ESPAR, par les referentiels du paquet (D90) : un code deja ESPAR passe tel
+# quel ; sinon code_p4 (p4_prix_essences.csv), code_p1 (ifn_espar_correspondance.csv), puis la table
+# d'alias vr_essence_espar.csv. NA si aucune correspondance (jamais de code invente).
+.vr_essence_espar <- function(code) {
+  code <- as.character(code)
+  if (!length(code) || is.na(code[1L]) || !nzchar(code[1L])) return(NA_character_)
+  code <- code[1L]
+  ifn <- .p4_lire_csv("ifn_espar_correspondance.csv")
+  if (code %in% ifn$espar) return(code)
+  p4 <- .p4_lire_csv("p4_prix_essences.csv")
+  if (code %in% p4$code_p4) return(p4$espar[match(code, p4$code_p4)])
+  if (code %in% ifn$code_p1) return(ifn$espar[match(code, ifn$code_p1)])
+  al <- .p4_lire_csv("vr_essence_espar.csv")
+  if (code %in% al$code) return(al$espar[match(code, al$code)])
+  NA_character_
+}
+
+# Moyenne ponderee par n_placettes de lignes de mortalite d'une meme essence (niveau voulu, dit dans `niveau`).
+.vr_agreger_mortalite <- function(m, niveau) {
+  m <- m[!duplicated(m[, intersect(c("niveau", "m_fond", "m_cata", "n_placettes"), names(m)), drop = FALSE]), , drop = FALSE]
+  w <- if ("n_placettes" %in% names(m)) as.numeric(m$n_placettes) else rep(1, nrow(m))
+  if (anyNA(w) || sum(w) <= 0) w <- rep(1, nrow(m))
+  moy <- function(x) if (is.null(x)) NA_real_ else sum(w * x) / sum(w)   # NA si une ligne est NA
+  out <- m[1L, , drop = FALSE]
+  for (col in intersect(c("m_fond", "m_cata", "m_cata_ic_bas", "m_cata_ic_haut", "r_ref"), names(m))) out[[col]] <- moy(m[[col]])
+  if ("n_placettes" %in% names(m)) out$n_placettes <- sum(w)
+  if ("ser" %in% names(out)) out$ser <- NA_character_
+  out$niveau <- paste0(niveau, "_agrege")
+  if ("niveau_fond" %in% names(out)) out$niveau_fond <- paste0(niveau, "_agrege")
+  out
+}
+
+# Ligne de la mortalite pour une essence (codes candidats, ESPAR d'abord) et une SER (D91).
+# La SER de la foret choisit la ligne. SER inconnue ou absente de la sortie : la ligne GRECO si la GRECO est
+# connue, sinon la ligne nationale (rendue par ifn_mortalite() ou, a defaut, moyenne ponderee par n_placettes
+# des lignes de la sortie) ; jamais la SER d'une autre region. Sans colonne `ser` dans la mortalite : le niveau
+# le plus fin puis le plus de placettes. Rend list(ligne, ser_inconnue).
+.vr_ligne_mortalite <- function(mortalite, essences, ser = NA_character_, greco = NA_character_) {
+  vide <- list(ligne = NULL, ser_inconnue = FALSE)
+  essences <- unique(essences[!is.na(essences) & nzchar(essences)])
+  if (is.null(mortalite) || !length(essences) || !"essence" %in% names(mortalite)) return(vide)
+  m <- NULL
+  for (e in essences) {
+    m <- mortalite[!is.na(mortalite$essence) & as.character(mortalite$essence) == e, , drop = FALSE]
+    if (nrow(m)) break
   }
-  rang <- if ("niveau" %in% names(m)) match(tolower(as.character(m$niveau)), c("ser", "greco", "national", "groupe")) else rep(1L, nrow(m))
-  rang[is.na(rang)] <- 5L
+  if (is.null(m) || !nrow(m)) return(vide)
+  niv <- if ("niveau" %in% names(m)) tolower(as.character(m$niveau)) else rep(NA_character_, nrow(m))
   npl <- if ("n_placettes" %in% names(m)) m$n_placettes else rep(0, nrow(m))
   npl[is.na(npl)] <- 0
-  m[order(rang, -npl)[1L], , drop = FALSE]
+  if (!"ser" %in% names(m)) {
+    rang <- match(niv, c("ser", "greco", "national", "groupe")); rang[is.na(rang)] <- 5L
+    return(list(ligne = m[order(rang, -npl)[1L], , drop = FALSE], ser_inconnue = FALSE))
+  }
+  if (!is.na(ser)) {
+    s <- m[!is.na(m$ser) & as.character(m$ser) == ser, , drop = FALSE]
+    if (nrow(s)) return(list(ligne = s[1L, , drop = FALSE], ser_inconnue = FALSE))
+  }
+  # SER inconnue ou absente de la sortie
+  if (is.na(greco) && !is.na(ser) && grepl("^[A-K][0-9]{2}$", ser)) greco <- substr(ser, 1L, 1L)   # la lettre de la SER est sa GRECO
+  if (!is.na(greco)) {
+    g <- m[!is.na(m$ser) & substr(as.character(m$ser), 1L, 1L) == greco, , drop = FALSE]
+    gn <- niv[!is.na(m$ser) & substr(as.character(m$ser), 1L, 1L) == greco]
+    if (any(gn == "greco", na.rm = TRUE)) return(list(ligne = g[which(gn == "greco")[1L], , drop = FALSE], ser_inconnue = TRUE))
+    if (nrow(g)) return(list(ligne = .vr_agreger_mortalite(g, "greco"), ser_inconnue = TRUE))
+  }
+  if (any(niv == "national", na.rm = TRUE)) return(list(ligne = m[which(niv == "national")[1L], , drop = FALSE], ser_inconnue = TRUE))
+  list(ligne = .vr_agreger_mortalite(m, "national"), ser_inconnue = TRUE)
 }
 
 #' Risk of a forest: lambda, d, loss given a disaster and the decision rule (spec 076, lot 3)
@@ -61,13 +121,32 @@
 #' used as is), the hazards `tempete` and `secheresse_sanitaire` are scaled by a
 #' multiplier `k = m_cata / sum(p_max * part_perdue * (1 - R_ref/100))`, then
 #' `ell = k * p_max * part_perdue * (1 - R/100)` with the R of the UGF. The
-#' interval of `m_cata` carried by `k` is the only range after calibration. The
-#' row of `mortalite` is chosen by the `ser` column of `ugf` when present, else
-#' the finest level then the most plots. For a mixed UGF (list column
-#' `composition`, `essence` and `part_capital`), `k` is the mean weighted by the
-#' share of capital. `m_fond` is never counted in a hazard (it is withdrawn from
-#' `delta` in the `reference` mode only). Without `mortalite`, no hazard is
-#' calibrated (reason `ifn_mortalite_absente`).
+#' interval of `m_cata` carried by `k` is the only range after calibration.
+#'
+#' *Species.* The species code of the UGF is first translated to an ESPAR code
+#' with the package tables (a code already ESPAR is kept; else `code_p4` of
+#' `p4_prix_essences.csv`, `code_p1` of `ifn_espar_correspondance.csv`, then
+#' the aliases of `vr_essence_espar.csv`, where `CHSE` = ESPAR 03); a code that
+#' is not translated is still looked up as it is in `mortalite`. A code with no
+#' line at all is not calibrated (P4 `ell` kept, reasons `calage_absent` and
+#' `essence_sans_correspondance`, status `indicatif`).
+#'
+#' *Row of `mortalite`.* The `ser` of the UGF picks the row. A SER that is
+#' unknown or absent from the output (reason `ser_inconnue`) takes the GRECO row
+#' when the GRECO is known (column `greco` of `ugf`, else the letter of a SER
+#' code such as `A11`), else the national row; never the SER of another region.
+#' When the output holds only SER rows, they are averaged weighted by
+#' `n_placettes` and `niveau` says it (`greco_agrege`, `national_agrege`). Without
+#' a `ser` column in `mortalite`, the finest level then the most plots. For a
+#' mixed UGF (list column `composition`, `essence` and `part_capital`), `k` is
+#' the mean weighted by the share of capital. `m_fond` is never counted in a
+#' hazard (it is withdrawn from `delta` in the `reference` mode only; without
+#' `m_fond`, nothing is withdrawn and the decision is not `NA`). Without
+#' `mortalite`, no hazard is calibrated (reason `ifn_mortalite_absente`).
+#'
+#' **Hazards.** The four hazards of P4 enter `ell` and the decision, including
+#' `abroutissement` (not calibrated); it is excluded by default only from the
+#' rotation (`aleas_rotation`, spec 4.9), a later mission.
 #'
 #' **Mode of `delta`** (column `mode_delta` of `ugf`, default `p4`): `p4`,
 #' `reference`, `mesure_avec_sinistres`, `mesure_sans_sinistres`; the losses
@@ -94,7 +173,8 @@
 #' @param taux_proprietaire Owner rate `r`; `NULL` = the `taux_exige` of the
 #'   vocation (the decision is then that of P4).
 #' @param statut_foret,date_calcul Recorded in the output.
-#' @return A list: `lambda`, `d`, `ell` (`bas`, `central`, `haut`),
+#' @return A list: `lambda`, `d`, `portee` (`systemique` or `localisee` per
+#'   hazard, from [p4_parametres()]), `ell` (`bas`, `central`, `haut`),
 #'   `perte_si_sinistre`, `perte_si_sinistre_foret`, `perte_attendue_annuelle`
 #'   (`bas`, `central`, `haut`), `decision` (`bas`, `central`, `haut`,
 #'   `affichee`, `decision_incertaine`, `mode_delta`, `ecart`), `calage` (`k`,
@@ -131,12 +211,13 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
   central <- ell_p4; bas <- ell_p4 * vp$facteur_ell_bas; haut <- ell_p4 * vp$facteur_ell_haut
   m_fond <- rep(NA_real_, n)
   k_liste <- vector("list", n); niveau_l <- vector("list", n); niveau_fond_l <- vector("list", n)
-  r_ref_defaut <- FALSE; calage_manque <- FALSE
+  r_ref_defaut <- FALSE; calage_manque <- FALSE; ser_inconnue <- FALSE; sans_corresp <- FALSE
   if (is.null(mortalite)) {
     raisons <- c(raisons, "ifn_mortalite_absente")
   } else {
     ess_u <- if ("essence" %in% names(ugf)) as.character(ugf$essence) else rep(NA_character_, n)
     ser_u <- if ("ser" %in% names(ugf)) as.character(ugf$ser) else rep(NA_character_, n)
+    gre_u <- if ("greco" %in% names(ugf)) as.character(ugf$greco) else rep(NA_character_, n)
     pm <- vapply(calables, function(a) p4$aleas[[a]]$part_perdue, numeric(1)) * lambda[calables]
     for (i in seq_len(n)) {
       comp <- if ("composition" %in% names(ugf) && is.data.frame(ugf$composition[[i]])) ugf$composition[[i]] else
@@ -144,7 +225,12 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
       part <- comp$part_capital / sum(comp$part_capital)
       ke <- kb <- kh <- mf <- numeric(length(part)); niv <- nf <- character(length(part))
       for (j in seq_along(part)) {
-        lg <- .vr_ligne_mortalite(mortalite, as.character(comp$essence[j]), ser_u[i])
+        code <- as.character(comp$essence[j])
+        espar <- .vr_essence_espar(code)                      # D90 : ESPAR d'abord, puis le code tel quel
+        lm <- .vr_ligne_mortalite(mortalite, c(espar, code), ser_u[i], gre_u[i])
+        lg <- lm$ligne
+        if (isTRUE(lm$ser_inconnue)) ser_inconnue <- TRUE
+        if (is.null(lg) && is.na(espar)) sans_corresp <- TRUE
         if (is.null(lg) || is.na(lg$m_cata)) { ke[j] <- kb[j] <- kh[j] <- mf[j] <- NA_real_; next }
         rref <- if ("r_ref" %in% names(lg) && !is.na(lg$r_ref)) lg$r_ref else { r_ref_defaut <- TRUE; vp$R_ref }
         denom <- sum(pm * (1 - rref / 100))
@@ -169,6 +255,8 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
       }
     }
     if (calage_manque) raisons <- c(raisons, "calage_absent")
+    if (sans_corresp) raisons <- c(raisons, "essence_sans_correspondance")
+    if (ser_inconnue) raisons <- c(raisons, "ser_inconnue")
     if (r_ref_defaut) raisons <- c(raisons, "r_ref_provisoire")
   }
   # haut ecrete a d ; bas jamais au-dessus du central
@@ -190,7 +278,8 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
     vapply(voc, function(v) if (is.na(v)) NA_real_ else p4$vocations[[v]]$taux_exige, numeric(1))
   lecture <- vapply(voc, function(v) if (is.na(v)) NA_character_ else p4$vocations[[v]]$si_ecart_negatif, character(1))
   seuil <- p4$seuil_decision
-  mf_retire <- ifelse(mode == "reference", if (is.null(mortalite)) 0 else m_fond, 0)
+  # m_fond manquant (pas de mortalite, essence sans ligne) : rien de retire, jamais de decision NA (4.4)
+  mf_retire <- ifelse(mode == "reference" & !is.na(m_fond), m_fond, 0)
 
   ecart_borne <- function(s, favorable = FALSE) {
     pertes <- s + mf_retire
@@ -230,6 +319,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
        perte_si_sinistre = .vr_collapse(pss, ids),
        perte_si_sinistre_foret = .vr_collapse(pss * surf, ids),
        perte_attendue_annuelle = pertes_att,
+       portee = vapply(aleas, function(a) as.character(p4$aleas[[a]]$portee), character(1)),
        decision = list(bas = dec_b, central = dec_c, haut = dec_h, affichee = dec_c,
                        decision_incertaine = incertaine, mode_delta = mode,
                        ecart = list(bas = unname(e_bas), central = unname(e_cen), haut = unname(e_hau))),

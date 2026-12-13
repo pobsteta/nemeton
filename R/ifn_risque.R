@@ -71,11 +71,13 @@
 #' @param campagne Optional campaign year(s) of the first-visit rows.
 #' @param sains `TRUE` (default) keeps healthy trees only.
 #' @param min_plac Minimum number of plots for a level (SER, then GRECO) to be
-#'   used; the national level is always accepted. Default `30`.
+#'   used; the national level is always accepted. Default: `min_plac` of
+#'   `vr_risque_parametres.yml` (`30`).
 #' @param arbres Optional data.frame of the `ARBRE` table (with `SER`, and
 #'   `GRECO` / `CAMPAGNE`) to use instead of reading the IFN export (tests).
 #' @param branches_mortes_codes `MORTB` codes counted as "below 25 percent of
-#'   dead branches". Default `c("0", "1")`.
+#'   dead branches". Default: `0` to `branches_mortes_max` of
+#'   `vr_risque_parametres.yml` (`c("0", "1")`).
 #'
 #' @return A data.frame: `ser`, `essence` (ESPAR code), `classe_diametre_cm`,
 #'   `accroissement_cm_an`, `convention_classe` (`"borne_inf"`), `grandeur`
@@ -91,8 +93,8 @@
 #' ifn_accroissement_diametre(ser = "C30")
 #' }
 ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL, sains = TRUE,
-                                       min_plac = 30, arbres = NULL,
-                                       branches_mortes_codes = c("0", "1")) {
+                                       min_plac = .vr_param_ifn("min_plac"), arbres = NULL,
+                                       branches_mortes_codes = .vr_param_ifn("branches_mortes_codes")) {
   a <- .ifn_arbres_preparer(arbres, c("C13", "IR5", "W", "V"))
   requis <- c("IDP", "ESPAR", "SER", "VEGET", "C13", "IR5", "W")
   manque <- setdiff(requis, names(a))
@@ -337,8 +339,10 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #'   With `ser = NULL`, one row per species present in each SER.
 #' @param campagne Optional revisit campaign year(s) of the current period.
 #'   Default: the revisits after `campagne_ref`.
-#' @param min_plac Minimum number of plots for a level to be used. Default `30`.
-#' @param fenetre_ans Length of the revisit interval, years. Default `5`.
+#' @param min_plac Minimum number of plots for a level to be used. Default:
+#'   `min_plac` of `vr_risque_parametres.yml` (`30`).
+#' @param fenetre_ans Length of the revisit interval, years. Default:
+#'   `fenetre_ans` of `vr_risque_parametres.yml` (`5`).
 #' @param arbres Optional data.frame of the `ARBRE` table (with `SER`, `GRECO`,
 #'   `CAMPAGNE`, `A`) to use instead of reading the IFN export (tests).
 #' @param essence Optional ESPAR code(s) to restrict to: one row per species x
@@ -361,8 +365,9 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #' \dontrun{
 #' ifn_mortalite(ser = "C30")
 #' }
-ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
-                          fenetre_ans = 5, arbres = NULL, essence = NULL,
+ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL,
+                          min_plac = .vr_param_ifn("min_plac"),
+                          fenetre_ans = .vr_param_ifn("fenetre_ans"), arbres = NULL, essence = NULL,
                           campagne_ref = 2015:2017) {
   tout <- .ifn_mortalite_arbres(arbres, NULL)
   tout$grp <- .ifn_groupe_espar(tout$ESPAR)

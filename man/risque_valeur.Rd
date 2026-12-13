@@ -40,7 +40,8 @@ vocation (the decision is then that of P4).}
 \item{statut_foret, date_calcul}{Recorded in the output.}
 }
 \value{
-A list: \code{lambda}, \code{d}, \code{ell} (\code{bas}, \code{central}, \code{haut}),
+A list: \code{lambda}, \code{d}, \code{portee} (\code{systemique} or \code{localisee} per
+hazard, from \code{\link[=p4_parametres]{p4_parametres()}}), \code{ell} (\code{bas}, \code{central}, \code{haut}),
 \code{perte_si_sinistre}, \code{perte_si_sinistre_foret}, \code{perte_attendue_annuelle}
 (\code{bas}, \code{central}, \code{haut}), \code{decision} (\code{bas}, \code{central}, \code{haut},
 \code{affichee}, \code{decision_incertaine}, \code{mode_delta}, \code{ecart}), \code{calage} (\code{k},
@@ -62,13 +63,32 @@ decision rule compares \code{delta / Vc} with \code{r} plus the losses not alrea
 used as is), the hazards \code{tempete} and \code{secheresse_sanitaire} are scaled by a
 multiplier \code{k = m_cata / sum(p_max * part_perdue * (1 - R_ref/100))}, then
 \code{ell = k * p_max * part_perdue * (1 - R/100)} with the R of the UGF. The
-interval of \code{m_cata} carried by \code{k} is the only range after calibration. The
-row of \code{mortalite} is chosen by the \code{ser} column of \code{ugf} when present, else
-the finest level then the most plots. For a mixed UGF (list column
-\code{composition}, \code{essence} and \code{part_capital}), \code{k} is the mean weighted by the
-share of capital. \code{m_fond} is never counted in a hazard (it is withdrawn from
-\code{delta} in the \code{reference} mode only). Without \code{mortalite}, no hazard is
-calibrated (reason \code{ifn_mortalite_absente}).
+interval of \code{m_cata} carried by \code{k} is the only range after calibration.
+
+\emph{Species.} The species code of the UGF is first translated to an ESPAR code
+with the package tables (a code already ESPAR is kept; else \code{code_p4} of
+\code{p4_prix_essences.csv}, \code{code_p1} of \code{ifn_espar_correspondance.csv}, then
+the aliases of \code{vr_essence_espar.csv}, where \code{CHSE} = ESPAR 03); a code that
+is not translated is still looked up as it is in \code{mortalite}. A code with no
+line at all is not calibrated (P4 \code{ell} kept, reasons \code{calage_absent} and
+\code{essence_sans_correspondance}, status \code{indicatif}).
+
+\emph{Row of \code{mortalite}.} The \code{ser} of the UGF picks the row. A SER that is
+unknown or absent from the output (reason \code{ser_inconnue}) takes the GRECO row
+when the GRECO is known (column \code{greco} of \code{ugf}, else the letter of a SER
+code such as \code{A11}), else the national row; never the SER of another region.
+When the output holds only SER rows, they are averaged weighted by
+\code{n_placettes} and \code{niveau} says it (\code{greco_agrege}, \code{national_agrege}). Without
+a \code{ser} column in \code{mortalite}, the finest level then the most plots. For a
+mixed UGF (list column \code{composition}, \code{essence} and \code{part_capital}), \code{k} is
+the mean weighted by the share of capital. \code{m_fond} is never counted in a
+hazard (it is withdrawn from \code{delta} in the \code{reference} mode only; without
+\code{m_fond}, nothing is withdrawn and the decision is not \code{NA}). Without
+\code{mortalite}, no hazard is calibrated (reason \code{ifn_mortalite_absente}).
+
+\strong{Hazards.} The four hazards of P4 enter \code{ell} and the decision, including
+\code{abroutissement} (not calibrated); it is excluded by default only from the
+rotation (\code{aleas_rotation}, spec 4.9), a later mission.
 
 \strong{Mode of \code{delta}} (column \code{mode_delta} of \code{ugf}, default \code{p4}): \code{p4},
 \code{reference}, \code{mesure_avec_sinistres}, \code{mesure_sans_sinistres}; the losses
