@@ -2,6 +2,55 @@
 
 ## nemeton 2026.12.11.9000 (development)
 
+- **feat:
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  et
+  [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md),
+  tables IFN du lot 3 « Risque »** (mission 247, spec 076 lot 3, annexe
+  A mission 3). `R/ifn_risque.R`, deux fonctions exportees (Rd ecrits a
+  la main). Mortalite par revisite (`VEGET` = 0, `VEGET5`), volume et
+  poids de la ligne de premiere visite, cle `(IDP, A)` : `m_pied` (`M`),
+  `m_chablis` (`1`, `2`, `A`) a part, coupes (`6`, `7`) jamais comptees,
+  `N` et `T` a part (`n_non_retrouves`), estimateur de rapport sur les
+  placettes (SE, IC borne a 0), cascade SER -\> GRECO -\> national selon
+  `min_plac`, repli sur le groupe d’essences puis `NA` (jamais zero) ;
+  erreur `nemeton_ifn_mortalite_colonne`. Accroissement des arbres sains
+  (`ACCI` = 0, `MORTB` en {0, 1}, `LIB` = 2) par essence x classe au
+  debut d’intervalle, imputation de IR5 reprise de `R/ifn_production.R`
+  (`.ifn_production_arbres()`, sans duplication), sortie au format
+  `accroissement_diametre` du lot 2 ; erreur
+  `nemeton_ifn_filtre_sain_indisponible`. Argument `arbres` pour
+  injecter la table (aucun reseau dans les tests). Choix (reversibles) :
+  denominateur de la mortalite = volume vivant des arbres observes (hors
+  coupes, `N`, `T`) ; sans `ser`, une ligne par SER ; recrutement (D
+  passe \< 7,5 cm) exclu de l’accroissement ; **reprise 1 (D85)** :
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  rend une ligne par **essence x SER** (cascade SER -\> GRECO -\>
+  national propre a chaque essence, repli groupe) avec `m_fond`
+  (mortalite sur pied `M` de la fenetre de reference
+  `campagne_ref = 2015:2017`, sa propre cascade, `niveau_fond`),
+  `m_cata = max(m_pied - m_fond, 0) + m_chablis` de la periode courante
+  (`campagne`, defaut : les revisites posterieures a `campagne_ref`,
+  soit 2018 et suivantes, **reprise 2 (D86)** : evite de diluer l’exces
+  avec la fenetre de reference ; une `campagne` qui recouvre
+  `campagne_ref` leve l’avertissement
+  `nemeton_ifn_periode_recouvrement`) et `m_cata_ic_bas` /
+  `m_cata_ic_haut` (IC de `m_total` decale de `min(m_pied, m_fond)`,
+  variance de `m_fond` ignoree) ; `NA`, jamais zero, sans placette de
+  reference ; la sortie se passe telle quelle a l’argument `mortalite`
+  de `risque_valeur()` / `temps_rotation_capital()` (D73).
+  [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+  exclut les arbres de poids nul (`W = 0` : 1 402 arbres vivants dans
+  l’export, moyenne 0/0 = `NaN` qui faisait echouer L3-T25 en lecture
+  reelle). **reprise 3 (D88)** : les filtres `ser` / `greco` ne portent
+  que sur les lignes de sortie (la cascade SER -\> GRECO -\> national
+  voit toutes les donnees, dans les deux fonctions ; avant,
+  `ser = "A11"` rendait un faux niveau national) ; `essence` a plusieurs
+  codes se croise avec les SER ; `m_pied` et `m_fond` suivent chacun
+  leur cascade, `niveau` et `niveau_fond` peuvent differer. L3-T26 reste
+  saute (depend de `risque_valeur()` et `temps_rotation_capital()`,
+  missions suivantes).
+
 ## nemeton 2026.12.11 (2026-12-13)
 
 Resume : lot 2 « Production de valeur » de « Valeur & risque » :
@@ -127,13 +176,15 @@ pas.
   jeux `outils-lot3.R` (L3-A, L3-M, L3-G, paquet de flux 1.1 avec
   `sinistres.csv`) et `INTERFACE-lot3.md` (noms que la spec ne fixe
   pas). Sautes par `skip_si_absent()` tant que `risque_valeur()`,
-  `temps_rotation_capital()`, `ifn_mortalite()` et
-  `ifn_accroissement_diametre()` n’existent pas. Chiffres de L3-T7, T9,
-  T11, T13, T16 a T19, T29 recalcules par script : tous confirmes.
-  Relecture (reprise 1) : `local_edition(3)` dans chaque fichier (les
-  `expect_warning(class =)` levent bien la classe nommee), attendus de
-  T13 (ii) ecrits par leurs formules, avertissement de T15 capte et non
-  supprime, T26 sans bouchon
+  `temps_rotation_capital()`,
+  [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+  et
+  [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+  n’existent pas. Chiffres de L3-T7, T9, T11, T13, T16 a T19, T29
+  recalcules par script : tous confirmes. Relecture (reprise 1) :
+  `local_edition(3)` dans chaque fichier (les `expect_warning(class =)`
+  levent bien la classe nommee), attendus de T13 (ii) ecrits par leurs
+  formules, avertissement de T15 capte et non supprime, T26 sans bouchon
   d’[`url()`](https://rdrr.io/r/base/connections.html), T27 contre des
   valeurs figees du lot 1, T7 et T17 (FFB seule) completes ; spec du lot
   3 amendee (D73 : argument `mortalite` de `temps_rotation_capital()` ;

@@ -18234,8 +18234,10 @@ confirmés, aucun chiffre de la spec n’est faux. Tous sautent par
 pour les fonctions IFN ; `mode_delta`, `mortalite` (m_fond, m_cata),
 `sinistres` = chemin de paquet 1.1 ; sorties
 `ell`/`decision`/`calage`/`val`/`vol`. T25 saute sans cache IFN et en
-CI. Prochaine étape : mission 3 (`dev`, `ifn_mortalite()` /
-`ifn_accroissement_diametre()`).
+CI. Prochaine étape : mission 3 (`dev`,
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+/
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)).
 
 **Journal** — *2026-12-12* (mission 239, reprise 1, ajout seul) :
 relecture de la PR \#809 (4 tests faux d’eux-mêmes) corrigée par le
@@ -18416,3 +18418,48 @@ revert de la PR et suppression de la copie dans la boîte d’échange.
 lot 2 de « Valeur & risque »
 ([`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)),
 sous la délégation de Pascal ; ensuite vue nemetonshiny du lot 2.
+**Journal** — *2026-12-13* (mission 247, branche `mission/247`, ajout
+seul) :
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+et
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+(lot 3, annexe A mission 3) : `R/ifn_risque.R`, exportees, Rd a la main.
+Choix tranches sous la delegation : denominateur de la mortalite =
+volume vivant des arbres observes (coupes, N, T exclus du numerateur
+comme du denominateur) ; sans `ser`, une ligne par SER ; recrutement
+exclu de l’accroissement ; la separation `m_fond` / `m_cata` (D54) reste
+pour `risque_valeur()`. L3-T25 (lecture reelle) non lance ici. Pour
+defaire : revenir sur la PR.
+
+**Journal** — *2026-12-13* (mission 247, reprise 1, ajout seul) : D85.
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+rend la sortie par essence x SER avec `m_fond` / `m_cata` /
+`m_cata_ic_*` (D53 a D58, D73) ; regles les plus simples que la spec
+permet pour ses points ouverts : periode courante = `campagne` (defaut
+toutes les revisites 2015+, la fenetre de reference en fait partie),
+`m_fond` = `m_pied` de 2015-2017 avec sa propre cascade, IC de `m_cata`
+= IC de `m_total` decale de `min(m_pied, m_fond)`.
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+: arbres de poids nul exclus. L3-T26 laisse saute. Pour defaire :
+revenir sur la PR.
+
+**Journal** — *2026-12-13* (mission 247, reprise 2, ajout seul) : D86.
+Periode courante par defaut de
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+= revisites posterieures a `campagne_ref` (2018 et suivantes avec
+2015:2017), pour ne pas diluer `m_cata` avec la fenetre de reference ;
+`campagne` explicite qui recouvre `campagne_ref` : avertissement
+`nemeton_vr_ifn_periode_recouvrement`, pas d erreur. Tests du testeur
+(T7, T8, T21 a T25) inchanges. Pour defaire : revenir sur la PR.
+
+**Journal** — *2026-12-13* (mission 247, reprise 3, ajout seul) : D88.
+Les filtres `ser` / `greco` de
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+et
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+ne portent plus que sur les lignes de sortie (la cascade SER -\> GRECO
+-\> national voit toutes les donnees ; avant, un faux niveau national) ;
+`essence` a plusieurs codes = produit croise avec les SER ; classe d
+avertissement renommee `nemeton_ifn_periode_recouvrement` (l entree de
+la reprise 2 garde l ancien nom, ajout seul) ; `niveau` et `niveau_fond`
+peuvent differer. Pour defaire : revenir sur la PR.
