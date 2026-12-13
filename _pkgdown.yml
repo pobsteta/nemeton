@@ -661,6 +661,7 @@ reference:
     - tarif_schaeffer_ifn
     - valider_inventaire_vr
     - bilan_valeur_risque
+    - production_valeur
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >

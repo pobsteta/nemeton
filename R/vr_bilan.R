@@ -59,6 +59,18 @@
   withCallingHandlers(expr, nemeton_vr_plan_inconnu = function(w) invokeRestart("muffleWarning"))
 }
 
+# Avertissement unique de plan incomplet, apres l'appel : etat$plan note quel inventaire (commun a
+# bilan_valeur_risque() et production_valeur()).
+.vr_avertir_plan_inconnu <- function(etat) {
+  if (length(etat$plan)) {
+    rlang::warn(sprintf("Incomplete sampling plan in inventory %s: %s",
+                        paste(names(etat$plan), collapse = " and "),
+                        paste(unique(unlist(etat$plan)), collapse = " | ")),
+                class = "nemeton_vr_plan_inconnu")
+  }
+  invisible(NULL)
+}
+
 # Raisons d'un statut indicatif tirees du plan d'echantillonnage (spec 4.8) : placettes non
 # comptables, surface de placette ou poids absents, moins de deux placettes par UGF.
 .vr_plan_raisons <- function(inv) {
@@ -267,12 +279,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   res <- .vr_muet_plan_inconnu(
     .vr_bilan(inventaire_t1, inventaire_t0, flux, date_calcul, prix, prix_t0, deflateur, taux_p,
               statut_foret, etat))
-  if (length(etat$plan)) {
-    rlang::warn(sprintf("Incomplete sampling plan in inventory %s: %s",
-                        paste(names(etat$plan), collapse = " and "),
-                        paste(unique(unlist(etat$plan)), collapse = " | ")),
-                class = "nemeton_vr_plan_inconnu")
-  }
+  .vr_avertir_plan_inconnu(etat)
   res
 }
 
@@ -518,6 +525,13 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   par_ugf$flux_gestion_sans_aide_eur <- par_ug(lignes_gestion)
   par_ugf$flux_subventions_eur <- par_ug("subventions")
   par_ugf$flux_investissements_eur <- par_ug("investissement")
+
+  # etat interne rendu a production_valeur() (lot 2) : memes calculs, aucune duplication
+  etat$interne <- list(inv0 = inv0, inv1 = inv1, inv_g = inv_g, t0 = t0, t1 = t1, deux = deux, grille = grille,
+                       cap0 = cap0, cap1 = cap1, var = var, aff = aff, fp = fp, fl = fl, lots = lots,
+                       deflateur = deflateur, statut = statut,
+                       correspondance = paquet$correspondance_essences, correspondance_ugf = paquet$correspondance_ugf,
+                       communes = communes)
 
   list(
     statut = statut_bilan,

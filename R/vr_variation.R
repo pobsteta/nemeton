@@ -78,7 +78,7 @@
   tous_lots <- lots
   vide <- data.frame(id_prelevement = character(), id_flux = character(), code = character(),
                      classe_diametre_cm = numeric(), volume_m3 = numeric(),
-                     date_exploitation = as.Date(character()), stringsAsFactors = FALSE)
+                     date_exploitation = as.Date(character()), ug_uuid = character(), stringsAsFactors = FALSE)
   l <- vide
   if (!is.null(lots) && nrow(lots)) {
     l <- data.frame(id_prelevement = as.character(lots$id_prelevement),
@@ -86,7 +86,9 @@
                     code = .vr_prix_code_essence(lots$essence, correspondance_essences, avertir = TRUE),
                     classe_diametre_cm = as.numeric(lots$classe_diametre_cm),
                     volume_m3 = as.numeric(lots$volume_m3),
-                    date_exploitation = as.Date(lots$date_exploitation), stringsAsFactors = FALSE)
+                    date_exploitation = as.Date(lots$date_exploitation),
+                    ug_uuid = if ("ug_uuid" %in% names(lots)) as.character(lots$ug_uuid) else NA_character_,
+                    stringsAsFactors = FALSE)
     liee <- !is.na(l$id_flux)
     poste <- if (!is.null(flux)) flux$poste[match(l$id_flux, flux$id_flux)] else rep(NA_character_, nrow(l))
     en_periode <- liee & !is.na(poste)
@@ -198,11 +200,14 @@
        reevaluation = reevaluation, cloture = cloture,
        variation_capital = cloture - ouverture,
        # lots exploites par essence (lot 2, mission 241) : alimente la decomposition LMDI par essence
+       # (avec l'UGF et la classe du lot : le lot 2 en tire le decoupage par UGF et par classe)
        exploites_par_essence = data.frame(code = exploites$code, volume_m3 = exploites$volume_m3,
-                                          valeur_eur = val$valeur, stringsAsFactors = FALSE),
+                                          valeur_eur = val$valeur, ug_uuid = exploites$ug_uuid,
+                                          classe_diametre_cm = exploites$classe_diametre_cm,
+                                          stringsAsFactors = FALSE),
        cloture_brute = cloture_brute, retrait_non_exploite = retrait,
-       lots_non_exploites = cbind(non_exploites[, c("id_prelevement", "id_flux", "code", "volume_m3")],
-                                  retrait_eur = retrait_lot, stringsAsFactors = FALSE),
+       lots_non_exploites = cbind(non_exploites[, c("id_prelevement", "id_flux", "code", "volume_m3", "ug_uuid")],
+                                  retrait_eur = retrait_lot, retrait_m3 = retrait_m3, stringsAsFactors = FALSE),
        lots_sans_prix = sans_prix, affouage_non_valorise = aff_non_valorise,
        ventes_sans_lot_recentes = sans_lot, indicatif_ventes_sans_lot = nrow(sans_lot) > 0L,
        comptes = list(ouverture = ouverture, croissance = croissance, prelevements = prelevements,
