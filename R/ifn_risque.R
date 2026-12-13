@@ -1,0 +1,343 @@
+# ifn_risque.R -- tables IFN du lot 3 de "Valeur & risque" (spec 076, par. 6.1 et 6.2)
+# -----------------------------------------------------------------------------
+# Deux tables lues dans l'export IFN (ARBRE), sans reseau quand `arbres` est injecte :
+#   - ifn_accroissement_diametre() : accroissement radial des arbres sains par essence x classe ;
+#   - ifn_mortalite()              : mortalite par revisite (VEGET / VEGET5), chablis a part.
+# L'imputation de IR5 est celle de la production (R/ifn_production.R), pas reecrite.
+# Source ASCII seule (R CMD check).
+
+# Arbres de l'export IFN, colonnes numeriques converties, SER ajoutee depuis PLACETTE.
+# Seule fonction de ce fichier qui touche au reseau / au cache ; les tests injectent `arbres`.
+.ifn_arbres_lire <- function() {
+  d <- ifn_charger(c("ARBRE", "PLACETTE"))
+  a <- as.data.frame(d$ARBRE, stringsAsFactors = FALSE)
+  p <- as.data.frame(d$PLACETTE, stringsAsFactors = FALSE)
+  p <- p[!is.na(p$SER) & p$SER != "", c("IDP", "SER"), drop = FALSE]
+  p <- p[!duplicated(p$IDP), , drop = FALSE]
+  a$SER <- p$SER[match(a$IDP, p$IDP)]
+  a
+}
+
+# Prepare les arbres injectes ou lus : numeriques, GRECO deduit de la SER si absent.
+.ifn_arbres_preparer <- function(arbres, numeriques) {
+  a <- if (is.null(arbres)) .ifn_arbres_lire() else as.data.frame(arbres, stringsAsFactors = FALSE)
+  for (j in intersect(numeriques, names(a))) a[[j]] <- suppressWarnings(as.numeric(a[[j]]))
+  if (!"CAMPAGNE" %in% names(a)) a$CAMPAGNE <- NA_character_
+  a$CAMPAGNE <- as.character(a$CAMPAGNE)
+  a$IDP <- as.character(a$IDP)
+  a$SER <- as.character(a$SER)
+  if (!"GRECO" %in% names(a)) a$GRECO <- substr(a$SER, 1L, 1L)
+  a$GRECO <- ifelse(is.na(a$GRECO) | a$GRECO == "", substr(a$SER, 1L, 1L), as.character(a$GRECO))
+  a
+}
+
+# ---------------------------------------------------------------------------
+# Accroissement sur le diametre des arbres sains (spec 076 par. 6.1)
+# ---------------------------------------------------------------------------
+
+#' IFN diameter increment by species and diameter class (healthy trees)
+#'
+#' @description
+#' Mean annual diameter increment (cm/yr) of the live trees of the IFN export,
+#' by species x diameter class (**class at the start of the interval**,
+#' lower bound) x sylvoecoregion, with a SER -> GRECO -> national cascade
+#' (spec 076, lot 3, section 6.1). The output has exactly the format of the
+#' `accroissement_diametre` argument of [production_valeur()].
+#'
+#' Per tree: `delta d = 40 * IR5` (cm/yr, `IR5` in metres); trees without
+#' `IR5` take the relative rate of their plot x species x size category, as in
+#' the production tables (`C_past = C13 * sqrt(1 - rg)`, spec 054). The class
+#' is that of `D_past = D - 200 * IR5` (cm), lower bound `5 * floor(D_past / 5)`.
+#' Means are weighted by `W`.
+#'
+#' **Healthy trees** (`sains = TRUE`): live, no accident (`ACCI = 0`), dead
+#' branches below 25 percent (`MORTB` in `branches_mortes_codes`, default `0`
+#' and `1`) and in full light (`LIB = 2`). A missing column is an error of
+#' class `nemeton_ifn_filtre_sain_indisponible`, never a silent fallback.
+#'
+#' **Known limits.** Upper bound of growth (healthy trees only), not comparable
+#' to [ifn_production_ser()] (all trees); recruitment (below 7.5 cm) is absent.
+#' `IR5` is a wood increment while `C13` is measured over bark: the past
+#' circumference is slightly over-estimated, so the increment is slightly
+#' under-estimated (known bias, not corrected; the table is still labelled
+#' `sur_ecorce`, as in the production code).
+#'
+#' @param ser,greco Optional SER / GRECO codes. With `ser = NULL`, one block of
+#'   rows per SER present.
+#' @param campagne Optional campaign year(s) of the first-visit rows.
+#' @param sains `TRUE` (default) keeps healthy trees only.
+#' @param min_plac Minimum number of plots for a level (SER, then GRECO) to be
+#'   used; the national level is always accepted. Default `30`.
+#' @param arbres Optional data.frame of the `ARBRE` table (with `SER`, and
+#'   `GRECO` / `CAMPAGNE`) to use instead of reading the IFN export (tests).
+#' @param branches_mortes_codes `MORTB` codes counted as "below 25 percent of
+#'   dead branches". Default `c("0", "1")`.
+#'
+#' @return A data.frame: `ser`, `essence` (ESPAR code), `classe_diametre_cm`,
+#'   `accroissement_cm_an`, `convention_classe` (`"borne_inf"`), `grandeur`
+#'   (`"diametre"`), `ecorce` (`"sur_ecorce"`), `source`, `n_arbres`,
+#'   `n_placettes`, `niveau` (`"ser"`, `"greco"` or `"national"`).
+#'
+#' @section Lifecycle:
+#' Experimental (spec 076, lot 3).
+#' @seealso [ifn_mortalite()], [production_valeur()].
+#' @export
+#' @examples
+#' \dontrun{
+#' ifn_accroissement_diametre(ser = "C30")
+#' }
+ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL, sains = TRUE,
+                                       min_plac = 30, arbres = NULL,
+                                       branches_mortes_codes = c("0", "1")) {
+  a <- .ifn_arbres_preparer(arbres, c("C13", "IR5", "W", "V"))
+  requis <- c("IDP", "ESPAR", "SER", "VEGET", "C13", "IR5", "W")
+  manque <- setdiff(requis, names(a))
+  if (length(manque)) {
+    cli::cli_abort(sprintf("IFN trees: missing column(s) %s.", paste(manque, collapse = ", ")))
+  }
+  if (isTRUE(sains)) {
+    filtre <- c("ACCI", "MORTB", "LIB")
+    absent <- setdiff(filtre, names(a))
+    if (length(absent)) {
+      rlang::abort(sprintf("Healthy-tree filter unavailable: missing column(s) %s.",
+                           paste(absent, collapse = ", ")),
+                   class = "nemeton_ifn_filtre_sain_indisponible", call = NULL)
+    }
+  }
+  if (!"V" %in% names(a)) a$V <- NA_real_
+  a$ESPAR <- as.character(a$ESPAR)
+  a <- a[!is.na(a$VEGET) & as.character(a$VEGET) == "0" & !is.na(a$C13) & a$C13 > 0 &
+           !is.na(a$W) & !is.na(a$SER) & a$SER != "", , drop = FALSE]
+  if (!is.null(campagne)) a <- a[a$CAMPAGNE %in% as.character(campagne), , drop = FALSE]
+  # Imputation de IR5 sur tous les vivants (cascade de la production), avant le filtre sain.
+  p <- .ifn_production_arbres(a)
+  p <- p[!p$recrute & !is.na(p$c_passe), , drop = FALSE]
+  if (isTRUE(sains)) {
+    ok <- !is.na(p$ACCI) & as.character(p$ACCI) == "0" &
+      !is.na(p$MORTB) & as.character(p$MORTB) %in% as.character(branches_mortes_codes) &
+      !is.na(p$LIB) & as.character(p$LIB) == "2"
+    p <- p[ok, , drop = FALSE]
+  }
+  vide <- data.frame(ser = character(), essence = character(), classe_diametre_cm = numeric(),
+                     accroissement_cm_an = numeric(), convention_classe = character(),
+                     grandeur = character(), ecorce = character(), source = character(),
+                     n_arbres = integer(), n_placettes = integer(), niveau = character(),
+                     stringsAsFactors = FALSE)
+  if (!is.null(greco)) p <- p[p$GRECO %in% greco, , drop = FALSE]
+  if (!is.null(ser)) p <- p[p$SER %in% ser, , drop = FALSE]
+  if (!nrow(p)) return(vide)
+  # Accroissement : 40 * IR5 equivalent = 100 * (C13 - C_passe) / (2 pi) * 2 / 5 (cm/an)
+  p$acc <- 40 * (p$C13 - p$c_passe) / (2 * pi)
+  p$d_passe <- p$c_passe / pi * 100
+  p$classe <- 5 * floor(p$d_passe / 5)
+  camp <- sort(unique(stats::na.omit(p$CAMPAGNE)))
+  src <- sprintf("IFN, campagne %s, %s, IR5 imput\u00e9",
+                 if (length(camp)) paste(camp, collapse = "-") else "inconnue",
+                 if (isTRUE(sains)) "arbres sains" else "tous arbres")
+  stat <- function(d) {
+    data.frame(accroissement_cm_an = sum(d$W * d$acc) / sum(d$W), n_arbres = nrow(d),
+               n_placettes = length(unique(d$IDP)))
+  }
+  sers <- sort(unique(p$SER))
+  cellules <- unique(p[, c("ESPAR", "classe")])
+  sortie <- list()
+  for (s in sers) {
+    gr <- p$GRECO[match(s, p$SER)]
+    for (k in seq_len(nrow(cellules))) {
+      e <- cellules$ESPAR[k]; cl <- cellules$classe[k]
+      cel <- p$ESPAR == e & p$classe == cl
+      niveaux <- list(ser = cel & p$SER == s, greco = cel & p$GRECO == gr, national = cel)
+      if (!any(niveaux$ser)) next    # la SER n'a aucun arbre de cette cellule : pas de ligne
+      for (niv in names(niveaux)) {
+        d <- p[niveaux[[niv]], , drop = FALSE]
+        if (!nrow(d)) next
+        st <- stat(d)
+        if (niv == "national" || st$n_placettes >= min_plac) {
+          sortie[[length(sortie) + 1L]] <- cbind(
+            data.frame(ser = s, essence = e, classe_diametre_cm = cl, stringsAsFactors = FALSE),
+            st[, "accroissement_cm_an", drop = FALSE],
+            data.frame(convention_classe = "borne_inf", grandeur = "diametre", ecorce = "sur_ecorce",
+                       source = src, stringsAsFactors = FALSE),
+            st[, c("n_arbres", "n_placettes")], data.frame(niveau = niv, stringsAsFactors = FALSE))
+          break
+        }
+      }
+    }
+  }
+  out <- do.call(rbind, sortie)
+  out <- out[order(out$ser, out$essence, out$classe_diametre_cm), , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
+# ---------------------------------------------------------------------------
+# Mortalite par revisite (spec 076 par. 4.3 et 6.2)
+# ---------------------------------------------------------------------------
+
+# Codes VEGET5 (campagnes 2019 et suivantes ; "A" = chablis avant 2019).
+.IFN_VEGET5_PIED <- "M"
+.IFN_VEGET5_CHABLIS <- c("1", "2", "A")
+.IFN_VEGET5_VIVANT <- "0"
+.IFN_VEGET5_NON_RETROUVE <- c("N", "T")
+
+# Arbres de premiere visite avec l'etat de revisite (cle (IDP, A)), classes :
+# vivant / pied / chablis / non_retrouve ; les coupes (6, 7) et les codes inconnus sortent.
+.ifn_mortalite_arbres <- function(arbres, campagne) {
+  a <- .ifn_arbres_preparer(arbres, c("V", "W"))
+  requis <- c("IDP", "A", "ESPAR", "SER", "VEGET", "VEGET5", "V", "W")
+  manque <- setdiff(requis, names(a))
+  if (length(manque)) {
+    rlang::abort(sprintf("IFN mortality: missing column(s) %s.", paste(manque, collapse = ", ")),
+                 class = "nemeton_ifn_mortalite_colonne", call = NULL)
+  }
+  a$ESPAR <- as.character(a$ESPAR)
+  a$VEGET5 <- trimws(as.character(a$VEGET5))
+  a$VEGET5[a$VEGET5 == ""] <- NA_character_
+  cle <- paste(a$IDP, a$A)
+  rev <- a[!is.na(a$VEGET5), , drop = FALSE]
+  rev <- rev[!duplicated(paste(rev$IDP, rev$A)), , drop = FALSE]
+  base <- a[!is.na(a$VEGET) & as.character(a$VEGET) == "0" & !is.na(a$V) & !is.na(a$W) &
+              !is.na(a$SER) & a$SER != "", , drop = FALSE]
+  base <- base[!duplicated(paste(base$IDP, base$A)), , drop = FALSE]
+  i <- match(paste(base$IDP, base$A), paste(rev$IDP, rev$A))
+  base$etat <- rev$VEGET5[i]
+  base$camp_rev <- rev$CAMPAGNE[i]
+  base <- base[!is.na(base$etat), , drop = FALSE]
+  # Revisites 2015 et suivantes seulement (avant, la 2e visite n'est pas exhaustive).
+  cr <- suppressWarnings(as.integer(base$camp_rev))
+  base <- base[is.na(cr) | cr >= 2015L, , drop = FALSE]
+  if (!is.null(campagne)) base <- base[base$camp_rev %in% as.character(campagne), , drop = FALSE]
+  base$classe <- ifelse(base$etat %in% .IFN_VEGET5_VIVANT, "vivant",
+                 ifelse(base$etat %in% .IFN_VEGET5_PIED, "pied",
+                 ifelse(base$etat %in% .IFN_VEGET5_CHABLIS, "chablis",
+                 ifelse(base$etat %in% .IFN_VEGET5_NON_RETROUVE, "non_retrouve", NA_character_))))
+  base[!is.na(base$classe), , drop = FALSE]
+}
+
+# Estimateur de rapport sur les placettes d'un ensemble d'arbres (par. 6.2). NULL sans placette.
+.ifn_mortalite_estimer <- function(d, fenetre_ans) {
+  d$wv <- d$W * d$V
+  v <- d[d$classe != "non_retrouve", , drop = FALSE]   # N, T hors du denominateur comme du numerateur
+  if (!nrow(v)) return(NULL)
+  v$idp <- paste(v$CAMPAGNE, v$IDP)
+  x <- tapply(v$wv, v$idp, sum)
+  yp <- tapply(ifelse(v$classe == "pied", v$wv, 0), v$idp, sum)
+  yc <- tapply(ifelse(v$classe == "chablis", v$wv, 0), v$idp, sum)
+  garde <- !is.na(x) & x > 0
+  x <- as.numeric(x[garde]); yp <- as.numeric(yp[garde]); yc <- as.numeric(yc[garde])
+  n <- length(x)
+  if (!n) return(NULL)
+  y <- (yp + yc) / fenetre_ans
+  r <- sum(y) / sum(x)
+  se <- if (n >= 2L) sqrt(sum((y - r * x)^2) / (n * (n - 1) * mean(x)^2)) else NA_real_
+  tq <- if (n >= 2L) stats::qt(0.975, n - 1L) else NA_real_
+  list(m_pied = sum(yp) / fenetre_ans / sum(x), m_chablis = sum(yc) / fenetre_ans / sum(x),
+       m_total = r, se = se,
+       ic_bas = if (is.na(se)) NA_real_ else max(0, r - tq * se),
+       ic_haut = if (is.na(se)) NA_real_ else r + tq * se,
+       n_placettes = n)
+}
+
+#' IFN mortality by species, from the revisit state of the trees
+#'
+#' @description
+#' Annual mortality (share of the live volume per year) from the IFN `ARBRE`
+#' table, **per revisit**: trees alive at the first visit (`VEGET = 0`) and
+#' their state five years later (`VEGET5`), with the volume `V` and weight `W`
+#' of the **first-visit row**, key `(IDP, A)` (spec 076, lot 3, sections 4.3 and
+#' 6.2). Revisits from 2015 only.
+#'
+#' * `m_pied`: dead standing (`M`); `m_chablis`: windthrow (`1`, `2`, and `A`
+#'   before 2019), **kept apart** (the IGN excludes it from the mortality flux
+#'   since the 2020 results); `m_total` is their sum.
+#' * Felled trees (`6`, `7`) are never mortality. `N` and `T` (not found, broken
+#'   or lost) are neither dead nor alive: they are left out of numerator and
+#'   denominator and counted in `n_non_retrouves`.
+#' * Volume is **not** updated for growth; the mean is smoothed over
+#'   `fenetre_ans` (the date of death inside the interval is unknown). `BOIS_MORT`
+#'   is not mortality. There is no cause of death in the export.
+#' * Ratio estimator over plots, `Var(R) = sum (y - R x)^2 / (n (n - 1) mean(x)^2)`,
+#'   `R +/- t(n - 1) SE` floored at 0; it assumes simple random sampling.
+#'
+#' Cascade per SER: SER, then GRECO, then national, according to `min_plac`
+#' (national is always accepted). A species absent everywhere falls back to its
+#' group (`niveau = "groupe"`), then to `NA`, never to zero.
+#'
+#' @param ser,greco Optional SER / GRECO codes. With `ser = NULL`, one row per
+#'   SER present.
+#' @param campagne Optional revisit campaign year(s).
+#' @param min_plac Minimum number of plots for a level to be used. Default `30`.
+#' @param fenetre_ans Length of the revisit interval, years. Default `5`.
+#' @param arbres Optional data.frame of the `ARBRE` table (with `SER`, `GRECO`,
+#'   `CAMPAGNE`, `A`) to use instead of reading the IFN export (tests).
+#' @param essence Optional ESPAR code to restrict to.
+#'
+#' @return A data.frame: `essence`, `ser`, `m_pied`, `m_chablis`, `m_total`
+#'   (per year, volume), `se`, `ic_bas`, `ic_haut`, `n_placettes`, `niveau`
+#'   (`"ser"`, `"greco"`, `"national"`, `"groupe"`, or `NA`), `n_non_retrouves`,
+#'   `campagne`, `fenetre_ans`, `source`. A missing column of `ARBRE` is an
+#'   error of class `nemeton_ifn_mortalite_colonne`.
+#'
+#' @section Lifecycle:
+#' Experimental (spec 076, lot 3).
+#' @seealso [ifn_accroissement_diametre()].
+#' @export
+#' @examples
+#' \dontrun{
+#' ifn_mortalite(ser = "C30")
+#' }
+ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
+                          fenetre_ans = 5, arbres = NULL, essence = NULL) {
+  b <- .ifn_mortalite_arbres(arbres, campagne)
+  if (!is.null(greco)) b <- b[b$GRECO %in% greco, , drop = FALSE]
+  sers <- if (is.null(ser)) sort(unique(b$SER)) else as.character(ser)
+  ess <- if (is.null(essence)) "tous" else as.character(essence)
+  src <- paste0("IFN, ARBRE, revisites par VEGET / VEGET5, volume de 1re visite non actualise, ",
+                "poids W de l'export, tirage aleatoire simple, N et T a part")
+  ligne <- function(s, r, niv, d) {
+    data.frame(essence = ess, ser = s, m_pied = r$m_pied, m_chablis = r$m_chablis,
+               m_total = r$m_total, se = r$se, ic_bas = r$ic_bas, ic_haut = r$ic_haut,
+               n_placettes = r$n_placettes, niveau = niv,
+               n_non_retrouves = sum(d$classe == "non_retrouve"),
+               campagne = paste(sort(unique(stats::na.omit(d$camp_rev))), collapse = ","),
+               fenetre_ans = fenetre_ans, source = src, stringsAsFactors = FALSE)
+  }
+  # cascade ser -> greco -> national sur un sous-ensemble d'arbres ; NULL si aucun
+  cascade <- function(sub, s) {
+    gr <- b$GRECO[match(s, b$SER)]
+    niv <- list(ser = sub[sub$SER == s, , drop = FALSE],
+                greco = sub[!is.na(sub$GRECO) & sub$GRECO %in% gr, , drop = FALSE],
+                national = sub)
+    for (nm in names(niv)) {
+      d <- niv[[nm]]
+      r <- .ifn_mortalite_estimer(d, fenetre_ans)
+      if (is.null(r)) next
+      if (nm == "national" || r$n_placettes >= min_plac) return(list(r = r, niveau = nm, d = d))
+    }
+    NULL
+  }
+  sortie <- lapply(sers, function(s) {
+    sub <- if (is.null(essence)) b else b[b$ESPAR == ess, , drop = FALSE]
+    res <- cascade(sub, s)
+    if (is.null(res) && !is.null(essence)) {
+      grp <- .ifn_groupe_espar(ess)
+      res <- cascade(b[.ifn_groupe_espar(b$ESPAR) == grp, , drop = FALSE], s)
+      if (!is.null(res)) res$niveau <- "groupe"
+    }
+    if (is.null(res)) {
+      vide <- list(m_pied = NA_real_, m_chablis = NA_real_, m_total = NA_real_, se = NA_real_,
+                   ic_bas = NA_real_, ic_haut = NA_real_, n_placettes = 0L)
+      l <- ligne(s, vide, NA_character_, b[0, , drop = FALSE])
+      return(l)
+    }
+    ligne(s, res$r, res$niveau, res$d)
+  })
+  if (!length(sortie)) {
+    vide <- list(m_pied = NA_real_, m_chablis = NA_real_, m_total = NA_real_, se = NA_real_,
+                 ic_bas = NA_real_, ic_haut = NA_real_, n_placettes = 0L)
+    return(ligne(NA_character_, vide, NA_character_, b))
+  }
+  out <- do.call(rbind, sortie)
+  rownames(out) <- NULL
+  out
+}
