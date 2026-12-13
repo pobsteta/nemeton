@@ -35,7 +35,8 @@ temps_rotation_capital(
 \item{parametres}{As in \code{\link[=risque_valeur]{risque_valeur()}}.}
 }
 \value{
-A list: \code{vol} (\code{brut}, \code{net_fond}, \code{net_risque}), \code{val} (\code{reference},
+A list: \code{prix_classe} (class prices averaged by quality weighted by volume, D43; \code{NULL} when no
+usable price list), \code{vol} (\code{brut}, \code{net_fond}, \code{net_risque}), \code{val} (\code{reference},
 \code{mesure}, \code{net}), \code{m_fond}, \code{aleas_rotation}, \code{niveau}, \code{niveau_fond},
 \code{statut}, \code{indicatif_raisons}.
 }

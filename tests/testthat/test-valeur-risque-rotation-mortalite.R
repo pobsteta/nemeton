@@ -42,3 +42,12 @@ test_that("rotation : plusieurs UGF refusees, sans production -> NA nomme, jamai
   expect_identical(r$vol$brut$raison, "production_absente")
   expect_identical(r$statut, "indicatif")
 })
+
+test_that("rotation D43 : prix de classe = moyenne par qualite ponderee par les volumes", {
+  g <- vr_g(c(`40` = 0.4, `45` = 0.3))
+  p <- vr_prix_l2a()
+  a <- transform(p, qualite = "A", prix_eur_m3 = prix_eur_m3 + 10, volume_m3 = 30)
+  b <- transform(p, qualite = "B", prix_eur_m3 = prix_eur_m3 - 10, volume_m3 = 10)
+  r <- suppressWarnings(temps_rotation_capital(vr_prod(g = g), accroissement_diametre = g, mercuriale = rbind(a, b)))
+  expect_equal(r$prix_classe$prix_eur_m3[r$prix_classe$classe_diametre_cm == 40], 70 + 10 * 0.75 - 10 * 0.25)
+})

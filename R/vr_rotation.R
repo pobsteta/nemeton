@@ -51,6 +51,23 @@
   NULL
 }
 
+# D43 : prix de classe = moyenne des prix par qualite ponderee par les volumes par qualite (une seule
+# qualite : son prix). NULL si la mercuriale n'est pas exploitable (voir .vr_rot_raison_mercuriale()).
+.vr_prix_classe_qualite <- function(mercuriale) {
+  if (is.null(mercuriale) || !all(c("essence", "classe_diametre_cm", "prix_eur_m3", "qualite") %in% names(mercuriale))) return(NULL)
+  vol <- if ("volume_m3" %in% names(mercuriale)) mercuriale$volume_m3 else rep(NA_real_, nrow(mercuriale))
+  cle <- paste(mercuriale$essence, mercuriale$classe_diametre_cm, sep = "|")
+  out <- do.call(rbind, lapply(split(seq_len(nrow(mercuriale)), cle), function(i) {
+    q <- unique(mercuriale$qualite[i])
+    px <- if (length(q) == 1L) mean(mercuriale$prix_eur_m3[i]) else if (anyNA(vol[i]) || sum(vol[i]) <= 0) NA_real_ else
+      stats::weighted.mean(mercuriale$prix_eur_m3[i], vol[i])
+    data.frame(essence = mercuriale$essence[i[1L]], classe_diametre_cm = mercuriale$classe_diametre_cm[i[1L]],
+               prix_eur_m3 = px, stringsAsFactors = FALSE)
+  }))
+  rownames(out) <- NULL
+  out
+}
+
 #' Capital rotation time, in volume and in value, gross and net of risk (spec 076, lot 3)
 #'
 #' Years needed for the production to renew the capital: `T = stock / flow`,
@@ -98,7 +115,8 @@
 #' @param mercuriale Prices by class and quality (`qualite`, optional `volume_m3`).
 #' @param aleas_rotation Hazards withdrawn; `NULL` = the parameter file.
 #' @param parametres As in [risque_valeur()].
-#' @return A list: `vol` (`brut`, `net_fond`, `net_risque`), `val` (`reference`,
+#' @return A list: `prix_classe` (class prices averaged by quality weighted by volume, D43; `NULL` when no
+#'   usable price list), `vol` (`brut`, `net_fond`, `net_risque`), `val` (`reference`,
 #'   `mesure`, `net`), `m_fond`, `aleas_rotation`, `niveau`, `niveau_fond`,
 #'   `statut`, `indicatif_raisons`.
 #' @export
@@ -129,7 +147,8 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
       t <- .vr_rot_div(1, ugf$taux_fonctionnement$valeur); .vr_rot_borne(t, t, t)
     }
     if (!is.null(ugf$indicatif_raisons)) raisons <- c(raisons, ugf$indicatif_raisons)
-    return(list(vol = na_vol("ugf_sans_volume"), val = list(reference = ref, mesure = mes, net = .vr_rot_na("ugf_sans_risque")),
+    return(list(prix_classe = if (is.null(r_ref)) .vr_prix_classe_qualite(mercuriale) else NULL,
+                vol = na_vol("ugf_sans_volume"), val = list(reference = ref, mesure = mes, net = .vr_rot_na("ugf_sans_risque")),
                 m_fond = NA_real_, aleas_rotation = aleas_rotation, niveau = NA_character_, niveau_fond = NA_character_,
                 statut = "indicatif", indicatif_raisons = unique(c(raisons, "ugf_sans_risque"))))
   }
@@ -192,7 +211,8 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
       .vr_rot_trois(base_vc, delta - pertes(s_bas, TRUE) * base_vc, delta - pertes(s_cen) * base_vc,
                     delta - pertes(s_hau) * base_vc)
   }
-  list(vol = vol, val = list(reference = ref, mesure = mes, net = net), m_fond = mf,
+  list(prix_classe = if (is.null(r_ref)) .vr_prix_classe_qualite(mercuriale) else NULL,
+       vol = vol, val = list(reference = ref, mesure = mes, net = net), m_fond = mf,
        aleas_rotation = aleas_rotation, niveau = rv$calage$niveau, niveau_fond = rv$calage$niveau_fond,
        statut = "indicatif", indicatif_raisons = unique(raisons))
 }
