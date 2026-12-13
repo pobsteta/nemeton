@@ -322,6 +322,8 @@ reference:
     - ifn_production_domaines
     - ifn_covariables_domaines
     - ifn_taux_prelevement_production
+    - ifn_accroissement_diametre
+    - ifn_mortalite
     - localiser_ser
 
   - subtitle: "Acces aux donnees brutes IFN"
