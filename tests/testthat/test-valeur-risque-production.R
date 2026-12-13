@@ -222,3 +222,23 @@ test_that("fourchette : decalee des prelevements (echantillonnage, lot exploite 
   expect_equal(mean(r$fourchette$delta_eur_ha_an), r$production$delta_eur_ha_an, tolerance = 1e-9)
   expect_equal(r$fourchette$delta_eur_ha_an, c(-97.3232, 1216.8635) + 800 / 20 / VR_DUREE, tolerance = 1e-6)
 })
+
+test_that("mission 246 : par_ugf en mode mesure avec un lot vendu non exploite, net du retrait, sans nom de ligne parasite", {
+  # 20 m3 vendus en 2022 (1 400 EUR) et non exploites a t1 : retires du capital de cloture par UGF
+  # Vc_t1 brut 35 400 -> net 34 000 ; Vc_t0 = 26 800 ; capital moyen = (26 800 + 34 000) / 2 / 10 ha = 3 040
+  fl <- list(vr_recette("bois_sur_pied", "2022-06-01", 1400, quantite = 20, unite = "m3", essence = "CHSE",
+                        ug = "U1", id = vr_id(1)))
+  paquet <- vr_paquet(fl, prelevements = vr_lot("L1", volume = 20, id_flux = vr_id(1), classe = 40, ug = "U1",
+                                                exploite = FALSE))
+  r <- vr_prod(t1 = vr_t1_l2a(), t0 = vr_t0_l2a(), flux = paquet)
+  u <- r$par_ugf
+  expect_identical(rownames(u), "1")
+  # variation du capital par UGF NETTE du retrait ((35 400 - 1 400) - 26 800), celle du lot 1 est brute (8 600)
+  expect_equal(u$variation_capital_eur_ha_an, 7200 / 10 / VR_DUREE, tolerance = 1e-9)
+  expect_equal(u$croissance_valeur_eur, 8600, tolerance = 1e-9)
+  expect_equal(u$prelevement_volume_m3, 20, tolerance = 1e-9)
+  # capital moyen par UGF net du retrait : s'il l'etait oublie (3 110), le taux changerait
+  expect_equal(u$taux_fonctionnement, u$delta_eur_ha_an / 3040, tolerance = 1e-9)
+  expect_equal(r$taux_fonctionnement$vc_eur_ha, 3040, tolerance = 1e-9)
+  expect_equal(u$taux_fonctionnement, r$taux_fonctionnement$valeur, tolerance = 1e-9)
+})

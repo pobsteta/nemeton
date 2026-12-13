@@ -57,7 +57,9 @@
 #'   `methode`; `NULL` when not computable), `par_ugf` and `par_classe` (measured
 #'   mode: increment in euros and cubic metres per hectare and year, rates per UGF,
 #'   stock variation per class; `NA`, never zero, when a withdrawal has no UGF or
-#'   class; no split of the volume and composition shares), `reference`
+#'   class; no split of the volume and composition shares; `par_ugf$variation_capital_eur_ha_an`
+#'   is NET of the withdrawal of unharvested stand sales, unlike `variation_capital_eur` of
+#'   `bilan_valeur_risque()` which is gross), `reference`
 #'   and `ecart_reference_mesure_eur_ha_an` (both modes), `ecart_reference_mesure_causes`,
 #'   `notes`, and `capital`, `taux`, `prix`, `deflateur`, `ugf_exclues` taken from
 #'   the lot 1.
@@ -410,6 +412,7 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
                         taux_prelevement_valeur = taux(cc[, "prelevement"], cc[, "croissance"]),
                         variation_capital_eur_ha_an = (pu1$vc_eur - cc[, "retrait"] - c0) / surf_u / duree,
                         stringsAsFactors = FALSE)
+  rownames(par_ugf) <- NULL   # les vecteurs nommes de cc donnaient a la ligne un nom parasite
   if (nonrat) {
     notes <- c(notes, "des pr\u00e9l\u00e8vements ne portent sur aucune UGF : le delta par UGF n'est pas calcul\u00e9 (NA)")
   }

@@ -54,7 +54,9 @@ an \code{indicatif} status: \code{id_placette_absent}, \code{surface_placette_ab
 \code{poids_absent}, \code{moins_de_deux_placettes}, \code{fourchette_non_calculable}, \code{ventes_sans_lot_recentes},
 \code{deflateur_annee_non_publiee},
 \code{bilan_non_calculable}; a \code{NA} balance is never \code{complet}) and
-\code{lots_non_exploites}. Contents:
+\code{lots_non_exploites} (one row per lot sold and not harvested at \code{t1}: \code{id_prelevement},
+\code{id_flux}, \code{code}, \code{volume_m3}, \code{ug_uuid}, \code{retrait_eur} and \code{retrait_m3}, the value and the volume
+withdrawn from the closing stock). Contents:
 \itemize{
 \item \code{bilan}: \code{recettes_gestion_eur}, \code{depenses_gestion_eur},
 \code{subventions_eur}, \code{solde_gestion_sans_aide_eur},
