@@ -2,6 +2,41 @@
 
 ## nemeton 2026.12.10.9000 (development)
 
+- **feat:
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md),
+  production de valeur du lot 2 de « Valeur & risque »** (mission 245,
+  spec 076 lot 2, annexe A mission 5). Fonction exportée : taux de
+  fonctionnement (capital moyen en mesuré, `Vc_t1` en référence), taux
+  de prélèvement (mesuré, ou de référence « brut, arbres sains » sur
+  `]date_inventaire, date_calcul]`), statuts et raisons, fourchette de δ
+  (celle de `variation_capital` du lot 1 décalée des prélèvements,
+  appariée ou indépendante), effet des cours pour mémoire, mode double
+  (mesuré + référence, écart et trois causes). Elle assemble
+  `R/vr_production.R` et `R/vr_accroissement_net.R` sans les dupliquer ;
+  `.vr_bilan()` rend son état interne (`etat$interne`), l’avertissement
+  de plan incomplet est factorisé avec
+  [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md).
+  Les 33 tests d’acceptation L2-T1 à L2-T33 passent (L2-T23 corrigé par
+  le `testeur`). Reports de relecture : `.vr_accroissement_lire()`
+  vérifie les valeurs de D9 (convention, grandeur, écorce ;
+  `sous_ecorce` = indicatif `ecorce_sous_ecorce`) ; spec § 5.2 amendée
+  (`essence_nouvelle`, `essence_disparue`, D78) ; avertissement
+  `nemeton_vr_prod_essence_hors_inventaire`. **Reprise 1 (relecture)** :
+  en mesuré, `recrutement_non_separe` reste dans les raisons mais ne
+  compte plus dans le statut (un accroissement net sans autre réserve
+  est `complet`, D80) ; `par_ugf` et `par_classe` rendent δ, δ en volume
+  et les taux (par UGF : fonctionnement, prélèvement), `NA` jamais zéro
+  quand un prélèvement n’a ni UGF ni classe (D81 ; les parts de volume
+  et de composition ne sont pas découpées, la LMDI étant définie par
+  essence) ; en référence, les prélèvements comptent aussi les ventes
+  sans lot et les lots vendus non exploités (D82) ;
+  `croissance_nulle_ou_negative` porte sur la croissance en volume, avec
+  un paquet de flux (D83) ; décalage de la fourchette testé. Choix
+  (réversibles) : référence sans réserve = `sans_second_inventaire` ; un
+  prix daté après `t1` est ramené à `t1` sans déflation (L2-T19) ;
+  grille sans classe en mesuré : composition `NA`, raison
+  `part_composition_non_mesurable`.
+
 - **test: lot 2, avertissements visibles aux tests d’acceptation**
   (mission 244, spec 076). `vr_prod()` ne les etouffe plus par
   [`suppressWarnings()`](https://rdrr.io/r/base/warning.html) : il les
@@ -11,6 +46,7 @@
   `vr_t1_echantillon_l2a()` retiree de
   `test-valeur-risque-delta-reference.R` (jeu deplace dans
   `outils-lot2.R`). Aucun attendu chiffre change.
+
 - **test: tests d’acceptation L4-T1 a L4-T23 du lot 4 « Scenarios »**
   (mission 243, spec 076, role testeur). Ecrits a partir de la spec
   seule, sans lire d’implementation :
@@ -33,6 +69,7 @@
   en `test-valeur-risque-lot4-parametres.R` (une surcharge par parametre
   lu du yml, C1 fige) ; schema du yml aligne sur le § 9 de la spec (D79,
   annexe C de `spec-lot4.md`).
+
 - **docs: spec 076 lot 4 « Scénarios », révision 4, sources de
   l’acquéreur versées (D75 à D77)** (mission 242, sans code). Valeur de
   l’action pour le climat : défaut = édition de mars 2025 (256 €₂₀₂₃ en
@@ -45,6 +82,7 @@
   35 €/tCO₂, EUA daté ; annexes B et C. L4-T21 recalculé par script
   (2030 : 299,6667 ; tolérance sur les points publiés 0,15 %, car 0,111
   % à 2030).
+
 - **test: tests d’acceptation L3-T1 a L3-T29 du lot 3 « Risque »**
   (mission 239, spec 076, role testeur). Ecrits a partir de la spec
   seule, sans lire d’implementation :
@@ -63,6 +101,7 @@
   valeurs figees du lot 1, T7 et T17 (FFB seule) completes ; spec du lot
   3 amendee (D73 : argument `mortalite` de `temps_rotation_capital()` ;
   D74 : `corrige_id` de `sinistres.csv` en texte).
+
 - **feat: accroissement net du lot 2 « Production de valeur » et sa
   décomposition LMDI par essence** (mission 241, spec 076 lot 2, annexe
   A mission 4). `R/vr_accroissement_net.R` (interne) :
@@ -76,14 +115,16 @@
   `nemeton_vr_prod_essence_nouvelle`) et rend un accroissement négatif
   tel quel (« décroissance nette », L2-T31). `.vr_variation_capital()`
   gagne `exploites_par_essence` (ajout, comptes du lot 1 inchangés).
-  `production_valeur()` n’existe pas encore (mission 5) : les tests
-  `lot2-*` restent sautés ; mêmes chiffres vérifiés sur l’interne dans
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  n’existe pas encore (mission 5) : les tests `lot2-*` restent sautés ;
+  mêmes chiffres vérifiés sur l’interne dans
   `test-valeur-risque-accroissement-net.R`, mutation (Vc\* sans les
   prélèvements) détectée. Choix (réversibles) : affouage, sans essence,
   réparti au prorata du volume de `t1` ; une essence disparue (stock
   nul) est classée en effet de volume avec la raison `essence_disparue`
   ; une vente sans lot sans essence ou sans prix rend le prélèvement
   `NA` (jamais zéro).
+
 - **feat: delta de reference du lot 2 « Production de valeur », a
   l’arbre (logarithmes) et a la classe (passage)** (mission 240, spec
   076 lot 2, annexe A mission 3). `R/vr_production.R` (interne) :
@@ -99,16 +140,20 @@
   `.vr_accroissement_classe()` lit `borne_inf` ou `centree` (D18).
   `.vr_grille_prix(etendre = TRUE)` gagne la colonne `prix_par_classe`
   (un prix sans classe ne mesure pas la composition : part `NA`,
-  L2-T10). `production_valeur()` n’existe pas encore (mission 5) : les
-  tests `lot2-*` restent sautes ; les memes chiffres (L2-T1, T3, T10,
-  T15, T17, T18, T28, T29, T30) sont verifies sur la fonction interne
-  dans `test-valeur-risque-delta-reference.R`. Verifie en outre en
-  posant temporairement un adaptateur `production_valeur()` (non livre)
-  : L2-T1, T3, T10, T11, T28, T29, T30 passent ; mutation du facteur
-  `g/5` detectee par T1, T3, T10 et T30. Choix (reversibles) : classe de
-  prix (arrondie) utilisee aussi pour lire `g` a l’arbre ; ligne dont le
-  prix, le tarif ou `g` manque = `NA` (jamais zero), `delta` `NA` des
-  qu’une ligne l’est ; `par_classe` en euros par hectare de l’UGF.
+  L2-T10).
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  n’existe pas encore (mission 5) : les tests `lot2-*` restent sautes ;
+  les memes chiffres (L2-T1, T3, T10, T15, T17, T18, T28, T29, T30) sont
+  verifies sur la fonction interne dans
+  `test-valeur-risque-delta-reference.R`. Verifie en outre en posant
+  temporairement un adaptateur
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  (non livre) : L2-T1, T3, T10, T11, T28, T29, T30 passent ; mutation du
+  facteur `g/5` detectee par T1, T3, T10 et T30. Choix (reversibles) :
+  classe de prix (arrondie) utilisee aussi pour lire `g` a l’arbre ;
+  ligne dont le prix, le tarif ou `g` manque = `NA` (jamais zero),
+  `delta` `NA` des qu’une ligne l’est ; `par_classe` en euros par
+  hectare de l’UGF.
 
 ## nemeton 2026.12.10 (2026-12-12)
 
@@ -119,7 +164,8 @@ reel ; volumes `prelevements_m3` et `croissance_m3` ajoutes. Le depot
 contient aussi les specs des lots 2 a 4, les tests d acceptation du lot
 2 et la grille de prix aux classes `c + 5` avec le tarif par essence
 (interne, preparation du lot 2) : rien de visible tant que
-`production_valeur()` n existe pas.
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+n existe pas.
 
 - **docs: spec 076 lot 4 « Scénarios », révision 3 (D59 à D72)**
   (mission 237, sans code). `specs/076-valeur-et-risque/spec-lot4.md` :
@@ -160,13 +206,14 @@ contient aussi les specs des lots 2 a 4, les tests d acceptation du lot
   corrige en 22 (19 du registre 7 + 3 dedies) et detection des postes
   par l’enum ; `@return` de
   [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
-  documente `postes_declares`. `production_valeur()` n’existe pas encore
-  : les tests `lot2-*` restent sautes (rouge attendu, aucun saut
-  ajoute). Choix (reversibles) : fonctions internes plutot qu’exportees
-  (pas de NAMESPACE) ; extension de la grille derriere un argument pour
-  ne rien changer au lot 1 ; une classe `c + 5` sans prix n’ajoute pas
-  l’essence aux `essences_sans_prix` (c’est
-  `prix_classe_suivante_absent`, au calcul de delta). Tests :
+  documente `postes_declares`.
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  n’existe pas encore : les tests `lot2-*` restent sautes (rouge
+  attendu, aucun saut ajoute). Choix (reversibles) : fonctions internes
+  plutot qu’exportees (pas de NAMESPACE) ; extension de la grille
+  derriere un argument pour ne rien changer au lot 1 ; une classe
+  `c + 5` sans prix n’ajoute pas l’essence aux `essences_sans_prix`
+  (c’est `prix_classe_suivante_absent`, au calcul de delta). Tests :
   `test-valeur-risque-tarif.R` ; mutation du rapport (inversion `v0/v1`,
   oubli du `+ 5`) detectee.
 
@@ -178,8 +225,9 @@ contient aussi les specs des lots 2 a 4, les tests d acceptation du lot
   d’interface `INTERFACE-lot2.md`. Tous les chiffres de la spec ont ete
   recalcules par script (L2-T10, T13, T27 compris) : aucun n’est faux,
   arrondis pres (T1 : volume 700,4415 contre 700,4416). Rouge attendu :
-  les tests sont sautes tant que `production_valeur()` n’existe pas.
-  Aucun fichier de `R/`.
+  les tests sont sautes tant que
+  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+  n’existe pas. Aucun fichier de `R/`.
 
 - **fix: la reevaluation sort de l identite du compte d actifs**
   (mission 232, spec 076 par. 4.3, 4.4). Ouverture et cloture etant

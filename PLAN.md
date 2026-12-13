@@ -519,8 +519,9 @@ annexe C.4 D51/D52) et reliquats de la mission 230 (contrat des flux :
 **Décisions (délégation de Pascal du 2026-11-18)** : fonctions internes
 ; extension de la grille derrière un argument ; classe `c + 5` sans prix
 ≠ essence sans prix. **Prochaine étape** : mission 3 (δ de référence,
-`production_valeur()`), qui lèvera les sauts des tests `lot2-*`. Version
-`.9000` inchangée, pas de CHANGELOG (pas de release).
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)),
+qui lèvera les sauts des tests `lot2-*`. Version `.9000` inchangée, pas
+de CHANGELOG (pas de release).
 
 ### 2026-12-07 — Mission 199 : FORDEAD et RECONFORT lisent le run le plus recent, toutes sources confondues
 
@@ -18076,11 +18077,12 @@ Choix prudents et réversibles : part prix = gradient du prix avec le
 diamètre à grille constante (les cours restent dans `reevaluation`) ; δ
 de référence en logarithmes, différence arrière pour la dernière classe
 ; δ mesuré tiré des comptes d’actifs, décomposé par prix moyen
-d’ouverture ; fonction séparée `production_valeur()` ; `qualite` non
-utilisée (aucune grille par qualité sourcée) ; contrat des flux
-inchangé. Douze questions ouvertes (§ 11) avec recommandation, à
-trancher par l’orchestrateur. Pour défaire : supprimer `spec-lot2.md` et
-l’annexe C.3.
+d’ouverture ; fonction séparée
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+; `qualite` non utilisée (aucune grille par qualité sourcée) ; contrat
+des flux inchangé. Douze questions ouvertes (§ 11) avec recommandation,
+à trancher par l’orchestrateur. Pour défaire : supprimer `spec-lot2.md`
+et l’annexe C.3.
 
 **Journal** — *2026-12-12* (mission 229, reprise 1, ajout seul) : spec
 076 lot 2 révision 2 après critique du contradicteur ; décisions D1 à
@@ -18109,9 +18111,10 @@ jeux d’essai `fixtures/valeur_risque/outils-lot2.R`, propositions
 d’interface `INTERFACE-lot2.md` (colonne `precomptage_cm`,
 `tarif_volume$inventaire`, `reference$delta_eur_ha_an`,
 `ecart_reference_mesure_causes`). Chiffres recalculés par script, aucun
-faux. Sautés tant que `production_valeur()` n’existe pas (« rouge
-attendu » de la mission 166). Aucun fichier de `R/`. Pour défaire :
-supprimer ces fichiers.
+faux. Sautés tant que
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+n’existe pas (« rouge attendu » de la mission 166). Aucun fichier de
+`R/`. Pour défaire : supprimer ces fichiers.
 
 **Journal** — *2026-12-12* (mission 235, branche `mission/235`) : spec
 076 lot 3 « Risque », sans code
@@ -18251,11 +18254,13 @@ T17 FFB seule → NA. T22 : pas d’exemple chiffré d’arbre dans la spec 054
 échantillon terrain pour T25 sur une SER réelle.
 
 **Journal** — *2026-12-12* (mission 236, reprise 1, ajout seul) : note
-pour la mission 3 (`production_valeur()`). Si la table de tarifs
-distingue `t0` et `t1` et que `inventaire = NULL`, `.vr_tarif_rapport()`
-prend la première ligne de l’essence : `production_valeur()` devra donc
-toujours passer `inventaire`. Postes du contrat des flux : les 22 postes
-sont déjà dans `SOMMIER_POSTES_COMPTABLES` de `sommieR`
+pour la mission 3
+([`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)).
+Si la table de tarifs distingue `t0` et `t1` et que `inventaire = NULL`,
+`.vr_tarif_rapport()` prend la première ligne de l’essence :
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+devra donc toujours passer `inventaire`. Postes du contrat des flux :
+les 22 postes sont déjà dans `SOMMIER_POSTES_COMPTABLES` de `sommieR`
 (`registre7.R:42-79`) ; « 19 postes » corrigé dans `spec.md`,
 `contrat-flux.md` et `R/vr_contrat.R`.
 
@@ -18270,18 +18275,21 @@ seul) : δ de référence du lot 2 (annexe A, mission 3) :
 `.vr_accroissement_lire()`, `.vr_accroissement_classe()`), à l’arbre
 (logarithmes) et à la classe (passage + LMDI du saut). **Tension de la
 fiche signalée** : L2-T1, T3, T10 et T30 appellent
-`production_valeur()`, dont l’assemblage est réservé à la mission 5 ; la
-poser aurait fait courir (et échouer) ~25 tests `lot2-*` de la mission
-4/5. Choix prudent : pas de `production_valeur()`, tests `lot2-*`
-toujours sautés, mêmes chiffres vérifiés sur l’interne
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md),
+dont l’assemblage est réservé à la mission 5 ; la poser aurait fait
+courir (et échouer) ~25 tests `lot2-*` de la mission 4/5. Choix prudent
+: pas de
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md),
+tests `lot2-*` toujours sautés, mêmes chiffres vérifiés sur l’interne
 (`test-valeur-risque-delta-reference.R`) et, par un adaptateur
 temporaire non livré, sur les vrais L2-T1, T3, T10, T11, T28, T29, T30
 (tous verts). Pour la mission 5 : `vr_avertissements(vr_prod(...))`
 (L2-T10 avertissement, L2-T17) enveloppe l’appel dans
 [`suppressWarnings()`](https://rdrr.io/r/base/warning.html) ; un
-avertissement émis par `production_valeur()` ne peut donc pas être vu
-par le gestionnaire externe, ces deux assertions sont à revoir avec le
-testeur (non modifiées ici).
+avertissement émis par
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+ne peut donc pas être vu par le gestionnaire externe, ces deux
+assertions sont à revoir avec le testeur (non modifiées ici).
 
 **Journal** — *2026-12-12* (mission 242, branche `mission/242`, ajout
 seul) : spec 076 lot 4 révision 4, sources de l’`acquereur` versées,
@@ -18324,8 +18332,9 @@ DESCRIPTION inchangés. Pour défaire : revenir sur la PR. **Journal** —
 *2026-12-12* (mission 241, branche `mission/241`, ajout seul) :
 accroissement net et LMDI du lot 2 (annexe A, mission 4) :
 `R/vr_accroissement_net.R` (`.vr_accroissement_net()`,
-`.vr_ventes_sans_lot()`), interne, sans `production_valeur()` (mission
-5) ; mêmes chiffres que L2-T5, T6, T26, T31 vérifiés dans
+`.vr_ventes_sans_lot()`), interne, sans
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+(mission 5) ; mêmes chiffres que L2-T5, T6, T26, T31 vérifiés dans
 `test-valeur-risque-accroissement-net.R`, tests `lot2-*` toujours
 sautés. Choix prudents : affouage réparti au prorata du volume de `t1`
 (il n’a pas d’essence) ; essence nouvelle ou disparue classée en effet
@@ -18340,7 +18349,49 @@ seul) : tests d’acceptation du lot 2 corrigés par le `testeur` (sans
 lire l’implémentation) : `vr_prod()` capte les avertissements (classes
 conservées) au lieu de les masquer, `vr_avertissements()` les relit ;
 L2-T10, T17 et T26 peuvent donc les vérifier (vérifié avec un bouchon de
-`production_valeur()`). `local_edition(3)` dans les 4 fichiers `lot2-*`,
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)).
+`local_edition(3)` dans les 4 fichiers `lot2-*`,
 `vr_t1_echantillon_l2a()` déplacé dans `outils-lot2.R` et dédoublonné.
 Aucun attendu chiffré changé ; tests `lot2-*` toujours sautés sans
-`production_valeur()`.
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md).
+
+**Journal** — *2026-12-12* (mission 245, branche `mission/245`, ajout
+seul) :
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+assemblée (annexe A, mission 5 du lot 2) : `R/vr_production_valeur.R`,
+exportée ; `.vr_bilan()` rend son état interne. L2-T1 à L2-T33 verts
+sauf L2-T23, dont le bouchon `utils::url` n’existe pas (le test n’est
+pas modifié ; assertions rejouées dans
+`test-valeur-risque-production.R`). Choix tranchés sous la délégation :
+statut `croissance_nulle_ou_negative` seulement avec un paquet de flux ;
+référence sans réserve = `sans_second_inventaire` ; prix daté après `t1`
+ramené à `t1` sans déflation ; composition `NA` sur grille sans classe
+aussi en mesuré. Reports : valeurs de D9 vérifiées, raisons
+`essence_nouvelle` / `essence_disparue` ajoutées à la spec § 5.2,
+garde-fou d’essence hors inventaire. Mission 6 restante : brief
+`nemetonshiny`, version.
+
+**Journal** — *2026-12-13* (mission 245, branche `mission/245`, ajout
+seul) : L2-T23 corrigé par le `testeur` : seul
+[`utils::download.file`](https://rdrr.io/r/utils/download.file.html) est
+bouchonné (`url` vient de base, comme au lot 3, T26) ; l’exigence
+(DESCRIPTION sans sommieR, aucun réseau, interface § 5.1) est inchangée
+; le fichier `lot2-divers` passe (15 verts) et les fichiers
+`valeur-risque` : 0 échec.
+
+**Journal** — *2026-12-13* (mission 245, reprise 1, branche
+`mission/245`, ajout seul) : corrections de la relecture, tranchées par
+l’orchestrateur sous la délégation de Pascal. D80 : en mesuré,
+`recrutement_non_separe` reste dans les raisons sans compter dans le
+statut (L2-T5 rend `complet`). D81 : `par_ugf` et `par_classe` rendent
+δ, δ en volume, taux (`.vr_decoupage_mesure()`), `NA` quand un
+prélèvement n’a ni UGF ni classe ; `.vr_variation_capital()` rend en
+plus l’UGF et la classe des lots exploités et `retrait_m3`. D82 : en
+référence, prélèvements = variation du capital rejouée avec un seul
+capital (lots exploités, lots vendus non exploités, affouage) + ventes
+sans lot valorisées comme en mesuré (`.vr_ventes_sans_lot_valorisees()`,
+extrait de `.vr_accroissement_net()`). D83 :
+`croissance_nulle_ou_negative` sur le volume. Fourchette : test avec un
+lot exploité (la mutation `decalage <- 0` échoue). Avertissement de plan
+factorisé (`.vr_avertir_plan_inconnu()`), `d_ref` supprimée, `export` à
+sa place, Rd écrit comme `document()` l’écrirait.
