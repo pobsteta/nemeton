@@ -23,10 +23,14 @@ accepted), \code{greco} (else the letter of the SER), \code{composition}, \code{
 (\code{p4_capital} and \code{p4_gain_valeur} are read when \code{capital} / \code{gain_valeur}
 are absent.)}
 
-\item{production, bilan}{Reserved (output of \code{\link[=production_valeur]{production_valeur()}} and
-\code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}}); not read yet.}
+\item{production}{Reserved (output of \code{\link[=production_valeur]{production_valeur()}}); not read yet.}
 
-\item{sinistres}{Reserved (claims file); not read yet.}
+\item{bilan}{Output of \code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}} on the same package: its \code{sinistres} table
+gives the loss of each claim (\code{perte_totale_eur}).}
+
+\item{sinistres}{Path of a flux package 1.1, or the result of \code{\link[=lire_paquet_flux]{lire_paquet_flux()}}, with its
+\code{sinistres} resource (claims). Gives \code{calage_sommier} (Buhlmann credibility, Garwood
+interval). The calibration is returned, not injected into \code{ell} nor the decision.}
 
 \item{mortalite}{Output of \code{\link[=ifn_mortalite]{ifn_mortalite()}} (columns \code{essence}, \code{m_fond},
 \code{m_cata}, \code{m_cata_ic_bas}, \code{m_cata_ic_haut}, \code{niveau}, optional \code{r_ref}),
@@ -95,8 +99,11 @@ rotation (\code{aleas_rotation}, spec 4.9), a later mission.
 \code{reference}, \code{mesure_avec_sinistres}, \code{mesure_sans_sinistres}; the losses
 withdrawn follow the table of section 4.4.
 
-\strong{Not done here.} The calibration on the claims file (\code{sinistres},
-Buhlmann credibility) and the \code{pertes} account are left to a later mission:
-\code{sinistres} and \code{bilan} are accepted and recorded, \code{calage_sommier$statut}
-says \code{non_implemente}.
+\strong{Calibration on the claims (mission 251).} \code{calage_sommier} gives the observed
+severity \code{d_obs} (per event, \code{perte_totale / (Vc_avant x S)}, forest scale for a
+systemic hazard), the observed frequency of a localised hazard (UGF-years hit /
+observed, Garwood interval), the Buhlmann credibility (\code{k_freq}, \code{k_sev}) and
+\code{s_obs}. It needs \code{annees_observees} (else \code{periode_observation_absente}) and the
+losses of \code{bilan}. It is \strong{returned, not injected} into \code{ell} nor the decision
+(\code{statut} says \code{calage_non_injecte_dans_ell}).
 }

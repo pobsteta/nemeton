@@ -453,6 +453,30 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
                           affouage = aff, capital_t0 = cap0, capital_t1 = cap1)
   }
 
+  # sinistres (contrat 1.1, lot 3 par. 4.5 et 4.6) : perte de chaque sinistre, puis poste "pertes"
+  # du compte d'actifs. Sans fichier : pertes NA, jamais 0 ; le compte n'est pas touche.
+  sin_tab <- NULL
+  if (!is.null(paquet) && is.data.frame(paquet$sinistres)) {
+    sin_tab <- .vr_sinistres_pertes(paquet$sinistres, grille, inv1, cap1, deflateur, an1, t0, t1,
+                                    paquet$correspondance_essences)
+    if (deux) .vr_sinistres_avertir(sin_tab, cap1)
+  }
+  pc <- .vr_sinistres_comptes(sin_tab, if (is.null(paquet)) NA else paquet$exhaustif)
+  if (deux && !is.null(sin_tab) && !is.na(pc$cat_eur)) {
+    # croissance = cloture - ouverture + prelevements + pertes catastrophiques (par. 4.5)
+    var$croissance <- var$croissance + pc$cat_eur
+    var$comptes$croissance <- var$croissance
+    var$comptes$croissance_m3 <- var$comptes$croissance_m3 + pc$cat_m3
+  }
+  if (deux) {
+    var$pertes <- pc$cat_eur
+    var$comptes$pertes <- pc$cat_eur
+    var$comptes$pertes_catastrophiques <- pc$cat_eur
+    var$comptes$pertes_naturelles <- pc$nat_eur
+    var$comptes$pertes_catastrophiques_m3 <- pc$cat_m3
+    var$comptes$pertes_naturelles_m3 <- pc$nat_m3
+  }
+
   # bilan (spec 4.2) ; NA tant que le capital ou les flux manquent, jamais zero
   surface <- cap1$surface_ha
   duree <- as.numeric(t1 - t0) / 365.25
@@ -511,7 +535,8 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
 
   comptes <- if (deux) var$comptes else
     list(ouverture = na, croissance = na, prelevements = na, pertes = na, reevaluation = na, cloture = na,
-         prelevements_m3 = na, croissance_m3 = na)
+         prelevements_m3 = na, croissance_m3 = na, pertes_catastrophiques = na, pertes_naturelles = na,
+         pertes_catastrophiques_m3 = na, pertes_naturelles_m3 = na)
 
   # par UGF : variation du capital (valeur brute, hors retrait des ventes non exploitees)
   vc_ug <- function(cap) cap$par_ugf$vc_eur[match(communes, cap$par_ugf$id_ugf)]
@@ -529,7 +554,16 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
   par_ugf$flux_investissements_eur <- par_ug("investissement")
 
   # etat interne rendu a production_valeur() (lot 2) : memes calculs, aucune duplication
-  etat$interne <- list(inv0 = inv0, inv1 = inv1, inv_g = inv_g, t0 = t0, t1 = t1, deux = deux, grille = grille,
+  sin_pertes <- NULL
+  if (deux && !is.null(sin_tab) && !is.na(pc$cat_eur)) {
+    t_ <- sin_tab[sin_tab$en_periode & sin_tab$exceptionnel, , drop = FALSE]
+    if (nrow(t_)) {
+      sin_pertes <- list(sans_ugf = anyNA(t_$id_ugf),
+                         eur = tapply(t_$perte_stock_eur, t_$id_ugf, sum),
+                         m3 = tapply(t_$perte_stock_m3, t_$id_ugf, sum))
+    }
+  }
+  etat$interne <- list(sin_pertes = sin_pertes, inv0 = inv0, inv1 = inv1, inv_g = inv_g, t0 = t0, t1 = t1, deux = deux, grille = grille,
                        cap0 = cap0, cap1 = cap1, var = var, aff = aff, fp = fp, fl = fl, lots = lots,
                        deflateur = deflateur, statut = statut,
                        correspondance = paquet$correspondance_essences, correspondance_ugf = paquet$correspondance_ugf,
@@ -548,6 +582,9 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
       surface_ha = surface,
       par_classe = rbind(cap0$par_classe, cap1$par_classe)),
     comptes_actifs = comptes,
+    sinistres = sin_tab,
+    sinistres_meta = if (is.null(paquet)) NULL else
+      list(exhaustif = paquet$exhaustif, annees_observees = paquet$annees_observees),
     fourchette = four,
     prix = grille$prix,
     taux = .vr_taux(taux_p, inv1, communes),

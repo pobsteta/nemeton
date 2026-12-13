@@ -30,9 +30,9 @@ test_that("la SER de l'UGF choisit la ligne de mortalite ; essence absente = pas
   expect_equal(r$ell$central[["tempete"]], 0.005, tolerance = 1e-12)
 })
 
-test_that("sinistres fournis : le calage du sommier n'est pas encore fait et le dit", {
-  r <- risque_m(vr_ugf_l3a(), sinistres = "chemin")
-  expect_identical(r$calage_sommier$statut, "non_implemente")
+test_that("sinistres fournis : un chemin de paquet introuvable est refuse (le calage est fait, mission 251)", {
+  expect_error(risque_m(vr_ugf_l3a(), sinistres = "chemin"), class = "nemeton_vr_contrat_colonne")
+  expect_identical(risque_m(vr_ugf_l3a())$calage_sommier$statut, "absent")
 })
 
 # --- Reprise 1 : traduction de l'essence en ESPAR (D90), SER inconnue (D91), mutations du relecteur ------------

@@ -334,7 +334,8 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
          reference = reference, ecart_reference_mesure_eur_ha_an = ecart,
          ecart_reference_mesure_causes = causes, notes = notes,
          capital = bilan$capital, taux = bilan$taux, prix = bilan$prix,
-         deflateur = bilan$deflateur, ugf_exclues = bilan$ugf_exclues))
+         deflateur = bilan$deflateur, ugf_exclues = bilan$ugf_exclues,
+         comptes_actifs = bilan$comptes_actifs, sinistres = bilan$sinistres))
 }
 
 # Decoupage du mode mesure par UGF et par classe (spec par. 5.2 et 9 : les lots 3 et 4 en ont besoin).
@@ -387,9 +388,15 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
   nonrat <- anyNA(pre$id_ugf)          # prelevement ou vente sans UGF dans une foret a plusieurs UGF
   nonrat_ret <- anyNA(ret$id_ugf)
   de_u <- function(d, col, i) somme(d[[col]][!is.na(d$id_ugf) & d$id_ugf == u[i]])
+  # pertes catastrophiques de l'UGF (lot 3, par. 4.5) : entrent dans la croissance ; un sinistre
+  # sans UGF ne se rattache pas (NA, jamais zero)
+  sp <- it$sin_pertes
+  perte_u <- function(col, i) if (is.null(sp)) 0 else if (isTRUE(sp$sans_ugf)) NA_real_ else
+    { v <- unname(sp[[col]][u[i]]); if (is.na(v)) 0 else v }
   g <- function(i, col_pre, col_ret, v_t1, v_t0, aff) {
     ex_u <- de_u(pre, col_pre, i)
-    c(croissance = if (nonrat) NA_real_ else v_t1 - v_t0 + ex_u + aff * part[i],
+    pt <- perte_u(if (col_pre == "vol") "m3" else "eur", i)
+    c(croissance = if (nonrat) NA_real_ else v_t1 - v_t0 + ex_u + aff * part[i] + pt,
       prelevement = if (nonrat || nonrat_ret) NA_real_ else ex_u + de_u(ret, col_ret, i) + aff * part[i],
       retrait = if (nonrat_ret) NA_real_ else de_u(ret, col_ret, i))
   }

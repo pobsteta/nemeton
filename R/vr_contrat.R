@@ -89,6 +89,11 @@
 #' `ug_id`; its meaning does not change).
 #'
 #' @param chemin Path of the package directory, or of a flat `.zip`.
+#' From contract 1.1 the `sinistres` resource (claims, spec 076 lot 3) is read too: `sinistres`
+#' (data frame, `NULL` when absent), `exhaustif` (`TRUE`, `FALSE` or `NA`) and
+#' `annees_observees` (integer vector or `NULL`), the last two read from the `contrat` block.
+#' A 1.0 package stays valid; its `sinistres` resource is ignored with a warning.
+#'
 #' @return A list with `contrat` (descriptor metadata), `ugf_sans_lien` (character vector, empty
 #'   when the key is absent), `flux`, `prelevements`,
 #'   `correspondance_ugf`, `correspondance_essences` (data frames or `NULL`),
@@ -141,10 +146,20 @@ lire_paquet_flux <- function(chemin) {
     .vr_verifier_volumes(flux, lots)
   }
 
+  # sinistres (contrat 1.1, spec 076 lot 3 par. 7) : lus depuis 1.1 ; ignores avec avertissement en 1.0
+  sinistres <- NULL
+  mineur <- as.integer(strsplit(contrat$contrat_version, ".", fixed = TRUE)[[1]][2])
   if (isTRUE(res$sinistres_present)) {
-    .vr_avertir("nemeton_vr_contrat_sinistres_ignore",
-                "La ressource sinistres est reservee au lot 3 : ignore en contrat 1.0.")
+    if (mineur < 1L) {
+      .vr_avertir("nemeton_vr_contrat_sinistres_ignore",
+                  "La ressource sinistres date du contrat 1.1 : ignoree en contrat 1.0.")
+    } else if (!file.exists(res$sinistres$fichier)) {
+      .vr_erreur("colonne", "Ressource 'sinistres' declaree mais fichier absent.")
+    } else {
+      sinistres <- .vr_lire_sinistres(res$sinistres, flux, corr$remplace_par, ugf)
+    }
   }
+  meta_sin <- if (mineur >= 1L) .vr_contrat_sinistres(contrat) else list(exhaustif = NA, annees_observees = NULL)
   rownames(flux) <- NULL
   # cle facultative `contrat$ugf_sans_lien` (sommieR 2026.12.3, mission 205) : unites non reliees au
   # projet, liste de ug_uuid du sommier. Liste non vide : avertissement qui nomme aussi les id_ugf
@@ -160,7 +175,8 @@ lire_paquet_flux <- function(chemin) {
   }
   list(contrat = contrat, ugf_sans_lien = sans_lien, flux = flux, prelevements = lots, correspondance_ugf = ugf,
        correspondance_essences = essences, ecartes = corr$ecartes,
-       postes_declares = res$postes_declares)
+       postes_declares = res$postes_declares, sinistres = sinistres,
+       exhaustif = meta_sin$exhaustif, annees_observees = meta_sin$annees_observees)
 }
 
 # ug_uuid de `contrat$ugf_sans_lien` : liste de textes (forme de sommieR), d'objets portant `ug_uuid`, ou vecteur.
@@ -221,12 +237,13 @@ lire_paquet_flux <- function(chemin) {
       .vr_erreur("colonne", sprintf("Chemin de ressource invalide pour '%s'.", r$name))
     }
     fichier <- file.path(chemin, p)
-    if (identical(r$name, "sinistres")) {
-      sortie$sinistres_present <- TRUE
-      next
-    }
-    if (!file.exists(fichier)) {
+    if (!file.exists(fichier) && !identical(r$name, "sinistres")) {
       .vr_erreur("colonne", sprintf("Ressource '%s' declaree mais fichier absent.", r$name))
+    }
+    if (identical(r$name, "sinistres")) {
+      # ressource du contrat 1.1 : reconnue par le descripteur seulement (regle 4) ; son fichier
+      # n'est exige que si le contrat est >= 1.1 (lu en 1.0 : ignoree avec avertissement)
+      sortie$sinistres_present <- TRUE
     }
     champs <- vapply(r$schema$fields, function(f) f$name, character(1))
     requis <- vapply(r$schema$fields, function(f) isTRUE(f$constraints$required), logical(1))

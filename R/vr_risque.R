@@ -153,10 +153,13 @@
 #' `reference`, `mesure_avec_sinistres`, `mesure_sans_sinistres`; the losses
 #' withdrawn follow the table of section 4.4.
 #'
-#' **Not done here.** The calibration on the claims file (`sinistres`,
-#' Buhlmann credibility) and the `pertes` account are left to a later mission:
-#' `sinistres` and `bilan` are accepted and recorded, `calage_sommier$statut`
-#' says `non_implemente`.
+#' **Calibration on the claims (mission 251).** `calage_sommier` gives the observed
+#' severity `d_obs` (per event, `perte_totale / (Vc_avant x S)`, forest scale for a
+#' systemic hazard), the observed frequency of a localised hazard (UGF-years hit /
+#' observed, Garwood interval), the Buhlmann credibility (`k_freq`, `k_sev`) and
+#' `s_obs`. It needs `annees_observees` (else `periode_observation_absente`) and the
+#' losses of `bilan`. It is **returned, not injected** into `ell` nor the decision
+#' (`statut` says `calage_non_injecte_dans_ell`).
 #'
 #' @param ugf Data frame, one row per UGF: `id_ugf`, `vocation`, `capital` (Vc,
 #'   EUR/ha), `gain_valeur` (delta, EUR/ha/yr), `surface_ha`, `R1_norm` to
@@ -164,9 +167,12 @@
 #'   accepted), `greco` (else the letter of the SER), `composition`, `mode_delta`.
 #'   (`p4_capital` and `p4_gain_valeur` are read when `capital` / `gain_valeur`
 #'   are absent.)
-#' @param production,bilan Reserved (output of [production_valeur()] and
-#'   [bilan_valeur_risque()]); not read yet.
-#' @param sinistres Reserved (claims file); not read yet.
+#' @param production Reserved (output of [production_valeur()]); not read yet.
+#' @param bilan Output of [bilan_valeur_risque()] on the same package: its `sinistres` table
+#'   gives the loss of each claim (`perte_totale_eur`).
+#' @param sinistres Path of a flux package 1.1, or the result of [lire_paquet_flux()], with its
+#'   `sinistres` resource (claims). Gives `calage_sommier` (Buhlmann credibility, Garwood
+#'   interval). The calibration is returned, not injected into `ell` nor the decision.
 #' @param mortalite Output of [ifn_mortalite()] (columns `essence`, `m_fond`,
 #'   `m_cata`, `m_cata_ic_bas`, `m_cata_ic_haut`, `niveau`, optional `r_ref`),
 #'   or `NULL`.
@@ -309,10 +315,12 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
   nf_out <- if (n == 1L) niveau_fond_l[[1L]] else stats::setNames(niveau_fond_l, ids)
   if (n == 1L && is.null(k_out)) { k_out <- NA_real_; niv_out <- NA_character_; nf_out <- NA_character_ }
 
-  sommier <- list(d_obs = NA_real_, Z_d = NA_real_, d_cal = NA_real_, lambda_obs = NA_real_, Z_lambda = NA_real_,
-                  lambda_cal = NA_real_, ic_lambda = list(bas = NA_real_, haut = NA_real_), s_obs = NA_real_,
-                  s_obs_assure = NA_real_, ecart_part_perdue = NA_real_, n_evenements = NA_integer_,
-                  statut = if (is.null(sinistres)) "absent" else "non_implemente")
+  # calage sur le sommier (par. 4.7) : `sinistres` = chemin d'un paquet ou sortie de lire_paquet_flux()
+  paquet_s <- if (is.null(sinistres)) NULL else if (is.character(sinistres)) lire_paquet_flux(sinistres) else sinistres
+  if (!is.null(paquet_s) && !is.data.frame(paquet_s$sinistres)) paquet_s <- NULL
+  sommier <- .vr_calage_sommier(paquet_s, bilan, ugf, lambda, if (n >= 1L) d[1L, ] else d, p4, vp)
+  if (!is.null(sinistres) && is.null(paquet_s)) sommier$statut <- "sans_sinistres"
+  raisons <- c(raisons, sommier$raisons)
   provisoire <- isTRUE(vp$provisoire)
   statut <- if (provisoire || length(raisons)) "indicatif" else "complet"
 
