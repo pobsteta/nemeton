@@ -197,7 +197,9 @@
 #'   no `inventaire_t0` it is the only inventory.
 #' @param inventaire_t0 Data frame of the inventory of `t0`, or `NULL`.
 #' @param flux Path of a flux package (directory or `.zip`, see
-#'   [lire_paquet_flux()]), the list it returns, or `NULL` (capital view only).
+#'   [lire_paquet_flux()]), the list it returns, or `NULL` (capital view only). On that list, an optional
+#'   element `mortalite` (output of [ifn_mortalite()], columns `essence`, `m_fond`) lets the bilan
+#'   estimate `pertes_naturelles` (spec 076 lot 3, section 4.5, see `comptes_actifs`).
 #' @param date_calcul Date of `t1` when there is no second inventory (ignored
 #'   otherwise). Defaults to the inventory date.
 #' @param prix Data frame `essence`, `prix_eur_m3`, optional `annee_prix` and
@@ -235,15 +237,29 @@
 #'   * `capital`: `vc_t0_eur`, `vc_t1_eur` (closing value, corrected for stand
 #'     sales not yet harvested at `t1`), `vc_partiel_eur`, `essences_sans_prix`,
 #'     `surface_ha` (UGF present in both inventories) and `par_classe`.
-#'   * `comptes_actifs`: `ouverture`, `croissance` (residual, contains the
-#'     losses), `prelevements`, `pertes` (`NA` in lot 1), `reevaluation` (`NA`
-#'     without `prix_t0`; memo item, outside the identity) and `cloture`, with
-#'     opening + growth - withdrawals - losses = closing (opening and closing
-#'     share the `t1` price grid, so revaluation does not enter the account).
-#'     The same account in volume: `prelevements_m3` (harvested lots, unharvested
-#'     stand sales capped at the volume present, fuelwood delivered) and
-#'     `croissance_m3` (`V_t1 - V_t0 + prelevements_m3`), `NA` when a volume
-#'     is unknown.
+#'   * `comptes_actifs`: `ouverture`, `croissance`, `prelevements`, `pertes`,
+#'     `reevaluation` (`NA` without `prix_t0`; memo item, outside the identity)
+#'     and `cloture`, with opening + growth - withdrawals - losses = closing
+#'     (opening and closing share the `t1` price grid, so revaluation does not
+#'     enter the account). The same account in volume: `prelevements_m3` (harvested
+#'     lots, unharvested stand sales capped at the volume present, fuelwood
+#'     delivered) and `croissance_m3` (`V_t1 - V_t0 + prelevements_m3`), `NA` when a
+#'     volume is unknown. Losses (spec 076 lot 3, section 4.5), from the `sinistres`
+#'     resource of a flux package 1.1: `pertes_catastrophiques` and `pertes_naturelles`
+#'     (EUR) with `pertes_catastrophiques_m3` and `pertes_naturelles_m3`, and
+#'     `pertes_naturelles_source` (`"observe"`, `"estime_ifn"` or `NA`). `pertes` is
+#'     `pertes_catastrophiques`; `croissance = closing - opening + withdrawals +
+#'     pertes_catastrophiques`. Without a `sinistres` file, or when it is not declared
+#'     `exhaustif`, the losses are `NA`, never 0. `pertes_naturelles` is the observed
+#'     non-exceptional claims; when none is observed in an exhaustive file it is the
+#'     estimate `m_fond x V_moyen x D x S` if `flux$mortalite` is given, else `NA`.
+#'   * `sinistres`: `NULL` without the resource, else one row per claim
+#'     (`id_sinistre`, `id_evenement`, `id_ugf`, `alea`, `exceptionnel`, `date_evenement`,
+#'     `essence`, `volume_sinistre_m3`, `volume_recupere_m3`, `valeur_saine_eur`,
+#'     `valeur_recuperee_eur`, `indemnite_assurance_eur`, `s`, `s_assure`,
+#'     `perte_totale_eur`, `perte_stock_eur`, `decote_eur`, `perte_stock_m3`,
+#'     `en_periode`, `statut`); a claim outside `]t0 ; t1]` is listed but kept out of the
+#'     account. `sinistres_meta`: `exhaustif` and `annees_observees` read from the package.
 #'   * `par_ugf`: `id_ugf`, `variation_capital_eur` (gross value, before the
 #'     withdrawal of unharvested sales), `flux_eur` (net of ALL the flux
 #'     attached to the UGF, subsidies and investments included) and its
@@ -461,7 +477,13 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
                                     paquet$correspondance_essences)
     if (deux) .vr_sinistres_avertir(sin_tab, cap1)
   }
-  pc <- .vr_sinistres_comptes(sin_tab, if (is.null(paquet)) NA else paquet$exhaustif)
+  # mortalite (sortie de ifn_mortalite()) : element facultatif `mortalite` de la liste `flux` (la signature de
+  # bilan_valeur_risque() est gelee par L2-T24 / L3-T27) ; sert seulement a estimer les pertes naturelles (D98)
+  mortalite <- if (is.list(paquet)) paquet[["mortalite"]]
+  estim <- if (deux && !is.null(sin_tab) && is.data.frame(mortalite)) {
+    .vr_pertes_naturelles_estimees(cap0, cap1, mortalite, t0, t1)
+  }
+  pc <- .vr_sinistres_comptes(sin_tab, if (is.null(paquet)) NA else paquet$exhaustif, estim)
   if (deux && !is.null(sin_tab) && !is.na(pc$cat_eur)) {
     # croissance = cloture - ouverture + prelevements + pertes catastrophiques (par. 4.5)
     var$croissance <- var$croissance + pc$cat_eur
@@ -473,6 +495,7 @@ bilan_valeur_risque <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL
     var$comptes$pertes <- pc$cat_eur
     var$comptes$pertes_catastrophiques <- pc$cat_eur
     var$comptes$pertes_naturelles <- pc$nat_eur
+    var$comptes$pertes_naturelles_source <- pc$nat_source
     var$comptes$pertes_catastrophiques_m3 <- pc$cat_m3
     var$comptes$pertes_naturelles_m3 <- pc$nat_m3
   }

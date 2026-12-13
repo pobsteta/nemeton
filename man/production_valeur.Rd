@@ -73,7 +73,10 @@ is NET of the withdrawal of unharvested stand sales, unlike \code{variation_capi
 \code{bilan_valeur_risque()} which is gross), \code{reference}
 and \code{ecart_reference_mesure_eur_ha_an} (both modes), \code{ecart_reference_mesure_causes},
 \code{notes}, and \code{capital}, \code{taux}, \code{prix}, \code{deflateur}, \code{ugf_exclues} taken from
-the lot 1.
+the lot 1, plus (spec 076 lot 3, mission 251) \code{comptes_actifs} (with
+\code{pertes_catastrophiques}, \code{pertes_naturelles} and their \verb{_m3} versions, \code{NA} without an
+exhaustive \code{sinistres} file) and \code{sinistres} (one row per claim, as in
+\code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}}). The catastrophic losses of a UGF enter its \code{par_ugf} growth.
 }
 \description{
 Net annual increment of the value of the stock, in euros per hectare and year,

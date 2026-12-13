@@ -26,8 +26,8 @@ Règles des CSV : UTF-8 sans BOM ; séparateur `,` ; décimale `.` ; en-tête sn
 | Clé | Type | Règle |
 |---|---|---|
 | `contrat_version` | `MAJEUR.MINEUR` | `"1.0"` ou `"1.1"` ; obligatoire. `sinistres` n'est lu qu'à partir de `"1.1"` |
-| `exhaustif` | booléen (`true` / `false`) | **1.1**, facultatif : `true` si `sinistres.csv` liste **tous** les sinistres de la période (fichier vide = aucune perte). Absent ou `false` : `pertes_catastrophiques = NA`, jamais `0` |
-| `annees_observees` | liste d'années entières | **1.1**, facultatif, **obligatoire pour caler** (spec lot 3 § 4.7) : sans elle, `periode_observation_absente`, pas de calage |
+| `exhaustif` | booléen (`true` / `false`) | **1.1**, facultatif, **écrit sur la ressource `sinistres`** du descripteur par sommieR (D94) ; lu aussi dans le bloc `contrat` : `true` si `sinistres.csv` liste **tous** les sinistres de la période (fichier vide = aucune perte). Absent ou `false` : `pertes_catastrophiques = NA`, jamais `0` |
+| `annees_observees` | entier ≥ 1 (nombre d'années) | **1.1**, facultatif, **écrit sur la ressource `sinistres`** par sommieR (D94) ; lu aussi dans le bloc `contrat`, où une liste d'années est acceptée et comptée. **Obligatoire pour caler** (spec lot 3 § 4.7) : sans elle, `periode_observation_absente`, pas de calage. Valeur invalide : `nemeton_vr_contrat_colonne` |
 | `producteur` | texte | ex. `"sommieR 2026.11.2"` ; informatif |
 | `exporte_le` | date-heure ISO 8601 | obligatoire |
 | `foret_id` | UUID | identifiant de la forêt chez le producteur |
@@ -159,7 +159,7 @@ id_flux,poste,sens,exercice,date_evenement,montant_eur,quantite,unite,ug_uuid,re
 
 ## Journal des versions
 
-* **1.1, révision 8 (2026-12-13)** : mission 251 (spec 076 lot 3 § 7). Ajoute la ressource `sinistres` (§ 4 bis) et les clés `contrat.exhaustif` et `contrat.annees_observees` (§ 2) ; `exceptionnel` s'écrit `true` / `false` (D87), `oui` / `non` restent lus. Additif : un paquet 1.0 reste valide (sa ressource `sinistres` éventuelle est ignorée avec avertissement) ; le lecteur 1.x lit tout 1.y. Erreurs : `nemeton_vr_contrat_sinistre_volume` (nouvelle), `doublon`, `ugf`, `lot_orphelin`, `colonne`, `date` réutilisées.
+* **1.1, révision 8 (2026-12-13)** : mission 251 (spec 076 lot 3 § 7). Ajoute la ressource `sinistres` (§ 4 bis) et les clés `exhaustif` et `annees_observees` (§ 2 ; sur la ressource `sinistres` pour sommieR, D94, et lues aussi dans le bloc `contrat`) ; `exceptionnel` s'écrit `true` / `false` (D87), `oui` / `non` restent lus. Additif : un paquet 1.0 reste valide (sa ressource `sinistres` éventuelle est ignorée avec avertissement) ; le lecteur 1.x lit tout 1.y. Erreurs : `nemeton_vr_contrat_sinistre_volume` (nouvelle), `doublon`, `ugf`, `lot_orphelin`, `colonne`, `date` réutilisées.
 
 * **1.0, révision 7 (2026-12-07)** : correction documentaire de la révision 6 (mission 205, reprise). Les éléments de `contrat.ugf_sans_lien` sont des `ug_uuid`, pas des `id_ugf` ; l'avertissement les nomme et ajoute les `id_ugf` de `correspondance_ugf`. Aucun champ de table, aucune erreur ni aucun sens existant ne change ; version mineure inchangée (1.0).
 

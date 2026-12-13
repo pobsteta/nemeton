@@ -79,3 +79,21 @@ codes d'erreur et d'avertissement (`nemeton_vr_contrat_sinistre_volume`, `nemeto
    sous `R CMD check` ; c'est la seule exception admise au « sans saut propre à un test ». **Tous les fichiers de
    test du lot 3** posent `local_edition(3)` (les `expect_warning(class =)` doivent lever la classe nommée).
    **D74** : `corrige_id` de `sinistres.csv` est un texte du type d'`id_sinistre`.
+
+---
+
+## Mission 251 (dev) : précisions de l'interface, ne modifient pas les tests du testeur
+
+* **D94** : sommieR écrit `exhaustif` (booléen) et `annees_observees` (nombre d'années, entier ≥ 1) **sur la
+  ressource `sinistres`** du descripteur. `lire_paquet_flux()` lit la ressource d'abord, le bloc `contrat` ensuite
+  (forme des fixtures du testeur, § 4 ci-dessus, inchangée). Sortie : `annees_observees` = **nombre** d'années
+  (entier, ou `NULL`) ; `annees_liste` = les années quand une liste a été donnée (sinon `NULL`). Valeur invalide :
+  `nemeton_vr_contrat_colonne`.
+* **D98** : `bilan_valeur_risque()` garde sa signature (gelée par L2-T24 et L3-T27). La mortalité servant à estimer
+  `pertes_naturelles` (`m_fond × V_moyen × D × S`, quand rien n'est observé dans un fichier exhaustif) se pose sur la
+  liste `flux` : `p <- lire_paquet_flux(chemin); p$mortalite <- ifn_mortalite(...); bilan_valeur_risque(..., flux = p)`.
+  `comptes_actifs$pertes_naturelles_source` vaut `observe`, `estime_ifn` ou `NA`.
+* `calage_sommier` : le `d` de P4 comparé à `d_obs` est celui de l'UGF touchée (aléa localisé) ou la moyenne des UGF
+  pondérée par le capital (aléa systémique) ; `s_obs` exclut les ventes `faconne` (non comparables, § 4.6) ; les champs
+  scalaires de `calage_sommier` sont ceux de l'aléa qui compte le plus d'événements (à égalité, l'ordre de P4), le
+  détail est dans `par_alea`.

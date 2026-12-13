@@ -21,20 +21,37 @@
   vrai
 }
 
-# Cles `exhaustif` (booleen) et `annees_observees` (liste d'annees) du bloc `contrat` (D87).
-.vr_contrat_sinistres <- function(contrat) {
-  ex <- contrat$exhaustif
-  exhaustif <- if (is.null(ex) || (length(ex) == 1L && is.na(ex))) NA else
-    .vr_booleen_sinistre(unlist(ex)[1], "exhaustif")
-  an <- contrat$annees_observees
-  annees <- if (is.null(an) || !length(an)) NULL else {
-    v <- suppressWarnings(as.numeric(unlist(an)))
-    if (anyNA(v) || any(v != round(v)) || any(v < 1500 | v > 2999)) {
-      .vr_erreur("colonne", "annees_observees doit etre une liste d'annees entieres.")
-    }
-    sort(unique(as.integer(v)))
+# Cles `exhaustif` (booleen) et `annees_observees` (D87, D94). sommieR les ecrit sur la RESSOURCE
+# `sinistres` du descripteur (`meta`) ; le bloc `contrat` reste lu (forme des fixtures du testeur).
+# La ressource l'emporte. `annees_observees` = NOMBRE d'annees (entier >= 1) ; une liste d'annees
+# (toutes entre 1500 et 2999) est acceptee et comptee (annees distinctes), gardee dans `annees_liste`.
+.vr_contrat_sinistres <- function(contrat, meta = NULL) {
+  prend <- function(cle) {
+    v <- meta[[cle]]
+    if (is.null(v) || !length(v)) v <- contrat[[cle]]
+    v
   }
-  list(exhaustif = exhaustif, annees_observees = annees)
+  ex <- prend("exhaustif")
+  exhaustif <- if (is.null(ex) || (length(ex) == 1L && is.na(ex))) NA else {
+    if (length(ex) != 1L) .vr_erreur("colonne", "sinistres : 'exhaustif' doit valoir true ou false.")
+    .vr_booleen_sinistre(unlist(ex)[1], "exhaustif")
+  }
+  an <- prend("annees_observees")
+  if (is.null(an) || !length(an)) {
+    return(list(exhaustif = exhaustif, annees_observees = NULL, annees_liste = NULL))
+  }
+  v <- suppressWarnings(as.numeric(unlist(an)))
+  invalide <- function() {
+    .vr_erreur("colonne", paste("annees_observees doit etre un nombre d'annees entier >= 1",
+                                "(ou une liste d'annees entieres)."))
+  }
+  if (anyNA(v) || any(v != round(v))) invalide()
+  if (length(v) == 1L && v >= 1 && v < 1500) {
+    return(list(exhaustif = exhaustif, annees_observees = as.integer(v), annees_liste = NULL))
+  }
+  if (any(v < 1500 | v > 2999)) invalide()
+  liste <- sort(unique(as.integer(v)))
+  list(exhaustif = exhaustif, annees_observees = length(liste), annees_liste = liste)
 }
 
 # Lecture et validation de la ressource `sinistres` (contrat 1.1). `flux` : flux courants (apres
@@ -196,15 +213,52 @@
   invisible()
 }
 
+# Mortalite de fond estimee (par. 4.5, D98) : m_fond x V_moyen x D x S par essence, en m3 et en euros
+# (V_moyen x S = moyenne des stocks de t0 et t1, de l'essence ; D en annees). `mortalite` : sortie de
+# ifn_mortalite() ; la ligne de l'essence est prise au niveau national / GRECO (le bilan ne connait pas
+# la SER). Une essence sans ligne ou sans m_fond : NA (jamais 0). Sans mortalite : NA.
+.vr_pertes_naturelles_estimees <- function(cap0, cap1, mortalite, t0, t1) {
+  na <- list(eur = NA_real_, m3 = NA_real_)
+  if (is.null(mortalite) || is.null(cap0) || !is.data.frame(mortalite)) return(na)
+  duree <- as.numeric(t1 - t0) / 365.25
+  if (is.na(duree) || duree <= 0) return(na)
+  stock <- function(cap, col) tapply(cap$par_classe[[col]], cap$par_classe$essence, function(x) {
+    if (anyNA(x)) NA_real_ else sum(x)
+  })
+  ess <- sort(unique(c(cap0$par_classe$essence, cap1$par_classe$essence)))
+  moy <- function(col) {
+    a <- stock(cap0, col)[ess]; b <- stock(cap1, col)[ess]
+    (ifelse(is.na(a), 0, a) + ifelse(is.na(b), 0, b)) / 2
+  }
+  v <- moy("volume_m3"); w <- moy("valeur_eur")
+  mf <- vapply(ess, function(e) {
+    lg <- .vr_ligne_mortalite(mortalite, c(.vr_essence_espar(e), e))$ligne
+    if (is.null(lg) || is.na(lg$m_fond)) NA_real_ else as.numeric(lg$m_fond)
+  }, numeric(1))
+  tot <- function(x) if (anyNA(x)) NA_real_ else sum(x)
+  list(eur = tot(mf * w * duree), m3 = tot(mf * v * duree))
+}
+
 # Poste "pertes" du compte d'actifs (par. 4.5) : fichier absent ou non exhaustif = NA, jamais 0.
-.vr_sinistres_comptes <- function(tab, exhaustif) {
+# Pertes naturelles : les sinistres non exceptionnels observes ; si rien n'est observe dans un fichier
+# exhaustif, l'estimation `estim` (D98) si la mortalite est fournie, sinon NA. Observe present : il est
+# garde tel quel, l'estimation n'est pas ajoutee (pas de double compte, C-4).
+.vr_sinistres_comptes <- function(tab, exhaustif, estim = NULL) {
   if (is.null(tab) || !isTRUE(exhaustif)) {
-    return(list(cat_eur = NA_real_, nat_eur = NA_real_, cat_m3 = NA_real_, nat_m3 = NA_real_))
+    return(list(cat_eur = NA_real_, nat_eur = NA_real_, cat_m3 = NA_real_, nat_m3 = NA_real_,
+                nat_source = NA_character_))
   }
   t <- tab[tab$en_periode, , drop = FALSE]
   somme <- function(x) if (!length(x)) 0 else if (anyNA(x)) NA_real_ else sum(x)
-  list(cat_eur = somme(t$perte_stock_eur[t$exceptionnel]), nat_eur = somme(t$perte_stock_eur[!t$exceptionnel]),
-       cat_m3 = somme(t$perte_stock_m3[t$exceptionnel]), nat_m3 = somme(t$perte_stock_m3[!t$exceptionnel]))
+  nat <- t[!t$exceptionnel, , drop = FALSE]
+  nat_eur <- somme(nat$perte_stock_eur); nat_m3 <- somme(nat$perte_stock_m3); src <- "observe"
+  if (!nrow(nat)) {
+    est <- if (is.null(estim)) list(eur = NA_real_, m3 = NA_real_) else estim
+    nat_eur <- est$eur; nat_m3 <- est$m3
+    src <- if (is.na(est$eur) && is.na(est$m3)) NA_character_ else "estime_ifn"
+  }
+  list(cat_eur = somme(t$perte_stock_eur[t$exceptionnel]), nat_eur = nat_eur,
+       cat_m3 = somme(t$perte_stock_m3[t$exceptionnel]), nat_m3 = nat_m3, nat_source = src)
 }
 
 # --- Calage sur le sommier (par. 4.7, D42) --------------------------------------------------------
@@ -215,8 +269,10 @@
 }
 
 # `paquet` : sortie de lire_paquet_flux() ; `bilan` : sortie de bilan_valeur_risque() (pertes par
-# sinistre) ou NULL ; `ugf` : tableau P4 (capital, surface_ha, id_ugf) ; `lambda`, `d` : lambda et
-# dommage de P4 par alea (d : vecteur de l'UGF, ou valeur de la premiere UGF) ; `p4`, `vp` : parametres.
+# sinistre) ou NULL ; `ugf` : tableau P4 (capital, surface_ha, id_ugf) ; `lambda` : lambda par alea ;
+# `d` : matrice des dommages de P4 (une ligne par UGF, une colonne par alea) ; `p4`, `vp` : parametres.
+# Le d de P4 compare a d_obs est celui de l'UGF touchee (alea localise) ou la moyenne des UGF ponderee
+# par leur capital (alea systemique, echelle foret, D48).
 # Le calage est RENDU, pas injecte dans ell ni dans la decision (choix prudent, reversible).
 .vr_calage_sommier <- function(paquet, bilan, ugf, lambda, d, p4, vp) {
   sans <- list(d_obs = NA_real_, Z_d = NA_real_, d_cal = NA_real_, lambda_obs = NA_real_, Z_lambda = NA_real_,
@@ -228,47 +284,50 @@
   if (is.null(sin)) return(sans)
   r <- sans
   r$statut <- "calage_non_injecte_dans_ell"
-  annees <- paquet$annees_observees
-  if (is.null(annees)) {
+  n_an <- paquet$annees_observees          # nombre d'annees observees (D94)
+  annees <- paquet$annees_liste            # les annees elles-memes, quand le producteur les donne
+  if (is.null(n_an)) {
     r$statut <- c("periode_observation_absente", r$statut)
     r$raisons <- "periode_observation_absente"
   }
   if (!isTRUE(paquet$exhaustif)) r$statut <- c(r$statut, "fichier_non_exhaustif")
   # pertes par sinistre : issues du bilan (grille de prix de t1) ; sans bilan, NA
   perte <- rep(NA_real_, nrow(sin)); W <- A <- saine <- perte
+  comp <- rep(TRUE, nrow(sin))             # vente comparable a la grille (sur pied) ; faconne exclu (4.6)
   if (!is.null(bilan$sinistres) && nrow(bilan$sinistres)) {
     j <- match(sin$id_sinistre, bilan$sinistres$id_sinistre)
     perte <- bilan$sinistres$perte_totale_eur[j]; W <- bilan$sinistres$valeur_recuperee_eur[j]
     A <- bilan$sinistres$indemnite_assurance_eur[j]; saine <- bilan$sinistres$valeur_saine_eur[j]
+    comp <- !grepl("prix_non_comparable", bilan$sinistres$statut[j], fixed = TRUE)
   } else {
     r$statut <- c(r$statut, "bilan_absent")
   }
   # evenements comptes : exceptionnels, alea calable, dans la periode d'observation
   aleas <- names(p4$aleas)
   garde <- sin$exceptionnel & sin$alea %in% aleas
-  hors <- if (is.null(annees)) rep(FALSE, nrow(sin)) else !sin$exercice %in% annees
+  hors <- if (is.null(annees)) rep(FALSE, nrow(sin)) else !sin$exercice %in% annees   # liste d'annees connue seulement
   r$ecartes <- sin$id_sinistre[garde & hors]
   if (length(r$ecartes)) r$statut <- c(r$statut, "sinistres_hors_periode_observation")
   garde <- garde & !hors
   ev <- ifelse(is.na(sin$id_evenement), sin$id_sinistre, sin$id_evenement)
   r$n_evenements <- length(unique(paste(sin$alea[garde], ev[garde])))
-  if (is.null(annees)) {
+  if (is.null(n_an)) {
     r$n_evenements <- length(unique(paste(sin$alea[sin$exceptionnel & sin$alea %in% aleas],
                                           ev[sin$exceptionnel & sin$alea %in% aleas])))
     return(r)
   }
-  r$s_obs <- if (!any(garde) || anyNA(c(W[garde], saine[garde]))) NA_real_ else sum(W[garde]) / sum(saine[garde])
-  if (!any(garde) || anyNA(c(W[garde], saine[garde]))) {
-    r$s_obs_assure <- NA_real_
+  gs <- garde & comp                       # s_obs : ventes comparables seulement (sur pied)
+  if (!any(gs) || anyNA(c(W[gs], saine[gs]))) {
+    r$s_obs <- r$s_obs_assure <- NA_real_
   } else {
-    r$s_obs_assure <- (sum(W[garde]) + sum(A[garde], na.rm = TRUE)) / sum(saine[garde])
+    r$s_obs <- sum(W[gs]) / sum(saine[gs])
+    r$s_obs_assure <- (sum(W[gs]) + sum(A[gs], na.rm = TRUE)) / sum(saine[gs])
   }
   if (any(garde & !is.na(A) & A > 0)) r$statut <- c(r$statut, "foret_assuree")
 
   ids <- if ("id_ugf" %in% names(ugf)) as.character(ugf$id_ugf) else as.character(seq_len(nrow(ugf)))
   vc_u <- as.numeric(ugf$capital) * as.numeric(ugf$surface_ha)       # Vc_avant x S par UGF (EUR)
   nug <- length(unique(ids))
-  n_an <- length(annees)
   par_alea <- list()
   for (a in intersect(aleas, unique(sin$alea[garde]))) {
     k <- which(garde & sin$alea == a)
@@ -284,7 +343,14 @@
     n_ev <- length(d_ev)
     d_obs <- if (anyNA(d_ev)) NA_real_ else mean(d_ev)
     Z_d <- n_ev / (n_ev + vp$k_sev)
-    d_p4 <- as.numeric(d[[a]])
+    # d de P4 : UGF touchee (localise) ou foret ponderee par le capital (systemique)
+    d_col <- as.numeric(d[, a])
+    d_foret <- if (anyNA(d_col) || sum(vc_u) <= 0) NA_real_ else sum(d_col * vc_u) / sum(vc_u)
+    d_p4 <- if (systemique) d_foret else {
+      du <- d_col[match(sin$id_ugf[k], ids)]
+      du[is.na(sin$id_ugf[k])] <- d_foret     # sinistre rattache a la foret : echelle foret (comme `echelle`)
+      if (anyNA(du)) NA_real_ else mean(du[!duplicated(cle)])
+    }
     pa <- list(alea = a, portee = if (systemique) "systemique" else "localisee", n_evenements = n_ev,
                d_obs = d_obs, Z_d = Z_d, d_cal = if (is.na(d_obs)) NA_real_ else Z_d * d_obs + (1 - Z_d) * d_p4,
                lambda_obs = NA_real_, Z_lambda = NA_real_, lambda_cal = NA_real_,
@@ -298,14 +364,15 @@
       pa$lambda_cal <- Zl * pa$lambda_obs + (1 - Zl) * as.numeric(lambda[[a]])
       pa$ic_lambda <- .vr_garwood(kk, n)
     }
-    kp <- k[!is.na(perte[k]) | TRUE]
-    sa <- if (anyNA(c(W[kp], saine[kp]))) NA_real_ else sum(W[kp]) / sum(saine[kp])
+    kp <- k[comp[k]]
+    sa <- if (!length(kp) || anyNA(c(W[kp], saine[kp]))) NA_real_ else sum(W[kp]) / sum(saine[kp])
     pa$ecart_part_perdue <- if (is.na(sa)) NA_real_ else (1 - sa) - as.numeric(p4$aleas[[a]]$part_perdue)
     par_alea[[a]] <- pa
   }
   r$par_alea <- par_alea
   if (length(par_alea)) {
-    # champs scalaires : l'alea qui compte le plus d'evenements (a egalite, l'ordre de P4)
+    # champs scalaires : convention documentee, l'alea qui compte le plus d'evenements (a egalite,
+    # le premier dans l'ordre de P4) ; le detail de chaque alea est dans `par_alea`
     ne <- vapply(par_alea, function(p) p$n_evenements, numeric(1))
     p <- par_alea[[which.max(ne)]]
     for (n in c("d_obs", "Z_d", "d_cal", "lambda_obs", "Z_lambda", "lambda_cal", "ic_lambda",

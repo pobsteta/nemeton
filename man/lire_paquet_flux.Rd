@@ -2,7 +2,7 @@
 % Please edit documentation in R/vr_contrat.R
 \name{lire_paquet_flux}
 \alias{lire_paquet_flux}
-\title{Read a flux package (contract 1.0)}
+\title{Read a flux package (contract 1.0 or 1.1)}
 \usage{
 lire_paquet_flux(chemin)
 }
@@ -16,7 +16,10 @@ when the key is absent), \code{flux}, \code{prelevements},
 \code{ecartes} (ids of replaced entries) and \code{postes_declares} (character vector of
 the postes the producer declares it can write, i.e. the \code{enum} of the \code{poste}
 field of the descriptor; \code{NULL} when the descriptor has no enumeration, in which
-case the reader keeps the cautious behaviour and warns on any fallback poste).
+case the reader keeps the cautious behaviour and warns on any fallback poste);
+from contract 1.1: \code{sinistres} (data frame, \code{NULL} when absent), \code{exhaustif} (\code{TRUE},
+\code{FALSE} or \code{NA}), \code{annees_observees} (number of observed years, integer, or \code{NULL}) and
+\code{annees_liste} (the years themselves when the producer gave a list, else \code{NULL}).
 }
 \description{
 Reads and validates a Frictionless Data Package of financial flows
@@ -49,4 +52,11 @@ units of the sommier not linked to the project. When present and not empty it gi
 warning \code{nemeton_vr_contrat_ugf_sans_lien}, which names the \code{ug_uuid} and, when
 \code{correspondance_ugf} knows them, the matching \code{id_ugf} (the display number, not the
 \code{ug_id}; its meaning does not change).
+
+From contract 1.1 the \code{sinistres} resource (claims, spec 076 lot 3) is read too. The producer
+(sommieR) writes \code{exhaustif} (boolean) and \code{annees_observees} (number of years, integer >= 1) on
+the \code{sinistres} resource of the descriptor; the reader also accepts them in the \code{contrat} block
+(the resource wins), and a list of years for \code{annees_observees} (counted). An invalid value gives
+\code{nemeton_vr_contrat_colonne}. A 1.0 package stays valid; its \code{sinistres} resource is ignored
+with a warning.
 }

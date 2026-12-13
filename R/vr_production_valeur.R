@@ -62,7 +62,10 @@
 #'   `bilan_valeur_risque()` which is gross), `reference`
 #'   and `ecart_reference_mesure_eur_ha_an` (both modes), `ecart_reference_mesure_causes`,
 #'   `notes`, and `capital`, `taux`, `prix`, `deflateur`, `ugf_exclues` taken from
-#'   the lot 1.
+#'   the lot 1, plus (spec 076 lot 3, mission 251) `comptes_actifs` (with
+#'   `pertes_catastrophiques`, `pertes_naturelles` and their `_m3` versions, `NA` without an
+#'   exhaustive `sinistres` file) and `sinistres` (one row per claim, as in
+#'   [bilan_valeur_risque()]). The catastrophic losses of a UGF enter its `par_ugf` growth.
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 2).

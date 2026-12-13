@@ -318,7 +318,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
   # calage sur le sommier (par. 4.7) : `sinistres` = chemin d'un paquet ou sortie de lire_paquet_flux()
   paquet_s <- if (is.null(sinistres)) NULL else if (is.character(sinistres)) lire_paquet_flux(sinistres) else sinistres
   if (!is.null(paquet_s) && !is.data.frame(paquet_s$sinistres)) paquet_s <- NULL
-  sommier <- .vr_calage_sommier(paquet_s, bilan, ugf, lambda, if (n >= 1L) d[1L, ] else d, p4, vp)
+  sommier <- .vr_calage_sommier(paquet_s, bilan, ugf, lambda, d, p4, vp)
   if (!is.null(sinistres) && is.null(paquet_s)) sommier$statut <- "sans_sinistres"
   raisons <- c(raisons, sommier$raisons)
   provisoire <- isTRUE(vp$provisoire)
