@@ -8,8 +8,9 @@ ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = 30,
   fenetre_ans = 5, arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
 }
 \arguments{
-\item{ser,greco}{Optional SER / GRECO codes. With \code{ser = NULL}, one row per
-  species present in each SER.}
+\item{ser,greco}{Optional SER / GRECO codes. They filter the output rows only:
+  the cascades (current period and baseline) are computed on all the data.
+  With \code{ser = NULL}, one row per species present in each SER.}
 
 \item{campagne}{Optional revisit campaign year(s) of the current period.
 Default: the revisits after \code{campagne_ref}.}
@@ -21,7 +22,8 @@ Default: the revisits after \code{campagne_ref}.}
 \item{arbres}{Optional data.frame of the \code{ARBRE} table (with \code{SER}, \code{GRECO},
   \code{CAMPAGNE}, \code{A}) to use instead of reading the IFN export (tests).}
 
-\item{essence}{Optional ESPAR code to restrict to (one row per SER).}
+\item{essence}{Optional ESPAR code(s) to restrict to: one row per species x
+  SER (cross product).}
 
 \item{campagne_ref}{Revisit campaign years of the baseline window. Default
   \code{2015:2017}.}
@@ -57,7 +59,7 @@ is that of \code{m_total} shifted by the part of the baseline it contains
 ignored. The current period is \code{campagne}; by default (D86) the revisits
 \strong{after} \code{campagne_ref} (with 2015-2017: 2018 and later), so that the
 baseline is not diluted. A \code{campagne} that overlaps \code{campagne_ref} gives a
-warning of class \code{nemeton_vr_ifn_periode_recouvrement} (not an error).
+warning of class \code{nemeton_ifn_periode_recouvrement} (not an error).
 \item Felled trees (\code{6}, \code{7}) are never mortality. \code{N} and \code{T} (not found, broken
 or lost) are neither dead nor alive: they are left out of numerator and
 denominator and counted in \code{n_non_retrouves}.

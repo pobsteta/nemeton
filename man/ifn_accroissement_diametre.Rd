@@ -9,7 +9,8 @@ ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
   branches_mortes_codes = c("0", "1"))
 }
 \arguments{
-\item{ser, greco}{Optional SER / GRECO codes. With \code{ser = NULL}, one block of
+\item{ser, greco}{Optional SER / GRECO codes. They filter the output rows only:
+the cascade is computed on all the data. With \code{ser = NULL}, one block of
 rows per SER present.}
 
 \item{campagne}{Optional campaign year(s) of the first-visit rows.}

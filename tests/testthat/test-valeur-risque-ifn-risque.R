@@ -164,13 +164,83 @@ test_that("periode courante par defaut : sans revisite posterieure, ligne NA (pa
   expect_true(is.na(m$m_pied) && is.na(m$m_cata))
 })
 
-test_that("campagne qui recouvre campagne_ref : avertissement nemeton_vr_ifn_periode_recouvrement, pas d'erreur", {
+test_that("campagne qui recouvre campagne_ref : avertissement nemeton_ifn_periode_recouvrement, pas d'erreur", {
   a <- rbind(vr_arbre_mort("R1", c(195, 5), c("0", "M"), campagne = "2016"),
              vr_arbre_mort("C1", c(190, 6, 4), c("0", "M", "1"), campagne = "2021"))
   expect_warning(m <- ifn_mortalite(arbres = a, campagne = 2016:2021, min_plac = 1),
-                 class = "nemeton_vr_ifn_periode_recouvrement")
+                 class = "nemeton_ifn_periode_recouvrement")
   # periode 2016 + 2021 : x = 400, m_pied = 11 / 5 / 400 = 0,0055 (reference diluee), m_cata = 0,0005 + 0,004 / 2 = 0,0025
   expect_equal(m$m_pied, 0.0055, tolerance = 1e-12)
   expect_equal(m$m_cata, 0.0005 + 4 / 5 / 400, tolerance = 1e-12)
   expect_no_warning(ifn_mortalite(arbres = a, campagne = 2021, min_plac = 1))
+})
+
+# Filtres ser / greco : ils ne portent que sur les lignes de sortie, la cascade garde GRECO et national.
+# Accroissement (classe 40 pour les trois placettes ; W = 10 egal) : A (SER A11, GRECO A, IR5 0,004 -> 0,16),
+#   B (A12, GRECO A, 0,006 -> 0,24), C (B11, GRECO B, 0,010 -> 0,40).
+#   min_plac = 2 : SER 1 placette < 2 -> GRECO A = (0,16 + 0,24) / 2 = 0,20 (2 placettes).
+#   min_plac = 3 : GRECO A 2 < 3 -> national = (0,16 + 0,24 + 0,40) / 3 = 0,26667 (3 placettes).
+vr_acc_filtres <- function() {
+  c3 <- vr_arbre_g("C", 42, 0.010, ser = "B11"); c3$GRECO <- "B"
+  rbind(vr_arbre_g("A", 42, 0.004, ser = "A11"), vr_arbre_g("B", 42, 0.006, ser = "A12"), c3)
+}
+test_that("filtre ser / greco : la cascade garde GRECO et national (accroissement)", {
+  a <- vr_acc_filtres()
+  s <- ifn_accroissement_diametre(arbres = a, ser = "A11", min_plac = 2)
+  expect_equal(nrow(s), 1)
+  expect_identical(s$ser, "A11")
+  expect_identical(s$niveau, "greco")                         # et non "national" (0,16, base reduite a la SER)
+  expect_equal(s$accroissement_cm_an, 0.20, tolerance = 1e-9)
+  expect_equal(s$n_placettes, 2)
+  g <- ifn_accroissement_diametre(arbres = a, greco = "A", min_plac = 3)
+  expect_identical(g$ser, c("A11", "A12"))
+  expect_identical(g$niveau, c("national", "national"))
+  expect_equal(g$accroissement_cm_an, rep(0.8 / 3, 2), tolerance = 1e-9)
+  expect_equal(g$n_placettes, c(3, 3))
+  # le filtre ne change que les lignes : memes valeurs que la table complete
+  tout <- ifn_accroissement_diametre(arbres = a, min_plac = 3)
+  garde <- tout[tout$ser %in% c("A11", "A12"), ]
+  rownames(garde) <- NULL
+  expect_identical(g, garde)
+})
+
+# Mortalite (essence 09). Periode courante (2021) : P1 A11 V = (190, 10) M, P2 A12 V = (180, 20) M, P3 B11 V = (150, 50) M ;
+#   x = 200 chacune. Reference (2016) : R1 A11 V = (195, 5) M, R2 A12 V = (190, 10) M, R3 B11 V = (180, 20) M.
+#   min_plac = 2, ser = A11 : GRECO A : m_pied = 30 / 5 / 400 = 0,015 ; m_fond = 15 / 5 / 400 = 0,0075.
+#   min_plac = 3, greco = A : national (3 placettes) : m_pied = 80 / 5 / 600 = 0,026667 ; m_fond = 35 / 5 / 600 = 0,011667.
+vr_mort_filtres <- function() {
+  b11 <- function(id, v, camp) vr_arbre_mort(id, v, c("0", "M"), ser = "B11", greco = "B", campagne = camp)
+  rbind(vr_arbre_mort("P1", c(190, 10), c("0", "M"), ser = "A11", campagne = "2021"),
+        vr_arbre_mort("P2", c(180, 20), c("0", "M"), ser = "A12", campagne = "2021"),
+        b11("P3", c(150, 50), "2021"),
+        vr_arbre_mort("R1", c(195, 5), c("0", "M"), ser = "A11", campagne = "2016"),
+        vr_arbre_mort("R2", c(190, 10), c("0", "M"), ser = "A12", campagne = "2016"),
+        b11("R3", c(180, 20), "2016"))
+}
+test_that("filtre ser / greco : la cascade garde GRECO et national (mortalite, m_pied et m_fond sur la meme base)", {
+  a <- vr_mort_filtres()
+  s <- ifn_mortalite(arbres = a, ser = "A11", min_plac = 2)
+  expect_equal(nrow(s), 1)
+  expect_identical(c(s$niveau, s$niveau_fond), c("greco", "greco"))
+  expect_equal(s$m_pied, 0.015, tolerance = 1e-12)
+  expect_equal(s$m_fond, 0.0075, tolerance = 1e-12)
+  expect_equal(s$m_cata, 0.0075, tolerance = 1e-12)
+  g <- ifn_mortalite(arbres = a, greco = "A", min_plac = 3)
+  expect_identical(g$ser, c("A11", "A12"))
+  expect_identical(c(g$niveau, g$niveau_fond), rep("national", 4))
+  expect_equal(g$m_pied, rep(80 / 5 / 600, 2), tolerance = 1e-12)
+  expect_equal(g$m_fond, rep(35 / 5 / 600, 2), tolerance = 1e-12)
+  expect_equal(g$m_cata, rep(45 / 5 / 600, 2), tolerance = 1e-12)
+  expect_equal(g$n_placettes, c(3, 3))
+  expect_equal(g$n_placettes_fond, c(3, 3))
+})
+
+test_that("essence a plusieurs codes avec plusieurs SER : produit croise, sans recyclage", {
+  a <- rbind(vr_arbre_mort("P1", c(190, 10), c("0", "M"), ser = "A11", essence = "09"),
+             vr_arbre_mort("P2", c(180, 20), c("0", "M"), ser = "A12", essence = "09"),
+             vr_arbre_mort("P3", c(90, 10), c("0", "M"), ser = "A11", essence = "51"))
+  m <- ifn_mortalite(arbres = a, ser = c("A11", "A12"), essence = c("09", "51"), min_plac = 1)
+  expect_identical(paste(m$essence, m$ser), c("09 A11", "09 A12", "51 A11", "51 A12"))
+  expect_identical(m$niveau, c("ser", "ser", "ser", "greco"))   # 51 absent de A12 : repli GRECO (une placette suffit)
+  expect_equal(m$m_pied[4], 10 / 5 / 100, tolerance = 1e-12)
 })

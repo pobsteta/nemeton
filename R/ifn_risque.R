@@ -65,7 +65,8 @@
 #' under-estimated (known bias, not corrected; the table is still labelled
 #' `sur_ecorce`, as in the production code).
 #'
-#' @param ser,greco Optional SER / GRECO codes. With `ser = NULL`, one block of
+#' @param ser,greco Optional SER / GRECO codes. They filter the output rows only:
+#'   the cascade is computed on all the data. With `ser = NULL`, one block of
 #'   rows per SER present.
 #' @param campagne Optional campaign year(s) of the first-visit rows.
 #' @param sains `TRUE` (default) keeps healthy trees only.
@@ -127,8 +128,6 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
       !is.na(p$LIB) & as.character(p$LIB) == "2"
     p <- p[ok, , drop = FALSE]
   }
-  if (!is.null(greco)) p <- p[p$GRECO %in% greco, , drop = FALSE]
-  if (!is.null(ser)) p <- p[p$SER %in% ser, , drop = FALSE]
   if (!nrow(p)) return(vide)
   # Accroissement : 40 * IR5 equivalent = 100 * (C13 - C_passe) / (2 pi) * 2 / 5 (cm/an)
   p$acc <- 40 * (p$C13 - p$c_passe) / (2 * pi)
@@ -162,11 +161,16 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
   ok_gre <- !ok_ser & !is.na(g$n_placettes) & g$n_placettes >= min_plac
   choix <- ifelse(ok_ser, "ser", ifelse(ok_gre, "greco", "national"))
   pick <- function(col) ifelse(choix == "ser", n_ser[[col]], ifelse(choix == "greco", g[[col]], n[[col]]))
+  # Les filtres `ser` / `greco` ne portent que sur les lignes de sortie : la cascade a vu toutes les donnees.
+  garde <- rep(TRUE, length(ser_l))
+  if (!is.null(ser)) garde <- garde & ser_l %in% ser
+  if (!is.null(greco)) garde <- garde & greco_l %in% greco
   out <- data.frame(ser = ser_l, essence = esp_l, classe_diametre_cm = as.numeric(cla_c),
                     accroissement_cm_an = pick("acc"), convention_classe = "borne_inf",
                     grandeur = "diametre", ecorce = "sur_ecorce", source = src,
                     n_arbres = pick("n_arbres"), n_placettes = pick("n_placettes"), niveau = choix,
                     stringsAsFactors = FALSE)
+  out <- out[garde, , drop = FALSE]
   out <- out[order(out$ser, out$essence, out$classe_diametre_cm), , drop = FALSE]
   rownames(out) <- NULL
   out
@@ -309,7 +313,7 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #'   ignored. The current period is `campagne`; by default (D86) the revisits
 #'   **after** `campagne_ref` (with 2015-2017: 2018 and later), so that the
 #'   baseline is not diluted. A `campagne` that overlaps `campagne_ref` gives a
-#'   warning of class `nemeton_vr_ifn_periode_recouvrement` (not an error).
+#'   warning of class `nemeton_ifn_periode_recouvrement` (not an error).
 #' * Felled trees (`6`, `7`) are never mortality. `N` and `T` (not found, broken
 #'   or lost) are neither dead nor alive: they are left out of numerator and
 #'   denominator and counted in `n_non_retrouves`.
@@ -328,15 +332,17 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #' zero. The output can be passed as is to the `mortalite` argument of the risk
 #' functions.
 #'
-#' @param ser,greco Optional SER / GRECO codes. With `ser = NULL`, one row per
-#'   species present in each SER.
+#' @param ser,greco Optional SER / GRECO codes. They filter the output rows only:
+#'   the cascades (current period and baseline) are computed on all the data.
+#'   With `ser = NULL`, one row per species present in each SER.
 #' @param campagne Optional revisit campaign year(s) of the current period.
 #'   Default: the revisits after `campagne_ref`.
 #' @param min_plac Minimum number of plots for a level to be used. Default `30`.
 #' @param fenetre_ans Length of the revisit interval, years. Default `5`.
 #' @param arbres Optional data.frame of the `ARBRE` table (with `SER`, `GRECO`,
 #'   `CAMPAGNE`, `A`) to use instead of reading the IFN export (tests).
-#' @param essence Optional ESPAR code to restrict to (one row per SER).
+#' @param essence Optional ESPAR code(s) to restrict to: one row per species x
+#'   SER (cross product).
 #' @param campagne_ref Revisit campaign years of the baseline window. Default
 #'   `2015:2017`.
 #'
@@ -371,10 +377,9 @@ ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 
     if (length(commun)) {
       rlang::warn(sprintf(paste0("IFN mortality: the current period (campagne) overlaps the baseline window ",
                                  "(campagne_ref) on %s; m_cata is diluted."), paste(commun, collapse = ", ")),
-                  class = "nemeton_vr_ifn_periode_recouvrement")
+                  class = "nemeton_ifn_periode_recouvrement")
     }
   }
-  if (!is.null(greco)) b <- b[b$GRECO %in% greco, , drop = FALSE]
   src <- paste0("IFN, ARBRE, revisites par VEGET / VEGET5, volume de 1re visite non actualise, ",
                 "poids W recalcules (non fournis par l'export), tirage aleatoire simple, N et T a part ; ",
                 "m_fond = mortalite sur pied de la fenetre de reference, m_cata = exces + chablis ",
@@ -388,8 +393,13 @@ ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL, min_plac = 
     paires <- paires[order(paires$ESPAR, paires$SER), , drop = FALSE]
     if (!nrow(paires)) paires <- data.frame(ESPAR = NA_character_, SER = sers[1L], stringsAsFactors = FALSE)
   } else {
-    paires <- data.frame(ESPAR = as.character(essence), SER = sers, stringsAsFactors = FALSE)
+    # produit croise essence x SER (pas de recyclage)
+    paires <- expand.grid(ESPAR = as.character(essence), SER = sers, stringsAsFactors = FALSE)
+    paires <- paires[order(paires$ESPAR, paires$SER), , drop = FALSE]
   }
+  # `greco` ne filtre que les lignes de sortie : les cascades ont vu toutes les donnees
+  if (!is.null(greco)) paires <- paires[tout$GRECO[match(paires$SER, tout$SER)] %in% greco, , drop = FALSE]
+  if (!nrow(paires)) paires <- data.frame(ESPAR = NA_character_, SER = NA_character_, stringsAsFactors = FALSE)
   res_cour <- .ifn_mortalite_resolveur(b, min_plac, fenetre_ans)
   res_ref <- .ifn_mortalite_resolveur(ref, min_plac, fenetre_ans)
   gr_de <- function(s) tout$GRECO[match(s, tout$SER)]
