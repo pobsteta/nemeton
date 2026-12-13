@@ -18411,3 +18411,8 @@ Brief `nemetonshiny` écrit
 et déposé dans `~/dev/briefs/vers-nemetonshiny/` plutôt que par PR dans
 le dépôt frère (règle n° 11). Version `.9000` inchangée. Pour défaire :
 revert de la PR et suppression de la copie dans la boîte d’échange.
+
+**Journal** — *2026-12-13* (release 2026.12.11, ajout seul) : release du
+lot 2 de « Valeur & risque »
+([`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)),
+sous la délégation de Pascal ; ensuite vue nemetonshiny du lot 2.

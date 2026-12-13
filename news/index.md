@@ -1,6 +1,16 @@
 # Changelog
 
-## nemeton 2026.12.10.9000 (development)
+## nemeton 2026.12.11 (2026-12-13)
+
+Resume : lot 2 « Production de valeur » de « Valeur & risque » :
+nouvelle fonction
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+(accroissement en valeur de reference ou mesure entre deux inventaires,
+decomposition en effet de volume et effet de composition, taux de
+fonctionnement et de prelevement, statuts et fourchette). Le depot
+contient aussi les tests d acceptation des lots 3 et 4 et la spec du lot
+4 (revision 5) : rien de visible tant que leurs fonctions n existent
+pas.
 
 - **docs: lot 2 « Production de valeur » : documentation, reliquats des
   relectures de la 245 et brief `nemetonshiny`** (mission 246, spec 076
