@@ -14,7 +14,7 @@ mortalite_reelle <- function() {
 
 test_that("rotation : la sortie reelle de ifn_mortalite() est consommee telle quelle, niveaux remontes", {
   m <- mortalite_reelle()
-  skip_if(is.null(m) || !nrow(m), "ifn_mortalite() sans ligne sur ce jeu")
+  expect_gt(nrow(m), 0)
   u <- vr_ugf_l3a(volume_m3_ha = 46, essence = "09", ser = "A11", mode_delta = "reference")
   r <- suppressWarnings(temps_rotation_capital(u, mortalite = m,
         production = list(central = 0.8, bas = 0.6, haut = 1, nature = "mesuree")))
@@ -134,4 +134,79 @@ test_that("rotation : score de risque absent -> volume net du risque NA donnee_a
   r <- rotc(u, production = list(central = 0.8, bas = 0.6, haut = 1))
   expect_identical(r$vol$net_risque$raison, "donnee_absente")
   expect_equal(r$vol$brut$central, 57.5)
+})
+
+# --- D101 : le prix de classe pondere change le temps de reference ------------------------------------
+# Deux qualites, volumes 90/10 : classe 40 : A 1000 / B 10 -> 0,9 x 1000 + 0,1 x 10 = 901 ;
+# classe 45 : A 1200 / B 20 -> 1082 ; classe 50 : A 1300 / B 30 -> 1173 (calcul a la main).
+# T_val_ref attendu = Vc_t1 / delta_ref de production_valeur() appele directement avec ces prix de classe.
+merc_deux_qualites <- function() {
+  mk <- function(q, p, v) data.frame(essence = "CHSE", classe_diametre_cm = c(40, 45, 50), prix_eur_m3 = p,
+                                     annee_prix = 2025L, qualite = q, volume_m3 = v, stringsAsFactors = FALSE)
+  rbind(mk("A", c(1000, 1200, 1300), 90), mk("B", c(10, 20, 30), 10))
+}
+pa_l2a <- function() list(inventaire_t1 = vr_t1_l2a(), tarif_volume = vr_tarif(), deflateur = vr_deflateur_plat())
+
+test_that("D101 : le prix de classe pondere par les volumes change T_val_ref (valeur a la main)", {
+  g <- g_ok()
+  px <- data.frame(essence = "CHSE", classe_diametre_cm = c(40, 45, 50), prix_eur_m3 = c(901, 1082, 1173),
+                   annee_prix = 2025L, stringsAsFactors = FALSE)
+  direct <- vr_prod(g = g, prix = px)
+  attendu <- direct$taux_fonctionnement$vc_eur_ha / direct$production$delta_eur_ha_an
+  r <- rotc(vr_prod(g = g), accroissement_diametre = g, mercuriale = merc_deux_qualites(),
+            production_args = pa_l2a())
+  expect_equal(r$val$reference$central, attendu, tolerance = 1e-9)
+  expect_equal(r$prix_classe$prix_eur_m3, c(901, 1082, 1173))
+  recu <- 3540 / 121.36813                                   # T avec les prix recus (70, 90, 100)
+  expect_gt(abs(r$val$reference$central - recu), 0.5)       # le temps a bien change
+})
+
+test_that("D101 : sans production_args, un resultat aux prix differents de la mercuriale -> NA nomme", {
+  g <- g_ok()
+  r <- rotc(vr_prod(g = g), accroissement_diametre = g, mercuriale = merc_deux_qualites())
+  expect_true(is.na(r$val$reference$central))
+  expect_identical(r$val$reference$raison, "prix_mercuriale_differents")
+})
+
+test_that("D101 : mercuriale avec qualite mais sans classe -> raison nommee", {
+  m <- merc_deux_qualites(); m$classe_diametre_cm <- NULL
+  r <- rotc(vr_prod(g = g_ok()), accroissement_diametre = g_ok(), mercuriale = m)
+  expect_identical(r$val$reference$raison, "mercuriale_colonnes_absentes")
+})
+
+test_that("D101 : data frame + production_args recalcule delta et Vc_t1 au prix de classe", {
+  g <- g_ok()
+  u <- vr_ugf_l3a(mode_delta = "reference")
+  r <- rotc(u, accroissement_diametre = g, mercuriale = merc_deux_qualites(), production_args = pa_l2a())
+  px <- data.frame(essence = "CHSE", classe_diametre_cm = c(40, 45, 50), prix_eur_m3 = c(901, 1082, 1173), annee_prix = 2025L)
+  d <- vr_prod(g = g, prix = px)
+  expect_equal(r$val$reference$central, d$taux_fonctionnement$vc_eur_ha / d$production$delta_eur_ha_an, tolerance = 1e-9)
+})
+
+# --- D102 : mode p4 = tous les aleas ---------------------------------------------------------------
+test_that("D102 : mode p4 retire tous les aleas (abroutissement compris), aleas_rotation ignore", {
+  u <- vr_ugf_l3a(mode_delta = "p4", gain = 300, capital = 10000, R = c(80, 50, 60, 50))
+  p4 <- suppressWarnings(indicateur_p4_rendement_net(u))
+  attendu <- 1 / (p4$p4_rendement_brut - p4$p4_pertes_attendues)
+  expect_equal(rotc(u)$val$net$central, attendu, tolerance = 1e-9)
+  expect_equal(rotc(u, aleas_rotation = "incendie")$val$net$central, attendu, tolerance = 1e-9)
+  # en mode reference, l'abroutissement reste exclu par defaut : T plus court qu'en p4 a pertes egales
+  ur <- vr_ugf_l3a(mode_delta = "reference", R = c(80, 50, 60, 50))
+  expect_equal(rotc(ur)$val$net$central, rotc(ur, aleas_rotation = c("incendie", "tempete", "secheresse_sanitaire"))$val$net$central)
+})
+
+test_that("D101 : production_args a deux inventaires -> delta de reference lu dans `reference`", {
+  g <- g_ok()
+  pa <- c(pa_l2a(), list(inventaire_t0 = vr_t0_l2a(), flux = vr_paquet_t5()))
+  u <- vr_ugf_l3a(mode_delta = "reference")
+  r <- rotc(u, accroissement_diametre = g, mercuriale = merc_deux_qualites(), production_args = pa)
+  expect_true(is.finite(r$val$reference$central))
+  expect_gt(r$val$reference$central, 0)
+})
+
+test_that("D101 : resultat sans prix lisibles -> prix_mercuriale_differents, jamais d'erreur", {
+  faux <- list(mode = "reference", production = list(delta_eur_ha_an = 100), taux_fonctionnement = list(vc_eur_ha = 3000),
+               prix = NULL, indicatif_raisons = character())
+  r <- rotc(faux, accroissement_diametre = g_ok(), mercuriale = merc_b())
+  expect_identical(r$val$reference$raison, "prix_mercuriale_differents")
 })

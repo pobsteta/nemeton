@@ -11,7 +11,8 @@ temps_rotation_capital(
   mortalite = NULL,
   mercuriale = NULL,
   aleas_rotation = NULL,
-  parametres = NULL
+  parametres = NULL,
+  production_args = NULL
 )
 }
 \arguments{
@@ -33,6 +34,12 @@ temps_rotation_capital(
 \item{aleas_rotation}{Hazards withdrawn; \code{NULL} = the parameter file.}
 
 \item{parametres}{As in \code{\link[=risque_valeur]{risque_valeur()}}.}
+
+\item{production_args}{Optional list of arguments of \code{\link[=production_valeur]{production_valeur()}} (\code{inventaire_t1},
+\code{tarif_volume}, \code{deflateur}, ...). With it, and a \code{mercuriale} with a \code{qualite} column, the reference
+delta and \code{Vc_t1} are recomputed at the class price averaged by quality weighted by volume (D43, D101).
+Without it, a \code{\link[=production_valeur]{production_valeur()}} result is used only if its prices equal that class price (else
+\code{NA}, \code{prix_mercuriale_differents}).}
 }
 \value{
 A list: \code{prix_classe} (class prices averaged by quality weighted by volume, D43; \code{NULL} when no

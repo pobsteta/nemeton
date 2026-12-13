@@ -42,8 +42,10 @@
   if (is.null(accroissement_diametre)) return("table_accroissement_absente")
   if (is.null(mercuriale) || !is.data.frame(mercuriale) || !"qualite" %in% names(mercuriale) ||
       all(is.na(mercuriale$qualite))) return("mercuriale_classe_qualite_absente")
+  if (!all(c("essence", "classe_diametre_cm", "prix_eur_m3") %in% names(mercuriale))) return("mercuriale_colonnes_absentes")
   cle <- paste(mercuriale$essence, mercuriale$classe_diametre_cm)
-  multi <- unique(cle[stats::ave(as.character(mercuriale$qualite), cle, FUN = function(q) length(unique(q))) > 1])
+  n_qualites <- vapply(split(as.character(mercuriale$qualite), cle), function(q) length(unique(q)), numeric(1))
+  multi <- names(n_qualites)[n_qualites > 1]
   if (length(multi)) {
     vol <- if ("volume_m3" %in% names(mercuriale)) mercuriale$volume_m3 else rep(NA_real_, nrow(mercuriale))
     if (anyNA(vol[cle %in% multi])) return("qualite_non_ventilee")
@@ -61,11 +63,37 @@
     q <- unique(mercuriale$qualite[i])
     px <- if (length(q) == 1L) mean(mercuriale$prix_eur_m3[i]) else if (anyNA(vol[i]) || sum(vol[i]) <= 0) NA_real_ else
       stats::weighted.mean(mercuriale$prix_eur_m3[i], vol[i])
-    data.frame(essence = mercuriale$essence[i[1L]], classe_diametre_cm = mercuriale$classe_diametre_cm[i[1L]],
-               prix_eur_m3 = px, stringsAsFactors = FALSE)
+    ligne <- data.frame(essence = mercuriale$essence[i[1L]], classe_diametre_cm = mercuriale$classe_diametre_cm[i[1L]],
+                        prix_eur_m3 = px, stringsAsFactors = FALSE)
+    for (col in intersect(c("annee_prix", "source"), names(mercuriale))) ligne[[col]] <- mercuriale[[col]][i[1L]]
+    ligne
   }))
   rownames(out) <- NULL
   out
+}
+
+# D101 (D43) : delta de reference et Vc_t1 au prix de classe pondere. Avec `production_args` (arguments de
+# production_valeur() : inventaire_t1, tarif_volume, deflateur, ...), delta et Vc sont recalcules par
+# production_valeur() avec la mercuriale ramenee a une grille par classe (sans colonne `qualite`) ; sans
+# eux, le resultat recu n'est utilise que si ses prix sont ceux de la mercuriale ponderee.
+# Rend list(delta, vc, raison).
+.vr_rot_delta_reference <- function(resultat, mercuriale, g, production_args) {
+  px <- .vr_prix_classe_qualite(mercuriale)
+  if (!is.null(production_args)) {
+    pv <- suppressWarnings(do.call(production_valeur, c(production_args, list(accroissement_diametre = g, prix = px))))
+    d <- if (identical(pv$mode, "reference")) pv$production$delta_eur_ha_an else pv$reference$delta_eur_ha_an
+    vc <- pv$capital$vc_t1_eur / pv$capital$surface_ha
+    return(list(delta = d, vc = vc, raison = NA_character_))
+  }
+  recu <- resultat$prix
+  m <- if (is.data.frame(recu)) merge(recu[, c("essence", "classe_diametre_cm", "prix_eur_m3")], px,
+                                      by = c("essence", "classe_diametre_cm"), suffixes = c("_recu", "_merc")) else NULL
+  if (is.null(m) || nrow(m) < nrow(recu) || any(abs(m$prix_eur_m3_recu - m$prix_eur_m3_merc) > 1e-9, na.rm = TRUE) ||
+      anyNA(m$prix_eur_m3_merc)) {
+    return(list(delta = NA_real_, vc = NA_real_, raison = "prix_mercuriale_differents"))
+  }
+  d <- if (identical(resultat$mode, "reference")) resultat$production$delta_eur_ha_an else NA_real_
+  list(delta = d, vc = resultat$taux_fonctionnement$vc_eur_ha, raison = NA_character_)
 }
 
 #' Capital rotation time, in volume and in value, gross and net of risk (spec 076, lot 3)
@@ -115,6 +143,11 @@
 #' @param mercuriale Prices by class and quality (`qualite`, optional `volume_m3`).
 #' @param aleas_rotation Hazards withdrawn; `NULL` = the parameter file.
 #' @param parametres As in [risque_valeur()].
+#' @param production_args Optional list of arguments of [production_valeur()] (`inventaire_t1`, `tarif_volume`,
+#'   `deflateur`, ...). With it, and a `mercuriale` with a `qualite` column, the reference delta and `Vc_t1`
+#'   are recomputed at the class price averaged by quality weighted by volume (D43, D101). Without it, a
+#'   [production_valeur()] result is used only if its prices equal that class price (else `NA`,
+#'   `prix_mercuriale_differents`).
 #' @return A list: `prix_classe` (class prices averaged by quality weighted by volume, D43; `NULL` when no
 #'   usable price list), `vol` (`brut`, `net_fond`, `net_risque`), `val` (`reference`,
 #'   `mesure`, `net`), `m_fond`, `aleas_rotation`, `niveau`, `niveau_fond`,
@@ -122,7 +155,7 @@
 #' @export
 temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametre = NULL, prod_ifn = NULL,
                                    mortalite = NULL, mercuriale = NULL, aleas_rotation = NULL,
-                                   parametres = NULL) {
+                                   parametres = NULL, production_args = NULL) {
   vp <- if (is.character(parametres)) .vr_risque_parametres(fichier = parametres) else
     .vr_risque_parametres(surcharge = if (is.list(parametres)) parametres[setdiff(names(parametres), "p4")] else NULL)
   if (is.null(aleas_rotation)) aleas_rotation <- unlist(vp$aleas_rotation)
@@ -136,13 +169,12 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
                      class = "nemeton_vr_rotation_ugf")
     }
     r_ref <- .vr_rot_raison_mercuriale(accroissement_diametre, mercuriale)
-    # mode reference : le delta est celui de la production et le denominateur Vc_t1 ; en mode mesure le Vc_t1
-    # n'est pas dans le resultat : pas de temps de reference (delta_reference_absent)
-    d_ref <- if (identical(ugf$mode, "reference")) ugf$production$delta_eur_ha_an else NA_real_
-    vc <- ugf$taux_fonctionnement$vc_eur_ha
-    ref <- if (!is.null(r_ref)) .vr_rot_na(r_ref) else if (is.null(d_ref) || is.na(d_ref) || is.na(vc)) {
-      .vr_rot_na("delta_reference_absent")
-    } else { t <- .vr_rot_div(vc, d_ref); .vr_rot_borne(t, t, t) }
+    # mode reference seulement : en mode mesure le Vc_t1 n'est pas dans le resultat (delta_reference_absent)
+    ref <- if (!is.null(r_ref)) .vr_rot_na(r_ref) else {
+      dr <- .vr_rot_delta_reference(ugf, mercuriale, accroissement_diametre, production_args)
+      if (!is.na(dr$raison)) .vr_rot_na(dr$raison) else if (is.na(dr$delta) || is.na(dr$vc)) .vr_rot_na("delta_reference_absent") else
+        { t <- .vr_rot_div(dr$vc, dr$delta); .vr_rot_borne(t, t, t) }
+    }
     mes <- if (!identical(ugf$mode, "mesure")) .vr_rot_na("second_inventaire_absent") else {
       t <- .vr_rot_div(1, ugf$taux_fonctionnement$valeur); .vr_rot_borne(t, t, t)
     }
@@ -188,7 +220,12 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   r_ref <- .vr_rot_raison_mercuriale(accroissement_diametre, mercuriale)
   ref <- if (!is.null(r_ref)) .vr_rot_na(r_ref) else if (!identical(mode, "reference")) {
     .vr_rot_na("delta_reference_absent")
-  } else { t <- .vr_rot_div(vc, delta); if (is.na(t)) .vr_rot_na("donnee_absente") else .vr_rot_borne(t, t, t) }
+  } else {
+    # avec production_args : delta et Vc_t1 recalcules au prix de classe pondere (D101) ; sinon ceux de l'UGF
+    dr <- if (is.null(production_args)) list(delta = delta, vc = vc, raison = NA_character_) else
+      .vr_rot_delta_reference(NULL, mercuriale, accroissement_diametre, production_args)
+    t <- .vr_rot_div(dr$vc, dr$delta); if (is.na(t)) .vr_rot_na("donnee_absente") else .vr_rot_borne(t, t, t)
+  }
   if (!is.null(accroissement_diametre) && is.null(r_ref) && "source" %in% names(accroissement_diametre) &&
       any(grepl("sain", accroissement_diametre$source))) raisons <- c(raisons, "accroissement_sains_borne_haute")
   mes <- if (!mesure_mode) .vr_rot_na("second_inventaire_absent") else {
@@ -198,7 +235,10 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
 
   base_vc <- if (mesure_mode) vcm else vc
   if (identical(mode, "p4")) {
-    # sans calage : T = 1 / (rendement brut - pertes attendues), memes ell que risque_valeur()
+    # D102 (spec 5.3, a la lettre) : mode p4 = tous les aleas, aleas_rotation ne s'applique pas ;
+    # T = 1 / (rendement brut - pertes attendues), memes ell que risque_valeur()
+    tous <- function(b) sum(rv$ell[[b]])
+    s_bas <- tous("bas"); s_cen <- tous("central"); s_hau <- tous("haut")
     rb <- delta / vc
     den <- function(s) rb - s
     net <- if (anyNA(c(rb, s_cen))) .vr_rot_na("donnee_absente") else .vr_rot_trois(1, den(s_bas), den(s_cen), den(s_hau))
@@ -214,5 +254,7 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   list(prix_classe = if (is.null(r_ref)) .vr_prix_classe_qualite(mercuriale) else NULL,
        vol = vol, val = list(reference = ref, mesure = mes, net = net), m_fond = mf,
        aleas_rotation = aleas_rotation, niveau = rv$calage$niveau, niveau_fond = rv$calage$niveau_fond,
+       # statut fige a "indicatif" : lambda_provisoire (vr_risque_parametres.yml provisoire: true) est toujours
+       # present dans les raisons, donc jamais "complet" tant que les parametres sont provisoires
        statut = "indicatif", indicatif_raisons = unique(raisons))
 }
