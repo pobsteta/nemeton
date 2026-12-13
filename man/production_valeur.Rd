@@ -25,7 +25,7 @@ no \code{inventaire_t0} it is the only inventory.}
 \item{inventaire_t0}{Data frame of the inventory of \code{t0}, or \code{NULL}.}
 
 \item{flux}{Path of a flux package (directory or \code{.zip}, see
-\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL}.}
+\code{\link[=lire_paquet_flux]{lire_paquet_flux()}}), the list it returns, or \code{NULL} (capital view only).}
 
 \item{accroissement_diametre}{Data frame \code{essence}, \code{classe_diametre_cm},
 \code{accroissement_cm_an}, \code{convention_classe} (\code{centree} / \code{borne_inf}),
@@ -38,20 +38,21 @@ result \code{indicatif} (\code{ecorce_sous_ecorce}).}
 \item{tarif_volume}{Data frame \code{essence}, \code{type} (Schaeffer \code{SCHR}, \code{SCHI},
 \code{SCHL}, \code{SCHTL}), \code{numero}: only the ratio \code{v(D + 5) / v(D)} is read.}
 
-\item{date_calcul}{Date of \code{t1} when there is no second inventory (end of the
-window of the reference withdrawal rate).}
+\item{date_calcul}{Date of \code{t1} when there is no second inventory (ignored
+otherwise). Defaults to the inventory date.}
 
 \item{prix}{Data frame \code{essence}, \code{prix_eur_m3}, optional \code{annee_prix} and
-\code{classe_diametre_cm}: free price input.}
+\code{classe_diametre_cm}: free price input, which always wins.}
 
-\item{prix_t0}{Same, a price grid dated \code{t0}; only for the memo revaluation.}
+\item{prix_t0}{Same, a price grid dated \code{t0} (default year: that of \code{t0});
+without it the revaluation is \code{NA}.}
 
 \item{deflateur}{Data frame \code{annee}, \code{indice}, \code{serie_id}, \code{source}; default
 the INSEE CPI.}
 
 \item{taux_proprietaire}{Owner rate, a proportion per year in \verb{[0, 0.20]}.}
 
-\item{statut_foret}{\code{"privee"} or \code{"publique"}.}
+\item{statut_foret}{\code{"privee"} or \code{"publique"}; wins over the descriptor.}
 }
 \value{
 A list: \code{statut}, \code{indicatif_raisons}, \code{mode}, \code{libelle}, \code{periode},
@@ -64,7 +65,10 @@ A list: \code{statut}, \code{indicatif_raisons}, \code{mode}, \code{libelle}, \c
 \code{source_taux_r}, \code{ecart}), \code{prelevement} (\code{volume_m3}, \code{valeur_eur},
 \code{taux_volume}, \code{taux_valeur}, \code{lecture}, \code{nature}), \code{effet_des_cours}
 (\code{reevaluation_pour_memoire_eur}), \code{fourchette} (\code{delta_eur_ha_an},
-\code{methode}; \code{NULL} when not computable), \code{par_ugf}, \code{par_classe}, \code{reference}
+\code{methode}; \code{NULL} when not computable), \code{par_ugf} and \code{par_classe} (measured
+mode: increment in euros and cubic metres per hectare and year, rates per UGF,
+stock variation per class; \code{NA}, never zero, when a withdrawal has no UGF or
+class; no split of the volume and composition shares), \code{reference}
 and \code{ecart_reference_mesure_eur_ha_an} (both modes), \code{ecart_reference_mesure_causes},
 \code{notes}, and \code{capital}, \code{taux}, \code{prix}, \code{deflateur}, \code{ugf_exclues} taken from
 the lot 1.
@@ -86,15 +90,23 @@ with the \code{reference} beside it and the gap; one inventory alone gives
 Statuses: \code{sans_accroissement}, \code{croissance_nulle_ou_negative} (a flux package
 is given and the growth is zero or negative: no withdrawal rate),
 \code{sans_second_inventaire} (reference mode with no caveat), \code{indicatif},
-\code{complet}. A \code{NA} result is never \code{complet}. The reasons of \code{indicatif} are in
-\code{indicatif_raisons}. Classed warnings: \code{nemeton_vr_prod_accroissement_absent},
+\code{complet}. A \code{NA} result is never \code{complet}. The reasons are in \code{indicatif_raisons}; all
+make the status \code{indicatif} except \code{recrutement_non_separe}, which qualifies the composition
+share only (a net increment with no other reserve is \code{complet}). They are \code{recrutement_non_separe},
+\code{part_composition_non_mesurable}, \code{vente_sans_volume}, \code{tarif_absent},
+\code{tarif_different}, \code{precomptage_different}, \code{coupes_apres_inventaire},
+\code{accroissement_net_negatif}, \code{gradient_prix_negatif}, \code{ecorce_sous_ecorce},
+\code{prix_date_apres_t1}, \code{deflateur_annee_non_publiee}, \code{essence_nouvelle},
+\code{essence_disparue}, \code{accroissement_absent}, \code{prix_classe_suivante_absent}.
+Classed warnings: \code{nemeton_vr_prod_accroissement_absent},
 \code{nemeton_vr_prod_classe_sans_prix}, \code{nemeton_vr_prod_precomptage},
 \code{nemeton_vr_prod_essence_nouvelle}, \code{nemeton_vr_prod_essence_hors_inventaire},
 \code{nemeton_vr_qualite_ignoree}, and those of \code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}}.
 
-The column \code{qualite} is ignored. The optional column \code{precomptage_cm} of an
-inventory is compared between \code{t0} and \code{t1}; the optional column \code{inventaire}
-(\code{t0} / \code{t1}) of \code{tarif_volume} lets the cubing tariff differ between dates.
+The column \code{qualite} of the inventories and of \code{prix} is ignored. The optional
+column \code{precomptage_cm} of an inventory (one value per inventory) is compared
+between \code{t0} and \code{t1}; the optional column \code{inventaire} (\code{t0} / \code{t1}) of
+\code{tarif_volume} lets the cubing tariff differ between the two dates.
 }
 \section{Lifecycle}{
 

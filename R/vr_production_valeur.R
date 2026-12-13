@@ -15,13 +15,14 @@
 #' Statuses: `sans_accroissement`, `croissance_nulle_ou_negative` (a flux package
 #' is given and the growth is zero or negative: no withdrawal rate),
 #' `sans_second_inventaire` (reference mode with no caveat), `indicatif`,
-#' `complet`. A `NA` result is never `complet`. The reasons of `indicatif` are in
-#' `indicatif_raisons` (among them `recrutement_non_separe`,
+#' `complet`. A `NA` result is never `complet`. The reasons are in `indicatif_raisons`; all
+#' make the status `indicatif` except `recrutement_non_separe`, which qualifies the composition
+#' share only (a net increment with no other reserve is `complet`). They are `recrutement_non_separe`,
 #' `part_composition_non_mesurable`, `vente_sans_volume`, `tarif_absent`,
 #' `tarif_different`, `precomptage_different`, `coupes_apres_inventaire`,
 #' `accroissement_net_negatif`, `gradient_prix_negatif`, `ecorce_sous_ecorce`,
 #' `prix_date_apres_t1`, `deflateur_annee_non_publiee`, `essence_nouvelle`,
-#' `essence_disparue`, `accroissement_absent`, `prix_classe_suivante_absent`).
+#' `essence_disparue`, `accroissement_absent`, `prix_classe_suivante_absent`.
 #' Classed warnings: `nemeton_vr_prod_accroissement_absent`,
 #' `nemeton_vr_prod_classe_sans_prix`, `nemeton_vr_prod_precomptage`,
 #' `nemeton_vr_prod_essence_nouvelle`, `nemeton_vr_prod_essence_hors_inventaire`,
@@ -53,7 +54,10 @@
 #'   `source_taux_r`, `ecart`), `prelevement` (`volume_m3`, `valeur_eur`,
 #'   `taux_volume`, `taux_valeur`, `lecture`, `nature`), `effet_des_cours`
 #'   (`reevaluation_pour_memoire_eur`), `fourchette` (`delta_eur_ha_an`,
-#'   `methode`; `NULL` when not computable), `par_ugf`, `par_classe`, `reference`
+#'   `methode`; `NULL` when not computable), `par_ugf` and `par_classe` (measured
+#'   mode: increment in euros and cubic metres per hectare and year, rates per UGF,
+#'   stock variation per class; `NA`, never zero, when a withdrawal has no UGF or
+#'   class; no split of the volume and composition shares), `reference`
 #'   and `ecart_reference_mesure_eur_ha_an` (both modes), `ecart_reference_mesure_causes`,
 #'   `notes`, and `capital`, `taux`, `prix`, `deflateur`, `ugf_exclues` taken from
 #'   the lot 1.
@@ -138,12 +142,7 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
   bilan <- .vr_muet_plan_inconnu(
     .vr_bilan(inventaire_t1, inventaire_t0, flux, date_calcul, prix, prix_t0, deflateur_serie, taux_p,
               statut_foret, etat))
-  if (length(etat$plan)) {
-    rlang::warn(sprintf("Incomplete sampling plan in inventory %s: %s",
-                        paste(names(etat$plan), collapse = " and "),
-                        paste(unique(unlist(etat$plan)), collapse = " | ")),
-                class = "nemeton_vr_plan_inconnu")
-  }
+  .vr_avertir_plan_inconnu(etat)
   it <- etat$interne
   deux <- it$deux
   t0 <- it$t0
@@ -218,7 +217,9 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
                  taux_valeur = if (!is.na(cval) && cval > 0) net$prelevements$valeur_eur / cval else NA_real_,
                  lecture = NA_character_, nature = "mesur\u00e9 (comptes d'actifs)")
     prel$lecture <- lecture(prel$taux_volume)
-    croissance_nulle <- !is.null(flux) && ((!is.na(cv) && cv <= 0) || (!is.na(cval) && cval <= 0))
+    # la croissance nulle ou negative est celle du VOLUME (spec par. 7) ; la condition « paquet de flux
+    # fourni » reste : sans flux, le taux de prelevement n'existe pas (aucun prelevement observe)
+    croissance_nulle <- !is.null(flux) && !is.na(cv) && cv <= 0
     reevaluation <- it$var$comptes$reevaluation
     # fourchette : celle de variation_capital du lot 1, decalee des prelevements (exacts)
     fv <- bilan$fourchette$variation_capital
@@ -227,21 +228,12 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
       fourchette <- list(delta_eur_ha_an = (fv + decalage) / surf / duree,
                          methode = bilan$fourchette$methode)
     }
-    # niveau et table par classe / par UGF (variation du capital, avant retrait des prelevements)
-    pc <- it$cap1$par_classe
-    echant <- any(it$inv1$mode_inventaire == "echantillon") || any(it$inv0$mode_inventaire == "echantillon")
-    par_classe <- data.frame(essence = pc$essence, classe_diametre_cm = pc$classe_diametre_cm,
-                             niveau = if (echant) "classe" else "arbre",
-                             methode_passage = NA_character_, gradient = NA_character_,
-                             stringsAsFactors = FALSE)[seq_len(nrow(pc)), , drop = FALSE]
-    pu <- it$cap1$par_ugf
-    pu0 <- it$cap0$par_ugf
-    par_ugf <- data.frame(id_ugf = pu$id_ugf,
-                          variation_capital_eur_ha_an = (pu$vc_eur - pu0$vc_eur[match(pu$id_ugf, pu0$id_ugf)]) /
-                            pu$surface_ugf_ha / duree,
-                          stringsAsFactors = FALSE)
+    # delta, taux par UGF et par classe (les lots 3 et 4 en ont besoin, spec par. 9)
+    dec <- .vr_decoupage_mesure(it, net, duree)
+    par_ugf <- dec$par_ugf
+    par_classe <- dec$par_classe
+    notes <- c(notes, dec$notes)
     if (!is.null(ref)) {
-      d_ref <- ref$production$delta_eur_ha_an
       notes <- c(notes, "l'\u00e9cart r\u00e9f\u00e9rence \u2212 mesur\u00e9 a trois causes, non chiffr\u00e9es s\u00e9par\u00e9ment : vigueur des arbres sains (la r\u00e9f\u00e9rence est une borne haute), recrutement (absent de la r\u00e9f\u00e9rence), mortalit\u00e9 (absente de la r\u00e9f\u00e9rence)")
     }
   } else if (mode == "reference") {
@@ -256,33 +248,27 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
                        na.action = stats::na.pass)
     } else data.frame(id_ugf = character(), delta_eur_ha_an = numeric())
     notes <- c(notes, "borne basse (pas de recrutement) ; borne haute si la table d'accroissement est celle des arbres sains")
-    # prelevements de la fenetre ]date_inventaire, date_calcul] ; NA sans date_calcul
+    # prelevements de la fenetre ]date_inventaire, date_calcul] (spec par. 4.4) ; NA sans date_calcul.
+    # Memes comptes que le lot 1 : on rejoue la variation du capital avec un seul capital (lots exploites,
+    # lots vendus non exploites retires, affouage), puis les ventes sans lot (D7) valorisees comme en mesure.
     prel$nature <- nature_ref
     if (!is.null(date_calcul) && duree > 0) {
-      l <- it$lots
-      vol <- 0
-      val <- 0
-      coupes <- FALSE
-      if (!is.null(l) && nrow(l)) {
-        de <- as.Date(l$date_exploitation)
-        k <- !is.na(de) & de > t0 & de <= t1
-        coupes <- any(k)
-        lk <- data.frame(code = .vr_prix_code_essence(l$essence[k], it$correspondance),
-                         classe_diametre_cm = as.numeric(l$classe_diametre_cm[k]),
-                         volume_m3 = as.numeric(l$volume_m3[k]), stringsAsFactors = FALSE)
-        vol <- sum(lk$volume_m3)
-        v <- .vr_variation_valeur_lots(lk, it$grille$prix, it$inv1)$valeur
-        val <- if (anyNA(v)) NA_real_ else sum(v)
-      }
-      aff_v <- if (is.null(it$aff)) 0 else as.numeric(it$aff$volume_delivre_m3)
-      aff_c <- if (is.null(it$aff)) 0 else as.numeric(it$aff$valeur_sur_pied_eur)
+      vr <- .vr_variation_capital(it$inv1, it$inv1, it$grille, flux = it$fp, lots = it$lots, t0 = t0, t1 = t1,
+                                  correspondance_essences = it$correspondance, affouage = it$aff,
+                                  capital_t0 = it$cap1, capital_t1 = it$cap1)
+      vsl <- .vr_ventes_sans_lot_valorisees(it$fp, it$lots, t0, t1, it$grille$prix, it$inv1, surf, duree,
+                                            it$correspondance)
+      coupes <- nrow(vr$exploites_par_essence) > 0L || nrow(vr$lots_non_exploites) > 0L || any(vsl$avec_q)
       if (coupes) raisons <- c(raisons, "coupes_apres_inventaire")
+      if (any(!vsl$avec_q)) raisons <- c(raisons, "vente_sans_volume")
+      production$ecart_ventes_sans_lot_eur <- vsl$ecart_eur
+      production$ordre_grandeur_vente_sans_volume_eur_ha_an <- vsl$ordre
       cv <- production$delta_volume_m3_ha_an * surf * duree
       cval <- production$delta_eur_ha_an * surf * duree
       production$croissance_volume_m3 <- cv
       production$croissance_valeur_eur <- cval
-      prel$volume_m3 <- vol + aff_v
-      prel$valeur_eur <- val + aff_c
+      prel$volume_m3 <- vr$comptes$prelevements_m3 + vsl$vol_sl
+      prel$valeur_eur <- vr$prelevements + vsl$ecart_eur
       prel$taux_volume <- if (!is.na(cv) && cv > 0) prel$volume_m3 / cv else NA_real_
       prel$taux_valeur <- if (!is.na(cval) && cval > 0) prel$valeur_eur / cval else NA_real_
       prel$lecture <- lecture(prel$taux_volume)
@@ -323,11 +309,14 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
   }
 
   raisons <- unique(raisons)
+  # `recrutement_non_separe` reste dans les raisons mais n'est qu'au niveau de la part (spec par. 4.2,
+  # par. 5.2) : un accroissement net mesure sans autre reserve est `complet`
+  raisons_statut <- setdiff(raisons, "recrutement_non_separe")
   statut <- if (mode == "sans_accroissement") {
     "sans_accroissement"
   } else if (croissance_nulle) {
     "croissance_nulle_ou_negative"
-  } else if (length(raisons) || is.na(delta)) {
+  } else if (length(raisons_statut) || is.na(delta)) {
     "indicatif"
   } else if (mode == "reference") {
     "sans_second_inventaire"
@@ -344,4 +333,127 @@ production_valeur <- function(inventaire_t1, inventaire_t0 = NULL, flux = NULL,
          ecart_reference_mesure_causes = causes, notes = notes,
          capital = bilan$capital, taux = bilan$taux, prix = bilan$prix,
          deflateur = bilan$deflateur, ugf_exclues = bilan$ugf_exclues))
+}
+
+# Decoupage du mode mesure par UGF et par classe (spec par. 5.2 et 9 : les lots 3 et 4 en ont besoin).
+# it : etat interne de .vr_bilan() ; net : .vr_accroissement_net() ; duree : annees.
+# Par UGF : croissance = Vc_t1 - Vc_t0 + prelevements de l'UGF (le retrait des ventes non exploitees
+# s'annule des deux cotes) ; l'affouage, sans UGF, est reparti au prorata du volume de t1 (comme D78) ;
+# un prelevement sans UGF n'est rattache qu'a l'unique UGF d'une foret qui n'en a qu'une, sinon le delta
+# par UGF est NA (jamais zero). Les parts de volume et de composition ne sont pas decoupees : la
+# decomposition LMDI est definie par essence (spec par. 4.2), pas par UGF.
+# Par classe : variation du stock de la classe + prelevements de la classe ; sans identifiant d'arbre,
+# le passage d'une classe a l'autre n'est pas suivi (note rendue) ; NA si un prelevement (ou l'affouage)
+# ne se rattache pas a une classe.
+# Rend list(par_ugf, par_classe, notes).
+.vr_decoupage_mesure <- function(it, net, duree) {
+  cap0 <- it$cap0
+  cap1 <- it$cap1
+  corr <- it$correspondance_ugf
+  ug_de <- function(uuid) {
+    if (is.null(corr) || !length(uuid)) return(rep(NA_character_, length(uuid)))
+    corr$id_ugf[match(uuid, corr$ug_uuid)]
+  }
+  pu1 <- cap1$par_ugf
+  pu0 <- cap0$par_ugf
+  u <- pu1$id_ugf
+  rattache <- function(id) {
+    if (length(u) == 1L) id[is.na(id)] <- u
+    id
+  }
+  somme <- function(x) if (anyNA(x)) NA_real_ else sum(x)
+  ex <- it$var$exploites_par_essence
+  sl <- net$ventes_sans_lot
+  nl <- it$var$lots_non_exploites
+  pre <- data.frame(id_ugf = rattache(c(ug_de(ex$ug_uuid), as.character(sl$id_ugf))),
+                    code = c(ex$code, sl$code),
+                    classe = c(as.numeric(ex$classe_diametre_cm), rep(NA_real_, nrow(sl))),
+                    vol = c(ex$volume_m3, sl$volume_m3), val = c(ex$valeur_eur, sl$valeur_eur),
+                    stringsAsFactors = FALSE)
+  ret <- data.frame(id_ugf = rattache(ug_de(nl$ug_uuid)), vol = nl$retrait_m3, val = nl$retrait_eur,
+                    stringsAsFactors = FALSE)
+  aff_v <- if (is.null(it$aff)) 0 else as.numeric(it$aff$volume_delivre_m3)
+  aff_c <- if (is.null(it$aff)) 0 else as.numeric(it$aff$valeur_sur_pied_eur)
+  notes <- character()
+
+  # --- par UGF ---
+  v1 <- pu1$volume_m3
+  part <- if (sum(v1, na.rm = TRUE) > 0) v1 / sum(v1) else rep(1 / length(u), length(u))
+  i0 <- match(u, pu0$id_ugf)
+  v0 <- pu0$volume_m3[i0]
+  c0 <- pu0$vc_eur[i0]
+  nonrat <- anyNA(pre$id_ugf)          # prelevement ou vente sans UGF dans une foret a plusieurs UGF
+  nonrat_ret <- anyNA(ret$id_ugf)
+  de_u <- function(d, col, i) somme(d[[col]][!is.na(d$id_ugf) & d$id_ugf == u[i]])
+  g <- function(i, col_pre, col_ret, v_t1, v_t0, aff) {
+    ex_u <- de_u(pre, col_pre, i)
+    c(croissance = if (nonrat) NA_real_ else v_t1 - v_t0 + ex_u + aff * part[i],
+      prelevement = if (nonrat || nonrat_ret) NA_real_ else ex_u + de_u(ret, col_ret, i) + aff * part[i],
+      retrait = if (nonrat_ret) NA_real_ else de_u(ret, col_ret, i))
+  }
+  cv <- t(vapply(seq_along(u), function(i) g(i, "vol", "vol", v1[i], v0[i], aff_v), numeric(3)))
+  cc <- t(vapply(seq_along(u), function(i) g(i, "val", "val", pu1$vc_eur[i], c0[i], aff_c), numeric(3)))
+  surf_u <- pu1$surface_ugf_ha
+  delta_u <- cc[, "croissance"] / surf_u / duree
+  vc_moyen_u <- (c0 + pu1$vc_eur - cc[, "retrait"]) / 2 / surf_u
+  taux <- function(num, den) ifelse(!is.na(den) & den > 0, num / den, NA_real_)
+  par_ugf <- data.frame(id_ugf = u, surface_ugf_ha = surf_u,
+                        delta_eur_ha_an = delta_u,
+                        delta_volume_m3_ha_an = cv[, "croissance"] / surf_u / duree,
+                        croissance_valeur_eur = cc[, "croissance"],
+                        croissance_volume_m3 = cv[, "croissance"],
+                        prelevement_volume_m3 = cv[, "prelevement"],
+                        prelevement_valeur_eur = cc[, "prelevement"],
+                        taux_fonctionnement = ifelse(!is.na(vc_moyen_u) & vc_moyen_u != 0,
+                                                     delta_u / vc_moyen_u, NA_real_),
+                        taux_prelevement_volume = taux(cv[, "prelevement"], cv[, "croissance"]),
+                        taux_prelevement_valeur = taux(cc[, "prelevement"], cc[, "croissance"]),
+                        variation_capital_eur_ha_an = (pu1$vc_eur - cc[, "retrait"] - c0) / surf_u / duree,
+                        stringsAsFactors = FALSE)
+  if (nonrat) {
+    notes <- c(notes, "des prélèvements ne portent sur aucune UGF : le delta par UGF n'est pas calculé (NA)")
+  }
+
+  # --- par classe ---
+  pc0 <- cap0$par_classe
+  pc1 <- cap1$par_classe
+  cle <- function(id, e, cl) paste(id, e, ifelse(is.na(cl), "NA", format(cl, trim = TRUE, digits = 15)), sep = "|")
+  k0 <- cle(pc0$id_ugf, pc0$essence, pc0$classe_diametre_cm)
+  k1 <- cle(pc1$id_ugf, pc1$essence, pc1$classe_diametre_cm)
+  cles <- unique(c(k1, k0))
+  d1 <- pc1[match(cles, k1), , drop = FALSE]
+  d0 <- pc0[match(cles, k0), , drop = FALSE]
+  en1 <- !is.na(match(cles, k1))
+  id <- ifelse(en1, d1$id_ugf, d0$id_ugf)
+  ess <- ifelse(en1, d1$essence, d0$essence)
+  cls <- ifelse(en1, d1$classe_diametre_cm, d0$classe_diametre_cm)
+  zero <- function(x, absent) { x[absent] <- 0; x }
+  a1 <- is.na(match(cles, k1))
+  a0 <- is.na(match(cles, k0))
+  # une classe est suivie « a l'arbre » seulement si les deux dates le sont
+  niveau <- ifelse(((!a1 & d1$niveau %in% "classe") | (!a0 & d0$niveau %in% "classe")), "classe", "arbre")
+  vol1 <- zero(d1$volume_m3, a1); vol0 <- zero(d0$volume_m3, a0)
+  val1 <- zero(d1$valeur_eur, a1); val0 <- zero(d0$valeur_eur, a0)
+  pk <- cle(pre$id_ugf, pre$code, pre$classe)
+  rattachee <- !is.na(pre$id_ugf) & !is.na(pre$classe) & pk %in% cles
+  bloque <- any(!rattachee) || is.na(aff_v) || aff_v != 0 || is.na(aff_c) || aff_c != 0
+  pre_cell <- function(col) vapply(cles, function(k) somme(pre[[col]][rattachee & pk == k]), numeric(1))
+  s_cell <- surf_u[match(id, u)]
+  d_val <- if (bloque) rep(NA_real_, length(cles)) else (val1 - val0 + pre_cell("val")) / s_cell / duree
+  d_vol <- if (bloque) rep(NA_real_, length(cles)) else (vol1 - vol0 + pre_cell("vol")) / s_cell / duree
+  par_classe <- data.frame(id_ugf = id, essence = ess, classe_diametre_cm = cls, niveau = niveau,
+                           methode_passage = NA_character_, gradient = NA_character_,
+                           delta_eur_ha_an = d_val, delta_volume_m3_ha_an = d_vol,
+                           volume_t0_m3 = vol0, volume_t1_m3 = vol1, valeur_t0_eur = val0, valeur_t1_eur = val1,
+                           stringsAsFactors = FALSE)
+  par_classe <- par_classe[order(par_classe$id_ugf, par_classe$essence, par_classe$classe_diametre_cm), , drop = FALSE]
+  rownames(par_classe) <- NULL
+  notes <- c(notes, paste("par classe : variation du stock de la classe plus prélèvements de la classe ;",
+                          "sans identifiant d'arbre, le passage d'une classe à l'autre n'est pas suivi",
+                          "(seule la somme des classes est un accroissement net)"))
+  if (bloque) {
+    notes <- c(notes, paste("des prélèvements ou l'affouage ne se rattachent pas à une classe :",
+                            "le delta par classe n'est pas calculé (NA)"))
+  }
+  list(par_ugf = par_ugf, par_classe = par_classe, notes = notes)
 }

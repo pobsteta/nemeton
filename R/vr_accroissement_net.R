@@ -16,7 +16,7 @@
 .vr_ventes_sans_lot <- function(flux, lots, t0, t1, correspondance_essences = NULL) {
   vide <- data.frame(id_flux = character(), date_evenement = as.Date(character()),
                      montant_eur = numeric(), code = character(), volume_m3 = numeric(),
-                     recente = logical(), stringsAsFactors = FALSE)
+                     recente = logical(), id_ugf = character(), stringsAsFactors = FALSE)
   if (is.null(flux) || !nrow(flux)) return(vide)
   ids_lots <- if (!is.null(lots) && nrow(lots)) as.character(lots$id_flux) else character()
   d <- as.Date(flux$date_evenement)
@@ -32,7 +32,41 @@
   borne <- seq(as.Date(t1), by = paste0("-", .vr_variation_fenetre_ventes_ans, " years"), length.out = 2)[2]
   data.frame(id_flux = as.character(v$id_flux), date_evenement = as.Date(v$date_evenement),
              montant_eur = as.numeric(v$montant_eur), code = code, volume_m3 = q,
-             recente = as.Date(v$date_evenement) > borne, stringsAsFactors = FALSE)
+             recente = as.Date(v$date_evenement) > borne,
+             id_ugf = if ("id_ugf" %in% names(v)) as.character(v$id_ugf) else NA_character_,
+             stringsAsFactors = FALSE)
+}
+
+# Ventes sans lot valorisees (D7, C.2), communes aux modes mesure et reference : prix unique, ou
+# moyenne ponderee par le volume d'inventaire (avertissement nemeton_vr_prix_moyen_toutes_classes) ;
+# `prix` : grille de prix de t1 ; `inv1` : inventaire (poids) ; surf, duree : surface (ha) et duree
+# (ans) de la periode. Rend list(sl, avec_q, val_sl, ecart_eur, vol_sl, ordre) : `ecart_eur` NA si un
+# prix manque (jamais zero), `ordre` = ordre de grandeur des ventes sans quantite (D13, EUR/ha/an).
+.vr_ventes_sans_lot_valorisees <- function(flux, lots, t0, t1, prix, inv1, surf, duree,
+                                           correspondance_essences = NULL) {
+  sl <- .vr_ventes_sans_lot(flux, lots, t0, t1, correspondance_essences)
+  avec_q <- !is.na(sl$volume_m3)
+  val_sl <- rep(NA_real_, nrow(sl))
+  moyen <- character()
+  for (i in which(avec_q)) {
+    p <- .vr_affouage_prix(prix, sl$code[i], NA_real_, inv1)
+    if (!is.na(p$prix)) val_sl[i] <- sl$volume_m3[i] * p$prix
+    if (isTRUE(p$moyen)) moyen <- c(moyen, sl$code[i])
+  }
+  if (length(moyen)) {
+    rlang::warn(sprintf("Ventes sans lot : prix moyen des classes applique pour %s.",
+                        paste(unique(moyen), collapse = ", ")),
+                class = "nemeton_vr_prix_moyen_toutes_classes")
+  }
+  if (any(avec_q & is.na(val_sl))) {
+    rlang::warn("Ventes sans lot : pas de prix pour l'essence, prelevement non valorise (NA, jamais zero).",
+                class = "nemeton_vr_prelevement_prix_absent")
+  }
+  sans_q <- !avec_q
+  list(sl = sl, avec_q = avec_q, val_sl = val_sl,
+       ecart_eur = if (any(avec_q)) { if (anyNA(val_sl[avec_q])) NA_real_ else sum(val_sl[avec_q]) } else 0,
+       vol_sl = sum(sl$volume_m3[avec_q]),
+       ordre = if (any(sans_q)) sum(sl$montant_eur[sans_q]) / surf / duree else NA_real_)
 }
 
 # Somme par essence d'un vecteur ; NA si une valeur de l'essence est NA.
@@ -52,7 +86,7 @@
 #   delta_volume_m3_ha_an, croissance_valeur_eur, croissance_volume_m3, ecart_ventes_sans_lot_eur,
 #   ordre_grandeur_vente_sans_volume_eur_ha_an ;
 #   prelevements : volume_m3, valeur_eur (lot 1 + ventes sans lot avec quantite).
-# raisons : `recrutement_non_separe` (toujours : la composition mesuree est indicative),
+# raisons : `recrutement_non_separe` (toujours, au niveau de la part ; ne compte pas dans le statut),
 #   `vente_sans_volume`, `ventes_sans_lot_recentes`, `accroissement_net_negatif`,
 #   `essence_nouvelle`, `essence_disparue`.
 .vr_accroissement_net <- function(cap0, cap1, var, flux, lots, grille, inv1, t0, t1,
@@ -60,31 +94,14 @@
   prix <- if (is.data.frame(grille)) grille else grille$prix
   surf <- cap1$surface_ha
   duree <- as.numeric(as.Date(t1) - as.Date(t0)) / 365.25
-  sl <- .vr_ventes_sans_lot(flux, lots, t0, t1, correspondance_essences)
-
-  # ventes sans lot avec quantite : volume prelevement, valeur par la regle C.2 (prix unique, ou
-  # moyenne ponderee par le volume d'inventaire, avertissement nemeton_vr_prix_moyen_toutes_classes)
-  avec_q <- !is.na(sl$volume_m3)
-  val_sl <- rep(NA_real_, nrow(sl))
-  moyen <- character()
-  for (i in which(avec_q)) {
-    p <- .vr_affouage_prix(prix, sl$code[i], NA_real_, inv1)
-    if (!is.na(p$prix)) val_sl[i] <- sl$volume_m3[i] * p$prix
-    if (isTRUE(p$moyen)) moyen <- c(moyen, sl$code[i])
-  }
-  if (length(moyen)) {
-    rlang::warn(sprintf("Ventes sans lot : prix moyen des classes applique pour %s.",
-                        paste(unique(moyen), collapse = ", ")),
-                class = "nemeton_vr_prix_moyen_toutes_classes")
-  }
-  if (any(avec_q & is.na(val_sl))) {
-    rlang::warn("Ventes sans lot : pas de prix pour l'essence, prelevement non valorise (NA, jamais zero).",
-                class = "nemeton_vr_prelevement_prix_absent")
-  }
-  ecart_eur <- if (any(avec_q)) { if (anyNA(val_sl[avec_q])) NA_real_ else sum(val_sl[avec_q]) } else 0
-  vol_sl <- sum(sl$volume_m3[avec_q])
+  vsl <- .vr_ventes_sans_lot_valorisees(flux, lots, t0, t1, prix, inv1, surf, duree, correspondance_essences)
+  sl <- vsl$sl
+  avec_q <- vsl$avec_q
+  val_sl <- vsl$val_sl
+  ecart_eur <- vsl$ecart_eur
+  vol_sl <- vsl$vol_sl
   sans_q <- !avec_q
-  ordre <- if (any(sans_q)) sum(sl$montant_eur[sans_q]) / surf / duree else NA_real_
+  ordre <- vsl$ordre
 
   prel_vol <- var$comptes$prelevements_m3 + vol_sl
   prel_val <- var$prelevements + ecart_eur
@@ -167,6 +184,7 @@
                if (any(disparue)) "essence_disparue")
   list(production = production,
        prelevements = list(volume_m3 = prel_vol, valeur_eur = prel_val),
+       ventes_sans_lot = cbind(sl[avec_q, , drop = FALSE], valeur_eur = val_sl[avec_q]),
        par_essence = par_essence, raisons = raisons,
        libelle = if (neg) "d\u00e9croissance nette" else "accroissement net")
 }
