@@ -669,6 +669,7 @@ reference:
     - coefficient_climatique
     - test_de_crise
     - simulation_rotation
+    - bilan_elargi
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
