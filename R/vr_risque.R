@@ -194,7 +194,9 @@
 #'   (`bas`, `central`, `haut`), `decision` (`bas`, `central`, `haut`,
 #'   `affichee`, `decision_incertaine`, `mode_delta`, `ecart`), `calage` (`k`,
 #'   `niveau`, `niveau_fond`, `source`), `calage_sommier`,
-#'   `parametres_provisoires`, `statut`, `indicatif_raisons`. For one UGF the
+#'   `parametres_provisoires`, `statut`, `indicatif_raisons`, `ugf` (data frame
+#'   `id_ugf`, `capital`, `surface_ha`, `gain_valeur`, `mode_delta`, kept for
+#'   [simulation_rotation()]). For one UGF the
 #'   per-hazard results are named vectors, for several a matrix (rows = UGF).
 #' @export
 risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL, mortalite = NULL,
@@ -246,7 +248,11 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
         lg <- lm$ligne
         if (isTRUE(lm$ser_inconnue)) ser_inconnue <- TRUE
         if (is.null(lg) && is.na(espar)) sans_corresp <- TRUE
-        if (is.null(lg) || is.na(lg$m_cata)) { ke[j] <- kb[j] <- kh[j] <- mf[j] <- NA_real_; next }
+        if (is.null(lg) || is.na(lg$m_cata)) {
+          ke[j] <- kb[j] <- kh[j] <- NA_real_
+          mf[j] <- if (is.null(lg)) NA_real_ else lg$m_fond       # m_fond sans m_cata : aleas non cales, fond retire (lot 4)
+          next
+        }
         rref <- if ("r_ref" %in% names(lg) && !is.na(lg$r_ref)) lg$r_ref else { r_ref_defaut <- TRUE; vp$R_ref }
         denom <- sum(pm * (1 - rref / 100))
         ke[j] <- lg$m_cata / denom
@@ -343,5 +349,8 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
                      m_fond = if (n == 1L) m_fond else stats::setNames(m_fond, ids),
                      source = if (is.null(mortalite)) NA_character_ else "ifn_mortalite"),
        calage_sommier = sommier, parametres_provisoires = provisoire, statut = statut,
-       indicatif_raisons = unique(raisons), statut_foret = statut_foret, date_calcul = date_calcul)
+       indicatif_raisons = unique(raisons), statut_foret = statut_foret, date_calcul = date_calcul,
+       # entrees conservees pour simulation_rotation() (lot 4) : K_u = capital x surface, gain, mode
+       ugf = data.frame(id_ugf = ids, capital = vc, surface_ha = surf, gain_valeur = delta, mode_delta = mode,
+                        stringsAsFactors = FALSE))
 }
