@@ -66,6 +66,9 @@
 #'   `pertes_catastrophiques`, `pertes_naturelles` and their `_m3` versions, `NA` without an
 #'   exhaustive `sinistres` file) and `sinistres` (one row per claim, as in
 #'   [bilan_valeur_risque()]). The catastrophic losses of a UGF enter its `par_ugf` growth.
+#'   Limit (D99): a claim with no UGF cannot be attached to one, so the growth of every UGF of
+#'   `par_ugf` (hence its delta and rates) is `NA` (never 0) as soon as one claim of the
+#'   period has no `id_ugf`; give each claim its UGF to get them back.
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 2).

@@ -165,7 +165,7 @@ test_that("indicateur_s1_routes always writes its code column (no column_name, s
 
   expect_error(
     indicateur_s1_routes(units = test_units, column_name = "road_distance"),
-    "unused argument"
+    "(unused argument|inutilis).*column_name"
   )
   result <- indicateur_s1_routes(units = test_units)
   expect_true("S1" %in% names(result))
@@ -530,7 +530,7 @@ test_that("indicateur_s2_bati always writes its code column (no column_name, spe
 
   expect_error(
     indicateur_s2_bati(units = test_units, column_name = "building_distance"),
-    "unused argument"
+    "(unused argument|inutilis).*column_name"
   )
   result <- indicateur_s2_bati(units = test_units)
   expect_true("S2" %in% names(result))
@@ -779,7 +779,7 @@ test_that("indicateur_s3_population always writes its code column (no column_nam
 
   expect_error(
     indicateur_s3_population(test_units, column_name = "pop_score"),
-    "unused argument"
+    "(unused argument|inutilis).*column_name"
   )
   result <- indicateur_s3_population(test_units)
   expect_true("S3" %in% names(result))

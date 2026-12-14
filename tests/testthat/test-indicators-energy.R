@@ -304,7 +304,7 @@ test_that("indicateur_e1_bois_energie always writes E1 (no column_name, spec 057
 
   expect_error(
     indicateur_e1_bois_energie(test_units, column_name = "fuelwood_potential"),
-    "unused argument"
+    "(unused argument|inutilis).*column_name"
   )
   result <- indicateur_e1_bois_energie(test_units, volume_field = "volume")
 
@@ -562,7 +562,7 @@ test_that("indicateur_e2_evitement always writes E2 (no column_name, spec 057)",
 
   expect_error(
     indicateur_e2_evitement(test_units, column_name = "co2_avoided"),
-    "unused argument"
+    "(unused argument|inutilis).*column_name"
   )
   result <- indicateur_e2_evitement(test_units, fuelwood_field = "E1")
 

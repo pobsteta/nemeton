@@ -48,9 +48,18 @@
   multi <- names(n_qualites)[n_qualites > 1]
   if (length(multi)) {
     vol <- if ("volume_m3" %in% names(mercuriale)) mercuriale$volume_m3 else rep(NA_real_, nrow(mercuriale))
-    if (anyNA(vol[cle %in% multi])) return("qualite_non_ventilee")
+    # volumes absents ou tous nuls pour une classe a plusieurs qualites : pas de ponderation possible (D43)
+    somme_vol <- vapply(multi, function(k) sum(vol[cle == k]), numeric(1))
+    if (anyNA(vol[cle %in% multi]) || any(somme_vol <= 0)) return("qualite_non_ventilee")
   }
   NULL
+}
+
+# TRUE si une classe (essence, diametre) de la mercuriale porte plusieurs qualites.
+.vr_rot_mercuriale_multi_qualites <- function(mercuriale) {
+  if (!is.data.frame(mercuriale) || !all(c("essence", "classe_diametre_cm", "qualite") %in% names(mercuriale))) return(FALSE)
+  cle <- paste(mercuriale$essence, mercuriale$classe_diametre_cm)
+  any(vapply(split(as.character(mercuriale$qualite), cle), function(q) length(unique(q[!is.na(q)])) > 1L, logical(1)))
 }
 
 # D43 : prix de classe = moyenne des prix par qualite ponderee par les volumes par qualite (une seule
@@ -80,6 +89,13 @@
 .vr_rot_delta_reference <- function(resultat, mercuriale, g, production_args) {
   px <- .vr_prix_classe_qualite(mercuriale)
   if (!is.null(production_args)) {
+    # D103 : ces deux arguments sont poses par la rotation (prix de classe et table de la rotation) ;
+    # les laisser passer ferait deux valeurs pour un meme argument
+    dedans <- intersect(c("prix", "accroissement_diametre"), names(production_args))
+    if (length(dedans)) {
+      cli::cli_abort("{.arg production_args} must not contain {.field {dedans}}: set by {.fn temps_rotation_capital}.",
+                     class = "nemeton_vr_rotation_args")
+    }
     pv <- suppressWarnings(do.call(production_valeur, c(production_args, list(accroissement_diametre = g, prix = px))))
     d <- if (identical(pv$mode, "reference")) pv$production$delta_eur_ha_an else pv$reference$delta_eur_ha_an
     vc <- pv$capital$vc_t1_eur / pv$capital$surface_ha
@@ -113,14 +129,18 @@
 #' **Value** (`val`): `reference = Vc / delta_ref` only with an increment table
 #' (`accroissement_diametre`) AND a price list by class and quality
 #' (`mercuriale`, several qualities of one class need `volume_m3` to be
-#' averaged, else `qualite_non_ventilee`); the value of `delta_ref` is read
-#' from `ugf` (a [production_valeur()] result, or a data frame whose
-#' `mode_delta` is `reference`). `mesure = Vc_moyen / delta_mes`, only with
+#' averaged, else `qualite_non_ventilee`); `delta_ref`
+#' is read from `ugf` (a [production_valeur()] result, or a data frame whose
+#' `mode_delta` is `reference`), or, when `production_args` is given, recomputed by
+#' [production_valeur()] at the class price (D101). A P4-style `ugf` with a price list
+#' by quality and no `production_args` keeps `reference` computed from its own
+#' delta and capital, with the reason `prix_classe_non_applique` (D103). `mesure = Vc_moyen / delta_mes`, only with
 #' two inventories (else `second_inventaire_absent`). `net = Vc / (delta -
 #' losses withdrawn)`, the losses following the mode of `delta` as in
 #' [risque_valeur()] (`reference`: `m_fond` plus the hazards; `mesure_*`: the
 #' hazards only; `mesure_sans_sinistres`: favourable bound withdraws nothing;
-#' `p4`: `1 / (rendement_brut - pertes_attendues)`).
+#' `p4`: `1 / (rendement_brut - pertes_attendues)`, all hazards, uncalibrated even if
+#' `mortalite` is given: reason `mortalite_ignoree_mode_p4`, D102 and D104).
 #'
 #' **Hazards.** `aleas_rotation` (default from `vr_risque_parametres.yml`:
 #' `incendie`, `tempete`, `secheresse_sanitaire`) lists the hazards withdrawn;
@@ -144,7 +164,9 @@
 #' @param aleas_rotation Hazards withdrawn; `NULL` = the parameter file.
 #' @param parametres As in [risque_valeur()].
 #' @param production_args Optional list of arguments of [production_valeur()] (`inventaire_t1`, `tarif_volume`,
-#'   `deflateur`, ...). With it, and a `mercuriale` with a `qualite` column, the reference delta and `Vc_t1`
+#'   `deflateur`, ...); it must not contain `prix` or `accroissement_diametre` (error
+#'   `nemeton_vr_rotation_args`: both are set here). When it is given, the reference delta and `Vc_t1` come from
+#'   it and `ugf` is not read for them (only `ugf` fields for the risk are read). With it, and a `mercuriale` with a `qualite` column, the reference delta and `Vc_t1`
 #'   are recomputed at the class price averaged by quality weighted by volume (D43, D101). Without it, a
 #'   [production_valeur()] result is used only if its prices equal that class price (else `NA`,
 #'   `prix_mercuriale_differents`).
@@ -190,6 +212,11 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
 
   # --- Risque : ell et m_fond de risque_valeur() ----------------------------------------------------
   rv <- suppressWarnings(risque_valeur(ugf, mortalite = mortalite, parametres = parametres))
+  if (identical(rv$decision$mode_delta[[1L]], "p4") && !is.null(mortalite)) {
+    # D104 (spec 5.3, « sans calage ni IFN ») : en mode p4 les ell ne sont pas calables, meme avec mortalite
+    rv <- suppressWarnings(risque_valeur(ugf, mortalite = NULL, parametres = parametres))
+    raisons <- c(raisons, "mortalite_ignoree_mode_p4")
+  }
   raisons <- c(raisons, rv$indicatif_raisons)
   mf <- rv$calage$m_fond[[1L]]
   mf_vol <- if (is.na(mf)) 0 else mf                       # sans m_fond : rien de retire (L3-T18 d)
@@ -225,6 +252,11 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
     dr <- if (is.null(production_args)) list(delta = delta, vc = vc, raison = NA_character_) else
       .vr_rot_delta_reference(NULL, mercuriale, accroissement_diametre, production_args)
     t <- .vr_rot_div(dr$vc, dr$delta); if (is.na(t)) .vr_rot_na("donnee_absente") else .vr_rot_borne(t, t, t)
+  }
+  # D103 : UGF au format P4 + mercuriale a plusieurs qualites par classe sans `production_args` : le prix de
+  # classe pondere n'est pas applique, T_val_ref reste rendu avec le delta et le capital de l'UGF
+  if (is.null(r_ref) && is.null(production_args) && .vr_rot_mercuriale_multi_qualites(mercuriale)) {
+    raisons <- c(raisons, "prix_classe_non_applique")
   }
   if (!is.null(accroissement_diametre) && is.null(r_ref) && "source" %in% names(accroissement_diametre) &&
       any(grepl("sain", accroissement_diametre$source))) raisons <- c(raisons, "accroissement_sains_borne_haute")
