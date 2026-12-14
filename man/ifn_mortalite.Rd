@@ -4,13 +4,21 @@
 \alias{ifn_mortalite}
 \title{IFN mortality by species and SER, from the revisit state of the trees}
 \usage{
-ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = .vr_param_ifn("min_plac"),
-  fenetre_ans = .vr_param_ifn("fenetre_ans"), arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
+ifn_mortalite(
+  ser = NULL,
+  greco = NULL,
+  campagne = NULL,
+  min_plac = .vr_param_ifn("min_plac"),
+  fenetre_ans = .vr_param_ifn("fenetre_ans"),
+  arbres = NULL,
+  essence = NULL,
+  campagne_ref = 2015:2017
+)
 }
 \arguments{
-\item{ser,greco}{Optional SER / GRECO codes. They filter the output rows only:
-  the cascades (current period and baseline) are computed on all the data.
-  With \code{ser = NULL}, one row per species present in each SER.}
+\item{ser, greco}{Optional SER / GRECO codes. They filter the output rows only:
+the cascades (current period and baseline) are computed on all the data.
+With \code{ser = NULL}, one row per species present in each SER.}
 
 \item{campagne}{Optional revisit campaign year(s) of the current period.
 Default: the revisits after \code{campagne_ref}.}
@@ -22,29 +30,28 @@ Default: the revisits after \code{campagne_ref}.}
 \code{fenetre_ans} of \code{vr_risque_parametres.yml} (\code{5}).}
 
 \item{arbres}{Optional data.frame of the \code{ARBRE} table (with \code{SER}, \code{GRECO},
-  \code{CAMPAGNE}, \code{A}) to use instead of reading the IFN export (tests).}
+\code{CAMPAGNE}, \code{A}) to use instead of reading the IFN export (tests).}
 
 \item{essence}{Optional ESPAR code(s) to restrict to: one row per species x
-  SER (cross product).}
+SER (cross product).}
 
 \item{campagne_ref}{Revisit campaign years of the baseline window. Default
-  \code{2015:2017}.}
+\code{2015:2017}.}
 }
 \value{
 A data.frame: \code{essence}, \code{ser}, \code{m_pied}, \code{m_chablis}, \code{m_total}
-  (per year, volume), \code{m_fond}, \code{m_cata}, \code{m_cata_ic_bas}, \code{m_cata_ic_haut},
-  \code{se}, \code{ic_bas}, \code{ic_haut}, \code{n_placettes}, \code{niveau} (\code{"ser"}, \code{"greco"},
-  \code{"national"}, \code{"groupe"}, or \code{NA}), \code{niveau_fond}, \code{n_placettes_fond},
-  \code{n_non_retrouves}, \code{campagne}, \code{campagne_ref}, \code{fenetre_ans}, \code{source}. A
-  missing column of \code{ARBRE} is an error of class \code{nemeton_ifn_mortalite_colonne}.
+(per year, volume), \code{m_fond}, \code{m_cata}, \code{m_cata_ic_bas}, \code{m_cata_ic_haut},
+\code{se}, \code{ic_bas}, \code{ic_haut}, \code{n_placettes}, \code{niveau} (\code{"ser"}, \code{"greco"},
+\code{"national"}, \code{"groupe"}, or \code{NA}), \code{niveau_fond}, \code{n_placettes_fond},
+\code{n_non_retrouves}, \code{campagne}, \code{campagne_ref}, \code{fenetre_ans}, \code{source}. A
+missing column of \code{ARBRE} is an error of class \code{nemeton_ifn_mortalite_colonne}.
 }
 \description{
 Annual mortality (share of the live volume per year) from the IFN \code{ARBRE}
 table, \strong{per revisit}: trees alive at the first visit (\code{VEGET = 0}) and
 their state five years later (\code{VEGET5}), with the volume \code{V} and weight \code{W}
-of the \strong{first-visit row}, key \code{(IDP, A)} (spec 076, lot 3, sections 4.3 and
+of the \strong{first-visit row}, key \verb{(IDP, A)} (spec 076, lot 3, sections 4.3 and
 6.2). Revisits from 2015 only. One row per \strong{species x SER}.
-
 \itemize{
 \item \code{m_pied}: dead standing (\code{M}); \code{m_chablis}: windthrow (\code{1}, \code{2}, and \code{A}
 before 2019), \strong{kept apart} (the IGN excludes it from the mortality flux
@@ -52,8 +59,7 @@ since the 2020 results); \code{m_total} is their sum.
 \item \strong{Baseline (D54, a nemeton convention, provisional, not an IGN
 definition).} \code{m_fond} is the standing mortality (\code{M}) of the reference
 window \code{campagne_ref} (default 2015-2017, before the bark-beetle crisis),
-by species x SER, with its own cascade (\code{niveau_fond}). \code{m_cata =
-max(m_pied - m_fond, 0) + m_chablis} of the current period. \code{NA}, never
+by species x SER, with its own cascade (\code{niveau_fond}). \code{m_cata = max(m_pied - m_fond, 0) + m_chablis} of the current period. \code{NA}, never
 zero, when the reference window has no plot. Storm and drought are not
 separated. The interval of \code{m_cata} (\code{m_cata_ic_bas}, \code{m_cata_ic_haut})
 is that of \code{m_total} shifted by the part of the baseline it contains
@@ -69,8 +75,8 @@ denominator and counted in \code{n_non_retrouves}.
 \code{fenetre_ans} (the date of death inside the interval is unknown). \code{BOIS_MORT}
 is not mortality. There is no cause of death in the export. Only trees dead
 and still standing are counted: \code{m} is under-estimated, mostly for spruce.
-\item Ratio estimator over plots, \code{Var(R) = sum (y - R x)^2 / (n (n - 1) mean(x)^2)},
-\code{R +/- t(n - 1) SE} floored at 0; it assumes simple random sampling. The
+\item Ratio estimator over plots, \verb{Var(R) = sum (y - R x)^2 / (n (n - 1) mean(x)^2)},
+\verb{R +/- t(n - 1) SE} floored at 0; it assumes simple random sampling. The
 weights \code{W} are recomputed by nemeton (the IGN warns that the export does
 not provide them for inventory results).
 }
@@ -80,7 +86,6 @@ Cascade per species and SER: SER, then GRECO, then national, according to
 back to its group (\code{niveau = "groupe"}, a new rule), then to \code{NA}, never to
 zero. The output can be passed as is to the \code{mortalite} argument of the risk
 functions.
-
 }
 \section{Lifecycle}{
 
@@ -93,5 +98,5 @@ ifn_mortalite(ser = "C30")
 }
 }
 \seealso{
-\code{\link{ifn_accroissement_diametre}}.
+\code{\link[=ifn_accroissement_diametre]{ifn_accroissement_diametre()}}.
 }

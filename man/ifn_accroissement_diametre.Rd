@@ -4,9 +4,15 @@
 \alias{ifn_accroissement_diametre}
 \title{IFN diameter increment by species and diameter class (healthy trees)}
 \usage{
-ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
-  sains = TRUE, min_plac = .vr_param_ifn("min_plac"), arbres = NULL,
-  branches_mortes_codes = .vr_param_ifn("branches_mortes_codes"))
+ifn_accroissement_diametre(
+  ser = NULL,
+  greco = NULL,
+  campagne = NULL,
+  sains = TRUE,
+  min_plac = .vr_param_ifn("min_plac"),
+  arbres = NULL,
+  branches_mortes_codes = .vr_param_ifn("branches_mortes_codes")
+)
 }
 \arguments{
 \item{ser, greco}{Optional SER / GRECO codes. They filter the output rows only:
@@ -32,16 +38,20 @@ dead branches". Default: \code{0} to \code{branches_mortes_max} of
 A data.frame: \code{ser}, \code{essence} (ESPAR code), \code{classe_diametre_cm},
 \code{accroissement_cm_an}, \code{convention_classe} (\code{"borne_inf"}), \code{grandeur}
 (\code{"diametre"}), \code{ecorce} (\code{"sur_ecorce"}), \code{source}, \code{n_arbres},
-\code{n_placettes}, \code{niveau} (\code{"ser"}, \code{"greco"} or \code{"national"}).
+\code{n_placettes}, \code{niveau} (\code{"ser"}, \code{"greco"} or \code{"national"}). \code{source} says where the
+increment comes from: \code{"IFN, campagne <years>, <arbres sains|tous arbres>, IR5 imput..."}
+(the campaigns read, the tree filter, and the note that part of the IR5 increments are imputed);
+a source that says \code{sains} makes \code{\link[=temps_rotation_capital]{temps_rotation_capital()}} add the reason
+\code{accroissement_sains_borne_haute} (healthy trees only: an upper bound).
 }
 \description{
 Mean annual diameter increment (cm/yr) of the live trees of the IFN export,
 by species x diameter class (\strong{class at the start of the interval},
 lower bound) x sylvoecoregion, with a SER -> GRECO -> national cascade
 (spec 076, lot 3, section 6.1). The output has exactly the format of the
-\code{accroissement_diametre} argument of \code{\link{production_valeur}}.
+\code{accroissement_diametre} argument of \code{\link[=production_valeur]{production_valeur()}}.
 
-Per tree: \code{delta d = 40 * IR5} (cm/yr, \code{IR5} in metres); trees without
+Per tree: \verb{delta d = 40 * IR5} (cm/yr, \code{IR5} in metres); trees without
 \code{IR5} take the relative rate of their plot x species x size category, as in
 the production tables (\code{C_past = C13 * sqrt(1 - rg)}, spec 054). The class
 is that of \code{D_past = D - 200 * IR5} (cm), lower bound \code{5 * floor(D_past / 5)}.
@@ -56,7 +66,7 @@ and \code{1}) and in full light (\code{LIB = 2}). A missing column is an error o
 class \code{nemeton_ifn_filtre_sain_indisponible}, never a silent fallback.
 
 \strong{Known limits.} Upper bound of growth (healthy trees only), not comparable
-to \code{\link{ifn_production_ser}} (all trees); recruitment (below 7.5 cm) is absent.
+to \code{\link[=ifn_production_ser]{ifn_production_ser()}} (all trees); recruitment (below 7.5 cm) is absent.
 \code{IR5} is a wood increment while \code{C13} is measured over bark: the past
 circumference is slightly over-estimated, so the increment is slightly
 under-estimated (known bias, not corrected; the table is still labelled
@@ -73,5 +83,5 @@ ifn_accroissement_diametre(ser = "C30")
 }
 }
 \seealso{
-\code{\link{ifn_mortalite}}, \code{\link{production_valeur}}.
+\code{\link[=ifn_mortalite]{ifn_mortalite()}}, \code{\link[=production_valeur]{production_valeur()}}.
 }

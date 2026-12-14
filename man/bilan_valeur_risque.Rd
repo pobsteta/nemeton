@@ -85,7 +85,7 @@ resource of a flux package 1.1: \code{pertes_catastrophiques} and \code{pertes_n
 \code{pertes_catastrophiques}; \code{croissance = closing - opening + withdrawals + pertes_catastrophiques}. Without a \code{sinistres} file, or when it is not declared
 \code{exhaustif}, the losses are \code{NA}, never 0. \code{pertes_naturelles} is the observed
 non-exceptional claims; when none is observed in an exhaustive file it is the
-estimate \code{m_fond x V_moyen x D x S} if \code{flux$mortalite} is given, else \code{NA}, minus the claims observed in the period (D100: \code{max(0, estimate_m3 - volume_sinistre_m3)} and \code{max(0, estimate_eur - perte_stock_eur)}, computed separately).
+estimate \verb{m_fond x V_moyen x D x S} if \code{flux$mortalite} is given, else \code{NA}, minus the claims observed in the period (D100: \code{max(0, estimate_m3 - volume_sinistre_m3)} and \code{max(0, estimate_eur - perte_stock_eur)}, computed separately).
 \item \code{sinistres}: \code{NULL} without the resource, else one row per claim
 (\code{id_sinistre}, \code{id_evenement}, \code{id_ugf}, \code{alea}, \code{exceptionnel}, \code{date_evenement},
 \code{essence}, \code{volume_sinistre_m3}, \code{volume_recupere_m3}, \code{valeur_saine_eur},
@@ -116,13 +116,27 @@ inhabitants' advantage of the firewood allocation (affouage) are returned
 apart, outside the balance.
 }
 \details{
-Period: a flux counts when \code{t0 < date_evenement <= t1}; \code{t1 <= t0} is the
+Period: a flux counts when \verb{t0 < date_evenement <= t1}; \code{t1 <= t0} is the
 error \code{nemeton_vr_periode_invalide}. Surface \code{S} is the surface of the UGF
 present in \strong{both} inventories; a UGF on one side only is listed in
 \code{ugf_exclues}, excluded together with its flux (warning
 \code{nemeton_vr_surface_changee}); forest-level flux (no UGF) are kept, not
 distributed (warning \code{nemeton_vr_flux_non_reparti}; \code{flux_non_repartis_eur}
 is their net amount, recettes minus expenses).
+
+\code{statut} is, in this order: \code{sans_second_inventaire} (balance \code{NA}; the
+capital \code{Vc_t1} and \code{solde_tresorerie_eur}, the net of the flux between the
+inventory date, excluded, and \code{date_calcul}, included, are returned, never
+called a balance), \code{sans_flux} (\code{flux = NULL}: capital view only),
+\code{sans_flux_en_periode} (warning \code{nemeton_vr_flux_hors_periode}; balance on
+zero flux), \code{indicatif} (sampling plan unknown, or a stand sale without lot
+in the two years before \code{t1}; reasons in \code{indicatif_raisons}) or \code{complet}.
+
+Owner rate: \code{taux_proprietaire} (a proportion per year in \verb{[0, 0.20]},
+else \code{nemeton_vr_taux_invalide}) replaces the \code{taux_exige} of every UGF's
+vocation; the rate used and its source (\code{vocation}, \code{proprietaire}) are
+returned. The balance does not depend on it. The vocation is read from the
+optional \code{vocation} column of the inventory; without it the rate is \code{NA}.
 
 A flux of the package whose \code{id_ugf} is unknown to both inventories is
 counted among the not-distributed flux (warning \code{nemeton_vr_ugf_flux_inconnue}
@@ -136,7 +150,7 @@ text is not a contract). Errors: \code{nemeton_vr_periode_invalide},
 \code{nemeton_vr_surface_changee} (no common UGF), \code{nemeton_vr_taux_invalide},
 \code{nemeton_vr_statut_invalide}, \code{nemeton_vr_inventaire_colonne},
 \code{nemeton_vr_deflateur_invalide}, \code{nemeton_vr_deflateur_manquant}, and the
-family \code{nemeton_vr_contrat_*} (all also of class \code{nemeton_vr_contrat}) of
+family \verb{nemeton_vr_contrat_*} (all also of class \code{nemeton_vr_contrat}) of
 \code{\link[=lire_paquet_flux]{lire_paquet_flux()}}. Warnings: \code{nemeton_vr_surface_changee},
 \code{nemeton_vr_flux_hors_periode}, \code{nemeton_vr_flux_hors_periode_partiel},
 \code{nemeton_vr_flux_non_reparti} (flux with no UGF, or UGF unknown to the
@@ -144,7 +158,7 @@ inventory), \code{nemeton_vr_ugf_flux_inconnue}, \code{nemeton_vr_plan_inconnu},
 \code{nemeton_vr_prix_absent}, \code{nemeton_vr_statut_absent},
 \code{nemeton_vr_poste_de_repli}, \code{nemeton_vr_affouage_prix_absent},
 \code{nemeton_vr_volume_affouage_absent}, \code{nemeton_vr_prelevement_prix_absent},
-\code{nemeton_vr_vente_non_exploitee_excedent}, the family \code{nemeton_vr_contrat_*}
+\code{nemeton_vr_vente_non_exploitee_excedent}, the family \verb{nemeton_vr_contrat_*}
 (warnings of the package reader), and \code{nemeton_vr_prix_moyen_toutes_classes}
 (a mean price replaces possible per-class prices; no longer raised when the
 essence has only one price entered, a single class), and
@@ -178,20 +192,6 @@ Statuses, in this order: \code{sans_second_inventaire}, \code{sans_flux},
 Only years actually deflated count for the deflator: \code{t1}, the flux of the
 period and the entered prices of the inventory essences; a flux outside the
 period dated after the CPI series changes nothing.
-
-\code{statut} is, in this order: \code{sans_second_inventaire} (balance \code{NA}; the
-capital \code{Vc_t1} and \code{solde_tresorerie_eur}, the net of the flux between the
-inventory date, excluded, and \code{date_calcul}, included, are returned, never
-called a balance), \code{sans_flux} (\code{flux = NULL}: capital view only),
-\code{sans_flux_en_periode} (warning \code{nemeton_vr_flux_hors_periode}; balance on
-zero flux), \code{indicatif} (sampling plan unknown, or a stand sale without lot
-in the two years before \code{t1}; reasons in \code{indicatif_raisons}) or \code{complet}.
-
-Owner rate: \code{taux_proprietaire} (a proportion per year in \verb{[0, 0.20]},
-else \code{nemeton_vr_taux_invalide}) replaces the \code{taux_exige} of every UGF's
-vocation; the rate used and its source (\code{vocation}, \code{proprietaire}) are
-returned. The balance does not depend on it. The vocation is read from the
-optional \code{vocation} column of the inventory; without it the rate is \code{NA}.
 
 The deflator defaults to the INSEE CPI series of \code{\link[=lire_deflateur_ipc]{lire_deflateur_ipc()}};
 \code{deflateur$annee_base_indice} is \code{NA} for a caller's series with no year at

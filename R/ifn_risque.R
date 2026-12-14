@@ -82,7 +82,11 @@
 #' @return A data.frame: `ser`, `essence` (ESPAR code), `classe_diametre_cm`,
 #'   `accroissement_cm_an`, `convention_classe` (`"borne_inf"`), `grandeur`
 #'   (`"diametre"`), `ecorce` (`"sur_ecorce"`), `source`, `n_arbres`,
-#'   `n_placettes`, `niveau` (`"ser"`, `"greco"` or `"national"`).
+#'   `n_placettes`, `niveau` (`"ser"`, `"greco"` or `"national"`). `source` says where the
+#'   increment comes from: `"IFN, campagne <years>, <arbres sains|tous arbres>, IR5 imput..."`
+#'   (the campaigns read, the tree filter, and the note that part of the IR5 increments are imputed);
+#'   a source that says `sains` makes [temps_rotation_capital()] add the reason
+#'   `accroissement_sains_borne_haute` (healthy trees only: an upper bound).
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 3).

@@ -79,6 +79,9 @@ the lot 1, plus (spec 076 lot 3, mission 251) \code{comptes_actifs} (with
 \code{pertes_catastrophiques}, \code{pertes_naturelles} and their \verb{_m3} versions, \code{NA} without an
 exhaustive \code{sinistres} file) and \code{sinistres} (one row per claim, as in
 \code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}}). The catastrophic losses of a UGF enter its \code{par_ugf} growth.
+Limit (D99): a claim with no UGF cannot be attached to one, so the growth of every UGF of
+\code{par_ugf} (hence its delta and rates) is \code{NA} (never 0) as soon as one claim of the
+period has no \code{id_ugf}; give each claim its UGF to get them back.
 }
 \description{
 Net annual increment of the value of the stock, in euros per hectare and year,

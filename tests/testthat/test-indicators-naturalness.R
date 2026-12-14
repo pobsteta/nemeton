@@ -116,7 +116,7 @@ test_that("indicateur_n1_distance always writes its code column (no column_name,
   )
 
   expect_error(indicateur_n1_distance(test_units, column_name = "remoteness"),
-               "unused argument")
+               "column_name")
   result <- indicateur_n1_distance(test_units)
   expect_true("N1" %in% names(result))
 })
@@ -606,7 +606,7 @@ test_that("indicateur_n2_continuite always writes its code column (no column_nam
   )
 
   expect_error(indicateur_n2_continuite(test_units, column_name = "forest_cont"),
-               "unused argument")
+               "column_name")
   result <- indicateur_n2_continuite(test_units)
   expect_true("N2" %in% names(result))
 })
@@ -1075,7 +1075,7 @@ test_that("indicateur_n3_naturalite always writes its code column (no column_nam
   )
 
   expect_error(indicateur_n3_naturalite(test_units, column_name = "nat_idx"),
-               "unused argument")
+               "column_name")
   result <- indicateur_n3_naturalite(test_units)
   expect_true("N3" %in% names(result))
 })
