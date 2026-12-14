@@ -889,6 +889,10 @@ Frictionless Data Package)
   : Crisis test: a disaster and a price drop at the same time (spec 076,
   lot 4)
 
+- [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+  : Simulation of the rotation time of the capital under hazards (spec
+  076, lot 4)
+
 ### Modeles de fondation et N5 (spec 064)
 
 Embeddings de modeles de fondation (AlphaEarth, fournis par le paquet

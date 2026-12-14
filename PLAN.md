@@ -18636,3 +18636,19 @@ deviennent D105, D106, D107 (D80 à D82 restent ceux du lot 2, mission
 245). `k_egal_1_redonne_lot3` compare à la décision de
 [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md).
 Fichier de tests renommé `test-valeur-risque-lot4-limites.R`.
+
+**Journal** — *2026-12-14* (mission 259, branche `mission/259`, ajout
+seul) :
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+(spec 076 lot 4 § 6, L4-T6 à T17), `R/vr_simulation.R`. Choix
+réversibles :
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+rend `ugf` en plus ; `m_fond` retiré en mode référence même sans
+`m_cata` (aléas non calés) ; `valeur` rendue seulement si
+`risque$valeur` ou `risque$d_volume` existe ; volume et valeur en part
+du capital ; calage détecté par l’écart `ell$central` / `p_max × d`. 10
+000 tirages × 30 UGF : 1,8 s. Mutation détectée : multiplicateur
+appliqué à la probabilité (4 tests rouges) ; état aléatoire non restauré
+(2 tests rouges). Reste du lot 4 : `tableau_regret()`, `bilan_elargi()`,
+documentation, release, brief `nemetonshiny`. DESCRIPTION inchangée
+(`2026.12.12.9000`). Pour défaire : revenir sur la PR.

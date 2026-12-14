@@ -3,6 +3,40 @@
 ## nemeton 2026.12.12.9000 (development)
 
 - **feat:
+  [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md),
+  simulation des aléas du lot 4 « Scénarios » de « Valeur & risque »**
+  (mission 259, spec 076 lot 4 § 6, L4-T6 à T17, annexe A mission 5).
+  `R/vr_simulation.R`, fonction exportée (Rd à la main, `_pkgdown.yml`),
+  uniquement `stats`. Branchée sur
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  : part déterministe `G_net` (`m_fond` retiré en mode référence
+  seulement), aléas tirés une fois par an (systémique : un tirage pour
+  la forêt ; localisé : un par UGF ; tous indépendants), perte d’UGF
+  `K_u (1 - Π(1 - d))`, `C_t` cumul de production nette, `T_i`
+  interpolé, censure rendue. Les multiplicateurs (`k` du calage, ×0,5 /
+  ×2) portent sur le taux de Poisson : `P' = 1 - (1 - p)^m`, jamais sur
+  la probabilité (D70). Mode `mesure_sans_sinistres` non simulé (borne
+  favorable dite). Graine fixée et rendue avec
+  [`RNGkind()`](https://rdrr.io/r/base/Random.html), état aléatoire de
+  l’appelant restauré, blocs de 1 000 histoires, `n_tirages >= 100`
+  (`nemeton_vr_n_tirages_trop_petit`), quantiles type 1 avec rangs
+  `qbinom`, Wilson, `s/√n`, `T_prudence`, histogramme (dernière tranche
+  « 70 ans et plus »), `controle` séparé (`ecart_p4`). Mesure : 10 000
+  tirages sur 30 UGF en 1,8 s. Tests L4-T6 à T17 verts, plus
+  `test-valeur-risque-simulation-dev.R`. **Choix (réversibles)** :
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  rend en plus `ugf` (id, capital, surface, gain, mode) pour que la
+  simulation n’ait besoin que de sa sortie (INTERFACE-lot4 § 2,
+  hypothèse i) ; en mode `reference`, `m_fond` est retiré aussi quand
+  `m_cata` est `NA` (aléas non calés, hypothèse ii : correction du lot
+  3, qui l’ignorait) ; `valeur` n’est rendue que si `risque$valeur` ou
+  `risque$d_volume` existe, sinon `valeur_non_disponible` ; volume et
+  valeur rendus en part du capital ; calage détecté par l’écart entre
+  `ell$central` et `p_max × d` (un `k` exactement égal à 1 prend donc
+  les bornes ×0,5 / ×2). Report 258 : nom du fichier de tests corrigé
+  dans l’entrée précédente.
+
+- **feat:
   [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
   et
   [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
@@ -33,7 +67,7 @@
   simulation, du regret et du bilan (missions suivantes). **D105** : la
   perte physique et `T_reconstitution` se calculent en valeur avec `d` ;
   `part_perdue_volume` ne sert qu’au carbone (spec § 5 amendé). Reprise
-  1 : `test-vr-scenarios-limites.R` (cas limites, erreurs typées
+  1 : `test-valeur-risque-lot4-limites.R` (cas limites, erreurs typées
   `nemeton_vr_*`), seuil de décision de P4 par défaut, raisons
   systématiques (jamais de NA sans raison), statut `surcharge` pour une
   valeur surchargée, contrôle `k = 1` comparé au lot 3, π non nommé de
@@ -391,7 +425,8 @@ pas.
   Sautes par `skip_si_absent()` tant que
   [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md),
   [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
-  `simulation_rotation()`, `tableau_regret()`, `bilan_elargi()` (et
+  [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md),
+  `tableau_regret()`, `bilan_elargi()` (et
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
   du lot 3) n’existent pas. Chiffres de L4-T1, T3, T8, T9, T10, T18,
   T19, T20, T21 recalcules par script : tous confirmes. Monte-Carlo :
