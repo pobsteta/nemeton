@@ -1,3 +1,5 @@
+# nemeton 2026.12.12.9000 (development)
+
 # nemeton 2026.12.12 (2026-12-14)
 
 Resume : lot 3 « Risque » de « Valeur & risque » : nouvelles fonctions `ifn_mortalite()` et `ifn_accroissement_diametre()` (mortalite et accroissement IFN par essence et SER), `risque_valeur()` (perte si sinistre, pertes attendues l en fourchette par alea, calage IFN et sommier, decision) et `temps_rotation_capital()` (temps de rotation du capital en volume et en valeur, net du risque) ; lecture des sinistres du contrat des flux 1.1 et poste pertes du compte d actifs. Tests independants de la langue de R.
