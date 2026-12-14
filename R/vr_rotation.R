@@ -139,8 +139,10 @@
 #' losses withdrawn)`, the losses following the mode of `delta` as in
 #' [risque_valeur()] (`reference`: `m_fond` plus the hazards; `mesure_*`: the
 #' hazards only; `mesure_sans_sinistres`: favourable bound withdraws nothing;
-#' `p4`: `1 / (rendement_brut - pertes_attendues)`, all hazards, uncalibrated even if
-#' `mortalite` is given: reason `mortalite_ignoree_mode_p4`, D102 and D104).
+#' `p4`: `1 / (rendement_brut - pertes_attendues)`, all hazards, with the `ell` uncalibrated
+#' even if `mortalite` is given: reason `mortalite_ignoree_mode_p4`, D102 and D104). The
+#' volume times, `m_fond` and `niveau` do not depend on the mode of `delta`: they keep
+#' the calibration on `mortalite`, also in mode `p4` (D104, precised).
 #'
 #' **Hazards.** `aleas_rotation` (default from `vr_risque_parametres.yml`:
 #' `incendie`, `tempete`, `secheresse_sanitaire`) lists the hazards withdrawn;
@@ -212,11 +214,6 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
 
   # --- Risque : ell et m_fond de risque_valeur() ----------------------------------------------------
   rv <- suppressWarnings(risque_valeur(ugf, mortalite = mortalite, parametres = parametres))
-  if (identical(rv$decision$mode_delta[[1L]], "p4") && !is.null(mortalite)) {
-    # D104 (spec 5.3, « sans calage ni IFN ») : en mode p4 les ell ne sont pas calables, meme avec mortalite
-    rv <- suppressWarnings(risque_valeur(ugf, mortalite = NULL, parametres = parametres))
-    raisons <- c(raisons, "mortalite_ignoree_mode_p4")
-  }
   raisons <- c(raisons, rv$indicatif_raisons)
   mf <- rv$calage$m_fond[[1L]]
   mf_vol <- if (is.na(mf)) 0 else mf                       # sans m_fond : rien de retire (L3-T18 d)
@@ -255,7 +252,8 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   }
   # D103 : UGF au format P4 + mercuriale a plusieurs qualites par classe sans `production_args` : le prix de
   # classe pondere n'est pas applique, T_val_ref reste rendu avec le delta et le capital de l'UGF
-  if (is.null(r_ref) && is.null(production_args) && .vr_rot_mercuriale_multi_qualites(mercuriale)) {
+  if (is.null(r_ref) && identical(mode, "reference") && !is.na(ref$central) && is.null(production_args) &&
+      .vr_rot_mercuriale_multi_qualites(mercuriale)) {
     raisons <- c(raisons, "prix_classe_non_applique")
   }
   if (!is.null(accroissement_diametre) && is.null(r_ref) && "source" %in% names(accroissement_diametre) &&
@@ -269,7 +267,11 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   if (identical(mode, "p4")) {
     # D102 (spec 5.3, a la lettre) : mode p4 = tous les aleas, aleas_rotation ne s'applique pas ;
     # T = 1 / (rendement brut - pertes attendues), memes ell que risque_valeur()
-    tous <- function(b) sum(rv$ell[[b]])
+    # D104 : les ell du temps net en valeur ne sont pas calables en mode p4 (spec 5.3, "sans calage ni IFN"),
+    # meme avec `mortalite` ; m_fond, niveau et le volume gardent le calage du premier appel
+    rv_nc <- if (is.null(mortalite)) rv else suppressWarnings(risque_valeur(ugf, mortalite = NULL, parametres = parametres))
+    if (!is.null(mortalite)) raisons <- c(raisons, "mortalite_ignoree_mode_p4")
+    tous <- function(b) sum(rv_nc$ell[[b]])
     s_bas <- tous("bas"); s_cen <- tous("central"); s_hau <- tous("haut")
     rb <- delta / vc
     den <- function(s) rb - s

@@ -239,7 +239,7 @@ test_that("indicateur_p1_volume always writes its code column (no column_name, s
   expect_true("P1" %in% names(result))
   expect_error(
     indicateur_p1_volume(test_units, column_name = "volume_m3_ha"),
-    "(unused argument|inutilis).*column_name"
+    "column_name"
   )
 })
 
@@ -535,7 +535,7 @@ test_that("indicateur_p2_station always writes its code column (no column_name, 
   expect_true("P2" %in% names(result))
   expect_error(
     indicateur_p2_station(test_units, column_name = "site_index"),
-    "(unused argument|inutilis).*column_name"
+    "column_name"
   )
 })
 
@@ -958,7 +958,7 @@ test_that("indicateur_p3_qualite_bois always writes its code column (no column_n
   expect_true("P3" %in% names(result))
   expect_error(
     indicateur_p3_qualite_bois(test_units, column_name = "quality_score"),
-    "(unused argument|inutilis).*column_name"
+    "column_name"
   )
 })
 

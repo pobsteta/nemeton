@@ -75,8 +75,10 @@ delta and capital, with the reason \code{prix_classe_non_applique} (D103). \code
 two inventories (else \code{second_inventaire_absent}). \verb{net = Vc / (delta - losses withdrawn)}, the losses following the mode of \code{delta} as in
 \code{\link[=risque_valeur]{risque_valeur()}} (\code{reference}: \code{m_fond} plus the hazards; \verb{mesure_*}: the
 hazards only; \code{mesure_sans_sinistres}: favourable bound withdraws nothing;
-\code{p4}: \code{1 / (rendement_brut - pertes_attendues)}, all hazards, uncalibrated even if
-\code{mortalite} is given: reason \code{mortalite_ignoree_mode_p4}, D102 and D104).
+\code{p4}: \code{1 / (rendement_brut - pertes_attendues)}, all hazards, with the \code{ell} uncalibrated
+even if \code{mortalite} is given: reason \code{mortalite_ignoree_mode_p4}, D102 and D104). The
+volume times, \code{m_fond} and \code{niveau} do not depend on the mode of \code{delta}: they keep
+the calibration on \code{mortalite}, also in mode \code{p4} (D104, precised).
 
 \strong{Hazards.} \code{aleas_rotation} (default from \code{vr_risque_parametres.yml}:
 \code{incendie}, \code{tempete}, \code{secheresse_sanitaire}) lists the hazards withdrawn;

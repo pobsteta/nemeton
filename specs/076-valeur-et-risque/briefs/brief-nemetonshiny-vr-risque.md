@@ -22,7 +22,7 @@ Rien en littéral. Au minimum : `prix_classe_non_applique`, `second_inventaire_a
 
 * « Les aléas et les années sont supposés indépendants » (décision n° 5 de Pascal, 2026-12-12 ; spec § 11), près de toute valeur de risque.
 * Statut `indicatif` tant que les paramètres de `vr_risque_parametres.yml` sont provisoires : le dire.
-* En mode `p4`, ℓ non calés même si l'IFN est fournie (`mortalite_ignoree_mode_p4`) ; abroutissement exclu de la rotation par défaut.
+* En mode `p4`, les ℓ du **temps de rotation net en valeur** sont non calés même si l'IFN est fournie (`mortalite_ignoree_mode_p4`) ; le temps en volume, `m_fond` et `niveau` restent calés. Attention : `risque_valeur()` cale toujours en `p4` : deux jeux de ℓ existent pour les mêmes entrées, ne pas les mélanger à l'écran. Hors `p4`, l'abroutissement est exclu de la rotation par défaut ; **en `p4` tous les aléas sont retirés** (D102), abroutissement compris.
 * « Prix de classe par qualité » (D43) : si `prix_classe_non_applique`, dire que le temps de référence est calculé au delta et au capital de l'UGF, sans le prix pondéré.
 
 ## Entrées à fournir

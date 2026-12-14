@@ -38,18 +38,33 @@ test_that("D103 : avec production_args, ou une seule qualite par classe, la rais
   expect_false("prix_classe_non_applique" %in% r1$indicatif_raisons)
 })
 
-test_that("D104 : mode p4 + mortalite -> l ne sont pas calees (identique a sans mortalite)", {
-  u <- vr_ugf_l3a(mode_delta = "p4", gain = 300, capital = 10000, R = c(80, 50, 60, 50))
-  sans <- rotc(u)
-  avec <- rotc(u, mortalite = mortalite_reelle())
+test_that("D104 : mode p4 + mortalite -> ell non cales pour val$net, calage gardé pour m_fond et le volume", {
+  u <- vr_ugf_l3a(mode_delta = "p4", gain = 300, capital = 10000, R = c(80, 50, 60, 50), volume_m3_ha = 200, essence = "09")
+  prod <- list(central = 6, bas = 5, haut = 7)
+  m <- mortalite_reelle()
+  sans <- rotc(u, production = prod)
+  avec <- rotc(u, production = prod, mortalite = m)
+  # temps net en valeur : ell non cales, identique a sans mortalite
   expect_equal(avec$val$net, sans$val$net)
-  expect_true(is.na(avec$m_fond))
-  expect_true(is.na(avec$niveau))
   expect_true("mortalite_ignoree_mode_p4" %in% avec$indicatif_raisons)
   expect_false("mortalite_ignoree_mode_p4" %in% sans$indicatif_raisons)
-  # le meme UGF hors mode p4 utilise bien la mortalite : la garde ne desactive pas le calage ailleurs
+  # volume : m_fond et niveau du calage, retires une fois (valeur chiffree)
+  expect_false(is.na(avec$m_fond))
+  expect_false(is.na(avec$niveau))
+  expect_false("ifn_mortalite_absente" %in% avec$indicatif_raisons)
+  expect_equal(avec$vol$net_fond$central, 200 / (6 - avec$m_fond * 200), tolerance = 1e-9)
+  expect_gt(avec$vol$net_fond$central, avec$vol$brut$central)
+  expect_equal(sans$vol$net_fond$central, sans$vol$brut$central)
+  # hors mode p4 la garde n'est pas posee
   ur <- vr_ugf_l3a(mode_delta = "reference", R = c(80, 50, 60, 50))
-  expect_false("mortalite_ignoree_mode_p4" %in% rotc(ur, mortalite = mortalite_reelle())$indicatif_raisons)
+  expect_false("mortalite_ignoree_mode_p4" %in% rotc(ur, mortalite = m)$indicatif_raisons)
+})
+
+test_that("D103 : pas de raison quand T_val_ref est deja NA (mode non reference)", {
+  u <- vr_ugf_l3a(mode_delta = "p4", gain = 300, capital = 10000)
+  r <- rotc(u, accroissement_diametre = g_ok(), mercuriale = merc_deux_qualites())
+  expect_true(is.na(r$val$reference$central))
+  expect_false("prix_classe_non_applique" %in% r$indicatif_raisons)
 })
 
 test_that("production_args contenant prix ou accroissement_diametre -> erreur nommee", {
