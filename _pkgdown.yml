@@ -666,6 +666,8 @@ reference:
     - production_valeur
     - risque_valeur
     - temps_rotation_capital
+    - coefficient_climatique
+    - test_de_crise
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >

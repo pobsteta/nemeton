@@ -23,6 +23,11 @@
   p
 }
 
+# Regle de decision du lot 3 (4.4) : une seule definition, reutilisee par le lot 4 (coefficient_climatique).
+.vr_regle_decision <- function(e, seuil, lecture) {
+  ifelse(is.na(e), NA_character_, ifelse(e > seuil, "capitaliser", ifelse(e >= -seuil, "equilibre", lecture)))
+}
+
 # Valeur par defaut d'un parametre des fonctions ifn_*() : le yml du lot 3 est la source unique.
 .vr_param_ifn <- function(nom) {
   vp <- .vr_risque_parametres()
@@ -299,8 +304,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
     e
   }
   e_bas <- ecart_borne(s_bas, TRUE); e_cen <- ecart_borne(s_cen); e_hau <- ecart_borne(s_hau)
-  regle <- function(e) ifelse(is.na(e), NA_character_,
-                       ifelse(e > seuil, "capitaliser", ifelse(e >= -seuil, "equilibre", lecture)))
+  regle <- function(e) .vr_regle_decision(e, seuil, lecture)
   dec_b <- unname(regle(e_bas)); dec_c <- unname(regle(e_cen)); dec_h <- unname(regle(e_hau))
   incertaine <- ifelse(is.na(dec_c) | is.na(dec_b) | is.na(dec_h), NA, !(dec_b == dec_c & dec_c == dec_h))
   if (any(is.na(delta))) raisons <- c(raisons, "delta_absent")

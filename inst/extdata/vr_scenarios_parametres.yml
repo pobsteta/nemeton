@@ -1,0 +1,50 @@
+# Parametres du lot 4 « Scenarios » de Valeur & risque (spec 076, spec-lot4.md § 9 et annexe C).
+# Schema unique (D79) : les noms du § 9. Une valeur est un scalaire ou {valeur:, statut:}.
+# Statuts : source = lu a la source ; source_derive = calcule d'une valeur lue ; source_secondaire ;
+# provisoire ; observation_du_jour.
+# Rien de p4_parametres.yml ni de vr_risque_parametres.yml n'est repete ici (aleas, lambda, part_perdue,
+# seuil de decision, taux : ce sont ceux de P4 et du lot 3).
+# Surchargeable : test_de_crise(parametres = list(duree_pi_ans = 6)).
+version: 1
+provisoire: true
+k_climat: 1
+k_climat_tendance: {valeur: 0.96, statut: source_derive}     # IGN 2023 et 2024 (un seul producteur, un seul inventaire)
+k_climat_degrade:  {valeur: 0.80, statut: provisoire}        # sans source, reglable
+pi_crise: {valeur: 0.30, statut: provisoire}                 # scalaire ; haut de la fourchette sur bois sain (0.07-0.32)
+pi_par_groupe:
+  epicea:  {valeur: 0.22, statut: source}                    # FBF 2020 p.15
+  sapin:   {valeur: 0.10, statut: source}                    # FBF 2020 p.17
+  hetre:   {valeur: 0.27, statut: provisoire}                # lu sur graphique
+  chene:   {valeur: 0.30, statut: provisoire}                # lu sur graphique
+  resineux_autres: {valeur: 0.17, statut: provisoire}
+plage_pi_observee: [0.07, 0.32]
+plage_pi_1999_prix_moyen: [0.25, 0.40]                       # prix moyens (chablis compris), pas « sain »
+duree_pi_ans: {valeur: 3, sensibilite: [2, 6], statut: provisoire}
+annee_crise: 1
+crise_avant_vente: true
+part_recoltee_mixte: 0.5
+n_tirages: 10000
+graine: 20261212                                             # valeur indicative ; rendue avec le resultat
+horizon_rotation_ans: 100
+seuil_prudence: 0.10
+quantiles: [0.5, 0.75, 0.9, 0.95, 0.99]
+tranche_ans: 5
+borne_queue: 70
+prix_carbone:
+  defaut: vac
+  vac:
+    edition_en_vigueur: 2025
+    edition_2025: {euros_annee: 2023, point_depart: {annee: 2025, valeur: 256}, taux_croissance: 0.032,
+                   points_publies: {2025: 256, 2030: 300, 2050: 563, 2060: 771.3},
+                   apres_2060: constant, avant_2025: annee_hors_trajectoire,
+                   tolerance_points_publies: 0.0015, statut: source}   # 0.0015 et non 0.001 : voir D75
+    edition_2019: {euros_annee: 2018, points: {2018: 54, 2030: 250, 2040: 500, 2050: 775},
+                   regle: {"2018-2030": lineaire, "2030-2040": "non publiee (lineaire = hypothese)", "2040-2050": "Hotelling 4,5 %/an"},
+                   equivalent_euros_2023: {2030: 279, 2025: 187}, statut: source}
+  conversion: "valeur a l'annee du bilan dans les euros de l'edition, puis deflateur du lot 1 ; choix de modelisation, non publie"
+  lbc: {valeur: 35, plage_forestiere: [20, 70], statut: source}
+  eu_ets: {valeur: 82.65, date: "2026-12-11", statut: observation_du_jour}
+carbone:
+  fraction_giec: {valeur: 0.47, statut: source_secondaire}   # controle ; la colonne de wood_density.csv (0,50) fait foi
+  bef:           {valeur: 1.30, statut: provisoire}
+  controle_ign_tc_ha: {valeur: 81, statut: source}            # branches et racines comprises
