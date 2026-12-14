@@ -20,6 +20,13 @@ or \code{list(edition = "fs_2025" | "fs_2019", annee = )}.}
 }
 \value{
 A named list: \code{carbone}, \code{biodiversite}, \code{bilan_bois}, \code{indicatif_raisons}.
+\code{carbone} holds the stocks (\code{C_t0_tC_ha}, \code{C_t1_tC_ha}), \code{dC_*}, \code{valeur_carbone_eur}
+(after deflator), \code{valeur_avant_deflateur_eur}, \code{euros_annee_resultat},
+\code{fraction} (carbon fraction averaged over the dry mass of the \code{t0} inventory),
+\code{fraction_source} (where it is read), the controls, \code{reservoirs_exclus}
+(and \code{perimetre}), \code{prix}, \code{references} and \code{comparaison_editions}.
+\code{biodiversite$sensibles} and \verb{$contexte} are in long format: one row per
+reason (\code{raison}, \code{NA} when none).
 }
 \description{
 Spec 076, lot 4 (par. 8). Two blocks beside the timber balance of lot 1, which
@@ -37,8 +44,9 @@ identical at \code{t0} and \code{t1}. The timber balance is returned untouched.
 }
 \details{
 The value of the chosen edition is taken at the year of the balance in the
-euros of the edition; the deflator of lot 1 is \strong{not} applied here (a
-modelling choice, stated in \code{prix$conversion}).
+euros of the edition, then deflated to euros of the year of the balance with
+the CPI series of lot 1 (\code{\link[=lire_deflateur_ipc]{lire_deflateur_ipc()}}); a missing index gives \code{NA}
+with the reason \code{deflateur_manquant}. An injected price is taken as is.
 
 Errors: \code{nemeton_vr_prix_invalide} for a negative or non-numeric price.
 }

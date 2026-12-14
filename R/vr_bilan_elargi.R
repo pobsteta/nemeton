@@ -7,10 +7,24 @@
 .vr_fraction_carbone <- function(essence) {
   f <- system.file("extdata", "wood_density.csv", package = "nemeton")
   d <- utils::read.csv(f, stringsAsFactors = FALSE)
-  i <- match(essence, d$species_code)
-  out <- d$carbon_content_fraction[i]
+  col <- d$carbon_content_fraction
+  out <- col[match(essence, d$species_code)]
+  # 2. comme infradensite_espar() : code ESPAR / nom -> code du fichier de densites
+  pend <- is.na(out) & !is.na(essence)
+  if (any(pend)) {
+    e <- suppressWarnings(resoudre_espar(essence[pend]))
+    corr <- ifn_espar_correspondance()
+    out[pend] <- col[match(corr$code_p1[match(e, corr$espar)], d$species_code)]
+  }
+  # 3. repli par groupe (resineux / feuillu), comme infradensite_espar()
+  pend <- is.na(out) & !is.na(essence)
+  if (any(pend)) {
+    med_r <- stats::median(col[grepl("softwood", d$notes)], na.rm = TRUE)
+    med_f <- stats::median(col[grepl("hardwood", d$notes)], na.rm = TRUE)
+    out[pend] <- ifelse(is_conifer(essence[pend]), med_r, med_f)
+  }
   defaut <- is.na(out)
-  out[defaut] <- stats::median(d$carbon_content_fraction, na.rm = TRUE)
+  out[defaut] <- stats::median(col, na.rm = TRUE)
   list(valeur = out, defaut = defaut)
 }
 
@@ -34,7 +48,7 @@
   if (identical(edition, "fs_2025")) {
     e <- v$edition_2025
     if (annee < e$point_depart$annee) return(list(valeur = NA_real_, raison = "annee_hors_trajectoire", euros = e$euros_annee))
-    n <- min(annee, 2060) - e$point_depart$annee
+    n <- min(annee, e$annee_plateau) - e$point_depart$annee
     return(list(valeur = e$point_depart$valeur * (1 + e$taux_croissance)^n, raison = character(), euros = e$euros_annee))
   }
   e <- v$edition_2019
@@ -45,7 +59,7 @@
   k <- min(k, length(an) - 1L)
   t <- (annee - an[k]) / (an[k + 1L] - an[k])
   # 2040-2050 : geometrique (Hotelling) ; avant : lineaire (hypothese dite pour 2030-2040)
-  val <- if (an[k] >= 2040) va[k] * (va[k + 1L] / va[k])^t else va[k] + (va[k + 1L] - va[k]) * t
+  val <- if (an[k] >= e$hotelling_depuis) va[k] * (va[k + 1L] / va[k])^t else va[k] + (va[k + 1L] - va[k]) * t
   list(valeur = val, raison = character(), euros = e$euros_annee)
 }
 
@@ -56,6 +70,8 @@
   b <- biodiversite
   if (is.null(b)) b <- data.frame(indicateur = character(), t0 = numeric(), t1 = numeric(),
                                   methode_t0 = character(), methode_t1 = character(), stringsAsFactors = FALSE)
+  # Format long : une ligne par raison (colonne `raison` = vecteur de caracteres, `%in%` fiable) ;
+  # sans raison : une ligne, raison NA.
   ligne <- function(ind) {
     r <- b[b$indicateur == ind, , drop = FALSE]
     raisons <- character()
@@ -71,11 +87,11 @@
     if (!meme) raisons <- c(raisons, "methode_differente")
     if (ind %in% proxys) raisons <- c(raisons, "proxy_teledetection")
     if (ind == "B5") raisons <- c(raisons, "lidar_sous_echantillonne")
+    if (!length(raisons)) raisons <- NA_character_
     d <- if (meme) r$t1[1] - r$t0[1] else NA_real_
     s <- if (is.na(d)) NA_character_ else if (d > 0) "hausse" else if (d < 0) "baisse" else "stable"
     data.frame(indicateur = ind, t0 = r$t0[1], t1 = r$t1[1], difference = d, sens = s,
-               raison = if (length(raisons)) paste(raisons, collapse = ";") else NA_character_,
-               stringsAsFactors = FALSE)
+               raison = raisons, stringsAsFactors = FALSE)
   }
   groupe <- function(ids) {
     ids <- ids[ids != "IBP" | "IBP" %in% b$indicateur]   # IBP : en option
@@ -101,8 +117,9 @@
 #' identical at `t0` and `t1`. The timber balance is returned untouched.
 #'
 #' The value of the chosen edition is taken at the year of the balance in the
-#' euros of the edition; the deflator of lot 1 is **not** applied here (a
-#' modelling choice, stated in `prix$conversion`).
+#' euros of the edition, then deflated to euros of the year of the balance with
+#' the CPI series of lot 1 ([lire_deflateur_ipc()]); a missing index gives `NA`
+#' with the reason `deflateur_manquant`. An injected price is taken as is.
 #'
 #' @param bilan Result of [bilan_valeur_risque()], returned as is in `bilan_bois`.
 #' @param volumes List: `t0` / `t1` (data.frames `essence`, `volume_m3_ha`; `t1 = NULL`
@@ -112,6 +129,13 @@
 #' @param prix_carbone `NULL` (default of the parameter file), a number (EUR/tCO2)
 #'   or `list(edition = "fs_2025" | "fs_2019", annee = )`.
 #' @return A named list: `carbone`, `biodiversite`, `bilan_bois`, `indicatif_raisons`.
+#'   `carbone` holds the stocks (`C_t0_tC_ha`, `C_t1_tC_ha`), `dC_*`, `valeur_carbone_eur`
+#'   (after deflator), `valeur_avant_deflateur_eur`, `euros_annee_resultat`,
+#'   `fraction` (carbon fraction averaged over the dry mass of the `t0` inventory),
+#'   `fraction_source` (where it is read), the controls, `reservoirs_exclus`
+#'   (and `perimetre`), `prix`, `references` and `comparaison_editions`.
+#'   `biodiversite$sensibles` and `$contexte` are in long format: one row per
+#'   reason (`raison`, `NA` when none).
 #' @details Errors: `nemeton_vr_prix_invalide` for a negative or non-numeric price.
 #' @export
 bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbone = NULL) {
@@ -138,6 +162,9 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
   surf <- if (is.null(volumes$surface_ha)) NA_real_ else volumes$surface_ha
   duree <- if (is.null(volumes$duree_ans)) NA_real_ else volumes$duree_ans
   annee <- if (is.null(volumes$annee)) NA_real_ else volumes$annee
+  if (is.na(surf)) raisons <- c(raisons, "surface_absente")
+  if (is.na(duree)) raisons <- c(raisons, "duree_absente")
+  else if (duree <= 0) raisons <- c(raisons, "duree_nulle")
 
   dc_ha <- s1$c - s0$c
   dc <- dc_ha * surf
@@ -159,27 +186,42 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
       "France Strategie, fevrier 2019 (valeur de l'action pour le climat)"
   }
   raisons <- c(raisons, pr$raison)
-  valeur <- dco2 * pr$valeur
+  valeur_avant <- dco2 * pr$valeur
+  # deflateur du lot 1 (serie IPC) : euros de l'edition -> euros de l'annee du bilan ; prix injecte : aucune conversion
+  facteur <- 1
+  if (!is.numeric(prix_carbone) && !is.na(pr$valeur)) {
+    defl <- lire_deflateur_ipc()
+    i1 <- defl$indice[match(annee, defl$annee)]; i0 <- defl$indice[match(pr$euros, defl$annee)]
+    facteur <- i1 / i0
+    if (is.na(facteur)) raisons <- c(raisons, "deflateur_manquant")
+  }
+  valeur <- valeur_avant * facteur
+  valeur_an <- if (is.na(duree) || duree <= 0) NA_real_ else valeur / duree
   fs2019 <- function(a) .vr_prix_edition("fs_2019", a, p)$valeur
   pub <- v$edition_2025$points_publies; eq <- v$edition_2019$equivalent_euros_2023
   comparaison <- lapply(c("2025", "2030"), function(a) list(
     fs_2019_euros_2018 = fs2019(as.numeric(a)), fs_2019_euros_2023 = eq[[a]], fs_2025 = pub[[a]]))
   names(comparaison) <- c("2025", "2030")
-  reservoirs <- data.frame(reservoir = c("arbres_vivants_racines_comprises", "arbres_morts", "litiere", "sol_30_cm"),
-                           part_ecosysteme = c(0.45, 0.04, 0.05, 0.46), stringsAsFactors = FALSE)
+  rs <- p$carbone$reservoirs_ecosysteme
+  reservoirs <- data.frame(reservoir = c("arbres_vivants", "arbres_morts", "litiere", "sol_30_cm"),
+                           part_ecosysteme = c(rs$arbres_vivants, rs$arbres_morts, rs$litiere, rs$sol_30_cm),
+                           perimetre = c("part_aerienne_seule_incluse", rep("exclu", 3)), stringsAsFactors = FALSE)
 
   carbone <- list(
     C_t0_tC_ha = s0$c, C_t1_tC_ha = s1$c, dC_tC_ha = dc_ha, dC_tC = dc, dC_tCO2 = dco2,
-    valeur_carbone_eur = valeur, valeur_par_an_eur = valeur / duree,
+    valeur_carbone_eur = valeur, valeur_par_an_eur = valeur_an, valeur_avant_deflateur_eur = valeur_avant, euros_annee_resultat = if (is.numeric(prix_carbone)) NA_real_ else annee,
     fraction = s0$fraction, fraction_source = "carbon_content_fraction (wood_density.csv), par essence",
     bef = bef,
     controle_fraction = list(dC_tCO2 = dco2_giec, fraction_giec = giec,
                              ecart = if (is.na(dco2) || dco2 == 0) NA_real_ else dco2_giec / dco2 - 1),
     controle_ign = list(rapport = s0$c / ign, reference_tC_ha = ign, bloquant = FALSE),
     reservoirs_exclus = reservoirs,
+    perimetre = paste0("biomasse a\u00e9rienne seule (tige x BEF) ; elle ne couvre qu'une part des ", rs$arbres_vivants * 100,
+                       " % du carbone de l'ecosysteme que representent les arbres vivants ; les ", round((1 - rs$arbres_vivants) * 100),
+                       " % restants (arbres morts, litiere, sol) sont exclus"),
     prix = list(valeur_edition = pr$valeur, edition = edition, euros_annee = pr$euros,
-                source = source, deflateur_lot1_applique = FALSE,
-                conversion = paste0(.vr_sv(p$prix_carbone$conversion), " ; deflateur du lot 1 non applique par bilan_elargi()"),
+                source = source, deflateur_lot1_applique = !is.numeric(prix_carbone), facteur_deflateur = facteur,
+                conversion = if (is.numeric(prix_carbone)) "prix injecte, pris tel quel (aucune conversion)" else .vr_sv(p$prix_carbone$conversion),
                 sens = "valeur de reference, pas un revenu"),
     references = list(lbc = list(valeur = .vr_sv(p$prix_carbone$lbc$valeur), plage_forestiere = unlist(p$prix_carbone$lbc$plage_forestiere)),
                       eu_ets = list(valeur = .vr_sv(p$prix_carbone$eu_ets$valeur), date = p$prix_carbone$eu_ets$date)),
