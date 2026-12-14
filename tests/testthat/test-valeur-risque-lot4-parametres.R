@@ -12,7 +12,7 @@ FONCTIONS_L4 <- c("test_de_crise", "coefficient_climatique", "simulation_rotatio
 yml_l4 <- function() yaml::read_yaml(system.file("extdata", "vr_scenarios_parametres.yml", package = "nemeton"))
 
 test_that("L4-T23 : le yml existe, est provisoire et porte les clés du § 9 (un seul schéma, D79)", {
-  skip_si_absent(FONCTIONS_L4)
+  skip_si_absent("test_de_crise")
   f <- system.file("extdata", "vr_scenarios_parametres.yml", package = "nemeton")
   expect_true(nzchar(f))
   p <- yaml::read_yaml(f)
@@ -31,7 +31,7 @@ test_that("L4-T23 : le yml existe, est provisoire et porte les clés du § 9 (un
 })
 
 test_that("L4-T23 : pi scalaire (pi_crise) et duree_pi_ans lus du yml, surchargeables", {
-  skip_si_absent(FONCTIONS_L4)
+  skip_si_absent("test_de_crise")
   p <- yml_l4()
   u <- vr_ugf_crise(essence = "inconnue")                        # hors de pi_par_groupe : pi scalaire
   crise <- function(...) test_de_crise(u, alea = "tempete", parametres = list(d = 0.5, ...))$valeurs
@@ -47,7 +47,7 @@ test_that("L4-T23 : pi scalaire (pi_crise) et duree_pi_ans lus du yml, surcharge
 })
 
 test_that("L4-T23 : pi par groupe d'essences (pi_par_groupe) lu du yml, surchargeable", {
-  skip_si_absent(FONCTIONS_L4)
+  skip_si_absent("test_de_crise")
   u <- vr_ugf_crise(capital = c(2000, 1000), essence = c("epicea", "hetre"))
   p <- yml_l4()
   r0 <- test_de_crise(u, alea = "tempete", parametres = list(d = 0.5))$valeurs
