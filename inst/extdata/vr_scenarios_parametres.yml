@@ -34,11 +34,11 @@ prix_carbone:
   defaut: vac
   vac:
     edition_en_vigueur: 2025
-    edition_2025: {euros_annee: 2023, point_depart: {annee: 2025, valeur: 256}, taux_croissance: 0.032,
+    edition_2025: {euros_annee: 2023, point_depart: {annee: 2025, valeur: 256}, taux_croissance: 0.032, annee_plateau: 2060,
                    points_publies: {2025: 256, 2030: 300, 2050: 563, 2060: 771.3},
                    apres_2060: constant, avant_2025: annee_hors_trajectoire,
                    tolerance_points_publies: 0.0015, statut: source}   # 0.0015 et non 0.001 : voir D75
-    edition_2019: {euros_annee: 2018, points: {2018: 54, 2030: 250, 2040: 500, 2050: 775},
+    edition_2019: {euros_annee: 2018, hotelling_depuis: 2040, points: {2018: 54, 2030: 250, 2040: 500, 2050: 775},
                    regle: {"2018-2030": lineaire, "2030-2040": "non publiee (lineaire = hypothese)", "2040-2050": "Hotelling 4,5 %/an"},
                    equivalent_euros_2023: {2030: 279, 2025: 187}, statut: source}
   conversion: "valeur a l'annee du bilan dans les euros de l'edition, puis deflateur du lot 1 ; choix de modelisation, non publie"
@@ -46,5 +46,6 @@ prix_carbone:
   eu_ets: {valeur: 82.65, date: "2026-12-11", statut: observation_du_jour}
 carbone:
   fraction_giec: {valeur: 0.47, statut: source_secondaire}   # controle ; la colonne de wood_density.csv (0,50) fait foi
+  reservoirs_ecosysteme: {arbres_vivants: 0.45, arbres_morts: 0.04, litiere: 0.05, sol_30_cm: 0.46, statut: source}   # IGN 12/10/2023 p. 5 : 2,8 GtC
   bef:           {valeur: 1.30, statut: provisoire}
   controle_ign_tc_ha: {valeur: 81, statut: source}            # branches et racines comprises

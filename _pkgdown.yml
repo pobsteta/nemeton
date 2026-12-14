@@ -670,6 +670,7 @@ reference:
     - test_de_crise
     - simulation_rotation
     - tableau_regret
+    - bilan_elargi
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
