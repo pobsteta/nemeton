@@ -18649,6 +18649,19 @@ rend `ugf` en plus ; `m_fond` retiré en mode référence même sans
 du capital ; calage détecté par l’écart `ell$central` / `p_max × d`. 10
 000 tirages × 30 UGF : 1,8 s. Mutation détectée : multiplicateur
 appliqué à la probabilité (4 tests rouges) ; état aléatoire non restauré
-(2 tests rouges). Reste du lot 4 : `tableau_regret()`, `bilan_elargi()`,
-documentation, release, brief `nemetonshiny`. DESCRIPTION inchangée
-(`2026.12.12.9000`). Pour défaire : revenir sur la PR.
+(2 tests rouges). Reste du lot 4 :
+[`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
+`bilan_elargi()`, documentation, release, brief `nemetonshiny`.
+DESCRIPTION inchangée (`2026.12.12.9000`). Pour défaire : revenir sur la
+PR.
+
+**Journal** — *2026-12-14* (mission 260, branche `mission/260`, ajout
+seul) :
+[`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md)
+(spec 076 lot 4 § 7, L4-T18 et T19), `R/vr_regret.R`. Choix réversibles
+: `r` sans défaut (`NA` + `r_absent`) ; pas de π à la vente si
+`duree_pi_ans = 0` ; crise après l’horizon sans effet, dite ;
+`1 + g < 0` borné à 0 ; ex aequo rendu dans `ex_aequo`. Piège corrigé :
+`parametres$d` lisait `duree_pi_ans` (correspondance partielle de `$`).
+Reste du lot 4 : `bilan_elargi()` (mission 261), documentation, release.
+DESCRIPTION inchangée. Pour défaire : revert de la PR.

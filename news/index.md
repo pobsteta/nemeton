@@ -3,6 +3,32 @@
 ## nemeton 2026.12.12.9000 (development)
 
 - **feat:
+  [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
+  regret entre options de gestion du lot 4 « Scénarios » de « Valeur &
+  risque »** (mission 260, spec 076 lot 4 § 7, L4-T18 et T19, annexe A
+  mission 6). `R/vr_regret.R`, fonction exportée (Rd à la main,
+  `_pkgdown.yml`), lecteur de paramètres `.vr_scenarios_parametres()`
+  réutilisé. Richesse `W` à l’horizon, **les deux branches en composé**
+  (garder `Vc (1+g)^h`, récolter `Vc (1+r)^h`), options `capitaliser`,
+  `recolter_<classe>`, `recolter_tout`, `mixte_<f>`, scénarios `central`
+  / `tendance_observee` / `climat_degrade` / `crise` ; crise datée
+  (`annee_crise`), π temporaire dans sa fenêtre,
+  `crise_avant_vente = TRUE` par défaut ; regret ≥ 0, regret maximal par
+  option, `option_regret_minimal` ; **aucun champ « recommandation »**,
+  hypothèses dites (dépendance aux options, Chernoff et Milnor ; frais
+  et impôts ignorés). `r` ou `d` absents : `NA` + raison (`r_absent`,
+  `d_absent`, `regret_non_calculable`), jamais 0 ; option unique :
+  `une_seule_option` ; égalité : `ex_aequo`. **Choix (réversibles)** :
+  `r` n’a pas de défaut (absent = `NA`) ; sans durée de baisse, pas de π
+  à la vente ; crise après l’horizon sans effet (`crise_apres_horizon`)
+  ; capital négatif de croissance `< -1` borné à 0 ; accès aux
+  paramètres par `[[` (le `$` d’une liste correspond partiellement :
+  `pa$d` lisait `duree_pi_ans`). Tests L4-T18 et T19 verts, plus
+  `test-valeur-risque-regret-dev.R`. Mutations détectées : récolter en
+  simple (`1 + r h`) et regret négatif laissé passer font échouer
+  L4-T18.
+
+- **feat:
   [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md),
   simulation des aléas du lot 4 « Scénarios » de « Valeur & risque »**
   (mission 259, spec 076 lot 4 § 6, L4-T6 à T17, annexe A mission 5).
@@ -426,7 +452,8 @@ pas.
   [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md),
   [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
   [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md),
-  `tableau_regret()`, `bilan_elargi()` (et
+  [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
+  `bilan_elargi()` (et
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
   du lot 3) n’existent pas. Chiffres de L4-T1, T3, T8, T9, T10, T18,
   T19, T20, T21 recalcules par script : tous confirmes. Monte-Carlo :
