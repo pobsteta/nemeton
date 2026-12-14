@@ -276,6 +276,18 @@ present in <strong>both</strong> inventories; a UGF on one side only is listed i
 <code>nemeton_vr_surface_changee</code>); forest-level flux (no UGF) are kept, not
 distributed (warning <code>nemeton_vr_flux_non_reparti</code>; <code>flux_non_repartis_eur</code>
 is their net amount, recettes minus expenses).</p>
+<p><code>statut</code> is, in this order: <code>sans_second_inventaire</code> (balance <code>NA</code>; the
+capital <code>Vc_t1</code> and <code>solde_tresorerie_eur</code>, the net of the flux between the
+inventory date, excluded, and <code>date_calcul</code>, included, are returned, never
+called a balance), <code>sans_flux</code> (<code>flux = NULL</code>: capital view only),
+<code>sans_flux_en_periode</code> (warning <code>nemeton_vr_flux_hors_periode</code>; balance on
+zero flux), <code>indicatif</code> (sampling plan unknown, or a stand sale without lot
+in the two years before <code>t1</code>; reasons in <code>indicatif_raisons</code>) or <code>complet</code>.</p>
+<p>Owner rate: <code>taux_proprietaire</code> (a proportion per year in <code>[0, 0.20]</code>,
+else <code>nemeton_vr_taux_invalide</code>) replaces the <code>taux_exige</code> of every UGF's
+vocation; the rate used and its source (<code>vocation</code>, <code>proprietaire</code>) are
+returned. The balance does not depend on it. The vocation is read from the
+optional <code>vocation</code> column of the inventory; without it the rate is <code>NA</code>.</p>
 <p>A flux of the package whose <code>id_ugf</code> is unknown to both inventories is
 counted among the not-distributed flux (warning <code>nemeton_vr_ugf_flux_inconnue</code>
 naming the identifiers), never dropped from <code>par_ugf</code> silently; the status
@@ -326,18 +338,6 @@ and a shared plot moved by more than 30 m (provisional value), the warning
 Only years actually deflated count for the deflator: <code>t1</code>, the flux of the
 period and the entered prices of the inventory essences; a flux outside the
 period dated after the CPI series changes nothing.</p>
-<p><code>statut</code> is, in this order: <code>sans_second_inventaire</code> (balance <code>NA</code>; the
-capital <code>Vc_t1</code> and <code>solde_tresorerie_eur</code>, the net of the flux between the
-inventory date, excluded, and <code>date_calcul</code>, included, are returned, never
-called a balance), <code>sans_flux</code> (<code>flux = NULL</code>: capital view only),
-<code>sans_flux_en_periode</code> (warning <code>nemeton_vr_flux_hors_periode</code>; balance on
-zero flux), <code>indicatif</code> (sampling plan unknown, or a stand sale without lot
-in the two years before <code>t1</code>; reasons in <code>indicatif_raisons</code>) or <code>complet</code>.</p>
-<p>Owner rate: <code>taux_proprietaire</code> (a proportion per year in <code>[0, 0.20]</code>,
-else <code>nemeton_vr_taux_invalide</code>) replaces the <code>taux_exige</code> of every UGF's
-vocation; the rate used and its source (<code>vocation</code>, <code>proprietaire</code>) are
-returned. The balance does not depend on it. The vocation is read from the
-optional <code>vocation</code> column of the inventory; without it the rate is <code>NA</code>.</p>
 <p>The deflator defaults to the INSEE CPI series of <code><a href="lire_deflateur_ipc.html">lire_deflateur_ipc()</a></code>;
 <code>deflateur$annee_base_indice</code> is <code>NA</code> for a caller's series with no year at
 100 (the label <code>base_libelle</code> says so). The inventory tables are checked by

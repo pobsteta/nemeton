@@ -3,7 +3,7 @@
 by species x diameter class (class at the start of the interval,
 lower bound) x sylvoecoregion, with a SER -&amp;gt; GRECO -&amp;gt; national cascade
 (spec 076, lot 3, section 6.1). The output has exactly the format of the
-accroissement_diametre argument of production_valeur.
+accroissement_diametre argument of production_valeur().
 Per tree: delta d = 40 * IR5 (cm/yr, IR5 in metres); trees without
 IR5 take the relative rate of their plot x species x size category, as in
 the production tables (C_past = C13 * sqrt(1 - rg), spec 054). The class
@@ -16,7 +16,7 @@ branches below 25 percent (MORTB in branches_mortes_codes, default 0
 and 1) and in full light (LIB = 2). A missing column is an error of
 class nemeton_ifn_filtre_sain_indisponible, never a silent fallback.
 Known limits. Upper bound of growth (healthy trees only), not comparable
-to ifn_production_ser (all trees); recruitment (below 7.5 cm) is absent.
+to ifn_production_ser() (all trees); recruitment (below 7.5 cm) is absent.
 IR5 is a wood increment while C13 is measured over bark: the past
 circumference is slightly over-estimated, so the increment is slightly
 under-estimated (known bias, not corrected; the table is still labelled
@@ -24,7 +24,7 @@ sur_ecorce, as in the production code)."><meta property="og:description" content
 by species x diameter class (class at the start of the interval,
 lower bound) x sylvoecoregion, with a SER -&amp;gt; GRECO -&amp;gt; national cascade
 (spec 076, lot 3, section 6.1). The output has exactly the format of the
-accroissement_diametre argument of production_valeur.
+accroissement_diametre argument of production_valeur().
 Per tree: delta d = 40 * IR5 (cm/yr, IR5 in metres); trees without
 IR5 take the relative rate of their plot x species x size category, as in
 the production tables (C_past = C13 * sqrt(1 - rg), spec 054). The class
@@ -37,7 +37,7 @@ branches below 25 percent (MORTB in branches_mortes_codes, default 0
 and 1) and in full light (LIB = 2). A missing column is an error of
 class nemeton_ifn_filtre_sain_indisponible, never a silent fallback.
 Known limits. Upper bound of growth (healthy trees only), not comparable
-to ifn_production_ser (all trees); recruitment (below 7.5 cm) is absent.
+to ifn_production_ser() (all trees); recruitment (below 7.5 cm) is absent.
 IR5 is a wood increment while C13 is measured over bark: the past
 circumference is slightly over-estimated, so the increment is slightly
 under-estimated (known bias, not corrected; the table is still labelled
@@ -166,7 +166,7 @@ sur_ecorce, as in the production code)."><meta property="og:image" content="http
 by species x diameter class (<strong>class at the start of the interval</strong>,
 lower bound) x sylvoecoregion, with a SER -&gt; GRECO -&gt; national cascade
 (spec 076, lot 3, section 6.1). The output has exactly the format of the
-<code>accroissement_diametre</code> argument of <code><a href="production_valeur.html">production_valeur</a></code>.</p>
+<code>accroissement_diametre</code> argument of <code><a href="production_valeur.html">production_valeur()</a></code>.</p>
 <p>Per tree: <code>delta d = 40 * IR5</code> (cm/yr, <code>IR5</code> in metres); trees without
 <code>IR5</code> take the relative rate of their plot x species x size category, as in
 the production tables (<code>C_past = C13 * sqrt(1 - rg)</code>, spec 054). The class
@@ -179,7 +179,7 @@ branches below 25 percent (<code>MORTB</code> in <code>branches_mortes_codes</co
 and <code>1</code>) and in full light (<code>LIB = 2</code>). A missing column is an error of
 class <code>nemeton_ifn_filtre_sain_indisponible</code>, never a silent fallback.</p>
 <p><strong>Known limits.</strong> Upper bound of growth (healthy trees only), not comparable
-to <code><a href="ifn_production_ser.html">ifn_production_ser</a></code> (all trees); recruitment (below 7.5 cm) is absent.
+to <code><a href="ifn_production_ser.html">ifn_production_ser()</a></code> (all trees); recruitment (below 7.5 cm) is absent.
 <code>IR5</code> is a wood increment while <code>C13</code> is measured over bark: the past
 circumference is slightly over-estimated, so the increment is slightly
 under-estimated (known bias, not corrected; the table is still labelled
@@ -188,9 +188,15 @@ under-estimated (known bias, not corrected; the table is still labelled
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_accroissement_diametre</span><span class="op">(</span>ser <span class="op">=</span> <span class="cn">NULL</span>, greco <span class="op">=</span> <span class="cn">NULL</span>, campagne <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sains <span class="op">=</span> <span class="cn">TRUE</span>, min_plac <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"min_plac"</span><span class="op">)</span>, arbres <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  branches_mortes_codes <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"branches_mortes_codes"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_accroissement_diametre</span><span class="op">(</span></span>
+<span>  ser <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  greco <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  campagne <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sains <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  min_plac <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"min_plac"</span><span class="op">)</span>,</span>
+<span>  arbres <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  branches_mortes_codes <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"branches_mortes_codes"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -233,7 +239,11 @@ dead branches". Default: <code>0</code> to <code>branches_mortes_max</code> of
     <p>A data.frame: <code>ser</code>, <code>essence</code> (ESPAR code), <code>classe_diametre_cm</code>,
 <code>accroissement_cm_an</code>, <code>convention_classe</code> (<code>"borne_inf"</code>), <code>grandeur</code>
 (<code>"diametre"</code>), <code>ecorce</code> (<code>"sur_ecorce"</code>), <code>source</code>, <code>n_arbres</code>,
-<code>n_placettes</code>, <code>niveau</code> (<code>"ser"</code>, <code>"greco"</code> or <code>"national"</code>).</p>
+<code>n_placettes</code>, <code>niveau</code> (<code>"ser"</code>, <code>"greco"</code> or <code>"national"</code>). <code>source</code> says where the
+increment comes from: <code>"IFN, campagne &lt;years&gt;, &lt;arbres sains|tous arbres&gt;, IR5 imput..."</code>
+(the campaigns read, the tree filter, and the note that part of the IR5 increments are imputed);
+a source that says <code>sains</code> makes <code><a href="temps_rotation_capital.html">temps_rotation_capital()</a></code> add the reason
+<code>accroissement_sains_borne_haute</code> (healthy trees only: an upper bound).</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
@@ -243,7 +253,7 @@ dead branches". Default: <code>0</code> to <code>branches_mortes_max</code> of
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="ifn_mortalite.html">ifn_mortalite</a></code>, <code><a href="production_valeur.html">production_valeur</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="ifn_mortalite.html">ifn_mortalite()</a></code>, <code><a href="production_valeur.html">production_valeur()</a></code>.</p></div>
     </div>
 
     <div class="section level2">

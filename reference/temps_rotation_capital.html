@@ -121,7 +121,7 @@ is NA with its reason, never zero, negative or infinite."><meta property="og:ima
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Capital rotation time, in volume and in value, gross and net of risk (spec 076, lot 3)</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/pobsteta/nemeton/blob/main/R/vr_rotation.R" class="external-link"><code>R/vr_rotation.R</code></a></small>
       <div class="d-none name"><code>temps_rotation_capital.Rd</code></div>
     </div>
 
@@ -187,11 +187,13 @@ is <code>NA</code> with its reason, never zero, negative or infinite.</p>
 
 
 <dt id="arg-production-args">production_args<a class="anchor" aria-label="anchor" href="#arg-production-args"></a></dt>
-<dd><p>Optional list of arguments of <code><a href="production_valeur.html">production_valeur()</a></code> (<code>inventaire_t1</code>,
-<code>tarif_volume</code>, <code>deflateur</code>, ...). With it, and a <code>mercuriale</code> with a <code>qualite</code> column, the reference
-delta and <code>Vc_t1</code> are recomputed at the class price averaged by quality weighted by volume (D43, D101).
-Without it, a <code><a href="production_valeur.html">production_valeur()</a></code> result is used only if its prices equal that class price (else
-<code>NA</code>, <code>prix_mercuriale_differents</code>).</p></dd>
+<dd><p>Optional list of arguments of <code><a href="production_valeur.html">production_valeur()</a></code> (<code>inventaire_t1</code>, <code>tarif_volume</code>,
+<code>deflateur</code>, ...); it must not contain <code>prix</code> or <code>accroissement_diametre</code> (error
+<code>nemeton_vr_rotation_args</code>: both are set here). When it is given, the reference delta and <code>Vc_t1</code> come from
+it and <code>ugf</code> is not read for them (only <code>ugf</code> fields for the risk are read). With it, and a <code>mercuriale</code> with a <code>qualite</code> column, the reference delta and <code>Vc_t1</code>
+are recomputed at the class price averaged by quality weighted by volume (D43, D101). Without it, a
+<code><a href="production_valeur.html">production_valeur()</a></code> result is used only if its prices equal that class price (else <code>NA</code>,
+<code>prix_mercuriale_differents</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -204,20 +206,34 @@ usable price list), <code>vol</code> (<code>brut</code>, <code>net_fond</code>, 
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Volume</strong> (<code>vol</code>, needs <code>volume_m3_ha</code> in <code>ugf</code> and <code>production</code>):
-<code>brut = V / P</code>; <code>net_fond = V / (P - m_fond V)</code>; <code>net_risque = V / (P - m_fond V - sum(ell) V)</code>.
-The bounds use the low and high bounds of <code>production</code> and of <code>ell</code>. <code>m_fond</code> is
-withdrawn once. No loss share in volume exists (<code>part_perdue_volume_absente</code>).</p>
+<code>brut = V / P</code>; <code>net_fond = V / (P - m_fond V)</code>; <code>net_risque = V / (P - m_fond V - sum(ell) V)</code>. The bounds use the low and high bounds of
+<code>production</code> and of <code>ell</code> (<code>bas = V / P_haut</code>). <code>m_fond</code> withdrawn once.
+No loss share in volume exists (<code>part_perdue_volume_absente</code>): the share in
+value stands in as an upper bound.</p>
 <p><strong>Value</strong> (<code>val</code>): <code>reference = Vc / delta_ref</code> only with an increment table
-AND a price list by class and quality (several qualities of one class need
-<code>volume_m3</code> to be averaged, else <code>qualite_non_ventilee</code>); <code>mesure = Vc_moyen / delta_mes</code>,
-only with two inventories (else <code>second_inventaire_absent</code>); <code>net = Vc / (delta - losses withdrawn)</code>
-following the mode of <code>delta</code> as in <code><a href="risque_valeur.html">risque_valeur()</a></code>; <code>delta &lt;= losses</code>
-gives <code>NA</code> and <code>rotation_infinie</code>.</p>
-<p><strong>Hazards.</strong> <code>aleas_rotation</code> lists the hazards withdrawn (default: <code>incendie</code>,
-<code>tempete</code>, <code>secheresse_sanitaire</code>); <code>abroutissement</code> is excluded unless listed.</p>
-<p><strong>Mortality</strong> (<code>mortalite</code>): the output of <code><a href="ifn_mortalite.html">ifn_mortalite()</a></code> as is, read by
-<code><a href="risque_valeur.html">risque_valeur()</a></code>. <code>NULL</code>: no <code>m_fond</code> withdrawn, status <code>indicatif</code>
-(<code>ifn_mortalite_absente</code>). <code>niveau</code> and <code>niveau_fond</code> are returned.</p>
+(<code>accroissement_diametre</code>) AND a price list by class and quality
+(<code>mercuriale</code>, several qualities of one class need <code>volume_m3</code> to be
+averaged, else <code>qualite_non_ventilee</code>); <code>delta_ref</code>
+is read from <code>ugf</code> (a <code><a href="production_valeur.html">production_valeur()</a></code> result, or a data frame whose
+<code>mode_delta</code> is <code>reference</code>), or, when <code>production_args</code> is given, recomputed by
+<code><a href="production_valeur.html">production_valeur()</a></code> at the class price (D101). A P4-style <code>ugf</code> with a price list
+by quality and no <code>production_args</code> keeps <code>reference</code> computed from its own
+delta and capital, with the reason <code>prix_classe_non_applique</code> (D103). <code>mesure = Vc_moyen / delta_mes</code>, only with
+two inventories (else <code>second_inventaire_absent</code>). <code>net = Vc / (delta - losses withdrawn)</code>, the losses following the mode of <code>delta</code> as in
+<code><a href="risque_valeur.html">risque_valeur()</a></code> (<code>reference</code>: <code>m_fond</code> plus the hazards; <code>mesure_*</code>: the
+hazards only; <code>mesure_sans_sinistres</code>: favourable bound withdraws nothing;
+<code>p4</code>: <code>1 / (rendement_brut - pertes_attendues)</code>, all hazards, with the <code>ell</code> uncalibrated
+even if <code>mortalite</code> is given: reason <code>mortalite_ignoree_mode_p4</code>, D102 and D104). The
+volume times, <code>m_fond</code> and <code>niveau</code> do not depend on the mode of <code>delta</code>: they keep
+the calibration on <code>mortalite</code>, also in mode <code>p4</code> (D104, precised).</p>
+<p><strong>Hazards.</strong> <code>aleas_rotation</code> (default from <code>vr_risque_parametres.yml</code>:
+<code>incendie</code>, <code>tempete</code>, <code>secheresse_sanitaire</code>) lists the hazards withdrawn;
+<code>abroutissement</code> (seedlings, not the standing capital) is excluded unless
+listed (spec 4.9, D92).</p>
+<p><strong>Mortality</strong> (<code>mortalite</code>, D73): the output of <code><a href="ifn_mortalite.html">ifn_mortalite()</a></code> as is, read
+by <code><a href="risque_valeur.html">risque_valeur()</a></code> (species translated to ESPAR, SER row, GRECO or national
+fallback). <code>NULL</code>: no <code>m_fond</code> withdrawn, no hazard calibrated, status
+<code>indicatif</code> (<code>ifn_mortalite_absente</code>). <code>niveau</code> and <code>niveau_fond</code> are returned.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

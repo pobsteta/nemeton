@@ -18571,3 +18571,27 @@ tous les aleas, `aleas_rotation` ignore (annule le choix de la reprise 0
 ; comptage des qualites numerique ; tests du dev chiffres a la main,
 mutation de D101 detectee (4 echecs). Spec § 12 : D101, D102. Pour
 defaire : revenir sur la PR.
+
+**Journal** — *2026-12-14* (mission 255, branche `mission/255`, ajout
+seul) : lot 3, mission 7 de l’annexe A : documentation (Rd régénérés par
+roxygen dans une copie temporaire, pas de `document()` dans le dépôt),
+vignette, spec § 12 (D101 à D104), brief `nemetonshiny`
+(`specs/076-valeur-et-risque/briefs/brief-nemetonshiny-vr-risque.md`,
+copie dans la boîte d’échange). Choix tranchés sous la délégation : D99
+documenté et non corrigé (ventiler un sinistre sans UGF est un autre
+chantier) ; D103 raison posée seulement si une classe a plusieurs
+qualités ; D104 par un second appel de
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+sans `mortalite` en mode `p4`, raison `mortalite_ignoree_mode_p4` ;
+tests de langue : motif `(unused argument|inutilis).*column_name`.
+Version `.9000` inchangée. Pour défaire : revert de la PR.
+
+**Journal** — *2026-12-14* (mission 255, reprise 1, ajout seul) : D104
+précisée par l’orchestrateur : en mode `p4` seuls les ℓ de `val$net`
+sont non calés ; `m_fond`, `niveau` et le volume gardent la mortalité
+fournie (test chiffré). `prix_classe_non_applique` seulement en mode
+`reference` quand `T_val_ref` est rendu ; motif des 11 tests de langue
+réduit à `column_name` ; brief et spec (D99 sur sa ligne) corrigés.
+Mutations détectées : D103 (raison supprimée) et D104 (garde supprimée)
+font échouer `test-valeur-risque-rotation-reliquats.R`. Pour défaire :
+revert du commit.

@@ -148,7 +148,7 @@
                         <h4 data-toc-skip class="author">Pascal
 Obstetar</h4>
             
-            <h4 data-toc-skip class="date">2026-12-13</h4>
+            <h4 data-toc-skip class="date">2026-12-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/pobsteta/nemeton/blob/main/vignettes/valeur-risque_fr.Rmd" class="external-link"><code>vignettes/valeur-risque_fr.Rmd</code></a></small>
       <div class="d-none name"><code>valeur-risque_fr.Rmd</code></div>
@@ -315,8 +315,8 @@ modes, rendus dans <code>mode</code> et <code>libelle</code> :</p>
 <li>
 <strong>accroissement net</strong> (<code>mesure</code>) : deux
 inventaires ; δ est la croissance du compte d’actifs du lot 1 rapportée
-à la surface et à la durée, net de la mortalité naturelle et, tant que
-le lot 3 n’est pas là, des pertes non observées ;</li>
+à la surface et à la durée, net de la mortalité naturelle et des pertes
+(lot 3) ;</li>
 <li>
 <strong>accroissement de référence</strong> (<code>reference</code>)
 : un inventaire et une table <code>accroissement_diametre</code>
@@ -371,6 +371,64 @@ essence). <code>par_ugf$variation_capital_eur_ha_an</code> est
 <code>croissance_nulle_ou_negative</code>. Un résultat <code>NA</code>
 n’est jamais <code>complet</code>.</li>
 <li>δ ne remplace pas <code>p4_gain_valeur</code> (P4).</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="lot-3-le-risque">Lot 3 : le risque<a class="anchor" aria-label="anchor" href="#lot-3-le-risque"></a>
+</h2>
+<p><code><a href="../reference/ifn_mortalite.html">ifn_mortalite()</a></code> et
+<code><a href="../reference/ifn_accroissement_diametre.html">ifn_accroissement_diametre()</a></code> lisent l’export de l’IFN
+(mortalité par essence et SER, accroissement en diamètre par classe).
+Leur sortie se passe <strong>telle quelle</strong> à
+<code><a href="../reference/risque_valeur.html">risque_valeur()</a></code> (calage des ℓ, en fourchette, avec
+<code>niveau</code> : SER, GRECO ou national) et à
+<code><a href="../reference/temps_rotation_capital.html">temps_rotation_capital()</a></code> (temps de rotation en volume et en
+valeur, brut et net du risque). La colonne <code>source</code> de la
+table d’accroissement dit la campagne, le filtre d’arbres et
+l’imputation d’IR5 ; une source « arbres sains » donne la raison
+<code>accroissement_sains_borne_haute</code> (borne haute).</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ifn_mortalite.html">ifn_mortalite</a></span><span class="op">(</span>arbres <span class="op">=</span> <span class="va">arbres_ifn</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ifn_accroissement_diametre.html">ifn_accroissement_diametre</a></span><span class="op">(</span>arbres <span class="op">=</span> <span class="va">arbres_ifn</span><span class="op">)</span></span>
+<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/risque_valeur.html">risque_valeur</a></span><span class="op">(</span><span class="va">ugf</span>, mortalite <span class="op">=</span> <span class="va">m</span><span class="op">)</span></span>
+<span><span class="va">t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/temps_rotation_capital.html">temps_rotation_capital</a></span><span class="op">(</span><span class="va">ugf</span>, production <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>central <span class="op">=</span> <span class="fl">6</span>, bas <span class="op">=</span> <span class="fl">5</span>, haut <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>,</span>
+<span>                            accroissement_diametre <span class="op">=</span> <span class="va">g</span>, mortalite <span class="op">=</span> <span class="va">m</span>,</span>
+<span>                            mercuriale <span class="op">=</span> <span class="va">mercuriale</span><span class="op">)</span></span>
+<span><span class="va">t</span><span class="op">$</span><span class="va">vol</span><span class="op">$</span><span class="va">net_risque</span>; <span class="va">t</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">reference</span>; <span class="va">t</span><span class="op">$</span><span class="va">indicatif_raisons</span></span></code></pre></div>
+<p>À répéter à chaque lecture :</p>
+<ul>
+<li>
+<strong>Les aléas et les années sont supposés indépendants</strong>
+(décision n° 5 de Pascal, 2026-12-12 ; spec § 11). Les pertes
+s’additionnent, sans corrélation entre aléas ni d’une année à l’autre :
+le risque d’une année très mauvaise est sous-estimé, d’où la fourchette
+et le statut <code>indicatif</code>.</li>
+<li>
+<strong><code>NA</code> n’est jamais 0</strong> : chaque temps non
+calculable porte sa raison (<code>production_absente</code>,
+<code>second_inventaire_absent</code>,
+<code>qualite_non_ventilee</code>,
+<code>prix_classe_non_applique</code>,
+<code>rotation_infinie</code>…).</li>
+<li>
+<strong>Mode <code>p4</code></strong> : tous les aléas, ℓ non calés
+même avec <code>mortalite</code>
+(<code>mortalite_ignoree_mode_p4</code>). Les autres modes retirent
+<code>aleas_rotation</code> (l’abroutissement est exclu par
+défaut).</li>
+<li>
+<strong>Prix de classe par qualité</strong> (D43) : moyenne pondérée
+par les volumes par qualité ; avec <code>production_args</code>,
+<code>delta_ref</code> et <code>Vc_t1</code> sont recalculés à ce prix ;
+sans lui, un UGF au format P4 garde son delta et sa raison.</li>
+<li>
+<strong>Limite des pertes par UGF</strong> (D99) : un sinistre sans
+UGF rend <code>NA</code> la croissance de chaque UGF de
+<code>par_ugf</code>.</li>
+<li>
+<code>ell</code>, <code>m_fond</code> et <code>statut</code> : tant
+que les paramètres de <code>vr_risque_parametres.yml</code> sont
+provisoires, le statut reste <code>indicatif</code>.</li>
 </ul>
 </div>
 <div class="section level2">

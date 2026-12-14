@@ -103,8 +103,7 @@ deux modes, rendus dans `mode` et `libelle` :
 
 - **accroissement net** (`mesure`) : deux inventaires ; δ est la
   croissance du compte d’actifs du lot 1 rapportée à la surface et à la
-  durée, net de la mortalité naturelle et, tant que le lot 3 n’est pas
-  là, des pertes non observées ;
+  durée, net de la mortalité naturelle et des pertes (lot 3) ;
 - **accroissement de référence** (`reference`) : un inventaire et une
   table `accroissement_diametre` (colonnes `essence`,
   `classe_diametre_cm`, `accroissement_cm_an`, `convention_classe`,
@@ -151,6 +150,57 @@ Ce qu’il faut savoir pour le lire :
   `croissance_nulle_ou_negative`. Un résultat `NA` n’est jamais
   `complet`.
 - δ ne remplace pas `p4_gain_valeur` (P4).
+
+## Lot 3 : le risque
+
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+et
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+lisent l’export de l’IFN (mortalité par essence et SER, accroissement en
+diamètre par classe). Leur sortie se passe **telle quelle** à
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+(calage des ℓ, en fourchette, avec `niveau` : SER, GRECO ou national) et
+à
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+(temps de rotation en volume et en valeur, brut et net du risque). La
+colonne `source` de la table d’accroissement dit la campagne, le filtre
+d’arbres et l’imputation d’IR5 ; une source « arbres sains » donne la
+raison `accroissement_sains_borne_haute` (borne haute).
+
+``` r
+
+m <- ifn_mortalite(arbres = arbres_ifn)
+g <- ifn_accroissement_diametre(arbres = arbres_ifn)
+r <- risque_valeur(ugf, mortalite = m)
+t <- temps_rotation_capital(ugf, production = list(central = 6, bas = 5, haut = 7),
+                            accroissement_diametre = g, mortalite = m,
+                            mercuriale = mercuriale)
+t$vol$net_risque; t$val$reference; t$indicatif_raisons
+```
+
+À répéter à chaque lecture :
+
+- **Les aléas et les années sont supposés indépendants** (décision n° 5
+  de Pascal, 2026-12-12 ; spec § 11). Les pertes s’additionnent, sans
+  corrélation entre aléas ni d’une année à l’autre : le risque d’une
+  année très mauvaise est sous-estimé, d’où la fourchette et le statut
+  `indicatif`.
+- **`NA` n’est jamais 0** : chaque temps non calculable porte sa raison
+  (`production_absente`, `second_inventaire_absent`,
+  `qualite_non_ventilee`, `prix_classe_non_applique`,
+  `rotation_infinie`…).
+- **Mode `p4`** : tous les aléas, ℓ non calés même avec `mortalite`
+  (`mortalite_ignoree_mode_p4`). Les autres modes retirent
+  `aleas_rotation` (l’abroutissement est exclu par défaut).
+- **Prix de classe par qualité** (D43) : moyenne pondérée par les
+  volumes par qualité ; avec `production_args`, `delta_ref` et `Vc_t1`
+  sont recalculés à ce prix ; sans lui, un UGF au format P4 garde son
+  delta et sa raison.
+- **Limite des pertes par UGF** (D99) : un sinistre sans UGF rend `NA`
+  la croissance de chaque UGF de `par_ugf`.
+- `ell`, `m_fond` et `statut` : tant que les paramètres de
+  `vr_risque_parametres.yml` sont provisoires, le statut reste
+  `indicatif`.
 
 ## Pour aller plus loin
 

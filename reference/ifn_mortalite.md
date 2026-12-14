@@ -51,13 +51,21 @@ argument of the risk functions.
 ## Usage
 
 ``` r
-ifn_mortalite(ser = NULL, greco = NULL, campagne = NULL, min_plac = .vr_param_ifn("min_plac"),
-  fenetre_ans = .vr_param_ifn("fenetre_ans"), arbres = NULL, essence = NULL, campagne_ref = 2015:2017)
+ifn_mortalite(
+  ser = NULL,
+  greco = NULL,
+  campagne = NULL,
+  min_plac = .vr_param_ifn("min_plac"),
+  fenetre_ans = .vr_param_ifn("fenetre_ans"),
+  arbres = NULL,
+  essence = NULL,
+  campagne_ref = 2015:2017
+)
 ```
 
 ## Arguments
 
-- ser,greco:
+- ser, greco:
 
   Optional SER / GRECO codes. They filter the output rows only: the
   cascades (current period and baseline) are computed on all the data.
@@ -108,7 +116,7 @@ Experimental (spec 076, lot 3).
 
 ## See also
 
-[`ifn_accroissement_diametre`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md).
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md).
 
 ## Examples
 

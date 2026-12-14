@@ -2,6 +2,30 @@
 
 ## nemeton 2026.12.11.9000 (development)
 
+- **docs: lot 3 « Risque » : documentation, reliquats des relectures 251
+  et 252, tests indépendants de la langue, brief `nemetonshiny`**
+  (mission 255, spec 076 lot 3, annexe A mission 7). Rd à jour
+  (`ifn_mortalite`, `ifn_accroissement_diametre`, `risque_valeur`,
+  `temps_rotation_capital`, `bilan_valeur_risque`, `production_valeur`),
+  vignette « Valeur & risque » complétée (section « Lot 3 », hypothèse
+  des aléas et années indépendants). L3-T27 passe. **D103** : UGF au
+  format P4 + mercuriale par qualité sans `production_args` :
+  `T_val_ref` rendu avec la raison `prix_classe_non_applique`. **D104**
+  : en mode `p4`, ℓ du temps net en valeur non calés même avec
+  `mortalite` (`mortalite_ignoree_mode_p4`) ; `m_fond`, `niveau` et le
+  volume gardent le calage. Mutations détectées par les tests : D103
+  (raison supprimée) et D104 (garde supprimée) échouent.
+  `production_args` avec `prix` ou `accroissement_diametre` : erreur
+  `nemeton_vr_rotation_args` ; volumes par qualité tous nuls :
+  `qualite_non_ventilee`. D99 (sinistre sans UGF : croissance par UGF
+  `NA`) documentée, non corrigée ; champ `source` de la table
+  d’accroissement documenté. Spec § 12 : D101 à D104. Les 11 tests qui
+  attendaient le message anglais « unused argument » acceptent aussi le
+  message français. Brief :
+  `specs/076-valeur-et-risque/briefs/brief-nemetonshiny-vr-risque.md`
+  (copie dans `~/dev/briefs/vers-nemetonshiny/`). Version `.9000`
+  inchangée.
+
 - **feat: sinistres du contrat des flux 1.1, poste « pertes » et calage
   sur le sommier** (mission 251, spec 076 lot 3, annexe A mission 5).
   `R/vr_sinistres.R`, aucune fonction exportee en plus.

@@ -118,7 +118,11 @@ which is gross), `reference` and `ecart_reference_mesure_eur_ha_an`
 `NA` without an exhaustive `sinistres` file) and `sinistres` (one row
 per claim, as in
 [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)).
-The catastrophic losses of a UGF enter its `par_ugf` growth.
+The catastrophic losses of a UGF enter its `par_ugf` growth. Limit
+(D99): a claim with no UGF cannot be attached to one, so the growth of
+every UGF of `par_ugf` (hence its delta and rates) is `NA` (never 0) as
+soon as one claim of the period has no `id_ugf`; give each claim its UGF
+to get them back.
 
 ## Details
 

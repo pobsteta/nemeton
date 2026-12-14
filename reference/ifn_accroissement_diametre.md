@@ -5,7 +5,7 @@ export, by species x diameter class (**class at the start of the
 interval**, lower bound) x sylvoecoregion, with a SER -\> GRECO -\>
 national cascade (spec 076, lot 3, section 6.1). The output has exactly
 the format of the `accroissement_diametre` argument of
-[`production_valeur`](https://pobsteta.github.io/nemeton/reference/production_valeur.md).
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md).
 
 Per tree: `delta d = 40 * IR5` (cm/yr, `IR5` in metres); trees without
 `IR5` take the relative rate of their plot x species x size category, as
@@ -24,7 +24,7 @@ fallback.
 
 **Known limits.** Upper bound of growth (healthy trees only), not
 comparable to
-[`ifn_production_ser`](https://pobsteta.github.io/nemeton/reference/ifn_production_ser.md)
+[`ifn_production_ser()`](https://pobsteta.github.io/nemeton/reference/ifn_production_ser.md)
 (all trees); recruitment (below 7.5 cm) is absent. `IR5` is a wood
 increment while `C13` is measured over bark: the past circumference is
 slightly over-estimated, so the increment is slightly under-estimated
@@ -34,9 +34,15 @@ in the production code).
 ## Usage
 
 ``` r
-ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
-  sains = TRUE, min_plac = .vr_param_ifn("min_plac"), arbres = NULL,
-  branches_mortes_codes = .vr_param_ifn("branches_mortes_codes"))
+ifn_accroissement_diametre(
+  ser = NULL,
+  greco = NULL,
+  campagne = NULL,
+  sains = TRUE,
+  min_plac = .vr_param_ifn("min_plac"),
+  arbres = NULL,
+  branches_mortes_codes = .vr_param_ifn("branches_mortes_codes")
+)
 ```
 
 ## Arguments
@@ -77,7 +83,14 @@ ifn_accroissement_diametre(ser = NULL, greco = NULL, campagne = NULL,
 A data.frame: `ser`, `essence` (ESPAR code), `classe_diametre_cm`,
 `accroissement_cm_an`, `convention_classe` (`"borne_inf"`), `grandeur`
 (`"diametre"`), `ecorce` (`"sur_ecorce"`), `source`, `n_arbres`,
-`n_placettes`, `niveau` (`"ser"`, `"greco"` or `"national"`).
+`n_placettes`, `niveau` (`"ser"`, `"greco"` or `"national"`). `source`
+says where the increment comes from:
+`"IFN, campagne <years>, <arbres sains|tous arbres>, IR5 imput..."` (the
+campaigns read, the tree filter, and the note that part of the IR5
+increments are imputed); a source that says `sains` makes
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+add the reason `accroissement_sains_borne_haute` (healthy trees only: an
+upper bound).
 
 ## Lifecycle
 
@@ -85,8 +98,8 @@ Experimental (spec 076, lot 3).
 
 ## See also
 
-[`ifn_mortalite`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md),
-[`production_valeur`](https://pobsteta.github.io/nemeton/reference/production_valeur.md).
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md),
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md).
 
 ## Examples
 

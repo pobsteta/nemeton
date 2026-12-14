@@ -69,7 +69,11 @@ temps_rotation_capital(
 
   Optional list of arguments of
   [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
-  (`inventaire_t1`, `tarif_volume`, `deflateur`, ...). With it, and a
+  (`inventaire_t1`, `tarif_volume`, `deflateur`, ...); it must not
+  contain `prix` or `accroissement_diametre` (error
+  `nemeton_vr_rotation_args`: both are set here). When it is given, the
+  reference delta and `Vc_t1` come from it and `ugf` is not read for
+  them (only `ugf` fields for the risk are read). With it, and a
   `mercuriale` with a `qualite` column, the reference delta and `Vc_t1`
   are recomputed at the class price averaged by quality weighted by
   volume (D43, D101). Without it, a
@@ -90,25 +94,44 @@ volume, D43; `NULL` when no usable price list), `vol` (`brut`,
 **Volume** (`vol`, needs `volume_m3_ha` in `ugf` and `production`):
 `brut = V / P`; `net_fond = V / (P - m_fond V)`;
 `net_risque = V / (P - m_fond V - sum(ell) V)`. The bounds use the low
-and high bounds of `production` and of `ell`. `m_fond` is withdrawn
-once. No loss share in volume exists (`part_perdue_volume_absente`).
+and high bounds of `production` and of `ell` (`bas = V / P_haut`).
+`m_fond` withdrawn once. No loss share in volume exists
+(`part_perdue_volume_absente`): the share in value stands in as an upper
+bound.
 
 **Value** (`val`): `reference = Vc / delta_ref` only with an increment
-table AND a price list by class and quality (several qualities of one
-class need `volume_m3` to be averaged, else `qualite_non_ventilee`);
+table (`accroissement_diametre`) AND a price list by class and quality
+(`mercuriale`, several qualities of one class need `volume_m3` to be
+averaged, else `qualite_non_ventilee`); `delta_ref` is read from `ugf`
+(a
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+result, or a data frame whose `mode_delta` is `reference`), or, when
+`production_args` is given, recomputed by
+[`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
+at the class price (D101). A P4-style `ugf` with a price list by quality
+and no `production_args` keeps `reference` computed from its own delta
+and capital, with the reason `prix_classe_non_applique` (D103).
 `mesure = Vc_moyen / delta_mes`, only with two inventories (else
-`second_inventaire_absent`); `net = Vc / (delta - losses withdrawn)`
-following the mode of `delta` as in
-[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md);
-`delta <= losses` gives `NA` and `rotation_infinie`.
+`second_inventaire_absent`). `net = Vc / (delta - losses withdrawn)`,
+the losses following the mode of `delta` as in
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+(`reference`: `m_fond` plus the hazards; `mesure_*`: the hazards only;
+`mesure_sans_sinistres`: favourable bound withdraws nothing; `p4`:
+`1 / (rendement_brut - pertes_attendues)`, all hazards, with the `ell`
+uncalibrated even if `mortalite` is given: reason
+`mortalite_ignoree_mode_p4`, D102 and D104). The volume times, `m_fond`
+and `niveau` do not depend on the mode of `delta`: they keep the
+calibration on `mortalite`, also in mode `p4` (D104, precised).
 
-**Hazards.** `aleas_rotation` lists the hazards withdrawn (default:
-`incendie`, `tempete`, `secheresse_sanitaire`); `abroutissement` is
-excluded unless listed.
+**Hazards.** `aleas_rotation` (default from `vr_risque_parametres.yml`:
+`incendie`, `tempete`, `secheresse_sanitaire`) lists the hazards
+withdrawn; `abroutissement` (seedlings, not the standing capital) is
+excluded unless listed (spec 4.9, D92).
 
-**Mortality** (`mortalite`): the output of
+**Mortality** (`mortalite`, D73): the output of
 [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
 as is, read by
-[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md).
-`NULL`: no `m_fond` withdrawn, status `indicatif`
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+(species translated to ESPAR, SER row, GRECO or national fallback).
+`NULL`: no `m_fond` withdrawn, no hazard calibrated, status `indicatif`
 (`ifn_mortalite_absente`). `niveau` and `niveau_fond` are returned.

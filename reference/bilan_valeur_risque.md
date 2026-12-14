@@ -161,6 +161,22 @@ listed in `ugf_exclues`, excluded together with its flux (warning
 distributed (warning `nemeton_vr_flux_non_reparti`;
 `flux_non_repartis_eur` is their net amount, recettes minus expenses).
 
+`statut` is, in this order: `sans_second_inventaire` (balance `NA`; the
+capital `Vc_t1` and `solde_tresorerie_eur`, the net of the flux between
+the inventory date, excluded, and `date_calcul`, included, are returned,
+never called a balance), `sans_flux` (`flux = NULL`: capital view only),
+`sans_flux_en_periode` (warning `nemeton_vr_flux_hors_periode`; balance
+on zero flux), `indicatif` (sampling plan unknown, or a stand sale
+without lot in the two years before `t1`; reasons in
+`indicatif_raisons`) or `complet`.
+
+Owner rate: `taux_proprietaire` (a proportion per year in `[0, 0.20]`,
+else `nemeton_vr_taux_invalide`) replaces the `taux_exige` of every
+UGF's vocation; the rate used and its source (`vocation`,
+`proprietaire`) are returned. The balance does not depend on it. The
+vocation is read from the optional `vocation` column of the inventory;
+without it the rate is `NA`.
+
 A flux of the package whose `id_ugf` is unknown to both inventories is
 counted among the not-distributed flux (warning
 `nemeton_vr_ugf_flux_inconnue` naming the identifiers), never dropped
@@ -226,22 +242,6 @@ Statuses, in this order: `sans_second_inventaire`, `sans_flux`,
 deflator: `t1`, the flux of the period and the entered prices of the
 inventory essences; a flux outside the period dated after the CPI series
 changes nothing.
-
-`statut` is, in this order: `sans_second_inventaire` (balance `NA`; the
-capital `Vc_t1` and `solde_tresorerie_eur`, the net of the flux between
-the inventory date, excluded, and `date_calcul`, included, are returned,
-never called a balance), `sans_flux` (`flux = NULL`: capital view only),
-`sans_flux_en_periode` (warning `nemeton_vr_flux_hors_periode`; balance
-on zero flux), `indicatif` (sampling plan unknown, or a stand sale
-without lot in the two years before `t1`; reasons in
-`indicatif_raisons`) or `complet`.
-
-Owner rate: `taux_proprietaire` (a proportion per year in `[0, 0.20]`,
-else `nemeton_vr_taux_invalide`) replaces the `taux_exige` of every
-UGF's vocation; the rate used and its source (`vocation`,
-`proprietaire`) are returned. The balance does not depend on it. The
-vocation is read from the optional `vocation` column of the inventory;
-without it the rate is `NA`.
 
 The deflator defaults to the INSEE CPI series of
 [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md);

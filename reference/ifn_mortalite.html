@@ -4,15 +4,13 @@ table, per revisit: trees alive at the first visit (VEGET = 0) and
 their state five years later (VEGET5), with the volume V and weight W
 of the first-visit row, key (IDP, A) (spec 076, lot 3, sections 4.3 and
 6.2). Revisits from 2015 only. One row per species x SER.
-
 m_pied: dead standing (M); m_chablis: windthrow (1, 2, and A
 before 2019), kept apart (the IGN excludes it from the mortality flux
 since the 2020 results); m_total is their sum.
 Baseline (D54, a nemeton convention, provisional, not an IGN
 definition). m_fond is the standing mortality (M) of the reference
 window campagne_ref (default 2015-2017, before the bark-beetle crisis),
-by species x SER, with its own cascade (niveau_fond). m_cata =
-max(m_pied - m_fond, 0) + m_chablis of the current period. NA, never
+by species x SER, with its own cascade (niveau_fond). m_cata = max(m_pied - m_fond, 0) + m_chablis of the current period. NA, never
 zero, when the reference window has no plot. Storm and drought are not
 separated. The interval of m_cata (m_cata_ic_bas, m_cata_ic_haut)
 is that of m_total shifted by the part of the baseline it contains
@@ -43,15 +41,13 @@ table, per revisit: trees alive at the first visit (VEGET = 0) and
 their state five years later (VEGET5), with the volume V and weight W
 of the first-visit row, key (IDP, A) (spec 076, lot 3, sections 4.3 and
 6.2). Revisits from 2015 only. One row per species x SER.
-
 m_pied: dead standing (M); m_chablis: windthrow (1, 2, and A
 before 2019), kept apart (the IGN excludes it from the mortality flux
 since the 2020 results); m_total is their sum.
 Baseline (D54, a nemeton convention, provisional, not an IGN
 definition). m_fond is the standing mortality (M) of the reference
 window campagne_ref (default 2015-2017, before the bark-beetle crisis),
-by species x SER, with its own cascade (niveau_fond). m_cata =
-max(m_pied - m_fond, 0) + m_chablis of the current period. NA, never
+by species x SER, with its own cascade (niveau_fond). m_cata = max(m_pied - m_fond, 0) + m_chablis of the current period. NA, never
 zero, when the reference window has no plot. Storm and drought are not
 separated. The interval of m_cata (m_cata_ic_bas, m_cata_ic_haut)
 is that of m_total shifted by the part of the baseline it contains
@@ -202,15 +198,13 @@ functions."><meta property="og:image" content="https://pobsteta.github.io/nemeto
 table, <strong>per revisit</strong>: trees alive at the first visit (<code>VEGET = 0</code>) and
 their state five years later (<code>VEGET5</code>), with the volume <code>V</code> and weight <code>W</code>
 of the <strong>first-visit row</strong>, key <code>(IDP, A)</code> (spec 076, lot 3, sections 4.3 and
-6.2). Revisits from 2015 only. One row per <strong>species x SER</strong>.</p>
-<ul><li><p><code>m_pied</code>: dead standing (<code>M</code>); <code>m_chablis</code>: windthrow (<code>1</code>, <code>2</code>, and <code>A</code>
+6.2). Revisits from 2015 only. One row per <strong>species x SER</strong>.</p><ul><li><p><code>m_pied</code>: dead standing (<code>M</code>); <code>m_chablis</code>: windthrow (<code>1</code>, <code>2</code>, and <code>A</code>
 before 2019), <strong>kept apart</strong> (the IGN excludes it from the mortality flux
 since the 2020 results); <code>m_total</code> is their sum.</p></li>
 <li><p><strong>Baseline (D54, a nemeton convention, provisional, not an IGN
 definition).</strong> <code>m_fond</code> is the standing mortality (<code>M</code>) of the reference
 window <code>campagne_ref</code> (default 2015-2017, before the bark-beetle crisis),
-by species x SER, with its own cascade (<code>niveau_fond</code>). <code>m_cata =
-max(m_pied - m_fond, 0) + m_chablis</code> of the current period. <code>NA</code>, never
+by species x SER, with its own cascade (<code>niveau_fond</code>). <code>m_cata = max(m_pied - m_fond, 0) + m_chablis</code> of the current period. <code>NA</code>, never
 zero, when the reference window has no plot. Storm and drought are not
 separated. The interval of <code>m_cata</code> (<code>m_cata_ic_bas</code>, <code>m_cata_ic_haut</code>)
 is that of <code>m_total</code> shifted by the part of the baseline it contains
@@ -239,18 +233,26 @@ functions.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_mortalite</span><span class="op">(</span>ser <span class="op">=</span> <span class="cn">NULL</span>, greco <span class="op">=</span> <span class="cn">NULL</span>, campagne <span class="op">=</span> <span class="cn">NULL</span>, min_plac <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"min_plac"</span><span class="op">)</span>,</span>
-<span>  fenetre_ans <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"fenetre_ans"</span><span class="op">)</span>, arbres <span class="op">=</span> <span class="cn">NULL</span>, essence <span class="op">=</span> <span class="cn">NULL</span>, campagne_ref <span class="op">=</span> <span class="fl">2015</span><span class="op">:</span><span class="fl">2017</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_mortalite</span><span class="op">(</span></span>
+<span>  ser <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  greco <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  campagne <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  min_plac <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"min_plac"</span><span class="op">)</span>,</span>
+<span>  fenetre_ans <span class="op">=</span> <span class="fu">.vr_param_ifn</span><span class="op">(</span><span class="st">"fenetre_ans"</span><span class="op">)</span>,</span>
+<span>  arbres <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  essence <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  campagne_ref <span class="op">=</span> <span class="fl">2015</span><span class="op">:</span><span class="fl">2017</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-ser-greco">ser,greco<a class="anchor" aria-label="anchor" href="#arg-ser-greco"></a></dt>
+<dl><dt id="arg-ser-greco">ser, greco<a class="anchor" aria-label="anchor" href="#arg-ser-greco"></a></dt>
 <dd><p>Optional SER / GRECO codes. They filter the output rows only:
-  the cascades (current period and baseline) are computed on all the data.
-  With <code>ser = NULL</code>, one row per species present in each SER.</p></dd>
+the cascades (current period and baseline) are computed on all the data.
+With <code>ser = NULL</code>, one row per species present in each SER.</p></dd>
 
 
 <dt id="arg-campagne">campagne<a class="anchor" aria-label="anchor" href="#arg-campagne"></a></dt>
@@ -270,27 +272,27 @@ Default: the revisits after <code>campagne_ref</code>.</p></dd>
 
 <dt id="arg-arbres">arbres<a class="anchor" aria-label="anchor" href="#arg-arbres"></a></dt>
 <dd><p>Optional data.frame of the <code>ARBRE</code> table (with <code>SER</code>, <code>GRECO</code>,
-  <code>CAMPAGNE</code>, <code>A</code>) to use instead of reading the IFN export (tests).</p></dd>
+<code>CAMPAGNE</code>, <code>A</code>) to use instead of reading the IFN export (tests).</p></dd>
 
 
 <dt id="arg-essence">essence<a class="anchor" aria-label="anchor" href="#arg-essence"></a></dt>
 <dd><p>Optional ESPAR code(s) to restrict to: one row per species x
-  SER (cross product).</p></dd>
+SER (cross product).</p></dd>
 
 
 <dt id="arg-campagne-ref">campagne_ref<a class="anchor" aria-label="anchor" href="#arg-campagne-ref"></a></dt>
 <dd><p>Revisit campaign years of the baseline window. Default
-  <code>2015:2017</code>.</p></dd>
+<code>2015:2017</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data.frame: <code>essence</code>, <code>ser</code>, <code>m_pied</code>, <code>m_chablis</code>, <code>m_total</code>
-  (per year, volume), <code>m_fond</code>, <code>m_cata</code>, <code>m_cata_ic_bas</code>, <code>m_cata_ic_haut</code>,
-  <code>se</code>, <code>ic_bas</code>, <code>ic_haut</code>, <code>n_placettes</code>, <code>niveau</code> (<code>"ser"</code>, <code>"greco"</code>,
-  <code>"national"</code>, <code>"groupe"</code>, or <code>NA</code>), <code>niveau_fond</code>, <code>n_placettes_fond</code>,
-  <code>n_non_retrouves</code>, <code>campagne</code>, <code>campagne_ref</code>, <code>fenetre_ans</code>, <code>source</code>. A
-  missing column of <code>ARBRE</code> is an error of class <code>nemeton_ifn_mortalite_colonne</code>.</p>
+(per year, volume), <code>m_fond</code>, <code>m_cata</code>, <code>m_cata_ic_bas</code>, <code>m_cata_ic_haut</code>,
+<code>se</code>, <code>ic_bas</code>, <code>ic_haut</code>, <code>n_placettes</code>, <code>niveau</code> (<code>"ser"</code>, <code>"greco"</code>,
+<code>"national"</code>, <code>"groupe"</code>, or <code>NA</code>), <code>niveau_fond</code>, <code>n_placettes_fond</code>,
+<code>n_non_retrouves</code>, <code>campagne</code>, <code>campagne_ref</code>, <code>fenetre_ans</code>, <code>source</code>. A
+missing column of <code>ARBRE</code> is an error of class <code>nemeton_ifn_mortalite_colonne</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
@@ -300,7 +302,7 @@ Default: the revisits after <code>campagne_ref</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="ifn_accroissement_diametre.html">ifn_accroissement_diametre</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="ifn_accroissement_diametre.html">ifn_accroissement_diametre()</a></code>.</p></div>
     </div>
 
     <div class="section level2">
