@@ -41,3 +41,9 @@ test_that("bilan_elargi : annee du bilan hors trajectoire rend NA, jamais 0", {
   expect_true(is.na(r$carbone$valeur_carbone_eur))
   expect_true("annee_hors_trajectoire" %in% r$indicatif_raisons)
 })
+
+test_that("D109 : le motif de L4-T22 attrape les colonnes en euros et laisse passer indicateur", {
+  motif <- "total|euro|(^|_)eur(_|$)"
+  expect_true(all(grepl(motif, c("valeur_eur", "eur", "total_x", "prix_euro"), ignore.case = TRUE)))
+  expect_false(any(grepl(motif, c("indicateur", "valeur", "raison"), ignore.case = TRUE)))
+})

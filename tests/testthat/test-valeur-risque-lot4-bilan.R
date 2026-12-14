@@ -124,7 +124,7 @@ test_that("L4-T22 : biodiversite en deux groupes, jamais fondus, aucun euro, auc
   for (i in c("B4", "N5"))
     expect_true("proxy_teledetection" %in% b$contexte$raison[b$contexte$indicateur == i])
   for (g in list(b$sensibles, b$contexte)) {
-    expect_false(any(grepl("total|eur|euro", names(g), ignore.case = TRUE)))
+    expect_false(any(grepl("total|euro|(^|_)eur(_|$)", names(g), ignore.case = TRUE)))
   }
   expect_false(any(grepl("total", names(b), ignore.case = TRUE)))
   expect_match(b$message, "pas monétisée|pas monetisee")
