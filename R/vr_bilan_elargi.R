@@ -16,14 +16,15 @@
 
 # Stock de carbone aerien en tC/ha d'un inventaire (essence, volume_m3_ha).
 .vr_stock_carbone <- function(inv, infradensite, bef, fraction = NULL) {
-  if (is.null(inv) || nrow(inv) == 0L) return(list(c = NA_real_, raisons = character()))
+  if (is.null(inv) || nrow(inv) == 0L) return(list(c = NA_real_, fraction = NA_real_, raisons = character()))
   ess <- as.character(inv$essence)
   rho <- if (!is.null(infradensite) && !is.null(names(infradensite))) unname(infradensite[ess]) else rep(NA_real_, length(ess))
   manque <- is.na(rho)
   if (any(manque)) rho[manque] <- infradensite_espar(ess[manque])$infradensite_g_cm3
   fr <- .vr_fraction_carbone(ess)
   frac <- if (is.null(fraction)) fr$valeur else rep(fraction, length(ess))
-  list(c = sum(inv$volume_m3_ha * rho * bef * frac),
+  w <- inv$volume_m3_ha * rho
+  list(c = sum(w * bef * frac), fraction = if (sum(w) > 0) sum(w * frac) / sum(w) else mean(frac),
        raisons = if (is.null(fraction) && any(fr$defaut)) "fraction_par_defaut" else character())
 }
 
@@ -170,7 +171,8 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
   carbone <- list(
     C_t0_tC_ha = s0$c, C_t1_tC_ha = s1$c, dC_tC_ha = dc_ha, dC_tC = dc, dC_tCO2 = dco2,
     valeur_carbone_eur = valeur, valeur_par_an_eur = valeur / duree,
-    fraction = "carbon_content_fraction (wood_density.csv), par essence", bef = bef,
+    fraction = s0$fraction, fraction_source = "carbon_content_fraction (wood_density.csv), par essence",
+    bef = bef,
     controle_fraction = list(dC_tCO2 = dco2_giec, fraction_giec = giec,
                              ecart = if (is.na(dco2) || dco2 == 0) NA_real_ else dco2_giec / dco2 - 1),
     controle_ign = list(rapport = s0$c / ign, reference_tC_ha = ign, bloquant = FALSE),
