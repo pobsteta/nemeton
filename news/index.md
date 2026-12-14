@@ -1,6 +1,19 @@
 # Changelog
 
-## nemeton 2026.12.11.9000 (development)
+## nemeton 2026.12.12 (2026-12-14)
+
+Resume : lot 3 « Risque » de « Valeur & risque » : nouvelles fonctions
+[`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
+et
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
+(mortalite et accroissement IFN par essence et SER),
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+(perte si sinistre, pertes attendues l en fourchette par alea, calage
+IFN et sommier, decision) et
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+(temps de rotation du capital en volume et en valeur, net du risque) ;
+lecture des sinistres du contrat des flux 1.1 et poste pertes du compte
+d actifs. Tests independants de la langue de R.
 
 - **docs: lot 3 « Risque » : documentation, reliquats des relectures 251
   et 252, tests indépendants de la langue, brief `nemetonshiny`**

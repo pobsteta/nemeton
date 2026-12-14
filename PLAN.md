@@ -18595,3 +18595,12 @@ réduit à `column_name` ; brief et spec (D99 sur sa ligne) corrigés.
 Mutations détectées : D103 (raison supprimée) et D104 (garde supprimée)
 font échouer `test-valeur-risque-rotation-reliquats.R`. Pour défaire :
 revert du commit.
+
+**Journal** — *2026-12-14* (release 2026.12.12, ajout seul) : release du
+lot 3 de « Valeur & risque »
+([`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md),
+[`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md),
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md),
+missions 247 à 255), sous la délégation de Pascal ; ensuite vue
+nemetonshiny du lot 3.
