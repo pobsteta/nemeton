@@ -668,6 +668,7 @@ reference:
     - temps_rotation_capital
     - coefficient_climatique
     - test_de_crise
+    - simulation_rotation
 
   - subtitle: "Modeles de fondation et N5 (spec 064)"
     desc: >
