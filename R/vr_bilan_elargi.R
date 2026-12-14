@@ -9,6 +9,7 @@
   d <- utils::read.csv(f, stringsAsFactors = FALSE)
   col <- d$carbon_content_fraction
   out <- col[match(essence, d$species_code)]
+  groupe <- rep(FALSE, length(out))
   # 2. comme infradensite_espar() : code ESPAR / nom -> code du fichier de densites
   pend <- is.na(out) & !is.na(essence)
   if (any(pend)) {
@@ -22,10 +23,11 @@
     med_r <- stats::median(col[grepl("softwood", d$notes)], na.rm = TRUE)
     med_f <- stats::median(col[grepl("hardwood", d$notes)], na.rm = TRUE)
     out[pend] <- ifelse(is_conifer(essence[pend]), med_r, med_f)
+    groupe <- pend
   }
   defaut <- is.na(out)
   out[defaut] <- stats::median(col, na.rm = TRUE)
-  list(valeur = out, defaut = defaut)
+  list(valeur = out, defaut = defaut, groupe = groupe)
 }
 
 # Stock de carbone aerien en tC/ha d'un inventaire (essence, volume_m3_ha).
@@ -39,7 +41,7 @@
   frac <- if (is.null(fraction)) fr$valeur else rep(fraction, length(ess))
   w <- inv$volume_m3_ha * rho
   list(c = sum(w * bef * frac), fraction = if (sum(w) > 0) sum(w * frac) / sum(w) else mean(frac),
-       raisons = if (is.null(fraction) && any(fr$defaut)) "fraction_par_defaut" else character())
+       raisons = if (is.null(fraction)) c(if (any(fr$defaut)) "fraction_par_defaut", if (any(fr$groupe & !fr$defaut)) "fraction_par_groupe") else character())
 }
 
 # Valeur de l'action pour le climat a une annee (euros de l'edition) ; NA + raison hors trajectoire.
@@ -70,8 +72,7 @@
   b <- biodiversite
   if (is.null(b)) b <- data.frame(indicateur = character(), t0 = numeric(), t1 = numeric(),
                                   methode_t0 = character(), methode_t1 = character(), stringsAsFactors = FALSE)
-  # Format long : une ligne par raison (colonne `raison` = vecteur de caracteres, `%in%` fiable) ;
-  # sans raison : une ligne, raison NA.
+  # Une ligne par indicateur ; `raison` = colonne-liste (vecteur de caracteres par ligne, character(0) si aucune).
   ligne <- function(ind) {
     r <- b[b$indicateur == ind, , drop = FALSE]
     raisons <- character()
@@ -79,7 +80,7 @@
       t0 <- if (nrow(r)) r$t0[1] else NA_real_
       t1 <- if (nrow(r)) r$t1[1] else NA_real_
       return(data.frame(indicateur = ind, t0 = t0, t1 = t1, difference = NA_real_, sens = NA_character_,
-                        raison = "indicateur_absent", stringsAsFactors = FALSE))
+                        raison = I(list("indicateur_absent")), stringsAsFactors = FALSE))
     }
     m0 <- if ("methode_t0" %in% names(r)) r$methode_t0[1] else NA_character_
     m1 <- if ("methode_t1" %in% names(r)) r$methode_t1[1] else NA_character_
@@ -87,11 +88,10 @@
     if (!meme) raisons <- c(raisons, "methode_differente")
     if (ind %in% proxys) raisons <- c(raisons, "proxy_teledetection")
     if (ind == "B5") raisons <- c(raisons, "lidar_sous_echantillonne")
-    if (!length(raisons)) raisons <- NA_character_
     d <- if (meme) r$t1[1] - r$t0[1] else NA_real_
     s <- if (is.na(d)) NA_character_ else if (d > 0) "hausse" else if (d < 0) "baisse" else "stable"
     data.frame(indicateur = ind, t0 = r$t0[1], t1 = r$t1[1], difference = d, sens = s,
-               raison = raisons, stringsAsFactors = FALSE)
+               raison = I(list(raisons)), stringsAsFactors = FALSE)
   }
   groupe <- function(ids) {
     ids <- ids[ids != "IBP" | "IBP" %in% b$indicateur]   # IBP : en option
@@ -134,8 +134,8 @@
 #'   `fraction` (carbon fraction averaged over the dry mass of the `t0` inventory),
 #'   `fraction_source` (where it is read), the controls, `reservoirs_exclus`
 #'   (and `perimetre`), `prix`, `references` and `comparaison_editions`.
-#'   `biodiversite$sensibles` and `$contexte` are in long format: one row per
-#'   reason (`raison`, `NA` when none).
+#'   `biodiversite$sensibles` and `$contexte` have one row per indicator; `raison` is a
+#'   list column (a character vector per row, `character(0)` when none).
 #' @details Errors: `nemeton_vr_prix_invalide` for a negative or non-numeric price.
 #' @export
 bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbone = NULL) {
@@ -193,7 +193,7 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
     defl <- lire_deflateur_ipc()
     i1 <- defl$indice[match(annee, defl$annee)]; i0 <- defl$indice[match(pr$euros, defl$annee)]
     facteur <- i1 / i0
-    if (is.na(facteur)) raisons <- c(raisons, "deflateur_manquant")
+    if (is.na(facteur)) raisons <- c(raisons, if (is.na(annee)) "annee_absente" else "deflateur_manquant")
   }
   valeur <- valeur_avant * facteur
   valeur_an <- if (is.na(duree) || duree <= 0) NA_real_ else valeur / duree
@@ -220,7 +220,7 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
                        " % du carbone de l'ecosysteme que representent les arbres vivants ; les ", round((1 - rs$arbres_vivants) * 100),
                        " % restants (arbres morts, litiere, sol) sont exclus"),
     prix = list(valeur_edition = pr$valeur, edition = edition, euros_annee = pr$euros,
-                source = source, deflateur_lot1_applique = !is.numeric(prix_carbone), facteur_deflateur = facteur,
+                source = source, deflateur_lot1_applique = !is.numeric(prix_carbone) && !is.na(facteur), facteur_deflateur = facteur,
                 conversion = if (is.numeric(prix_carbone)) "prix injecte, pris tel quel (aucune conversion)" else .vr_sv(p$prix_carbone$conversion),
                 sens = "valeur de reference, pas un revenu"),
     references = list(lbc = list(valeur = .vr_sv(p$prix_carbone$lbc$valeur), plage_forestiere = unlist(p$prix_carbone$lbc$plage_forestiere)),

@@ -28,6 +28,7 @@ test_that("bilan_elargi : fraction resolue comme infradensite_espar(), IBP, biod
   b <- vr_bilan_l4()
   r <- bilan_elargi(b, vr_volumes_l4(essence = "CHSE"), prix_carbone = 50)   # code du lot 1, repli par groupe
   expect_false("fraction_par_defaut" %in% r$indicatif_raisons)
+  expect_true("fraction_par_groupe" %in% r$indicatif_raisons)
   expect_equal(r$carbone$fraction, 0.5)
   expect_true(is.numeric(r$carbone$fraction))
   rr <- bilan_elargi(b, vr_volumes_l4(essence = "Quercus petraea"), prix_carbone = 50)   # via ESPAR -> QUPE
@@ -36,7 +37,7 @@ test_that("bilan_elargi : fraction resolue comme infradensite_espar(), IBP, biod
   bd <- rbind(vr_biodiv_l4(), data.frame(indicateur = "IBP", t0 = 20, t1 = 25, methode_t0 = "ibp", methode_t1 = "ibp"))
   expect_true("IBP" %in% bilan_elargi(b, vr_volumes_l4(), bd, 50)$biodiversite$sensibles$indicateur)
   sans <- bilan_elargi(b, vr_volumes_l4(), NULL, 50)$biodiversite
-  expect_true(all(sans$sensibles$raison == "indicateur_absent"))
+  expect_true(all(vapply(sans$sensibles$raison, function(r) "indicateur_absent" %in% r, logical(1))))
   expect_match(sans$message, "mon\u00e9tis\u00e9e")
 })
 
@@ -54,6 +55,11 @@ test_that("bilan_elargi : deflateur du lot 1 applique (27 456 x 120,95 / 117,47)
   m <- bilan_elargi(b, vr_volumes_l4(annee = 2040L), prix_carbone = list(edition = "fs_2025", annee = 2040))
   expect_true(is.na(m$carbone$valeur_carbone_eur))
   expect_true("deflateur_manquant" %in% m$indicatif_raisons)
+  expect_false(m$carbone$prix$deflateur_lot1_applique)
+  v <- vr_volumes_l4(); v$annee <- NULL
+  sa <- bilan_elargi(b, v, prix_carbone = list(edition = "fs_2025", annee = 2030))
+  expect_true("annee_absente" %in% sa$indicatif_raisons)
+  expect_false("deflateur_manquant" %in% sa$indicatif_raisons)
   # prix injecte : aucune conversion
   expect_equal(bilan_elargi(b, vr_volumes_l4(), prix_carbone = 50)$carbone$valeur_carbone_eur, 5362.5)
 })
@@ -75,8 +81,11 @@ test_that("bilan_elargi : surface, duree absentes ou nulles : NA avec raison, ja
 test_that("bilan_elargi : deux raisons coexistent (B4 methode differente + proxy), reservoirs et trajectoire lus du yml", {
   bd <- vr_biodiv_l4(); bd$methode_t1[bd$indicateur == "B4"] <- "autre"
   c <- bilan_elargi(vr_bilan_l4(), vr_volumes_l4(), bd, 50)$biodiversite$contexte
-  expect_true(all(c("methode_differente", "proxy_teledetection") %in% c$raison[c$indicateur == "B4"]))
-  expect_true(is.na(c$difference[c$indicateur == "B4"][1]))
+  expect_true(all(c("methode_differente", "proxy_teledetection") %in% unlist(c$raison[c$indicateur == "B4"])))
+  expect_equal(anyDuplicated(c$indicateur), 0)
+  expect_equal(anyDuplicated(bilan_elargi(vr_bilan_l4(), vr_volumes_l4(), bd, 50)$biodiversite$sensibles$indicateur), 0)
+  expect_true(is.na(c$difference[c$indicateur == "B4"]))
+  expect_identical(c$raison[[which(c$indicateur == "B1")]], character(0))
   r <- bilan_elargi(vr_bilan_l4(), vr_volumes_l4(), prix_carbone = 50)$carbone
   expect_equal(sum(r$reservoirs_exclus$part_ecosysteme), 1)
   expect_equal(r$reservoirs_exclus$perimetre[1], "part_aerienne_seule_incluse")

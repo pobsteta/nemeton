@@ -25,8 +25,8 @@ A named list: \code{carbone}, \code{biodiversite}, \code{bilan_bois}, \code{indi
 \code{fraction} (carbon fraction averaged over the dry mass of the \code{t0} inventory),
 \code{fraction_source} (where it is read), the controls, \code{reservoirs_exclus}
 (and \code{perimetre}), \code{prix}, \code{references} and \code{comparaison_editions}.
-\code{biodiversite$sensibles} and \verb{$contexte} are in long format: one row per
-reason (\code{raison}, \code{NA} when none).
+\code{biodiversite$sensibles} and \verb{$contexte} have one row per indicator; \code{raison} is a
+list column (a character vector per row, \code{character(0)} when none).
 }
 \description{
 Spec 076, lot 4 (par. 8). Two blocks beside the timber balance of lot 1, which
