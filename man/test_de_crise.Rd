@@ -37,7 +37,7 @@ species; \code{NULL} = defaults of the parameter file.}
 \item{prix_carbone}{EUR per tCO2, optional (it does not touch the physical stock).}
 
 \item{parametres}{\code{NULL} or a list merged over \code{vr_scenarios_parametres.yml};
-\code{d} and \code{part_perdue_volume} inject the share lost (in value, in volume),
+\code{d} and \code{part_perdue_volume} inject the share lost (in value, in volume; the volume share serves the carbon only),
 a \code{p4} element is passed to \code{\link[=p4_parametres]{p4_parametres()}}.}
 }
 \value{
@@ -56,7 +56,7 @@ realised if one does not sell) are returned \strong{separately and never added};
 their sum without double counting, \code{Vc (d + pi - d pi)}, is only a check, in
 \code{controle}. \code{pi} bears on the sound wood left only: the price of storm-felled
 or bark-beetle wood is already in \code{d} (lot 3, discount). The reconstitution
-time is in volume, at constant prices. The carbon of the disaster is returned
+time is in value with \code{d}, at constant prices (D80). The carbon of the disaster is returned
 here and nowhere else (spec 076, lot 4, D71): all the volume lost leaves the
 stand, salvaged or not.
 }

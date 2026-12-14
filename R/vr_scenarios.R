@@ -61,13 +61,18 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
   col <- function(nom, defaut = NA_real_) if (nom %in% names(x)) as.numeric(x[[nom]]) else rep(defaut, nrow(x))
   vc <- col("capital"); delta <- col("gain_valeur"); pertes <- col("pertes_retirees")
   r <- col("r"); seuil <- col("seuil_decision")
+  raisons <- character()
+  if (anyNA(seuil)) {                                     # seuil de P4 par defaut, dit
+    seuil[is.na(seuil)] <- p4_parametres()$seuil_decision
+    raisons <- c(raisons, "seuil_decision_defaut")
+  }
+  if (anyNA(r)) raisons <- c(raisons, "r_absent")
   mode <- if (!is.null(mode_delta)) rep(as.character(mode_delta), nrow(x)) else
     if ("mode_delta" %in% names(x)) as.character(x$mode_delta) else rep(NA_character_, nrow(x))
   lecture <- if ("lecture" %in% names(x)) as.character(x$lecture) else rep("recolter", nrow(x))
   vc_ok <- !is.na(vc) & vc > 0
   vc[!vc_ok] <- NA_real_
 
-  raisons <- character()
   if (k_climat > 1) raisons <- c(raisons, "k_superieur_a_1")
   if (any(is.na(delta))) raisons <- c(raisons, "delta_absent")
   if (any(is.na(pertes))) raisons <- c(raisons, "pertes_retirees_absentes")
@@ -83,8 +88,16 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
   # Valeurs de k qui font basculer la decision (formules fermees, spec 4)
   k_cap <- ifelse(!is.na(delta) & delta > 0, (r * vc + pertes + seuil * vc) / delta, NA_real_)
   k_rec <- ifelse(!is.na(delta) & delta > 0, (r * vc + pertes - seuil * vc) / delta, NA_real_)
+  if (any(!is.na(delta) & delta <= 0)) raisons <- c(raisons, "gain_nul")
   p_k <- if ("production" %in% names(x)) k_climat * as.numeric(x$production) else rep(NA_real_, nrow(x))
 
+  # Controle : a k = 1, l'ecart et la decision sont ceux du lot 3, calcules par sa forme (delta - Pi) / Vc - r
+  k_egal_1 <- NA
+  if (k_climat == 1) {
+    e3 <- delta / vc - pertes / vc - r
+    k_egal_1 <- isTRUE(all.equal(e3, ecart)) &&
+      identical(unname(.vr_regle_decision(e3, seuil, lecture)), decision)
+  }
   raisons <- unique(raisons)
   list(
     valeurs = list(k_climat = k_climat, delta_k = delta_k, ecart = ecart, decision = decision, T_net = t_net,
@@ -95,7 +108,7 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
       "k_climat ne touche que la croissance : ni les prix, ni lambda, ni d (aleas independants, probabilites constantes)",
       "delta_k = k_climat * delta : exact en mode reference, projection de la croissance a venir en mode mesure",
       "P_k = k_climat * P : approximation (le recrutement, independant de la croissance, n'est pas mis a l'echelle)"),
-    controle = list(mode_delta = mode, k_egal_1_redonne_lot3 = identical(k_climat, 1) || isTRUE(k_climat == 1)))
+    controle = list(mode_delta = mode, k_egal_1_redonne_lot3 = k_egal_1))
 }
 
 #' Crisis test: a disaster and a price drop at the same time (spec 076, lot 4)
@@ -107,7 +120,7 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
 #' their sum without double counting, `Vc (d + pi - d pi)`, is only a check, in
 #' `controle`. `pi` bears on the sound wood left only: the price of storm-felled
 #' or bark-beetle wood is already in `d` (lot 3, discount). The reconstitution
-#' time is in volume, at constant prices. The carbon of the disaster is returned
+#' time is in value with `d`, at constant prices (D80). The carbon of the disaster is returned
 #' here and nowhere else (spec 076, lot 4, D71): all the volume lost leaves the
 #' stand, salvaged or not.
 #'
@@ -125,7 +138,8 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
 #' @param stock_carbone Carbon stock (tC/ha) **at the date of the disaster**, optional.
 #' @param prix_carbone EUR per tCO2, optional (it does not touch the physical stock).
 #' @param parametres `NULL` or a list merged over `vr_scenarios_parametres.yml`;
-#'   `d` and `part_perdue_volume` inject the share lost (in value, in volume),
+#'   `d` and `part_perdue_volume` inject the share lost (in value, in volume; the volume
+#'   share serves the carbon only),
 #'   a `p4` element is passed to [p4_parametres()].
 #' @return A list: `valeurs` (`alea`, `portee`, `d`, `pi`, `duree_pi`,
 #'   `annee_crise`, `perte_physique`, `effet_des_cours`, `manque_a_gagner_cours`,
@@ -145,10 +159,17 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
   raisons <- character()
   if (isTRUE(vp$provisoire)) raisons <- c(raisons, "parametres_provisoires")
 
+  surcharge_de <- function(nom) is.list(parametres) && !is.null(parametres[[nom]])
   vc <- .p4_colonne_valeur(ugf, "capital", "p4_capital")
   delta <- .p4_colonne_valeur(ugf, "gain_valeur", "p4_gain_valeur")
   if (anyNA(vc)) {
-    return(list(valeurs = list(perte_physique = NA_real_, effet_des_cours = NA_real_, T_reconstitution = NA_real_),
+    na <- NA_real_
+    return(list(valeurs = list(alea = if (is.null(alea)) NA_character_ else as.character(alea), portee = NA_character_,
+                               d = na, pi = na, duree_pi = na, annee_crise = na, perte_physique = na,
+                               effet_des_cours = na, manque_a_gagner_cours = na, T_reconstitution = na,
+                               annees_de_gain_perdues_physique = na, annees_de_gain_perdues_cours = na,
+                               delta_choc = list(pendant = na, apres = na), sensibilite_duree_pi = NULL,
+                               carbone = NULL),
                 statut = "indicatif", indicatif_raisons = unique(c(raisons, "capital_absent")),
                 hypotheses = character(), controle = list()))
   }
@@ -181,25 +202,30 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
   essence <- if ("essence" %in% names(ugf)) as.character(ugf$essence) else rep(NA_character_, n)
   defaut_pi <- function(e) {
     g <- if (!is.na(e)) vp$pi_par_groupe[[e]] else NULL
-    if (is.null(g)) list(v = as.numeric(.vr_sv(vp$pi_crise)), s = .vr_sv_statut(vp$pi_crise))
-    else list(v = as.numeric(.vr_sv(g)), s = .vr_sv_statut(g))
+    # une valeur surchargee par l'utilisateur n'est pas « provisoire » : statut « surcharge »
+    if (is.null(g)) list(v = as.numeric(.vr_sv(vp$pi_crise)),
+                         s = if (surcharge_de("pi_crise")) "surcharge" else .vr_sv_statut(vp$pi_crise))
+    else list(v = as.numeric(.vr_sv(g)),
+              s = if (!is.null(parametres$pi_par_groupe[[e]])) "surcharge" else .vr_sv_statut(g))
   }
   pi_v <- numeric(n); provisoire_pi <- FALSE
   for (i in seq_len(n)) {
     if (!is.null(pi) && is.null(names(pi))) {
+      if (length(pi) != 1L) cli::cli_abort("An unnamed {.arg pi} must be a single number; name it by species otherwise.",
+                                           class = "nemeton_vr_crise_pi")
       pi_v[i] <- as.numeric(pi[[1L]])
     } else if (!is.null(pi) && !is.na(essence[i]) && essence[i] %in% names(pi)) {
       pi_v[i] <- as.numeric(pi[[essence[i]]])
     } else {
       z <- defaut_pi(essence[i]); pi_v[i] <- z$v
-      if (!identical(z$s, "source")) provisoire_pi <- TRUE
+      if (!z$s %in% c("source", "surcharge")) provisoire_pi <- TRUE
     }
   }
   if (anyNA(pi_v) || any(pi_v < 0 | pi_v > 1)) cli::cli_abort("{.arg pi} must lie in [0, 1].", class = "nemeton_vr_crise_pi")
   if (provisoire_pi) raisons <- c(raisons, "pi_provisoire")
 
   duree <- if (!is.null(duree_pi)) as.numeric(duree_pi) else as.numeric(.vr_sv(vp$duree_pi_ans))
-  if (is.null(duree_pi) && !identical(.vr_sv_statut(vp$duree_pi_ans), "source")) raisons <- c(raisons, "duree_pi_provisoire")
+  if (is.null(duree_pi) && !surcharge_de("duree_pi_ans") && !identical(.vr_sv_statut(vp$duree_pi_ans), "source")) raisons <- c(raisons, "duree_pi_provisoire")
   an_crise <- if (!is.null(annee_crise)) annee_crise else vp$annee_crise
   if (!is.finite(duree) || duree < 0) cli::cli_abort("{.arg duree_pi} must be >= 0.", class = "nemeton_vr_crise_pi")
 
@@ -216,7 +242,7 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
   if (!delta_ok) {
     raisons <- c(raisons, "delta_absent")
   } else if (all(d >= 1)) {
-    raisons <- c(raisons, "capital_nul")                       # d = 1 : plus de capital a reconstituer en volume
+    raisons <- c(raisons, "capital_nul")                       # d = 1 : plus de capital a reconstituer
   } else if (delta_apres <= 0) {
     raisons <- c(raisons, "gain_nul")
   } else {
@@ -224,18 +250,30 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
   }
   if (delta_ok && d_tot > 0) { a_phys <- perte_phys / d_tot; a_cours <- effet / d_tot }
 
-  sens <- base$duree_pi_ans$sensibilite
+  sens <- if (is.list(vp$duree_pi_ans) && !is.null(vp$duree_pi_ans$sensibilite)) vp$duree_pi_ans$sensibilite else
+    base$duree_pi_ans$sensibilite
   sens_tab <- if (!is.null(sens) && delta_ok) data.frame(
     duree_pi = as.numeric(unlist(sens)),
     manque_a_gagner_cours = sum((1 - d) * delta * pi_v) * as.numeric(unlist(sens))) else NULL
 
   # --- carbone du sinistre (D71) : ici seulement ---------------------------------------------------------
   carbone <- NULL
-  if (!is.null(stock_carbone)) {
+  if (!is.null(prix_carbone) && (!is.numeric(prix_carbone) || length(prix_carbone) != 1L || !is.finite(prix_carbone) ||
+                                  prix_carbone < 0)) {
+    cli::cli_abort("{.arg prix_carbone} must be a finite number >= 0.", class = "nemeton_vr_prix_invalide")
+  }
+  if (!is.null(stock_carbone) && (length(stock_carbone) != 1L || is.na(stock_carbone))) {
+    raisons <- c(raisons, "stock_carbone_absent")
+  } else if (!is.null(stock_carbone)) {
     pv <- if (is.list(parametres)) parametres$part_perdue_volume else NULL
     if (is.null(pv)) {
-      pv <- if (!is.na(nom_alea) && nom_alea %in% names(p4$aleas)) p4$aleas[[nom_alea]]$part_perdue else sum(d * vc) / vc_tot
-      raisons <- c(raisons, "part_perdue_borne_haute")
+      if (!is.na(nom_alea) && nom_alea %in% names(p4$aleas)) {
+        pv <- p4$aleas[[nom_alea]]$part_perdue
+        raisons <- c(raisons, "part_perdue_borne_haute")
+      } else {                                                # d injecte, aleas inconnu : d en valeur, dit
+        pv <- sum(d * vc) / vc_tot
+        raisons <- c(raisons, "part_perdue_volume_absente_d_utilise")
+      }
     }
     dc <- -as.numeric(pv) * as.numeric(stock_carbone)           # tC/ha, a la date du sinistre
     carbone <- list(part_perdue_volume = as.numeric(pv), dC_tC_ha = dc, dC_tCO2_ha = dc * 44 / 12,
@@ -256,7 +294,7 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
       "pi ne porte que sur le bois sain restant : le prix des bois chablis ou scolytes est deja dans d",
       "pi est temporaire (duree_pi ans) ; la reconstitution du prix est plus longue que le creux observe",
       "perte physique et effet des cours sont separes, jamais additionnes ; l'effet des cours est latent, non realise si l'on ne vend pas",
-      "T_reconstitution est en volume, a prix constants, sans nouveau sinistre",
+      "T_reconstitution est en valeur avec d, a prix constants, sans nouveau sinistre (D80)",
       "carbone : tout le volume sinistre quitte le peuplement, recupere ou non ; devenir du bois recupere hors perimetre"),
     controle = list(perte_instantanee = perte_phys + effet,
                     perte_instantanee_formule = sum(vc * (d + pi_v - d * pi_v))))

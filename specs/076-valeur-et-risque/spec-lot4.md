@@ -61,7 +61,7 @@ effet_des_cours       = (1 − d) π Vc                 valeur latente du bois s
 perte_instantanee     = perte_physique + effet_des_cours = Vc (d + π − dπ)     jamais Vc (d + π) : le terme −dπ évite le double compte ; rangée dans `controle` (D72, m2), pas dans le résultat
 δ_choc                = (1 − d)(1 − π) δ             pendant durée_pi ; ensuite (1 − d) δ
 manque_a_gagner_cours = (1 − d) δ π × durée_pi       croissance valorisée au prix bas (€/ha)
-T_reconstitution      = d Vc / ((1 − d) δ)           années pour retrouver le capital physique, EN VOLUME (à prix constants), sans nouveau sinistre
+T_reconstitution      = d Vc / ((1 − d) δ)           années pour retrouver le capital perdu, EN VALEUR avec `d` (à prix constants), sans nouveau sinistre ; D80
 années_de_gain_perdues_physique = d Vc / δ ;  années_de_gain_perdues_cours = effet_des_cours / δ        rendues séparément
 ```
 
@@ -252,6 +252,11 @@ Notations : **L4-A** = 2 UGF de 10 ha ; `Vc = 3 000 €/ha` ⇒ `K_u = 30 000`, 
 | **D75** | Prix du carbone : **défaut = édition de mars 2025** (en vigueur, avis CS ESE n° 2025-2) : 256 €₂₀₂₃ en 2025, +3,2 %/an, points publiés 300 (2030), 563 (2050), 771,3 (2060), constante après 2060 ; tolérance sur les points publiés (L4-T21) ; édition 2019 en alternative (hypothèse linéaire 2030-2040 dite, Hotelling 2040-2050) ; argument de « prudence » de 2019 retiré (279 contre 300 €₂₀₂₃, −7 %) ; conversion à l'année du bilan puis déflateur du lot 1 = choix de modélisation, dit. **Écart signalé** : la tolérance de 0,1 % de la décision ne tient pas à 2030 (0,111 %) ; 0,15 % posé en attendant l'accord de l'orchestrateur |
 | **D76** | π par groupe d'essences : épicéa 0,22 et sapin 0,10 (sourcés, FBF 2020) ; hêtre 0,27, chêne 0,30, autres résineux 0,17 (provisoires, lus sur graphique) ; π scalaire 0,30 provisoire (haut de la fourchette 0,07 à 0,32 sur bois sain) ; les « −25 à −40 % » de 1999 sont des prix moyens, chablis compris ; `duree_pi` 3 ans, sensibilité 2 et 6, retour observé de 2-3 à 7-11 ans |
 | **D77** | Sources de l'`acquereur` : deux communiqués IGN (12/10/2023 : 87,8 ; 10/10/2024 : 87,9 ; national, toutes essences, même inventaire) ; 81 tC/ha « branches et racines comprises » relu, 45 % de l'écosystème dans `reservoirs_exclus` ; fraction 0,47 : `source_secondaire`, tableau GIEC non relu ; BEF 1,30 provisoire ; annexe B complétée ; LBC 35 €/tCO₂ (20-70 forêt), EUA ≈ 83 €/t daté |
+| **D78** | Choix de sens de la mission 241, réversibles : l'affouage est réparti entre essences au prorata du volume de t1 ; une essence disparue (stock nul à t1) compte dans l'effet de volume ; les raisons `essence_nouvelle` et `essence_disparue` et un garde-fou vont à la mission 5 |
+| **D79** | Le schéma du yml du lot 4 suit les noms du § 9 (l'annexe C est alignée) ; tolérances des tests en absolu |
+| **D80** | Test de crise : la perte physique et le temps de reconstitution se calculent **en valeur avec `d`** (comme L4-T3 l'impose) ; `part_perdue_volume` ne sert qu'au carbone du sinistre (D71) |
+| **D81** | Autorisation limitée de toucher à l'outillage du testeur : dans `test-valeur-risque-lot4-parametres.R`, les tests 1 à 3 ne sautent plus que sur l'absence de `test_de_crise` ; aucune assertion ne change |
+| **D82** | D78 à D81 portées au tableau du § 12 |
 | **m1 à m5** | m1 vente après la crise datée `a` : `W = Vc_c (1+g_c)^a (1−d)(1−π)(1+r)^(h−a)` (L4-T18 recalculé) ; m2 `perte_instantanee` dans `controle` ; m3 L4-T10 (b), (c) : valeur simulée et valeur du lot 3 écrites ; m4 L4-T10 (c) : 90 €/ha/an, `G = 1 800 €/an` ; m5 B5 dans « sensibles à la gestion » (structure verticale mesurée, comme B2) |
 | **[C-3]** | Pertes d'UGF multiplicatives (jamais > capital) |
 | **[C-4]** | Avant calage λ ×0,5 / ×2 (écrêté) ; après calage IC de `m_cata` |
