@@ -18204,7 +18204,8 @@ recolter_GB 2 517,77, recolter_tout 1 569,42 (le contradicteur donnait 1
 569,43 : arrondi de valeurs arrondies), regrets maximaux 626,37 / 1
 970,36 / 213,60 / 1 487,62 (le contradicteur : 213,59 et 1 487,63, même
 cause), minimax `recolter_GB`. `lambda_poisson` renommé ; carbone : ΔC
-`NA` avec un seul inventaire, sinistre rendu par `test_de_crise()`
+`NA` avec un seul inventaire, sinistre rendu par
+[`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md)
 seulement ; prix du carbone : deux éditions (Quinet 2019, mars 2025)
 écrites, édition en vigueur à établir par l’`acquereur`, défaut 2019
 `edition_a_confirmer` ; B5 dans « sensibles à la gestion ». Sans code.
@@ -18604,3 +18605,34 @@ lot 3 de « Valeur & risque »
 [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md),
 missions 247 à 255), sous la délégation de Pascal ; ensuite vue
 nemetonshiny du lot 3.
+
+**Journal** — *2026-12-14* (mission 258, branche `mission/258`, ajout
+seul) : lot 4, mission 4 de l’annexe A :
+`inst/extdata/vr_scenarios_parametres.yml`,
+[`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md),
+[`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md).
+Choix tranchés : (1) la règle de décision du lot 3 est extraite en
+`.vr_regle_decision()` (même comportement, partagée) ; (2) `d` injecté
+(`parametres$d`) prime ; `part_perdue_volume` ne sert qu’au carbone du
+sinistre (D71) tant que
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+ne rend pas de `d_volume` ; (3) sans `part_perdue_volume`, le carbone
+prend la `part_perdue` de l’aléa (borne haute, raison
+`part_perdue_borne_haute`) ; (4) plusieurs lignes d’essences : `d` et π
+par ligne, sommes sur les lignes ; (5) π `NULL` = défauts du yml (raison
+`pi_provisoire` hors valeurs sourcées).
+
+**Journal** — *2026-12-14* (mission 258, reprise 1, ajout seul) : B1
+couverture (`test-vr-scenarios-limites.R`), B2 NEWS corrigée, D105 à
+D107 (spec lot 4 § 5 et § 12), D106 appliquée aux trois premiers tests
+de `test-valeur-risque-lot4-parametres.R` ; N1 à N8 traités. Choix :
+seuil de décision absent = celui de P4 (raison `seuil_decision_defaut`)
+; `r` absent = NA + `r_absent` ; `d` injecté sans aléa pour le carbone =
+`d` en valeur, raison `part_perdue_volume_absente_d_utilise`.
+
+**Journal** — *2026-12-14* (mission 258, reprise 2, ajout seul) :
+renumérotation de l’orchestrateur : D80, D81, D82 de cette mission
+deviennent D105, D106, D107 (D80 à D82 restent ceux du lot 2, mission
+245). `k_egal_1_redonne_lot3` compare à la décision de
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md).
+Fichier de tests renommé `test-valeur-risque-lot4-limites.R`.

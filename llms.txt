@@ -1101,25 +1101,42 @@ Frictionless Data Package)
 
 - [`lire_paquet_flux()`](https://pobsteta.github.io/nemeton/reference/lire_paquet_flux.md)
   : Read a flux package (contract 1.0 or 1.1)
+
 - [`lire_deflateur_ipc()`](https://pobsteta.github.io/nemeton/reference/lire_deflateur_ipc.md)
   : Read the CPI deflator (spec 076)
+
 - [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
   : Inventory table of the "Value & risk" tab, from a project's plots
+
 - [`tarif_schaeffer_ifn()`](https://pobsteta.github.io/nemeton/reference/tarif_schaeffer_ifn.md)
   : Schaeffer tariff of the IFN as a volume function (spec 076, spec
   062)
+
 - [`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
   : Validate an inventory table (spec 076, section 7)
+
 - [`bilan_valeur_risque()`](https://pobsteta.github.io/nemeton/reference/bilan_valeur_risque.md)
   : Value-and-risk balance sheet of a forest over a period
+
 - [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md)
   : Value production of a forest (spec 076, lot 2)
+
 - [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
   : Risk of a forest: lambda, d, loss given a disaster and the decision
   rule (spec 076, lot 3)
+
 - [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
   : Capital rotation time, in volume and in value, gross and net of risk
   (spec 076, lot 3)
+
+- [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
+  :
+
+  Climate growth coefficient `k_climat` (spec 076, lot 4)
+
+- [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md)
+  : Crisis test: a disaster and a price drop at the same time (spec 076,
+  lot 4)
 
 ### Modeles de fondation et N5 (spec 064)
 

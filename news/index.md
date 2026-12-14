@@ -2,6 +2,43 @@
 
 ## nemeton 2026.12.12.9000 (development)
 
+- **feat:
+  [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
+  et
+  [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
+  lot 4 « Scénarios » de « Valeur & risque »** (mission 258, spec 076
+  lot 4, annexe A mission 4). `R/vr_scenarios.R`, deux fonctions
+  exportées (Rd à la main, `_pkgdown.yml`) et
+  `inst/extdata/vr_scenarios_parametres.yml` (`provisoire: true`, schéma
+  D79, valeurs et statuts de l’annexe C, lecteur interne
+  `.vr_scenarios_parametres()` avec surcharge, réutilisable par la
+  simulation, le regret et le bilan élargi).
+  [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
+  : `delta_k = k_climat x delta`, écart, décision (règle du lot 3,
+  extraite en `.vr_regle_decision()` et partagée avec
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)),
+  `T_net`, `k_capitaliser` et `k_recolter` ; `k_climat > 1` indicatif,
+  `k_climat` invalide : erreur `nemeton_vr_k_invalide`.
+  [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md)
+  : perte physique et effet des cours séparés, jamais additionnés (la
+  somme sans double compte n’est que dans `controle`), π par groupe
+  d’essences, durée et sensibilité 2 et 6 ans, reconstitution en valeur
+  avec d (D105), carbone du sinistre ici seulement. Tests L4-T1 à T5
+  verts ; dans `test-valeur-risque-lot4-parametres.R`, les trois
+  premiers tests (yml, π, π par groupe) ne sautent plus que sur
+  l’absence de
+  [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md)
+  (D106, aucune assertion changée), les trois suivants (k_climat par
+  scénario, n_tirages, prix du carbone) sautent encore, comme ceux de la
+  simulation, du regret et du bilan (missions suivantes). **D105** : la
+  perte physique et `T_reconstitution` se calculent en valeur avec `d` ;
+  `part_perdue_volume` ne sert qu’au carbone (spec § 5 amendé). Reprise
+  1 : `test-vr-scenarios-limites.R` (cas limites, erreurs typées
+  `nemeton_vr_*`), seuil de décision de P4 par défaut, raisons
+  systématiques (jamais de NA sans raison), statut `surcharge` pour une
+  valeur surchargée, contrôle `k = 1` comparé au lot 3, π non nommé de
+  longueur \> 1 refusé, prix du carbone négatif refusé.
+
 ## nemeton 2026.12.12 (2026-12-14)
 
 Resume : lot 3 « Risque » de « Valeur & risque » : nouvelles fonctions
@@ -351,9 +388,10 @@ pas.
   `test-valeur-risque-lot4-{climat-crise,simulation,simulation-stats,regret,bilan}.R`,
   jeux `outils-lot4.R` (foret L4-A, classes du regret, volumes carbone,
   biodiversite) et `INTERFACE-lot4.md` (noms que la spec ne fixe pas).
-  Sautes par `skip_si_absent()` tant que `coefficient_climatique()`,
-  `test_de_crise()`, `simulation_rotation()`, `tableau_regret()`,
-  `bilan_elargi()` (et
+  Sautes par `skip_si_absent()` tant que
+  [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md),
+  [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
+  `simulation_rotation()`, `tableau_regret()`, `bilan_elargi()` (et
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
   du lot 3) n’existent pas. Chiffres de L4-T1, T3, T8, T9, T10, T18,
   T19, T20, T21 recalcules par script : tous confirmes. Monte-Carlo :
