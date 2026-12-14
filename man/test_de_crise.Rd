@@ -56,7 +56,7 @@ realised if one does not sell) are returned \strong{separately and never added};
 their sum without double counting, \code{Vc (d + pi - d pi)}, is only a check, in
 \code{controle}. \code{pi} bears on the sound wood left only: the price of storm-felled
 or bark-beetle wood is already in \code{d} (lot 3, discount). The reconstitution
-time is in value with \code{d}, at constant prices (D80). The carbon of the disaster is returned
+time is in value with \code{d}, at constant prices (D105). The carbon of the disaster is returned
 here and nowhere else (spec 076, lot 4, D71): all the volume lost leaves the
 stand, salvaged or not.
 }

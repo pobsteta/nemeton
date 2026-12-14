@@ -44,7 +44,8 @@
 #'   (delta, EUR/ha/yr), `pertes_retirees` (losses not already in delta,
 #'   EUR/ha/yr), `r` (required rate), `seuil_decision`; optional `mode_delta`,
 #'   `production` (m3/ha/yr), `lecture` (decision when the gap is below the
-#'   threshold: `recolter` by default).
+#'   threshold: `recolter` by default), `decision_lot3` and `ecart_lot3` (the decision and
+#'   gap of [risque_valeur()] on the same inputs, checked at `k_climat = 1`).
 #' @param k_climat Non-negative number, 1 by default. Above 1 is accepted
 #'   (`indicatif`, reason `k_superieur_a_1`); negative, `NA` or non finite is an
 #'   error of class `nemeton_vr_k_invalide`.
@@ -91,12 +92,15 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
   if (any(!is.na(delta) & delta <= 0)) raisons <- c(raisons, "gain_nul")
   p_k <- if ("production" %in% names(x)) k_climat * as.numeric(x$production) else rep(NA_real_, nrow(x))
 
-  # Controle : a k = 1, l'ecart et la decision sont ceux du lot 3, calcules par sa forme (delta - Pi) / Vc - r
+  # Controle : a k = 1, l'ecart et la decision doivent etre ceux de risque_valeur() (lot 3). Ils sont lus de
+  # colonnes facultatives de `x` (`decision_lot3`, `ecart_lot3`, p. ex. risque$decision$central et
+  # risque$decision$ecart$central) ; sans elles, ou k different de 1, le controle est NA (non verifiable).
   k_egal_1 <- NA
-  if (k_climat == 1) {
-    e3 <- delta / vc - pertes / vc - r
-    k_egal_1 <- isTRUE(all.equal(e3, ecart)) &&
-      identical(unname(.vr_regle_decision(e3, seuil, lecture)), decision)
+  if (k_climat == 1 && any(c("decision_lot3", "ecart_lot3") %in% names(x))) {
+    ok <- TRUE
+    if ("decision_lot3" %in% names(x)) ok <- ok && identical(decision, as.character(x$decision_lot3))
+    if ("ecart_lot3" %in% names(x)) ok <- ok && isTRUE(all.equal(ecart, as.numeric(x$ecart_lot3), tolerance = 1e-9))
+    k_egal_1 <- ok
   }
   raisons <- unique(raisons)
   list(
@@ -120,7 +124,7 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
 #' their sum without double counting, `Vc (d + pi - d pi)`, is only a check, in
 #' `controle`. `pi` bears on the sound wood left only: the price of storm-felled
 #' or bark-beetle wood is already in `d` (lot 3, discount). The reconstitution
-#' time is in value with `d`, at constant prices (D80). The carbon of the disaster is returned
+#' time is in value with `d`, at constant prices (D105). The carbon of the disaster is returned
 #' here and nowhere else (spec 076, lot 4, D71): all the volume lost leaves the
 #' stand, salvaged or not.
 #'
@@ -202,7 +206,7 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
   essence <- if ("essence" %in% names(ugf)) as.character(ugf$essence) else rep(NA_character_, n)
   defaut_pi <- function(e) {
     g <- if (!is.na(e)) vp$pi_par_groupe[[e]] else NULL
-    # une valeur surchargee par l'utilisateur n'est pas « provisoire » : statut « surcharge »
+    # une valeur surchargee par l'utilisateur n'est pas provisoire : statut surcharge
     if (is.null(g)) list(v = as.numeric(.vr_sv(vp$pi_crise)),
                          s = if (surcharge_de("pi_crise")) "surcharge" else .vr_sv_statut(vp$pi_crise))
     else list(v = as.numeric(.vr_sv(g)),
@@ -294,7 +298,7 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
       "pi ne porte que sur le bois sain restant : le prix des bois chablis ou scolytes est deja dans d",
       "pi est temporaire (duree_pi ans) ; la reconstitution du prix est plus longue que le creux observe",
       "perte physique et effet des cours sont separes, jamais additionnes ; l'effet des cours est latent, non realise si l'on ne vend pas",
-      "T_reconstitution est en valeur avec d, a prix constants, sans nouveau sinistre (D80)",
+      "T_reconstitution est en valeur avec d, a prix constants, sans nouveau sinistre (D105)",
       "carbone : tout le volume sinistre quitte le peuplement, recupere ou non ; devenir du bois recupere hors perimetre"),
     controle = list(perte_instantanee = perte_phys + effet,
                     perte_instantanee_formule = sum(vc * (d + pi_v - d * pi_v))))

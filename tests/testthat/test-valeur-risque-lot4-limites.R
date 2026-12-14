@@ -56,9 +56,20 @@ test_that("coefficient_climatique : colonnes absentes, seuil de P4 par defaut, g
   expect_equal(coefficient_climatique(x_k(production = 8), k_climat = 0.5)$valeurs$P_k, 4)
 })
 
-test_that("coefficient_climatique : le controle k = 1 est une vraie comparaison au lot 3", {
-  expect_true(coefficient_climatique(x_k(), k_climat = 1)$controle$k_egal_1_redonne_lot3)
-  expect_true(is.na(coefficient_climatique(x_k(), k_climat = 0.9)$controle$k_egal_1_redonne_lot3))
+test_that("coefficient_climatique : le controle k = 1 compare a risque_valeur() et peut rendre FALSE", {
+  u <- vr_ugf_l3a(mode_delta = "p4")
+  rk <- suppressWarnings(risque_valeur(u))
+  pertes <- sum(rk$ell$central) * u$capital
+  x <- data.frame(capital = u$capital, gain_valeur = u$gain_valeur, pertes_retirees = pertes, r = 0.03,
+                  seuil_decision = 0.005, decision_lot3 = rk$decision$central,
+                  ecart_lot3 = rk$decision$ecart$central)
+  expect_true(coefficient_climatique(x, k_climat = 1)$controle$k_egal_1_redonne_lot3)
+  # entree incoherente : le lot 3 aurait rendu une autre decision / un autre ecart
+  expect_false(coefficient_climatique(transform(x, decision_lot3 = "recolter_tout"), k_climat = 1)$controle$k_egal_1_redonne_lot3)
+  expect_false(coefficient_climatique(transform(x, ecart_lot3 = ecart_lot3 + 0.01), k_climat = 1)$controle$k_egal_1_redonne_lot3)
+  # k different de 1, ou rien a comparer : non verifiable, NA
+  expect_true(is.na(coefficient_climatique(x, k_climat = 0.9)$controle$k_egal_1_redonne_lot3))
+  expect_true(is.na(coefficient_climatique(x_k(), k_climat = 1)$controle$k_egal_1_redonne_lot3))
   expect_error(coefficient_climatique(list(capital = 1)), class = "nemeton_vr_k_invalide")
 })
 

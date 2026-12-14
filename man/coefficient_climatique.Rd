@@ -11,7 +11,8 @@ coefficient_climatique(x, k_climat = 1, mode_delta = NULL)
 (delta, EUR/ha/yr), \code{pertes_retirees} (losses not already in delta,
 EUR/ha/yr), \code{r} (required rate), \code{seuil_decision}; optional \code{mode_delta},
 \code{production} (m3/ha/yr), \code{lecture} (decision when the gap is below the
-threshold: \code{recolter} by default).}
+threshold: \code{recolter} by default), \code{decision_lot3} and \code{ecart_lot3} (the decision and
+gap of \code{\link[=risque_valeur]{risque_valeur()}} on the same inputs, checked at \code{k_climat = 1}).}
 
 \item{k_climat}{Non-negative number, 1 by default. Above 1 is accepted
 (\code{indicatif}, reason \code{k_superieur_a_1}); negative, \code{NA} or non finite is an
