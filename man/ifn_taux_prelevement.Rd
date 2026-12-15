@@ -18,8 +18,11 @@ Default \code{30}.}
 
 \item{mesure}{\code{"maille"} (default) returns the rate per hectare of forest
 in the mesh — the figure whose national sum matches published harvest.
-\code{"present"} returns the rate over the plots where the species occurs,
-which is much higher for a clear-felled species such as poplar.}
+\code{"present"} returns the removal per hectare of the plots where the species
+was \strong{felled} (not where it is present), which is much higher (10 to 24
+m3/ha/year for the main species): do not apply it to a whole stand. For a unit
+carrying a single species, see \code{taux_mode = "domaine"} in
+\code{\link{volume_mobilisable}}.}
 }
 \value{
 A data.frame with one row per \code{espar}: \code{espar},
