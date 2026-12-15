@@ -189,9 +189,11 @@ t$vol$net_risque; t$val$reference; t$indicatif_raisons
   (`production_absente`, `second_inventaire_absent`,
   `qualite_non_ventilee`, `prix_classe_non_applique`,
   `rotation_infinie`…).
-- **Mode `p4`** : tous les aléas, ℓ non calés même avec `mortalite`
-  (`mortalite_ignoree_mode_p4`). Les autres modes retirent
-  `aleas_rotation` (l’abroutissement est exclu par défaut).
+- **Mode `p4`** : tous les aléas ; seuls les ℓ du temps net **en
+  valeur** sont non calés, même avec `mortalite`
+  (`mortalite_ignoree_mode_p4`) ; `m_fond`, `niveau` et le temps en
+  volume gardent le calage de la mortalité IFN fournie. Les autres modes
+  retirent `aleas_rotation` (l’abroutissement est exclu par défaut).
 - **Prix de classe par qualité** (D43) : moyenne pondérée par les
   volumes par qualité ; avec `production_args`, `delta_ref` et `Vc_t1`
   sont recalculés à ce prix ; sans lui, un UGF au format P4 garde son
@@ -222,9 +224,18 @@ Cinq fonctions, qui ne calculent rien de nouveau sur le bilan : elles le
   **seuil de prudence** (durée tenue neuf fois sur dix), part sans
   sinistre systémique, et l’**histogramme de la traîne** par tranches de
   5 ans, la dernière étant « 70 ans et plus » (censurés compris, somme =
-  nombre de tirages). La sortie principale est **en valeur** (euros) ;
-  le volume n’est rendu que si le lot 3 fournit `d_volume`, sinon
-  `volume_non_disponible`.
+  nombre de tirages). La sortie principale est **en valeur** (euros) et
+  le **volume** est rendu à côté, toujours (m³/ha et durées en années,
+  mêmes tirages) : avec `part_perdue_volume` mesurée, sinon avec
+  `part_perdue` en borne haute (raison `part_perdue_volume_absente`).
+  `volume_non_disponible` ne reste que si une entrée de volume manque
+  vraiment (`volume_capital_absent`, `production_volume_absente`). Pour
+  cela
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  rend un bloc `volume` (ajout seul), lu depuis `volume_m3_ha` et
+  `production_m3_ha_an` de l’UGF (ou `production`). `vr_groupe_pi(code)`
+  donne le groupe de baisse des cours d’un code essence (`NA` : π
+  provisoire).
 - `tableau_regret(ugf)` compare des **options** (tout garder, récolter
   une classe de diamètre, tout récolter, un mélange) dans plusieurs
   scénarios : richesse à l’horizon, regret, regret maximal par option.
@@ -264,8 +275,15 @@ bilan_elargi(bilan, volumes = volumes, biodiversite = indicateurs_b)
   euros de l’année du bilan (`valeur_avant_deflateur_eur`,
   `euros_annee_resultat`, `deflateur_manquant`).
 - **Paramètres provisoires** : tant que `vr_scenarios_parametres.yml`
-  l’est, le statut reste `indicatif`. Les décisions D108 à D111 sont au
-  § 12 du lot 4.
+  l’est, le statut reste `indicatif`. Les décisions D108 (remplacée le
+  2026-12-15 : volume toujours) à D111 sont au § 12 du lot 4.
+- **Valeurs décidées le 2026-12-15** (D75 remplacée, D116, D118 ;
+  sources en lien dans `vr_scenarios_parametres.yml` et au § 12) : le
+  **prix du carbone par défaut est le Label bas carbone** (33 €/tCO₂, ce
+  que le propriétaire peut espérer toucher) ; la valeur de l’action pour
+  le climat (256 €₂₀₂₃) est rendue à côté, comme valeur pour la
+  collectivité, l’EU ETS pour mémoire. Baisse des cours π : épicéa 0,22,
+  hêtre 0,28, chêne 0,32 ; durée du creux 4 ans (sensibilité 2 à 6).
 
 ## Pour aller plus loin
 

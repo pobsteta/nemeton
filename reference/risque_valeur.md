@@ -39,9 +39,10 @@ risque_valeur(
 
 - production:
 
-  Reserved (output of
-  [`production_valeur()`](https://pobsteta.github.io/nemeton/reference/production_valeur.md));
-  not read yet.
+  Production in volume (m3/ha/yr): a list with `central` (or
+  `production_m3_ha_an`), optional `bas`/`haut`; read only for the
+  `volume` element. The column `production_m3_ha_an` of `ugf` takes
+  precedence. Anything else is ignored.
 
 - bilan:
 
@@ -93,8 +94,15 @@ from
 `statut`, `indicatif_raisons`, `valeur` (`unite = "EUR"`: capital, gain
 and losses are in euros, so the simulation of
 [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
-is "in value"), `ugf` (data frame `id_ugf`, `capital`, `surface_ha`,
-`gain_valeur`, `mode_delta`, kept for
+is "in value"), `volume` (added 2026-12-15, nothing removed:
+`unite = "m3_ha"`, `capital_m3_ha` and `gain_m3_ha_an` per UGF (the
+production net of `m_fond`), `perte_m3_ha_si_sinistre` (`d * V` per UGF
+and hazard; a named vector for one UGF), `raison_ugf` (per UGF, `NA`
+when complete), `part_perdue_volume` per hazard (`NA` = not measured,
+`d` is then the upper bound, reason `part_perdue_volume_absente`),
+`raisons`; the volume of an UGF is `NA` with its reason when
+`volume_m3_ha` or the production is missing), `ugf` (data frame
+`id_ugf`, `capital`, `surface_ha`, `gain_valeur`, `mode_delta`, kept for
 [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)).
 For one UGF the per-hazard results are named vectors, for several a
 matrix (rows = UGF).

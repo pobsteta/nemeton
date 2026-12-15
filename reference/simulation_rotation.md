@@ -107,18 +107,23 @@ statistics (type 1 of Hyndman and Fan, 1996) with exact rank intervals
 (`qbinom`); proportions use the Wilson interval; the mean uses
 `s / sqrt(n)` over the finite `T`.
 
-**Volume and value (D108).** The main output, `valeurs$valeur`, is **in
-value** (euros: the capital, the gain and the losses of
-[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
-are in euros; `perte_annuelle_moyenne` is a share of the capital,
-`perte_annuelle_moyenne_eur` the amount). The volume (`valeurs$volume`)
-is returned only when the risk carries `d_volume` (the measured share
-lost in volume); otherwise it is `volume_non_disponible = TRUE` with the
-reason `part_perdue_volume_absente` (a value is never presented as a
-volume). The risk of
-[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
-carries `valeur` (unit `EUR`); an input built without it, and without
-`d_volume`, keeps the reason `valeur_non_disponible`.
+**Volume and value (decision of 2026-12-15, replaces D108).** The
+simulation always returns the volume next to the value. `valeurs$valeur`
+is in euros (`perte_annuelle_moyenne` is a share of the capital,
+`perte_annuelle_moyenne_eur` the amount). `valeurs$volume` is in m3/ha
+and years: same seed, same draws, the losses are proportional to the
+share lost in volume (`part_perdue_volume` of `risque$volume` or
+`risque$d_volume` when measured, else `d` as an **upper bound**, reason
+`part_perdue_volume_absente`, lot 3 section 4.8); it carries the
+rotation time in years (`mediane`, `T_prudence`, `quantiles`,
+`T_sans_sinistre`), `capital_m3_ha`, `perte_annuelle_moyenne` (share)
+and `perte_annuelle_moyenne_m3_ha`. It is simulated at the chosen bound
+(`borne`) only, without the low/central/high range (`fourchette`
+concerns the value). A volume gain that is not positive gives `T = Inf`
+with the reason `gain_volume_nul`. It is `volume_non_disponible = TRUE`
+only when an input of volume really misses (`volume_capital_absent`: no
+`volume_m3_ha` in the UGF; `production_volume_absente`: no production),
+with that reason; never for the mere absence of `d_volume`.
 
 **Systemic hazards.** A systemic hazard is one draw for the whole
 forest, with a single probability: the mean of the per-UGF `P`

@@ -1134,6 +1134,9 @@ Frictionless Data Package)
 
   Climate growth coefficient `k_climat` (spec 076, lot 4)
 
+- [`vr_groupe_pi()`](https://pobsteta.github.io/nemeton/reference/vr_groupe_pi.md)
+  : Price-drop group of a species code (spec 076, lot 4, D112)
+
 - [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md)
   : Crisis test: a disaster and a price drop at the same time (spec 076,
   lot 4)

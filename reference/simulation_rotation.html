@@ -223,15 +223,18 @@ Inversion, Rejection) and the random state of the caller is restored. Draws are
 made by blocks of 1 000 histories. Quantiles are order statistics (type 1 of
 Hyndman and Fan, 1996) with exact rank intervals (<code>qbinom</code>); proportions use
 the Wilson interval; the mean uses <code>s / sqrt(n)</code> over the finite <code>T</code>.</p>
-<p><strong>Volume and value (D108).</strong> The main output, <code>valeurs$valeur</code>, is <strong>in value</strong>
-(euros: the capital, the gain and the losses of <code><a href="risque_valeur.html">risque_valeur()</a></code> are in euros;
-<code>perte_annuelle_moyenne</code> is a share of the capital, <code>perte_annuelle_moyenne_eur</code>
-the amount). The volume (<code>valeurs$volume</code>) is returned only when the risk
-carries <code>d_volume</code> (the measured share lost in volume); otherwise it is
-<code>volume_non_disponible = TRUE</code> with the reason <code>part_perdue_volume_absente</code>
-(a value is never presented as a volume). The risk of <code><a href="risque_valeur.html">risque_valeur()</a></code> carries
-<code>valeur</code> (unit <code>EUR</code>); an input built without it, and without <code>d_volume</code>, keeps
-the reason <code>valeur_non_disponible</code>.</p>
+<p><strong>Volume and value (decision of 2026-12-15, replaces D108).</strong> The simulation always returns
+the volume next to the value. <code>valeurs$valeur</code> is in euros (<code>perte_annuelle_moyenne</code> is a share of the
+capital, <code>perte_annuelle_moyenne_eur</code> the amount). <code>valeurs$volume</code> is in m3/ha and years: same seed,
+same draws, the losses are proportional to the share lost in volume (<code>part_perdue_volume</code> of
+<code>risque$volume</code> or <code>risque$d_volume</code> when measured, else <code>d</code> as an <strong>upper bound</strong>, reason
+<code>part_perdue_volume_absente</code>, lot 3 section 4.8); it carries the rotation time in years (<code>mediane</code>,
+<code>T_prudence</code>, <code>quantiles</code>, <code>T_sans_sinistre</code>), <code>capital_m3_ha</code>, <code>perte_annuelle_moyenne</code> (share) and
+<code>perte_annuelle_moyenne_m3_ha</code>. It is simulated at the chosen bound (<code>borne</code>) only, without the low/central/high
+range (<code>fourchette</code> concerns the value). A volume gain that is not positive gives <code>T = Inf</code> with the reason
+<code>gain_volume_nul</code>. It is <code>volume_non_disponible = TRUE</code> only when an input of volume really
+misses (<code>volume_capital_absent</code>: no <code>volume_m3_ha</code> in the UGF; <code>production_volume_absente</code>: no production),
+with that reason; never for the mere absence of <code>d_volume</code>.</p>
 <p><strong>Systemic hazards.</strong> A systemic hazard is one draw for the whole forest, with a
 single probability: the mean of the per-UGF <code>P</code> <strong>weighted by the capital <code>K_u</code></strong>
 (it is the plain <code>P</code> when the calibration is the same everywhere).</p>

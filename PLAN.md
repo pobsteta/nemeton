@@ -18738,3 +18738,42 @@ lot 4 de « Valeur & risque »
 [`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md),
 missions 258 à 262), sous la délégation de Pascal ; ensuite retour en
 .9000 et vue nemetonshiny du lot 4.
+
+**Journal** — *2026-12-15* (mission 264, ajout seul) : volume toujours
+dans
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+(décision de Pascal du 2026-12-15, remplace D108) ;
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+rend un bloc `volume` en ajout seul ; L4-T15 réaligné (D115, lui seul) ;
+[`vr_groupe_pi()`](https://pobsteta.github.io/nemeton/reference/vr_groupe_pi.md)
+dans le cœur (D112) ; reliquats du lot 3 (vignette, test chiffré du
+volume en `p4`, garde D103). Choix tranchés (prudents, réversibles) :
+capital en volume = colonne `volume_m3_ha` de l’UGF, production =
+colonne `production_m3_ha_an` ou argument `production` ; `m_fond` retiré
+du volume comme au temps en volume du lot 3 ; part perdue en volume non
+mesurée = `d` en borne haute. <NEWS:3> (release 2026.12.15 publiée)
+laissé tel quel : l’historique publié ne se réécrit pas. Dernière
+version `nemetonshiny` vérifiée : non rafraîchie (aucun accès
+`gh release list` fait dans cette mission).
+
+**Journal** — *2026-12-15* (mission 264, reprise 1, ajout seul) : B1 (P
+systémique de la passe en volume pondérée par le capital en valeur, test
+sur deux UGF aux V/Vc différents, mutation détectée), garde
+`gain_volume_nul`, passe en valeur allégée, Rd, `raison_ugf`, « § »
+retirés des commentaires R. D116 (`production_m3_ha_an` prioritaire)
+écrit au § 12. Valeurs de Pascal : prix du carbone par défaut = LBC 33
+(D75 remplacée), π hêtre 0,28, chêne 0,32, durée 4 ans (D118), sources
+en lien dans le yml et la spec ; D117 : L4-T20 réaligné et, forcés par
+les valeurs, `lbc = 35` de L4-T21, hêtre de L4-T4, durée par défaut de
+deux tests de défauts (dit ici, au NEWS et à la PR).
+
+**Journal** — *2026-12-15* (mission 264, reprise 2, ajout seul) : spec
+lot 4 alignée sur les valeurs de Pascal (plus de 0,27 / 0,30 / 35 € /
+durée 3 contradictoires avec le yml), D117 étendue (orchestrateur) avec
+la liste exacte, raison de `valeur_action_climat` NA, clé `defaut` du
+yml lue, test B1 nettoyé.
+
+**Journal** — *2026-12-15* (mission 264, reprise 3, ajout seul) :
+contradictions de la spec lot 4 levées, test B1 allégé, test
+`deflateur_manquant` ajouté. Deux fichiers de tests lancés seulement, la
+suite complète est prouvée par l’orchestrateur.

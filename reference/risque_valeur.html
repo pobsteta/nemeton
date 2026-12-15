@@ -170,7 +170,9 @@ are absent.)</p></dd>
 
 
 <dt id="arg-production">production<a class="anchor" aria-label="anchor" href="#arg-production"></a></dt>
-<dd><p>Reserved (output of <code><a href="production_valeur.html">production_valeur()</a></code>); not read yet.</p></dd>
+<dd><p>Production in volume (m3/ha/yr): a list with <code>central</code> (or <code>production_m3_ha_an</code>),
+optional <code>bas</code>/<code>haut</code>; read only for the <code>volume</code> element. The column <code>production_m3_ha_an</code> of <code>ugf</code>
+takes precedence. Anything else is ignored.</p></dd>
 
 
 <dt id="arg-bilan">bilan<a class="anchor" aria-label="anchor" href="#arg-bilan"></a></dt>
@@ -214,7 +216,11 @@ hazard, from <code><a href="p4_parametres.html">p4_parametres()</a></code>), <co
 <code>niveau</code>, <code>niveau_fond</code>, <code>source</code>), <code>calage_sommier</code>,
 <code>parametres_provisoires</code>, <code>statut</code>, <code>indicatif_raisons</code>, <code>valeur</code> (<code>unite =
 "EUR"</code>: capital, gain and losses are in euros, so the simulation of
-<code><a href="simulation_rotation.html">simulation_rotation()</a></code> is "in value"), <code>ugf</code> (data frame
+<code><a href="simulation_rotation.html">simulation_rotation()</a></code> is "in value"), <code>volume</code> (added 2026-12-15, nothing removed:
+<code>unite = "m3_ha"</code>, <code>capital_m3_ha</code> and <code>gain_m3_ha_an</code> per UGF (the production net of <code>m_fond</code>),
+<code>perte_m3_ha_si_sinistre</code> (<code>d * V</code> per UGF and hazard; a named vector for one UGF), <code>raison_ugf</code> (per UGF, <code>NA</code> when complete), <code>part_perdue_volume</code> per hazard (<code>NA</code> = not
+measured, <code>d</code> is then the upper bound, reason <code>part_perdue_volume_absente</code>), <code>raisons</code>; the volume of an
+UGF is <code>NA</code> with its reason when <code>volume_m3_ha</code> or the production is missing), <code>ugf</code> (data frame
 <code>id_ugf</code>, <code>capital</code>, <code>surface_ha</code>, <code>gain_valeur</code>, <code>mode_delta</code>, kept for
 <code><a href="simulation_rotation.html">simulation_rotation()</a></code>). For one UGF the
 per-hazard results are named vectors, for several a matrix (rows = UGF).</p>

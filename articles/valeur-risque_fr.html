@@ -411,9 +411,11 @@ calculable porte sa raison (<code>production_absente</code>,
 <code>prix_classe_non_applique</code>,
 <code>rotation_infinie</code>…).</li>
 <li>
-<strong>Mode <code>p4</code></strong> : tous les aléas, ℓ non calés
-même avec <code>mortalite</code>
-(<code>mortalite_ignoree_mode_p4</code>). Les autres modes retirent
+<strong>Mode <code>p4</code></strong> : tous les aléas ; seuls les ℓ
+du temps net <strong>en valeur</strong> sont non calés, même avec
+<code>mortalite</code> (<code>mortalite_ignoree_mode_p4</code>) ;
+<code>m_fond</code>, <code>niveau</code> et le temps en volume gardent
+le calage de la mortalité IFN fournie. Les autres modes retirent
 <code>aleas_rotation</code> (l’abroutissement est exclu par
 défaut).</li>
 <li>
@@ -458,8 +460,19 @@ prudence</strong> (durée tenue neuf fois sur dix), part sans sinistre
 systémique, et l’<strong>histogramme de la traîne</strong> par tranches
 de 5 ans, la dernière étant « 70 ans et plus » (censurés compris, somme
 = nombre de tirages). La sortie principale est <strong>en
-valeur</strong> (euros) ; le volume n’est rendu que si le lot 3 fournit
-<code>d_volume</code>, sinon <code>volume_non_disponible</code>.</li>
+valeur</strong> (euros) et le <strong>volume</strong> est rendu à côté,
+toujours (m³/ha et durées en années, mêmes tirages) : avec
+<code>part_perdue_volume</code> mesurée, sinon avec
+<code>part_perdue</code> en borne haute (raison
+<code>part_perdue_volume_absente</code>).
+<code>volume_non_disponible</code> ne reste que si une entrée de volume
+manque vraiment (<code>volume_capital_absent</code>,
+<code>production_volume_absente</code>). Pour cela
+<code><a href="../reference/risque_valeur.html">risque_valeur()</a></code> rend un bloc <code>volume</code> (ajout
+seul), lu depuis <code>volume_m3_ha</code> et
+<code>production_m3_ha_an</code> de l’UGF (ou <code>production</code>).
+<code>vr_groupe_pi(code)</code> donne le groupe de baisse des cours d’un
+code essence (<code>NA</code> : π provisoire).</li>
 <li>
 <code>tableau_regret(ugf)</code> compare des
 <strong>options</strong> (tout garder, récolter une classe de diamètre,
@@ -509,8 +522,17 @@ carbone est déflatée en euros de l’année du bilan
 <li>
 <strong>Paramètres provisoires</strong> : tant que
 <code>vr_scenarios_parametres.yml</code> l’est, le statut reste
-<code>indicatif</code>. Les décisions D108 à D111 sont au § 12 du lot
-4.</li>
+<code>indicatif</code>. Les décisions D108 (remplacée le 2026-12-15 :
+volume toujours) à D111 sont au § 12 du lot 4.</li>
+<li>
+<strong>Valeurs décidées le 2026-12-15</strong> (D75 remplacée,
+D116, D118 ; sources en lien dans
+<code>vr_scenarios_parametres.yml</code> et au § 12) : le <strong>prix
+du carbone par défaut est le Label bas carbone</strong> (33 €/tCO₂, ce
+que le propriétaire peut espérer toucher) ; la valeur de l’action pour
+le climat (256 €₂₀₂₃) est rendue à côté, comme valeur pour la
+collectivité, l’EU ETS pour mémoire. Baisse des cours π : épicéa 0,22,
+hêtre 0,28, chêne 0,32 ; durée du creux 4 ans (sensibilité 2 à 6).</li>
 </ul>
 </div>
 <div class="section level2">

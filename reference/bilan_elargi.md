@@ -5,14 +5,17 @@ which add up to nothing. **Carbon**: the stock of above-ground carbon is
 computed from the same volumes as the asset account of lot 1 (per
 species: volume x basic density x BEF x carbon fraction; C1 is not
 used); only the flux \\\Delta C\\ is valued, at one of three reference
-prices shown with their meaning (value of climate action, France
-Strategie, edition of March 2025 by default or February 2019; Label bas
-carbone; EU ETS quota). With a single inventory \\\Delta C\\ is `NA`
-(reason `second_inventaire_absent`) and the stock is returned without
-euros. The disasters of the period are not removed. **Biodiversity**:
-two groups never merged (sensitive to management; context), no euro, no
-sum; the difference is returned only when method and source are
-identical at `t0` and `t1`. The timber balance is returned untouched.
+prices shown with their meaning (Label bas carbone, **the default**
+since the decision of 2026-12-15: what the owner can hope to receive;
+value of climate action, France Strategie, edition of March 2025 or
+February 2019, asked with `edition` and always returned beside as
+`valeur_action_climat`, a value for the community; EU ETS quota). With a
+single inventory \\\Delta C\\ is `NA` (reason
+`second_inventaire_absent`) and the stock is returned without euros. The
+disasters of the period are not removed. **Biodiversity**: two groups
+never merged (sensitive to management; context), no euro, no sum; the
+difference is returned only when method and source are identical at `t0`
+and `t1`. The timber balance is returned untouched.
 
 ## Usage
 
@@ -41,8 +44,8 @@ bilan_elargi(bilan, volumes = NULL, biodiversite = NULL, prix_carbone = NULL)
 
 - prix_carbone:
 
-  `NULL` (default of the parameter file), a number (EUR/tCO2) or
-  `list(edition = "fs_2025" | "fs_2019", annee = )`.
+  `NULL` (default: Label bas carbone, taken as is), a number (EUR/tCO2)
+  or `list(edition = "fs_2025" | "fs_2019", annee = )`.
 
 ## Value
 
