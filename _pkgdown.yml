@@ -667,6 +667,7 @@ reference:
     - risque_valeur
     - temps_rotation_capital
     - coefficient_climatique
+    - vr_groupe_pi
     - test_de_crise
     - simulation_rotation
     - tableau_regret

@@ -303,3 +303,24 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
     controle = list(perte_instantanee = perte_phys + effet,
                     perte_instantanee_formule = sum(vc * (d + pi_v - d * pi_v))))
 }
+
+#' Price-drop group of a species code (spec 076, lot 4, D112)
+#'
+#' Maps the species codes of the BD Foret rules (`.BDFORET_ESSENCE_RULES`) and of
+#' the P4 reference to the group of `pi_par_groupe` of `vr_scenarios_parametres.yml`
+#' (`epicea`, `sapin`, `hetre`, `chene`, `resineux_autres`). The table is data
+#' (`inst/extdata/vr_groupes_pi.csv`). A code outside the table, or without a
+#' group of its own (`BROADLEAF_GENUS`, `CASA`, `POSP`), gives `NA`: the caller
+#' then applies the provisional `pi` with its reason; nothing is invented.
+#'
+#' @param code Character vector of species codes (upper-cased before use).
+#' @return Character vector of the same length: the group, or `NA`.
+#' @export
+vr_groupe_pi <- function(code) {
+  tab <- utils::read.csv(system.file("extdata", "vr_groupes_pi.csv", package = "nemeton"),
+                         stringsAsFactors = FALSE, na.strings = c("", "NA"))
+  code <- toupper(as.character(code))
+  g <- tab$groupe[match(code, tab$code)]
+  g[is.na(code)] <- NA_character_
+  g
+}

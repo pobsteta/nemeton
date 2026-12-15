@@ -15,7 +15,7 @@ optional \code{infradensite} (named vector, t/m3), \code{bef}, \code{sinistres} 
 
 \item{biodiversite}{Data.frame \code{indicateur}, \code{t0}, \code{t1}, \code{methode_t0}, \code{methode_t1}.}
 
-\item{prix_carbone}{\code{NULL} (default of the parameter file), a number (EUR/tCO2)
+\item{prix_carbone}{\code{NULL} (default: Label bas carbone, taken as is), a number (EUR/tCO2)
 or \code{list(edition = "fs_2025" | "fs_2019", annee = )}.}
 }
 \value{
@@ -34,8 +34,9 @@ add up to nothing. \strong{Carbon}: the stock of above-ground carbon is computed
 the same volumes as the asset account of lot 1 (per species: volume x
 basic density x BEF x carbon fraction; C1 is not used); only the flux
 \eqn{\Delta C} is valued, at one of three reference prices shown with their
-meaning (value of climate action, France Strategie, edition of March 2025 by
-default or February 2019; Label bas carbone; EU ETS quota). With a single
+meaning (Label bas carbone, \strong{the default} since the decision of 2026-12-15: what the owner can hope to
+receive; value of climate action, France Strategie, edition of March 2025 or February 2019, asked with
+\code{edition} and always returned beside as \code{valeur_action_climat}, a value for the community; EU ETS quota). With a single
 inventory \eqn{\Delta C} is \code{NA} (reason \code{second_inventaire_absent}) and the
 stock is returned without euros. The disasters of the period are not removed.
 \strong{Biodiversity}: two groups never merged (sensitive to management; context),

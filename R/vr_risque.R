@@ -174,7 +174,9 @@
 #'   accepted), `greco` (else the letter of the SER), `composition`, `mode_delta`.
 #'   (`p4_capital` and `p4_gain_valeur` are read when `capital` / `gain_valeur`
 #'   are absent.)
-#' @param production Reserved (output of [production_valeur()]); not read yet.
+#' @param production Production in volume (m3/ha/yr): a list with `central` (or `production_m3_ha_an`),
+#'   optional `bas`/`haut`; read only for the `volume` element. The column `production_m3_ha_an` of `ugf`
+#'   takes precedence. Anything else is ignored.
 #' @param bilan Output of [bilan_valeur_risque()] on the same package: its `sinistres` table
 #'   gives the loss of each claim (`perte_totale_eur`).
 #' @param sinistres Path of a flux package 1.1, or the result of [lire_paquet_flux()], with its
@@ -198,7 +200,11 @@
 #'   "EUR"`: capital, gain and losses are in euros, so the simulation of
 #'   [simulation_rotation()] is "in value"), `ugf` (data frame
 #'   `id_ugf`, `capital`, `surface_ha`, `gain_valeur`, `mode_delta`, kept for
-#'   [simulation_rotation()]). For one UGF the
+#'   [simulation_rotation()]), `volume` (added 2026-12-15, nothing removed: `unite = "m3_ha"`,
+#'   `capital_m3_ha` and `gain_m3_ha_an` per UGF (the production net of `m_fond`), `perte_m3_ha_si_sinistre`
+#'   (`d * V` per UGF and hazard; a named vector for one UGF) and `raison_ugf` (per UGF, `NA` when complete), `part_perdue_volume` per hazard (`NA` = not measured, `d` is then the
+#'   upper bound, reason `part_perdue_volume_absente`), `raisons`; the volume of an UGF is `NA` with its
+#'   reason when `volume_m3_ha` or the production is missing). For one UGF the
 #'   per-hazard results are named vectors, for several a matrix (rows = UGF).
 #' @export
 risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL, mortalite = NULL,
@@ -350,10 +356,35 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
        calage = list(k = k_out, niveau = niv_out, niveau_fond = nf_out,
                      m_fond = if (n == 1L) m_fond else stats::setNames(m_fond, ids),
                      source = if (is.null(mortalite)) NA_character_ else "ifn_mortalite"),
-       valeur = list(unite = "EUR", source = "capital_et_gain_valeur"),   # D108 : K, G et pertes sont en euros
+       valeur = list(unite = "EUR", source = "capital_et_gain_valeur"),   # K, G et pertes sont en euros
+       volume = .vr_risque_volume(ugf, d, production, m_fond, ids),       # decision du 2026-12-15 : le volume toujours
        calage_sommier = sommier, parametres_provisoires = provisoire, statut = statut,
        indicatif_raisons = unique(raisons), statut_foret = statut_foret, date_calcul = date_calcul,
        # entrees conservees pour simulation_rotation() (lot 4) : K_u = capital x surface, gain, mode
        ugf = data.frame(id_ugf = ids, capital = vc, surface_ha = surf, gain_valeur = delta, mode_delta = mode,
                         stringsAsFactors = FALSE))
+}
+
+# Bloc volume de risque_valeur() : ce dont la simulation en volume a besoin, sans nouvelle hypothese.
+# Capital V = ugf$volume_m3_ha ; production = ugf$production_m3_ha_an, sinon `production` (meme lecture que
+# temps_rotation_capital()) ; mortalite de fond retiree comme au temps en volume (m_fond * V) ; part perdue en
+# volume = celle du descripteur si mesuree (NA ici : lot 3 section 4.8), sinon d en borne haute.
+.vr_risque_volume <- function(ugf, d, production, m_fond, ids) {
+  n <- nrow(ugf)
+  V <- if ("volume_m3_ha" %in% names(ugf)) suppressWarnings(as.numeric(ugf$volume_m3_ha)) else rep(NA_real_, n)
+  V[!is.na(V) & V <= 0] <- NA_real_
+  P <- if ("production_m3_ha_an" %in% names(ugf)) suppressWarnings(as.numeric(ugf$production_m3_ha_an)) else {
+    pr <- .vr_rot_production(if (is.list(production)) production else NULL, NULL)
+    rep(if (is.null(pr)) NA_real_ else pr$central, n)
+  }
+  mf <- ifelse(is.na(m_fond), 0, m_fond)
+  raisons <- "part_perdue_volume_absente"
+  if (anyNA(V)) raisons <- c(raisons, "volume_capital_absent")
+  if (anyNA(P)) raisons <- c(raisons, "production_volume_absente")
+  dm <- as.matrix(d)
+  list(unite = "m3_ha", capital_m3_ha = stats::setNames(V, ids), gain_m3_ha_an = stats::setNames(P - mf * V, ids),
+       perte_m3_ha_si_sinistre = .vr_collapse(dm * V, ids),
+       raison_ugf = stats::setNames(ifelse(is.na(V), "volume_capital_absent", ifelse(is.na(P), "production_volume_absente", NA_character_)), ids),
+       part_perdue_volume = stats::setNames(rep(NA_real_, ncol(dm)), colnames(dm)),
+       borne = "part_perdue_borne_haute", raisons = raisons)
 }

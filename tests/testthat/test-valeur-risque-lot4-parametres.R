@@ -26,7 +26,7 @@ test_that("L4-T23 : le yml existe, est provisoire et porte les clés du § 9 (un
   expect_false(any(c("pi_defaut", "duree_pi_annees", "pi_par_groupe_essences") %in% names(p)))
   expect_equal(c(vr_val(p$k_climat), vr_val(p$k_climat_tendance), vr_val(p$k_climat_degrade)), c(1, 0.96, 0.8))
   expect_equal(c(vr_val(p$pi_crise), vr_val(p$duree_pi_ans), vr_val(p$n_tirages), vr_val(p$seuil_prudence)),
-               c(0.30, 3, 10000, 0.10))
+               c(0.30, 4, 10000, 0.10))      # duree 3 -> 4 : decision de Pascal du 2026-12-15
   expect_setequal(names(p$pi_par_groupe), c("epicea", "sapin", "hetre", "chene", "resineux_autres"))
 })
 
@@ -103,8 +103,10 @@ test_that("L4-T23 : prix du carbone, references, fraction, BEF et controle IGN l
     bilan_elargi(vr_bilan_l4(), volumes = volumes, biodiversite = NULL, prix_carbone = prix)
   v25 <- p$prix_carbone$vac$edition_2025
   c0 <- elargi()$carbone
-  expect_equal(c0$prix$valeur_edition, vr_val(v25$point_depart), tolerance = 1e-9)           # annee 2025 : 256
-  expect_equal(c0$prix$euros_annee, v25$euros_annee)
+  expect_equal(c0$prix$valeur_edition, vr_val(p$prix_carbone$lbc), tolerance = 1e-9)        # defaut : LBC
+  cv <- elargi(prix = list(edition = "fs_2025", annee = 2025))$carbone
+  expect_equal(cv$prix$valeur_edition, vr_val(v25$point_depart), tolerance = 1e-9)          # annee 2025 : 256
+  expect_equal(cv$prix$euros_annee, v25$euros_annee)
   expect_equal(elargi(prix = list(edition = "fs_2025", annee = 2040))$carbone$prix$valeur_edition,
                v25$point_depart$valeur * (1 + v25$taux_croissance)^(2040 - v25$point_depart$annee), tolerance = 1e-9)
   pts <- p$prix_carbone$vac$edition_2019$points
