@@ -83,7 +83,9 @@ same draws, the losses are proportional to the share lost in volume (\code{part_
 \code{risque$volume} or \code{risque$d_volume} when measured, else \code{d} as an \strong{upper bound}, reason
 \code{part_perdue_volume_absente}, lot 3 section 4.8); it carries the rotation time in years (\code{mediane},
 \code{T_prudence}, \code{quantiles}, \code{T_sans_sinistre}), \code{capital_m3_ha}, \code{perte_annuelle_moyenne} (share) and
-\code{perte_annuelle_moyenne_m3_ha}. It is \code{volume_non_disponible = TRUE} only when an input of volume really
+\code{perte_annuelle_moyenne_m3_ha}. It is simulated at the chosen bound (\code{borne}) only, without the low/central/high
+range (\code{fourchette} concerns the value). A volume gain that is not positive gives \code{T = Inf} with the reason
+\code{gain_volume_nul}. It is \code{volume_non_disponible = TRUE} only when an input of volume really
 misses (\code{volume_capital_absent}: no \code{volume_m3_ha} in the UGF; \code{production_volume_absente}: no production),
 with that reason; never for the mere absence of \code{d_volume}.
 

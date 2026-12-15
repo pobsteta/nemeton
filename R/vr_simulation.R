@@ -70,30 +70,30 @@
 
 # Une simulation : graine fixee, blocs de 1 000 histoires, tous les tirages par runif() compares a P (donc le
 # flux est le meme quelles que soient P et d : fourchette a graine commune, volume et valeur memes sinistres).
-# ent : Ku, Gnet, d, dv (NULL ou matrice), port, draw (aleas tires) ; P : matrice UGF x aleas.
+# ent : Ku, Gnet, d, port, draw (aleas tires), wP (poids de la P systemique, par defaut Ku : pour la passe en volume,
+# le capital en VALEUR, afin que les sinistres systemiques tires soient les memes qu'en valeur) ; P : matrice UGF x aleas.
 .vr_sim_run <- function(ent, P, n, H, graine, bloc = 1000L) {
   set.seed(graine, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
   Ku <- ent$Ku; K <- sum(Ku); nu <- length(Ku)
-  Tv <- numeric(n); Ns <- integer(n)
-  s1 <- s2 <- sv <- 0; mx <- 0
+  Tv <- numeric(n); Ns <- integer(n); Nh <- integer(n)     # Nh : sinistres systemiques sur tout l'horizon (controle)
+  s1 <- s2 <- 0; mx <- 0
+  wP <- if (is.null(ent$wP)) Ku else ent$wP
   syst <- ent$draw[ent$port[ent$draw] == "systemique"]
   for (debut in seq.int(1L, n, by = bloc)) {
     B <- min(bloc, n - debut + 1L)
     hs <- lapply(stats::setNames(syst, syst), function(a) {
-      pa <- sum(P[, a] * Ku) / K                                  # une seule P : systemique (k pondere par K_u)
+      pa <- sum(P[, a] * wP) / sum(wP)                           # une seule P : systemique (ponderee par le capital en valeur)
       matrix(stats::runif(B * H) < pa, B, H)
     })
     nsys <- if (length(hs)) Reduce(`+`, hs) else matrix(0L, B, H)
-    L <- matrix(0, B, H); Lv <- if (!is.null(ent$dv)) matrix(0, B, H) else NULL
+    L <- matrix(0, B, H)
     for (u in seq_len(nu)) {
-      S <- matrix(1, B, H); Sv <- if (!is.null(Lv)) matrix(1, B, H) else NULL
+      S <- matrix(1, B, H)
       for (a in ent$draw) {
         hit <- if (a %in% syst) hs[[a]] else matrix(stats::runif(B * H) < P[u, a], B, H)
         if (ent$d[u, a] > 0) S <- S * (1 - ent$d[u, a] * hit)
-        if (!is.null(Sv) && ent$dv[u, a] > 0) Sv <- Sv * (1 - ent$dv[u, a] * hit)
       }
       L <- L + Ku[u] * (1 - S)
-      if (!is.null(Lv)) Lv <- Lv + Ku[u] * (1 - Sv)
     }
     C <- L; inc <- ent$Gnet - L
     C[, 1L] <- inc[, 1L]
@@ -111,14 +111,14 @@
     tcc <- ifelse(a_t, tc, H)
     idx <- debut:(debut + B - 1L)
     Tv[idx] <- Tb
+    Nh[idx] <- as.integer(rowSums(nsys))
     Ns[idx] <- as.integer(rowSums(nsys * (matrix(seq_len(H), B, H, byrow = TRUE) <= tcc)))
     s1 <- s1 + sum(L); s2 <- s2 + sum(L^2); mx <- max(mx, L)
-    sv <- sv + if (!is.null(Lv)) sum(Lv) else sum(L)
   }
   np <- as.numeric(n) * H
   m1 <- s1 / np
-  list(T = Tv, N = Ns, perte_moyenne = m1, perte_sd = sqrt(max(0, (s2 - np * m1^2) / (np - 1))),
-       perte_max = mx, volume_moyenne = sv / np / K)
+  list(T = Tv, N = Ns, Nh = Nh, perte_moyenne = m1, perte_sd = sqrt(max(0, (s2 - np * m1^2) / (np - 1))),
+       perte_max = mx)
 }
 
 #' Simulation of the rotation time of the capital under hazards (spec 076, lot 4)
@@ -160,7 +160,9 @@
 #' `risque$volume` or `risque$d_volume` when measured, else `d` as an **upper bound**, reason
 #' `part_perdue_volume_absente`, lot 3 section 4.8); it carries the rotation time in years (`mediane`,
 #' `T_prudence`, `quantiles`, `T_sans_sinistre`), `capital_m3_ha`, `perte_annuelle_moyenne` (share) and
-#' `perte_annuelle_moyenne_m3_ha`. It is `volume_non_disponible = TRUE` only when an input of volume really
+#' `perte_annuelle_moyenne_m3_ha`. It is simulated at the chosen bound (`borne`) only, without the low/central/high
+#' range (`fourchette` concerns the value). A volume gain that is not positive gives `T = Inf` with the reason
+#' `gain_volume_nul`. It is `volume_non_disponible = TRUE` only when an input of volume really
 #' misses (`volume_capital_absent`: no `volume_m3_ha` in the UGF; `production_volume_absente`: no production),
 #' with that reason; never for the mere absence of `d_volume`.
 #'
@@ -289,7 +291,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   dd <- d; dd[is.na(dd)] <- 0; dd[!actif] <- 0
   draw <- aleas[tire & colSums(actif) > 0]
   # volume (decision de Pascal du 2026-12-15, remplace D108) : toujours rendu avec la valeur. Part perdue en volume =
-  # celle mesuree (risque$volume$part_perdue_volume ou risque$d_volume) ; NA : d en borne haute (lot 3 § 4.8)
+  # celle mesuree (risque$volume$part_perdue_volume ou risque$d_volume) ; NA : d en borne haute (lot 3 section 4.8)
   vol <- risque$volume
   dvn <- rep(NA_real_, length(aleas)); names(dvn) <- aleas
   for (src in list(vol$part_perdue_volume, risque$d_volume)) {
@@ -298,8 +300,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   dv <- matrix(dvn, nu, length(aleas), byrow = TRUE, dimnames = list(NULL, aleas))
   dv <- ifelse(is.na(dv), dd, dv * actif)
   dv[!actif] <- 0
-  ent <- list(Ku = Ku[ok], Gnet = Gnet, d = dd[ok, , drop = FALSE], dv = if (is.null(dv)) NULL else dv[ok, , drop = FALSE],
-              port = port, draw = draw)
+  ent <- list(Ku = Ku[ok], Gnet = Gnet, d = dd[ok, , drop = FALSE], port = port, draw = draw)
   Pb <- lapply(stats::setNames(c("bas", "central", "haut"), c("bas", "central", "haut")), function(b) Pmat(b)[ok, , drop = FALSE])
   runs <- list()
   need <- if (fourchette) c("bas", "central", "haut") else borne
@@ -325,6 +326,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   # Volume (m3/ha, annees) : toujours, avec les memes tirages (meme graine, memes P) ; absent seulement si une
   # entree de volume manque vraiment, avec sa raison (jamais par simple absence de d_volume).
   Vu <- as.numeric(vol$capital_m3_ha)[seq_len(nu)]; Pu <- as.numeric(vol$gain_m3_ha_an)[seq_len(nu)]
+  nh_vol <- NULL
   manque <- if (is.null(vol)) "volume_capital_absent" else c(
     if (anyNA(Vu[ok])) "volume_capital_absent", if (anyNA(Pu[ok])) "production_volume_absente")
   if (length(manque)) {
@@ -333,12 +335,14 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   } else {
     Sh <- ug$surface_ha
     Kv <- Vu * Sh; Gv <- sum((Pu * Sh)[ok])
-    entv <- list(Ku = Kv[ok], Gnet = Gv, d = dv[ok, , drop = FALSE], dv = NULL, port = port, draw = draw)
+    entv <- list(Ku = Kv[ok], Gnet = Gv, d = dv[ok, , drop = FALSE], port = port, draw = draw, wP = Ku[ok])
     rv <- .vr_sim_run(entv, Pb[[borne]], n, H, graine)
+    nh_vol <- rv$Nh
     sv <- .vr_sim_resume(rv$T, rv$N, H, seuil, quant, tranche, queue)
     mesuree <- all(!is.na(dvn[draw]))
+    if (Gv <= 0) raisons <- c(raisons, "gain_volume_nul")        # comme gain_nul en valeur : jamais atteint, T = Inf
     valeurs$volume <- c(sv[c("mediane", "moyenne", "quantiles", "T_prudence", "part_censuree")],
-      list(T_sans_sinistre = sum(Kv[ok]) / Gv, unite = "m3_ha", unite_duree = "annees",
+      list(T_sans_sinistre = if (Gv > 0) sum(Kv[ok]) / Gv else Inf, unite = "m3_ha", unite_duree = "annees",
            capital_m3_ha = sum(Kv[ok]) / sum(Sh[ok]), perte_annuelle_moyenne = rv$perte_moyenne / sum(Kv[ok]),
            perte_annuelle_moyenne_m3_ha = rv$perte_moyenne / sum(Sh[ok]),
            borne = if (mesuree) "mesuree" else "part_perdue_borne_haute"))
@@ -351,7 +355,8 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
               perte_annuelle_max = r$perte_max, gain_net_moyen = Gnet - r$perte_moyenne,
               ecart_p4 = r$perte_moyenne - p4_add, mode = mode_f, graine = graine, rng = RNGkind(),
               P_annuelle = lapply(stats::setNames(need, need), Pann), n_tirages = n, horizon_ans = H,
-              rotation_fournie = !is.null(rotation))
+              rotation_fournie = !is.null(rotation),
+              N_systemique_horizon = r$Nh, N_systemique_horizon_volume = nh_vol)
   statut <- if (!identical(risque$statut, "complet") || length(raisons)) "indicatif" else "complet"
   sortie(valeurs, statut, raisons, ctl)
 }

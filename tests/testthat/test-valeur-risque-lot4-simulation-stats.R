@@ -188,3 +188,50 @@ test_that("L4-T17 : apres calage, la fourchette est l'IC de m_cata transporte pa
   for (b in names(k))
     expect_equal(r$controle$P_annuelle[[b]][["tempete"]], 1 - 0.98^k[[b]], tolerance = 1e-9)
 })
+
+test_that("B1 : volume, P systemique ponderee par le capital en valeur : memes sinistres systemiques qu'en valeur", {
+  skip_si_absent(SIM)
+  u <- vr_ugf_l4a(); u$capital <- c(1000, 5000); u$gain_valeur <- c(30, 150)
+  u$volume_m3_ha <- c(400, 100); u$production_m3_ha_an <- c(8, 2)           # rapports V/Vc tres differents
+  mort <- data.frame(essence = "CHSE", m_fond = 0.001, m_cata = c(0.004), m_cata_ic_bas = 0.002, m_cata_ic_haut = 0.008,
+                     niveau = "ser", stringsAsFactors = FALSE)
+  rk <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05, part_perdue = 0.4)))))
+  # P par UGF differentes (k) : on les impose dans la sortie du lot 3 ; la P systemique unique doit rester celle de la valeur
+  rk$ell$central[, "tempete"] <- c(0.01, 0.06); rk$calage$k <- list(c(UGF = 0.5), c(UGF = 3))
+  r <- sim(rk, n_tirages = 3000, graine = 5L, fourchette = FALSE)
+  expect_false(isTRUE(r$valeurs$volume$volume_non_disponible))
+  # meme graine, meme P unique : la part de sans sinistre systemique est celle de la valeur, annee par annee identique
+  # (la P de la passe en volume = P ponderee par le capital en valeur, pas par le capital en m3)
+  Pv <- r$controle$P_annuelle$central[["tempete"]]
+  # variante : memes entrees mais capital en volume inverse : la valeur ne bouge pas, N_systemique non plus
+  u2 <- u; u2$volume_m3_ha <- c(100, 400); u2$production_m3_ha_an <- c(2, 8)
+  rk2 <- rk; rk2$volume$capital_m3_ha[] <- c(100, 400); rk2$volume$gain_m3_ha_an[] <- c(2, 8)
+  r2 <- sim(rk2, n_tirages = 3000, graine = 5L)
+  expect_identical(r2$valeurs$N_systemique, r$valeurs$N_systemique)
+  expect_identical(r2$valeurs$T, r$valeurs$T)
+  # les sinistres systemiques tires (annee par annee, sur tout l'horizon) sont ceux de la valeur dans la passe en volume
+  expect_false(is.null(r$controle$N_systemique_horizon_volume))
+  expect_identical(r$controle$N_systemique_horizon_volume, r$controle$N_systemique_horizon)
+  expect_identical(r2$controle$N_systemique_horizon_volume, r2$controle$N_systemique_horizon)
+  expect_gt(sum(r$controle$N_systemique_horizon), 0)
+  expect_true(is.numeric(Pv))
+})
+
+test_that("volume : gain non positif -> T = Inf et raison gain_volume_nul ; une UGF sans volume est posee avec sa raison", {
+  skip_si_absent(SIM)
+  u <- vr_ugf_l4a(); u$volume_m3_ha <- 200; u$production_m3_ha_an <- 0
+  rk <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05, part_perdue = 0.25)))))
+  r <- sim(rk, n_tirages = 300, graine = 3L)
+  expect_true("gain_volume_nul" %in% r$indicatif_raisons)
+  expect_identical(r$valeurs$volume$T_sans_sinistre, Inf)
+  expect_equal(r$valeurs$volume$part_censuree, 1)
+  # une seule UGF sur deux sans volume : la raison est posee par UGF
+  u$volume_m3_ha <- c(200, NA); u$production_m3_ha_an <- 6
+  rk2 <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05)))))
+  expect_true("volume_capital_absent" %in% rk2$volume$raisons)
+  expect_identical(unname(rk2$volume$raison_ugf), c(NA, "volume_capital_absent"))
+  # une seule UGF : vecteur nomme, pas une matrice
+  rk1 <- risque_valeur(u[1, ], parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05, part_perdue = 0.25)))))
+  expect_null(dim(rk1$volume$perte_m3_ha_si_sinistre))
+  expect_equal(unname(rk1$volume$perte_m3_ha_si_sinistre["tempete"]), 0.25 * 200)
+})
