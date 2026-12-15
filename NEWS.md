@@ -1,3 +1,5 @@
+# nemeton 2026.12.15.9000 (development)
+
 # nemeton 2026.12.15 (2026-12-15)
 
 Resume : lot 4 « Scenarios » de « Valeur & risque » : nouvelles fonctions `coefficient_climatique()` (croissance reduite par k_climat et ses effets sur la decision), `test_de_crise()` (sinistre et chute des cours, perte physique et effet des cours separes), `simulation_rotation()` (simulation reproductible des aleas, foret entiere, distribution du temps de rotation et donnees du graphique de la traine, en valeur), `tableau_regret()` (regret entre options de gestion par classe de diametre, information et non recommandation) et `bilan_elargi()` (carbone en euros du flux, deflate en euros de l'annee du bilan, et biodiversite en deux groupes, jamais monetisee) ; parametres dans `vr_scenarios_parametres.yml` (provisoire).
