@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.17.9000 (development)
+
 ## nemeton 2026.12.17 (2026-12-15)
 
 Resume : « Valeur & risque » : en volume, la mortalite de fond n’est
