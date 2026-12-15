@@ -11517,3 +11517,5 @@ Périmètre : 100 % `nemetonshiny` — aucun changement cœur `nemeton`.
 **Journal** — *2026-12-15* (mission 264, reprise 3, ajout seul) : contradictions de la spec lot 4 levées, test B1 allégé, test `deflateur_manquant` ajouté. Deux fichiers de tests lancés seulement, la suite complète est prouvée par l'orchestrateur.
 
 **Journal** — *2026-12-15* (release 2026.12.16, ajout seul) : volume toujours, `vr_groupe_pi()`, valeurs terrain et prix LBC par défaut (mission 264), sous la délégation de Pascal ; ensuite retour en .9000 et mission nemetonshiny 265. Note : la release précédente aurait dû s appeler 2026.12.13 (compteur N du mois), elle a été posée en 2026.12.15 par erreur ; la suite reprend à N+1.
+
+**Journal** — *2026-12-15* (mission 266, ajout seul) : mortalité de fond retirée en volume selon la même règle qu'en valeur (D120) : `.vr_risque_volume()` reçoit `mf_retire` (reference seul) ; test par mode ; choix : le temps de rotation en volume (`temps_rotation_capital`) garde son `m_fond` indépendant du mode, hors périmètre de la fiche.

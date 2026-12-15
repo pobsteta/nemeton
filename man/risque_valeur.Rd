@@ -57,7 +57,7 @@ hazard, from \code{\link[=p4_parametres]{p4_parametres()}}), \code{ell} (\code{b
 \code{parametres_provisoires}, \code{statut}, \code{indicatif_raisons}, \code{valeur} (\code{unite =
 "EUR"}: capital, gain and losses are in euros, so the simulation of
 \code{\link[=simulation_rotation]{simulation_rotation()}} is "in value"), \code{volume} (added 2026-12-15, nothing removed:
-\code{unite = "m3_ha"}, \code{capital_m3_ha} and \code{gain_m3_ha_an} per UGF (the production net of \code{m_fond}),
+\code{unite = "m3_ha"}, \code{capital_m3_ha} and \code{gain_m3_ha_an} per UGF (the production, net of \code{m_fond} x V in the \code{reference} mode only, as in value: D120),
 \code{perte_m3_ha_si_sinistre} (\code{d * V} per UGF and hazard; a named vector for one UGF), \code{raison_ugf} (per UGF, \code{NA} when complete), \code{part_perdue_volume} per hazard (\code{NA} = not
 measured, \code{d} is then the upper bound, reason \code{part_perdue_volume_absente}), \code{raisons}; the volume of an
 UGF is \code{NA} with its reason when \code{volume_m3_ha} or the production is missing), \code{ugf} (data frame

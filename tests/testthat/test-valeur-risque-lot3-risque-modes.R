@@ -203,3 +203,26 @@ test_that("D93 : une SER en minuscules est acceptee (mise en majuscules avant la
   expect_equal(r$calage$k[["CHSE"]], vr_k_attendu(la$m_cata), tolerance = 1e-9)
   expect_true("ser_inconnue" %in% r$indicatif_raisons)
 })
+
+# --- Mission 266 (D120) : mortalite de fond en volume = meme regle qu'en valeur ----------------------------
+test_that("volume : m_fond x V retire exactement la ou la valeur le retire (reference seul), par mode", {
+  m <- vr_mortalite(m_fond = 0.0010, m_cata = 0.0165)
+  V <- 200; P <- 6
+  gain <- function(mode) {
+    r <- risque_m(vr_ugf_l3a(capital = 10000, gain = 400, mode_delta = mode, volume_m3_ha = V,
+                             production_m3_ha_an = P), mortalite = m)
+    list(vol = r$volume$gain_m3_ha_an[["U1"]], val = r$decision$ecart$central)
+  }
+  ref <- gain("reference")
+  expect_equal(ref$vol, P - 0.0010 * V, tolerance = 1e-12)
+  for (mo in c("mesure_avec_sinistres", "mesure_sans_sinistres", "p4")) {
+    g <- gain(mo)
+    expect_equal(g$vol, P, tolerance = 1e-12)
+  }
+  # la valeur retire m_fond en reference seulement : l'ecart (valeur) mesure - reference = m_fond
+  mes <- gain("mesure_avec_sinistres")
+  expect_equal(mes$val - ref$val, 0.0010, tolerance = 1e-12)
+  # m_fond manquant : rien de retire, meme en reference
+  r0 <- risque_m(vr_ugf_l3a(mode_delta = "reference", volume_m3_ha = V, production_m3_ha_an = P))
+  expect_equal(r0$volume$gain_m3_ha_an[["U1"]], P)
+})
