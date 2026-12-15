@@ -133,12 +133,12 @@ test_that("L4-T4 : pi par groupe d'essences (vecteur nomme) puis defauts du yml 
   r <- test_de_crise(u, alea = "tempete", pi = c(epicea = 0.30, hetre = 0), duree_pi = 3,
                      parametres = list(d = 0.5))$valeurs
   expect_equal(r$effet_des_cours, 0.5 * 0.30 * 2000, tolerance = 1e-9)                # 300
-  # defauts par groupe : lus du yml (D79 : `pi_par_groupe`, epicea 0,22 ; hetre 0,27), pas du code
+  # defauts par groupe : lus du yml (D79 : `pi_par_groupe`, epicea 0,22 ; hetre 0,28), pas du code
   p <- yaml::read_yaml(system.file("extdata", "vr_scenarios_parametres.yml", package = "nemeton"))
-  expect_equal(c(vr_val(p$pi_par_groupe$epicea), vr_val(p$pi_par_groupe$hetre)), c(0.22, 0.27))
+  expect_equal(c(vr_val(p$pi_par_groupe$epicea), vr_val(p$pi_par_groupe$hetre)), c(0.22, 0.28))         # hetre 0,27 -> 0,28 (decision de Pascal du 2026-12-15)
   rd <- test_de_crise(u, alea = "tempete", duree_pi = 3, parametres = list(d = 0.5))$valeurs
-  expect_equal(rd$effet_des_cours, 0.5 * 0.22 * 2000 + 0.5 * 0.27 * 1000, tolerance = 1e-9)   # 355
-  expect_equal(rd$effet_des_cours, 355, tolerance = 1e-9)
+  expect_equal(rd$effet_des_cours, 0.5 * 0.22 * 2000 + 0.5 * 0.28 * 1000, tolerance = 1e-9)   # 360
+  expect_equal(rd$effet_des_cours, 360, tolerance = 1e-9)
 })
 
 test_that("L4-T5 : choix de l'alea (plus grande perte_si_sinistre), egalite, alea impose", {

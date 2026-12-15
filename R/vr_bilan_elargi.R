@@ -108,8 +108,9 @@
 #' the same volumes as the asset account of lot 1 (per species: volume x
 #' basic density x BEF x carbon fraction; C1 is not used); only the flux
 #' \eqn{\Delta C} is valued, at one of three reference prices shown with their
-#' meaning (value of climate action, France Strategie, edition of March 2025 by
-#' default or February 2019; Label bas carbone; EU ETS quota). With a single
+#' meaning (Label bas carbone, **the default** since the decision of 2026-12-15: what the owner can hope to
+#' receive; value of climate action, France Strategie, edition of March 2025 or February 2019, asked with
+#' `edition` and always returned beside as `valeur_action_climat`, a value for the community; EU ETS quota). With a single
 #' inventory \eqn{\Delta C} is `NA` (reason `second_inventaire_absent`) and the
 #' stock is returned without euros. The disasters of the period are not removed.
 #' **Biodiversity**: two groups never merged (sensitive to management; context),
@@ -126,7 +127,7 @@
 #'   for a single inventory), `surface_ha`, `duree_ans`, `annee` (year of the balance),
 #'   optional `infradensite` (named vector, t/m3), `bef`, `sinistres` (ignored).
 #' @param biodiversite Data.frame `indicateur`, `t0`, `t1`, `methode_t0`, `methode_t1`.
-#' @param prix_carbone `NULL` (default of the parameter file), a number (EUR/tCO2)
+#' @param prix_carbone `NULL` (default: Label bas carbone, taken as is), a number (EUR/tCO2)
 #'   or `list(edition = "fs_2025" | "fs_2019", annee = )`.
 #' @return A named list: `carbone`, `biodiversite`, `bilan_bois`, `indicatif_raisons`.
 #'   `carbone` holds the stocks (`C_t0_tC_ha`, `C_t1_tC_ha`), `dC_*`, `valeur_carbone_eur`
@@ -173,26 +174,39 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
   g1 <- .vr_stock_carbone(volumes$t1, volumes$infradensite, bef, fraction = giec)
   dco2_giec <- (g1$c - g0$c) * surf * 44 / 12
 
-  # prix
+  # prix : defaut = Label bas carbone (decision de Pascal du 2026-12-15, remplace D75) ; la valeur de l'action pour
+  # le climat (France Strategie) n'est prise que demandee (`edition`) et reste rendue a cote (valeur_action_climat)
   v <- p$prix_carbone$vac
+  defaut_lbc <- is.null(prix_carbone)
+  fixe <- is.numeric(prix_carbone) || defaut_lbc                 # prix pris tel quel : aucune conversion d'euros
   if (is.numeric(prix_carbone)) {
     pr <- list(valeur = prix_carbone, raison = character(), euros = NA_real_)
     edition <- "injecte"; source <- "prix injecte par l'appelant"
+    sens <- "valeur de reference, pas un revenu"
+  } else if (defaut_lbc) {
+    pr <- list(valeur = .vr_sv(p$prix_carbone$lbc$valeur), raison = character(), euros = NA_real_)
+    edition <- "lbc"
+    source <- "Label bas carbone, prix moyen des ventes 2025 (InfoCC, Etat des lieux 2026, p. 14)"
+    sens <- "ce que le proprietaire peut esperer toucher (Label bas carbone)"
   } else {
     edition <- if (is.list(prix_carbone) && !is.null(prix_carbone$edition)) prix_carbone$edition else "fs_2025"
     an <- if (is.list(prix_carbone) && !is.null(prix_carbone$annee)) prix_carbone$annee else annee
     pr <- if (is.na(an)) list(valeur = NA_real_, raison = "annee_absente", euros = NA_real_) else .vr_prix_edition(edition, an, p)
     source <- if (edition == "fs_2025") "France Strategie, mars 2025 (valeur de l'action pour le climat)" else
       "France Strategie, fevrier 2019 (valeur de l'action pour le climat)"
+    sens <- "valeur pour la collectivite (action pour le climat), pas un revenu pour le proprietaire"
   }
   raisons <- c(raisons, pr$raison)
   valeur_avant <- dco2 * pr$valeur
-  # deflateur du lot 1 (serie IPC) : euros de l'edition -> euros de l'annee du bilan ; prix injecte : aucune conversion
-  facteur <- 1
-  if (!is.numeric(prix_carbone) && !is.na(pr$valeur)) {
+  # deflateur du lot 1 (serie IPC) : euros de l'edition -> euros de l'annee du bilan ; prix fixe : aucune conversion
+  defl_eur <- function(prx) {
+    if (is.na(prx$valeur)) return(NA_real_)
     defl <- lire_deflateur_ipc()
-    i1 <- defl$indice[match(annee, defl$annee)]; i0 <- defl$indice[match(pr$euros, defl$annee)]
-    facteur <- i1 / i0
+    defl$indice[match(annee, defl$annee)] / defl$indice[match(prx$euros, defl$annee)]
+  }
+  facteur <- 1
+  if (!fixe && !is.na(pr$valeur)) {
+    facteur <- defl_eur(pr)
     if (is.na(facteur)) raisons <- c(raisons, if (is.na(annee)) "annee_absente" else "deflateur_manquant")
   }
   valeur <- valeur_avant * facteur
@@ -207,9 +221,16 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
                            part_ecosysteme = c(rs$arbres_vivants, rs$arbres_morts, rs$litiere, rs$sol_30_cm),
                            perimetre = c("part_aerienne_seule_incluse", rep("exclu", 3)), stringsAsFactors = FALSE)
 
+  # valeur de l'action pour le climat (France Strategie, edition 2025) a l'annee du bilan, rendue a cote : valeur pour la collectivite
+  pv <- if (is.na(annee)) list(valeur = NA_real_, euros = NA_real_) else .vr_prix_edition("fs_2025", annee, p)
+  fv <- if (is.na(pv$valeur)) NA_real_ else defl_eur(pv)
+  vac <- list(valeur_edition = pv$valeur, euros_annee = pv$euros, valeur_carbone_eur = dco2 * pv$valeur * fv,
+              sens = "valeur pour la collectivite (action pour le climat), pas un revenu pour le proprietaire")
+
   carbone <- list(
     C_t0_tC_ha = s0$c, C_t1_tC_ha = s1$c, dC_tC_ha = dc_ha, dC_tC = dc, dC_tCO2 = dco2,
-    valeur_carbone_eur = valeur, valeur_par_an_eur = valeur_an, valeur_avant_deflateur_eur = valeur_avant, euros_annee_resultat = if (is.numeric(prix_carbone)) NA_real_ else annee,
+    valeur_carbone_eur = valeur, valeur_par_an_eur = valeur_an, valeur_avant_deflateur_eur = valeur_avant, euros_annee_resultat = if (fixe) NA_real_ else annee,
+    valeur_action_climat = vac,
     fraction = s0$fraction, fraction_source = "carbon_content_fraction (wood_density.csv), par essence",
     bef = bef,
     controle_fraction = list(dC_tCO2 = dco2_giec, fraction_giec = giec,
@@ -220,11 +241,14 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
                        " % du carbone de l'ecosysteme que representent les arbres vivants ; les ", round((1 - rs$arbres_vivants) * 100),
                        " % restants (arbres morts, litiere, sol) sont exclus"),
     prix = list(valeur_edition = pr$valeur, edition = edition, euros_annee = pr$euros,
-                source = source, deflateur_lot1_applique = !is.numeric(prix_carbone) && !is.na(facteur), facteur_deflateur = facteur,
-                conversion = if (is.numeric(prix_carbone)) "prix injecte, pris tel quel (aucune conversion)" else .vr_sv(p$prix_carbone$conversion),
-                sens = "valeur de reference, pas un revenu"),
-    references = list(lbc = list(valeur = .vr_sv(p$prix_carbone$lbc$valeur), plage_forestiere = unlist(p$prix_carbone$lbc$plage_forestiere)),
-                      eu_ets = list(valeur = .vr_sv(p$prix_carbone$eu_ets$valeur), date = p$prix_carbone$eu_ets$date)),
+                source = source, deflateur_lot1_applique = !fixe && !is.na(facteur), facteur_deflateur = facteur,
+                conversion = if (is.numeric(prix_carbone)) "prix injecte, pris tel quel (aucune conversion)" else
+                  if (defaut_lbc) "prix du Label bas carbone pris tel quel (aucune conversion)" else .vr_sv(p$prix_carbone$conversion),
+                defaut = "lbc", sens = sens),
+    references = list(lbc = c(list(valeur = .vr_sv(p$prix_carbone$lbc$valeur), plage_forestiere = unlist(p$prix_carbone$lbc$plage_forestiere),
+                                   sens = "defaut : ce que le proprietaire peut esperer toucher"),
+                              p$prix_carbone$lbc[c("par_methode", "part_porteur", "seuil_difficulte_vente", "seuil_non_viable")]),
+                      eu_ets = list(valeur = .vr_sv(p$prix_carbone$eu_ets$valeur), date = p$prix_carbone$eu_ets$date, sens = "pour memoire (quota europeen)")),
     comparaison_editions = comparaison, raisons = unique(raisons))
   list(carbone = carbone, biodiversite = .vr_biodiv_groupes(biodiversite), bilan_bois = bilan,
        indicatif_raisons = unique(raisons))

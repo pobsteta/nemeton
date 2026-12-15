@@ -16,7 +16,7 @@ crise <- function(..., ugf = vr_ugf_crise(), parametres = list(d = 0.5)) {
 test_that("lecteur du yml : defaut, surcharge en scalaire, fichier absent", {
   p <- nemeton:::.vr_scenarios_parametres()
   expect_true(isTRUE(p$provisoire))
-  expect_equal(nemeton:::.vr_sv(p$duree_pi_ans), 3)
+  expect_equal(nemeton:::.vr_sv(p$duree_pi_ans), 4)      # 3 -> 4 (decision de Pascal du 2026-12-15)
   q <- nemeton:::.vr_scenarios_parametres(surcharge = list(duree_pi_ans = 6, p4 = list(x = 1)))
   expect_equal(nemeton:::.vr_sv(q$duree_pi_ans), 6)
   expect_null(q$p4)
@@ -76,7 +76,7 @@ test_that("coefficient_climatique : le controle k = 1 compare a risque_valeur() 
 test_that("test_de_crise : defauts du yml, sensibilite, surcharge en scalaire (statut surcharge)", {
   u <- vr_ugf_crise(essence = "inconnue")
   r <- test_de_crise(u, alea = "tempete", parametres = list(d = 0.5))
-  expect_equal(r$valeurs$duree_pi, 3)
+  expect_equal(r$valeurs$duree_pi, 4)      # 3 -> 4 : decision de Pascal du 2026-12-15
   expect_equal(r$valeurs$annee_crise, 1)
   expect_equal(r$valeurs$sensibilite_duree_pi$duree_pi, c(2, 6))
   expect_true(all(c("pi_provisoire", "duree_pi_provisoire") %in% r$indicatif_raisons))

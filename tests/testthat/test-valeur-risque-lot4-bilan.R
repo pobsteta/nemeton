@@ -47,13 +47,19 @@ test_that("L4-T20 : un seul inventaire : delta C NA, stock 58,5 tC/ha sans euros
   expect_false(is.null(c$reservoirs_exclus))                                         # 55 % de l'ecosysteme (D77)
 })
 
-test_that("L4-T20 : valeur au prix par defaut (edition 2025, annee 2025, 256 EUR2023) avant deflateur", {
+test_that("L4-T20 : valeur au prix par defaut (Label bas carbone, 33 EUR/tCO2) ; edition 2025 (256 EUR2023) quand demandee", {
+  # realigne par l'orchestrateur (D117) : le defaut est le LBC (decision de Pascal du 2026-12-15, D75 remplacee) ;
+  # le calcul a 256 est garde quand le prix de l'action pour le climat est demande explicitement
   skip_si_absent("bilan_elargi", "bilan_valeur_risque")
   c <- elargi(prix = NULL)$carbone
-  expect_equal(c$prix$valeur_edition, 256, tolerance = 1e-9)
-  expect_equal(c$dC_tCO2 * c$prix$valeur_edition, 27456, tolerance = 1e-6)          # 107,25 x 256, euros 2023
-  expect_identical(c$prix$edition, "fs_2025")
-  expect_equal(c$prix$euros_annee, 2023)
+  expect_equal(c$prix$valeur_edition, 33, tolerance = 1e-9)
+  expect_equal(c$dC_tCO2 * c$prix$valeur_edition, 3539.25, tolerance = 1e-6)        # 107,25 x 33
+  expect_identical(c$prix$edition, "lbc")
+  e <- elargi(prix = list(edition = "fs_2025", annee = 2025))$carbone
+  expect_equal(e$prix$valeur_edition, 256, tolerance = 1e-9)
+  expect_equal(e$dC_tCO2 * e$prix$valeur_edition, 27456, tolerance = 1e-6)          # 107,25 x 256, euros 2023
+  expect_identical(e$prix$edition, "fs_2025")
+  expect_equal(e$prix$euros_annee, 2023)
 })
 
 test_that("L4-T21 : prix injecte 100 : valeur 10 725 (lineaire) ; prix < 0 : erreur", {
@@ -99,10 +105,10 @@ test_that("L4-T21 : edition de fevrier 2019 (alternative) : 54, 168,3333, 250, 3
   expect_true("annee_hors_trajectoire" %in% prix_de("fs_2019", 2017)$raisons)
 })
 
-test_that("L4-T21 : trois references affichees, defaut = valeur de l'action pour le climat, conversion dite", {
+test_that("L4-T21 : trois references affichees, defaut = Label bas carbone (D75 remplacee), conversion dite", {
   skip_si_absent("bilan_elargi", "bilan_valeur_risque")
   r <- elargi(prix = NULL)$carbone
-  expect_equal(r$references$lbc$valeur, 35)
+  expect_equal(r$references$lbc$valeur, 33)                                            # 35 -> 33 : InfoCC 2026 (D117, decision du 2026-12-15)
   expect_equal(r$references$lbc$plage_forestiere, c(20, 70))
   expect_equal(r$references$eu_ets$valeur, 82.65)
   expect_identical(as.character(r$references$eu_ets$date), "2026-12-11")

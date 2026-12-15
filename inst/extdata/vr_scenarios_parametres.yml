@@ -11,15 +11,32 @@ k_climat: 1
 k_climat_tendance: {valeur: 0.96, statut: source_derive}     # IGN 2023 et 2024 (un seul producteur, un seul inventaire)
 k_climat_degrade:  {valeur: 0.80, statut: provisoire}        # sans source, reglable
 pi_crise: {valeur: 0.30, statut: provisoire}                 # scalaire ; haut de la fourchette sur bois sain (0.07-0.32)
+# Valeurs decidees par Pascal le 2026-12-15 ; sources en lien, date de lecture 2026-12-15. Series FBF lues sur graphique (statut provisoire).
+# pi depend de la qualite des bois (FBF 2020 p. 12-13) mais aucune serie par qualite n'existe : non modele.
 pi_par_groupe:
-  epicea:  {valeur: 0.22, statut: source}                    # FBF 2020 p.15
+  epicea:  {valeur: 0.22, statut: source,                    # inchange. FBF, Indicateur 2020 des prix du bois sur pied en foret privee, p. 15 :
+            # -22 % 2018->2019 sur l'epicea NON scolyte, 36 EUR/m3 en 2019 pour 0,9 m3. Controle FBF 2025 p. 23 : 2018 ~ 45, 2020 ~ 34, soit -24 %.
+            source_url: "https://observatoire.franceboisforet.com/wp-content/uploads/2014/06/Indicateur-2020-des-prix-du-bois-sur-pied-en-for%C3%AAt-priv%C3%A9e.pdf",
+            controle_url: "https://franceboisforet.fr/wp-content/uploads/2025/04/FBF_PRIX_PIED_2025-2404_VF.pdf"}
   sapin:   {valeur: 0.10, statut: source}                    # FBF 2020 p.17
-  hetre:   {valeur: 0.27, statut: provisoire}                # lu sur graphique
-  chene:   {valeur: 0.30, statut: provisoire}                # lu sur graphique
+  hetre:   {valeur: 0.28, statut: provisoire,                # etait 0,27. Calcul : FBF 2020 p. 13 et FBF 2025 p. 15, lecture graphique 2007 ~ 48 -> 2011-2012 ~ 34,5-35 EUR/m3 = -27 a -29 %.
+            # ONF, Revue forestiere francaise 53(2):191-200, 2001 (~ -40 % en 2000) ; Assemblee nationale, QE n. 120296, reponse du 1/5/2007.
+            source_url: "https://franceboisforet.fr/wp-content/uploads/2025/04/FBF_PRIX_PIED_2025-2404_VF.pdf",
+            controle_urls: ["https://agris.fao.org/search/ru/records/6472391a53aa8c896302c8d4", "https://www.assemblee-nationale.fr/dyn/12/questions/QANR5L12QE120296"]}
+  chene:   {valeur: 0.32, statut: provisoire,                # etait 0,30. Calcul : FBF 2020 p. 12 et FBF 2025 p. 13, lecture graphique 2007 ~ 137 -> 2009 ~ 93 EUR/m3 = -32 %.
+            # ONF 2001 (-30 a -40 % sur les qualites courantes) ; QE 120296 (cours de 1999 retrouves en 2006).
+            source_url: "https://franceboisforet.fr/wp-content/uploads/2025/04/FBF_PRIX_PIED_2025-2404_VF.pdf",
+            controle_urls: ["https://agris.fao.org/search/ru/records/6472391a53aa8c896302c8d4", "https://www.assemblee-nationale.fr/dyn/12/questions/QANR5L12QE120296"]}
   resineux_autres: {valeur: 0.17, statut: provisoire}
 plage_pi_observee: [0.07, 0.32]
 plage_pi_1999_prix_moyen: [0.25, 0.40]                       # prix moyens (chablis compris), pas « sain »
-duree_pi_ans: {valeur: 3, sensibilite: [2, 6], statut: provisoire}
+# duree_pi_ans 4 (etait 3), decision de Pascal du 2026-12-15. Calcul : duree equivalente = somme des ecarts annuels a la valeur
+# d'avant crise / profondeur maximale, sur les courbes FBF (FBF 2020 et 2025, lecture graphique) : epicea scolytes ~ 2,0 ;
+# pin maritime Klaus ~ 3,3 ; hetre 2007-2009 ~ 4,3 ; chene ~ 5,1 ; toutes essences ~ 5,5 ; mediane ~ 4,3.
+# Autres sources : RFF, crise des scolytes fin 2021 https://revueforestierefrancaise.agroparistech.fr/article/view/7201 ;
+# ONF 19/07/2024 (sain 90-100 EUR/m3 contre scolyte 40 EUR/m3 a la scierie)
+# https://www.onf.fr/vivre-la-foret/+/21dc::le-bois-scolyte-une-nouvelle-ressource-en-construction-exemple-avec-une-scierie-dans-la-drome.html
+duree_pi_ans: {valeur: 4, sensibilite: [2, 6], statut: provisoire}
 annee_crise: 1
 crise_avant_vente: true
 part_recoltee_mixte: 0.5
@@ -31,7 +48,9 @@ quantiles: [0.5, 0.75, 0.9, 0.95, 0.99]
 tranche_ans: 5
 borne_queue: 70
 prix_carbone:
-  defaut: vac
+  # D75 remplacee par Pascal le 2026-12-15 : le defaut est le prix du Label bas carbone (ce que le proprietaire peut esperer
+  # toucher) ; la valeur de l'action pour le climat (256 EUR2023) reste rendue a cote, pour la collectivite ; EU ETS pour memoire.
+  defaut: lbc
   vac:
     edition_en_vigueur: 2025
     edition_2025: {euros_annee: 2023, point_depart: {annee: 2025, valeur: 256}, taux_croissance: 0.032, annee_plateau: 2060,
@@ -42,7 +61,21 @@ prix_carbone:
                    regle: {"2018-2030": lineaire, "2030-2040": "non publiee (lineaire = hypothese)", "2040-2050": "Hotelling 4,5 %/an"},
                    equivalent_euros_2023: {2030: 279, 2025: 187}, statut: source}
   conversion: "valeur a l'annee du bilan dans les euros de l'edition, puis deflateur du lot 1 ; choix de modelisation, non publie"
-  lbc: {valeur: 35, plage_forestiere: [20, 70], statut: source}
+  # lbc 35 -> 33 EUR/tCO2 : InfoCC, Etat des lieux 2026, ventes 2025, p. 14
+  # https://contribution-neutralite-carbone.info/wp-content/uploads/2026/08/Etat-des-lieux-InfoCC-2026.pdf
+  # controle I4CE, juin 2025 (moyenne 35, foret 20-70)
+  # https://www.i4ce.org/wp-content/uploads/2025/06/Le-Label-bas-carbone-quel-bilan-apres-6-ans-dexistence_V2.pdf
+  lbc:
+    valeur: 33
+    plage_forestiere: [20, 70]
+    par_methode:                                              # InfoCC 2026 p. 34, TTC
+      boisement: {moyenne: 29, min: 26}
+      reconstitution: {moyenne: 23, min: 21, max: 70}
+    part_porteur: 0.69
+    seuil_difficulte_vente: 40.42
+    seuil_non_viable: 29.09
+    date_lecture: "2026-12-15"
+    statut: source
   eu_ets: {valeur: 82.65, date: "2026-12-11", statut: observation_du_jour}
 carbone:
   fraction_giec: {valeur: 0.47, statut: source_secondaire}   # controle ; la colonne de wood_density.csv (0,50) fait foi

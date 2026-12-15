@@ -21,7 +21,7 @@ test_that("bilan_elargi : prix invalide, edition inconnue, volumes et annee abse
   expect_true(is.na(r$carbone$dC_tC))
   expect_true("volumes_absents" %in% r$indicatif_raisons)
   v <- vr_volumes_l4(); v$annee <- NULL
-  expect_true("annee_absente" %in% bilan_elargi(b, v)$indicatif_raisons)
+  expect_true("annee_absente" %in% bilan_elargi(b, v, prix_carbone = list(edition = "fs_2025"))$indicatif_raisons)
 })
 
 test_that("bilan_elargi : fraction resolue comme infradensite_espar(), IBP, biodiversite absente", {
@@ -43,7 +43,7 @@ test_that("bilan_elargi : fraction resolue comme infradensite_espar(), IBP, biod
 
 test_that("bilan_elargi : deflateur du lot 1 applique (27 456 x 120,95 / 117,47), NA + raison si indice manquant", {
   b <- vr_bilan_l4()
-  r <- bilan_elargi(b, vr_volumes_l4())$carbone
+  r <- bilan_elargi(b, vr_volumes_l4(), prix_carbone = list(edition = "fs_2025"))$carbone       # prix de l'action pour le climat demande (le defaut est le LBC)
   d <- lire_deflateur_ipc()
   f <- d$indice[d$annee == 2025] / d$indice[d$annee == 2023]
   expect_equal(r$valeur_avant_deflateur_eur, 107.25 * 256, tolerance = 1e-9)
@@ -94,7 +94,7 @@ test_that("bilan_elargi : deux raisons coexistent (B4 methode differente + proxy
 
 test_that("bilan_elargi : annee du bilan hors trajectoire rend NA, jamais 0", {
   v <- vr_volumes_l4(annee = 2024L)
-  r <- bilan_elargi(vr_bilan_l4(), v)
+  r <- bilan_elargi(vr_bilan_l4(), v, prix_carbone = list(edition = "fs_2025"))
   expect_true(is.na(r$carbone$valeur_carbone_eur))
   expect_true("annee_hors_trajectoire" %in% r$indicatif_raisons)
 })
@@ -103,4 +103,24 @@ test_that("D109 : le motif de L4-T22 attrape les colonnes en euros et laisse pas
   motif <- "total|euro|(^|_)eur(_|$)"
   expect_true(all(grepl(motif, c("valeur_eur", "eur", "total_x", "prix_euro"), ignore.case = TRUE)))
   expect_false(any(grepl(motif, c("indicateur", "valeur", "raison"), ignore.case = TRUE)))
+})
+
+test_that("bilan_elargi : defaut = Label bas carbone (33), valeur de l'action pour le climat rendue a cote (decision 2026-12-15)", {
+  r <- bilan_elargi(vr_bilan_l4(), vr_volumes_l4())$carbone
+  expect_identical(r$prix$edition, "lbc")
+  expect_equal(r$prix$valeur_edition, 33)
+  expect_equal(r$valeur_carbone_eur, 107.25 * 33, tolerance = 1e-9)          # prix pris tel quel, aucun deflateur
+  expect_false(r$prix$deflateur_lot1_applique)
+  expect_match(r$prix$sens, "toucher")
+  # la valeur pour la collectivite (256 EUR2023, deflatee) est a cote, avec son sens
+  d <- lire_deflateur_ipc(); f <- d$indice[d$annee == 2025] / d$indice[d$annee == 2023]
+  expect_equal(r$valeur_action_climat$valeur_edition, 256)
+  expect_equal(r$valeur_action_climat$valeur_carbone_eur, 107.25 * 256 * f, tolerance = 1e-9)
+  expect_match(r$valeur_action_climat$sens, "collectivite")
+  # references du LBC : par methode, part du porteur, seuils (InfoCC 2026)
+  l <- r$references$lbc
+  expect_equal(l$par_methode$reconstitution$moyenne, 23); expect_equal(l$part_porteur, 0.69)
+  expect_equal(c(l$seuil_difficulte_vente, l$seuil_non_viable), c(40.42, 29.09))
+  # le prix de l'action pour le climat reste calculable a la demande : 256 explicite
+  expect_equal(bilan_elargi(vr_bilan_l4(), vr_volumes_l4(), prix_carbone = list(edition = "fs_2025"))$carbone$prix$valeur_edition, 256)
 })

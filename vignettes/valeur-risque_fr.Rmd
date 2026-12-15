@@ -246,6 +246,12 @@ bilan_elargi(bilan, volumes = volumes, biodiversite = indicateurs_b)
   (`valeur_avant_deflateur_eur`, `euros_annee_resultat`, `deflateur_manquant`).
 * **Paramètres provisoires** : tant que `vr_scenarios_parametres.yml` l'est, le
   statut reste `indicatif`. Les décisions D108 (remplacée le 2026-12-15 : volume toujours) à D111 sont au § 12 du lot 4.
+* **Valeurs décidées le 2026-12-15** (D75 remplacée, D116, D118 ; sources en lien dans
+  `vr_scenarios_parametres.yml` et au § 12) : le **prix du carbone par défaut est le
+  Label bas carbone** (33 €/tCO₂, ce que le propriétaire peut espérer toucher) ; la
+  valeur de l'action pour le climat (256 €₂₀₂₃) est rendue à côté, comme valeur pour la
+  collectivité, l'EU ETS pour mémoire. Baisse des cours π : épicéa 0,22, hêtre 0,28,
+  chêne 0,32 ; durée du creux 4 ans (sensibilité 2 à 6).
 
 ## Pour aller plus loin
 
