@@ -11525,3 +11525,5 @@ Périmètre : 100 % `nemetonshiny` — aucun changement cœur `nemeton`.
 **Journal** — *2026-12-15* (mission 268, ajout seul) : `volume_mobilisable(taux_mode = "domaine")` (spec 040 D10, option B de Pascal) ; documentation de `present` corrigée (placettes coupées) ; écart 2,835 / 3,30 expliqué par la période ; brief de retour vers nemetonshiny. Choix : 10 campagnes, `prel_vidange`/`tous`, défaut inchangé. Dernière version nemetonshiny non rafraîchie (pas de merge dans cette mission).
 
 **Journal** — *2026-12-15* (release 2026.12.17, ajout seul) : D120 (mission 266, mortalité de fond en volume selon la règle de la valeur), sous la délégation de Pascal ; ensuite .9000 et plancher de nemetonshiny relevé.
+
+**Journal** — *2026-12-15* (release 2026.12.18, ajout seul) : D121 (mission 267, temps de rotation et mortalité de fond, lots 3 et 4 alignés) et D10 de la spec 040 (mission 268, taux de prélèvement du domaine, option B), sous la délégation de Pascal ; ensuite .9000 et mission nemetonshiny 270 (onglet desserte, plancher 2026.12.18).
