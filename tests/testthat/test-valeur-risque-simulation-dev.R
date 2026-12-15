@@ -58,20 +58,24 @@ test_that("modes hors p4 : seuls les aleas de aleas_rotation sont tires (abrouti
   expect_equal(re$controle$perte_annuelle_moyenne, 0)
 })
 
-test_that("D108 : sortie principale en valeur (euros) ; volume seulement si d_volume, sinon volume_non_disponible", {
+test_that("volume toujours (2026-12-15, remplace D108) : valeur en euros ; volume absent seulement si une entree manque", {
   r <- rk(); s <- simulation_rotation(r, n_tirages = 200)
   expect_equal(s$valeurs$valeur$perte_annuelle_moyenne, s$controle$perte_annuelle_moyenne / 60000)
   expect_equal(s$valeurs$valeur$perte_annuelle_moyenne_eur, s$controle$perte_annuelle_moyenne)
   expect_identical(s$valeurs$valeur$devise, "EUR")
   expect_false("valeur_non_disponible" %in% s$indicatif_raisons)
+  # entree de volume manquante (ni volume_m3_ha ni production) : raison nommee, la valeur n'est pas presentee comme volume
   expect_true(isTRUE(s$valeurs$volume$volume_non_disponible))
-  expect_null(s$valeurs$volume$perte_annuelle_moyenne)            # mutation : la valeur n'est plus presentee comme volume
-  expect_true(all(c("volume_non_disponible", "part_perdue_volume_absente") %in% s$indicatif_raisons))
-  r$d_volume <- c(incendie = 0, tempete = 0.2, secheresse_sanitaire = 0, abroutissement = 0)
-  s2 <- simulation_rotation(r, n_tirages = 200)
+  expect_null(s$valeurs$volume$perte_annuelle_moyenne)
+  expect_true(all(c("volume_non_disponible", "volume_capital_absent", "production_volume_absente") %in% s$indicatif_raisons))
+  # d_volume seul ne suffit pas, et son absence n'est plus la cause : avec le volume de l'UGF, le volume est rendu
+  u <- vr_ugf_l4a(); u$volume_m3_ha <- 200; u$production_m3_ha_an <- 6
+  r2 <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05, part_perdue = 0.25)))))
+  s2 <- simulation_rotation(r2, n_tirages = 200)
   expect_null(s2$valeurs$volume$volume_non_disponible)
   expect_false(is.null(s2$valeurs$volume$perte_annuelle_moyenne))
   expect_false("volume_non_disponible" %in% s2$indicatif_raisons)
+  expect_true("part_perdue_volume_absente" %in% s2$indicatif_raisons)
 })
 
 test_that("horizon_ans invalide : erreur typee", {
