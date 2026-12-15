@@ -14,7 +14,7 @@ ugf <- function(mode, ...) {
   u$production_m3_ha_an <- P
   u
 }
-RAISON <- "mortalite_fond_non_retiree_croissance_mesuree"
+RAISON <- "mortalite_fond_non_retiree_hors_reference"
 
 test_that("D121 volume : m_fond x V retire en reference seulement, raison nommee sinon, par mode", {
   ref <- rotc(ugf("reference"), production = prod, mortalite = mort())
@@ -50,7 +50,9 @@ test_that("D121 concordance : repere sans sinistre de la simulation = temps du l
     rk <- risque_valeur(u, mortalite = mort(), parametres = list(p4 = list(aleas = vr_aleas_l4())))
     sim <- suppressWarnings(simulation_rotation(rk, n_tirages = 200, graine = 1L))
     lot3 <- rotc(u, production = prod, mortalite = mort(), parametres = list(p4 = list(aleas = vr_aleas_l4())))
-    if (mo != "mesure_sans_sinistres") {      # non simulee : borne favorable en valeur seulement
+    # mesure_sans_sinistres n'est pas simulee (les pertes catastrophiques sont deja dans delta) : simulation_rotation()
+    # ne rend que la borne favorable K / G en valeur, sans bloc `volume` ; le volume n'a donc rien a comparer
+    if (mo != "mesure_sans_sinistres") {
       expect_equal(sim$valeurs$volume$T_sans_sinistre, lot3$vol$net_fond$central, tolerance = 1e-9, label = mo)
     } else {
       expect_equal(sim$valeurs$T_sans_sinistre, K / G, tolerance = 1e-9)
@@ -59,4 +61,12 @@ test_that("D121 concordance : repere sans sinistre de la simulation = temps du l
     attendu <- if (mo == "reference") K / (G - MF * K) else K / G
     expect_equal(sim$valeurs$T_sans_sinistre, attendu, tolerance = 1e-9, label = mo)
   }
+})
+
+test_that("D121 : la raison n'est posee que si un temps en volume est calcule", {
+  sans_prod <- rotc(ugf("mesure_avec_sinistres"), mortalite = mort())      # pas de production : vol = NA
+  expect_true(is.na(sans_prod$vol$net_fond$central))
+  expect_false(RAISON %in% sans_prod$indicatif_raisons)
+  avec <- rotc(ugf("mesure_avec_sinistres"), production = prod, mortalite = mort())
+  expect_true(RAISON %in% avec$indicatif_raisons)
 })

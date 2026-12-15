@@ -59,7 +59,9 @@ is \code{NA} with its reason, never zero, negative or infinite.
 \details{
 \strong{Volume} (\code{vol}, needs \code{volume_m3_ha} in \code{ugf} and \code{production}):
 \code{brut = V / P}; \verb{net_fond = V / (P - m_fond V)}; \verb{net_risque = V / (P - m_fond V - sum(ell) V)}. The bounds use the low and high bounds of
-\code{production} and of \code{ell} (\code{bas = V / P_haut}). \code{m_fond} withdrawn once, and only when the growth comes from a reference (\code{mode_delta} = \code{reference}, D121, as D120 does in \code{\link[=risque_valeur]{risque_valeur()}}): a growth measured between two inventories (\code{mesure_*}, \code{p4}) is already net of mortality, nothing is withdrawn (\code{net_fond} = \code{brut}) and the reason \code{mortalite_fond_non_retiree_croissance_mesuree} is given.
+\code{production} and of \code{ell} (\code{bas = V / P_haut}). \code{m_fond} withdrawn once, and only when the growth comes from a reference (\code{mode_delta} = \code{reference}, D121, as D120 does in \code{\link[=risque_valeur]{risque_valeur()}}): a growth measured between two inventories (\code{mesure_*}, \code{p4}) is already net of mortality, nothing is withdrawn (\code{net_fond} = \code{brut}) and the reason \code{mortalite_fond_non_retiree_hors_reference} is given (only when a volume time is computed).
+Per mode: \code{reference} withdraws \verb{m_fond V}; \code{mesure_avec_sinistres} and \code{mesure_sans_sinistres} (growth
+measured between two inventories) and \code{p4} (gross yield, not a reference growth, same rule as D120) withdraw nothing.
 No loss share in volume exists (\code{part_perdue_volume_absente}): the share in
 value stands in as an upper bound.
 
@@ -77,8 +79,9 @@ two inventories (else \code{second_inventaire_absent}). \verb{net = Vc / (delta 
 hazards only; \code{mesure_sans_sinistres}: favourable bound withdraws nothing;
 \code{p4}: \code{1 / (rendement_brut - pertes_attendues)}, all hazards, with the \code{ell} uncalibrated
 even if \code{mortalite} is given: reason \code{mortalite_ignoree_mode_p4}, D102 and D104). The
-volume times, \code{m_fond} and \code{niveau} do not depend on the mode of \code{delta}: they keep
-the calibration on \code{mortalite}, also in mode \code{p4} (D104, precised).
+calibration of \code{m_fond} and \code{niveau} does not depend on the mode of \code{delta}: it keeps
+the calibration on \code{mortalite}, also in mode \code{p4} (D104, precised by D121); the volume withdrawal of
+\verb{m_fond V} follows the mode (D121, see \strong{Volume}).
 
 \strong{Hazards.} \code{aleas_rotation} (default from \code{vr_risque_parametres.yml}:
 \code{incendie}, \code{tempete}, \code{secheresse_sanitaire}) lists the hazards withdrawn;

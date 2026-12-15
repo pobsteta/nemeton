@@ -54,7 +54,7 @@ test_that("D104 : mode p4 + mortalite -> ell non cales pour val$net, calage gard
   expect_false("ifn_mortalite_absente" %in% avec$indicatif_raisons)
   # D121 : mode p4 = croissance non issue d une reference, m_fond n est plus retire du volume
   expect_equal(avec$vol$net_fond$central, 200 / 6, tolerance = 1e-9)
-  expect_true("mortalite_fond_non_retiree_croissance_mesuree" %in% avec$indicatif_raisons)
+  expect_true("mortalite_fond_non_retiree_hors_reference" %in% avec$indicatif_raisons)
   expect_equal(sans$vol$net_fond$central, sans$vol$brut$central)
   # hors mode p4 la garde n'est pas posee
   ur <- vr_ugf_l3a(mode_delta = "reference", R = c(80, 50, 60, 50))
