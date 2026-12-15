@@ -122,7 +122,10 @@
 #' **Volume** (`vol`, needs `volume_m3_ha` in `ugf` and `production`):
 #' `brut = V / P`; `net_fond = V / (P - m_fond V)`; `net_risque = V /
 #' (P - m_fond V - sum(ell) V)`. The bounds use the low and high bounds of
-#' `production` and of `ell` (`bas = V / P_haut`). `m_fond` withdrawn once.
+#' `production` and of `ell` (`bas = V / P_haut`). `m_fond` withdrawn once, and only when the growth
+#' comes from a reference (`mode_delta` = `reference`, D121, as D120 does in [risque_valeur()]): a growth
+#' measured between two inventories (`mesure_*`, `p4`) is already net of mortality, nothing is withdrawn
+#' (`net_fond` = `brut`) and the reason `mortalite_fond_non_retiree_croissance_mesuree` is given.
 #' No loss share in volume exists (`part_perdue_volume_absente`): the share in
 #' value stands in as an upper bound.
 #'
@@ -216,7 +219,11 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   rv <- suppressWarnings(risque_valeur(ugf, mortalite = mortalite, parametres = parametres))
   raisons <- c(raisons, rv$indicatif_raisons)
   mf <- rv$calage$m_fond[[1L]]
-  mf_vol <- if (is.na(mf)) 0 else mf                       # sans m_fond : rien de retire (L3-T18 d)
+  mode <- rv$decision$mode_delta[[1L]]
+  # D121 (decision de Pascal du 2026-12-15, comme D120 pour risque_valeur()) : m_fond n'est retire que si la
+  # croissance vient d'une reference ; une croissance mesuree entre deux inventaires est deja nette de la mortalite
+  mf_vol <- if (is.na(mf) || !identical(mode, "reference")) 0 else mf   # sans m_fond : rien de retire (L3-T18 d)
+  if (!is.na(mf) && !identical(mode, "reference")) raisons <- c(raisons, "mortalite_fond_non_retiree_croissance_mesuree")
   ell_somme <- function(b) { e <- rv$ell[[b]]; sum(e[intersect(aleas_rotation, names(e))]) }
   s_bas <- ell_somme("bas"); s_cen <- ell_somme("central"); s_hau <- ell_somme("haut")
 
@@ -236,7 +243,6 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   }
 
   # --- Valeur ---------------------------------------------------------------------------------------
-  mode <- rv$decision$mode_delta[[1L]]
   vc <- .p4_colonne_valeur(ugf, "capital", "p4_capital")
   vcm <- if ("capital_moyen" %in% names(ugf)) as.numeric(ugf$capital_moyen) else NA_real_
   delta <- .p4_colonne_valeur(ugf, "gain_valeur", "p4_gain_valeur")

@@ -59,7 +59,7 @@ is \code{NA} with its reason, never zero, negative or infinite.
 \details{
 \strong{Volume} (\code{vol}, needs \code{volume_m3_ha} in \code{ugf} and \code{production}):
 \code{brut = V / P}; \verb{net_fond = V / (P - m_fond V)}; \verb{net_risque = V / (P - m_fond V - sum(ell) V)}. The bounds use the low and high bounds of
-\code{production} and of \code{ell} (\code{bas = V / P_haut}). \code{m_fond} withdrawn once.
+\code{production} and of \code{ell} (\code{bas = V / P_haut}). \code{m_fond} withdrawn once, and only when the growth comes from a reference (\code{mode_delta} = \code{reference}, D121, as D120 does in \code{\link[=risque_valeur]{risque_valeur()}}): a growth measured between two inventories (\code{mesure_*}, \code{p4}) is already net of mortality, nothing is withdrawn (\code{net_fond} = \code{brut}) and the reason \code{mortalite_fond_non_retiree_croissance_mesuree} is given.
 No loss share in volume exists (\code{part_perdue_volume_absente}): the share in
 value stands in as an upper bound.
 

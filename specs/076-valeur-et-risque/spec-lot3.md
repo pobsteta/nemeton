@@ -161,6 +161,7 @@ T_vol_brut = V / P
 T_vol_net  = V / (P − m_fond × V)     mortalité de fond seule retirée (D24) ; P : production, m_fond : § 4.3
 ```
 
+* **Règle D121 (décision de Pascal du 2026-12-15, comme D120 du lot 4)** : `m_fond × V` n'est retiré (`T_vol_net`, net du fond, net du risque) que si la croissance vient d'une **référence** (`mode_delta = reference`). Avec une croissance mesurée entre deux inventaires (`mesure_*`) ou en mode `p4`, elle est déjà nette de la mortalité : rien n'est retiré, `net_fond = brut`, raison `mortalite_fond_non_retiree_croissance_mesuree` ; `m_fond` et `niveau` restent rendus. En valeur, la règle était déjà celle-ci (§ 5.3).
 * `P` : `ifn_production_domaines()` pour l'UGF, à défaut `ifn_production_reference()` ; incertitude propagée : `T_bas = V/P_haut`, `T_haut = V/P_bas`. Champ `nature` lu : synthétique → `indicatif` (`production_synthetique`).
 * Libellé « de référence » ; remplacé par « mesuré » avec deux inventaires, l'**écart** rendu.
 
