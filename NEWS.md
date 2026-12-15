@@ -1,3 +1,5 @@
+# nemeton 2026.12.17.9000 (development)
+
 # nemeton 2026.12.16.9000 (development)
 
 - **fix: mortalité de fond en volume selon la même règle qu'en valeur** (mission 266, spec 076 lot 4 § 12, D120). `risque_valeur()$volume$gain_m3_ha_an` retirait `m_fond × V` quel que soit `mode_delta` ; il ne le retire plus qu'en mode `reference` (même `mf_retire` par UGF que la décision en valeur), la croissance mesurée étant déjà nette. Effet sur `simulation_rotation()$valeurs$volume` : en modes `p4` et `mesure_*`, la production n'est plus diminuée de `m_fond × V`.
