@@ -239,6 +239,7 @@ pipeline Desserte.
 | D7 | Millésime IFN retenu + périodicité de mise à jour de la table | Partiellement — table figée sur **2005-2019**, rejouable par `data-raw/build_ifn_volume_ser.R` |
 | D8 | Le volume IFN essence × SER sert-il à **calibrer / suppléer P1** (cas NDP 0) ? | **Tranchée et livrée** v0.165.0 — `completer_volume_ifn()`, provenance par ligne (§5.d) |
 | D9 | Pont entre codes essence IFN (`09`) et codes 4 lettres de P1 (`FASY`) | **Livrée** v0.165.0 — `resoudre_espar()`, pivot latin + autonyme (§5.d) |
+| D10 | Taux de prélèvement du **domaine** pour une unité mono-essence ou générique | **Tranchée et livrée** — option B, décision de Pascal du 2026-12-15 (mission 268) ; § 5.e |
 
 ## 11. Plan de développement (5 lots)
 
@@ -452,3 +453,26 @@ la plus dangereuse : le référentiel écrit `"9"`, les tables `"09"` ; le pont
 rendait un code plausible n'appariant **aucune** ligne, en silence. Le test
 retenu ne vérifie donc pas la valeur rendue mais qu'elle **ouvre réellement**
 une ligne des tables de référence.
+
+### 5.e — D10 : `taux_mode = "domaine"` (mission 268, 2026-12-15)
+
+**Constat** (brief du 2026-12-15, vérifié par R). Le taux par essence est le prélèvement de l'essence **par hectare de toute la forêt de la maille** : une *part* du prélèvement moyen (hêtre 0,249, chêne sessile 0,224, sapin 0,238, épicéa 0,388 m³/ha/an ; somme nationale 2,835). Appliqué à la surface entière d'une unité mono-essence, il sous-estime d'un ordre de grandeur : 1 ha de hêtraie sur 10 ans = 2,5 m³ au lieu de ≈ 33 m³ (3,30 m³/ha/an, `prel_vidange`, 10 campagnes 2015-2024).
+
+**Décision (option B).** `volume_mobilisable()` gagne `taux_mode = c("essence", "domaine")`, **dernier argument** : ajout seul, le défaut (`"essence"`) et la signature existante ne changent pas (contrat 1.0, spec 057). `"domaine"` prend `ifn_production_reference(ser, "prel_vidange", "tous", n_campagnes = 10)` avec la cascade SER → GRECO → national et rend l'échelon dans l'attribut `niveau_prelevement`, comme le mode essence.
+
+**Quand utiliser quoi.**
+
+| Mode | Usage |
+|---|---|
+| `"essence"` (défaut) | unités décrites essence par essence, dont les volumes s'additionnent (les parts somment au prélèvement du domaine) |
+| `"domaine"` | unités mono-essence ou génériques (BD Forêt « Feuillus », « Conifères », « Mixte », `BROADLEAF_GENUS`, `CONIFER_GENUS`) ; aucune colonne d'essence requise |
+
+**Essences génériques.** En mode domaine elles reçoivent un taux. En mode essence : inchangé (pas de taux, `NA`) mais la raison est dite (avertissement si mélange ; erreur explicite si aucune unité n'a de code résolvable, comme avant).
+
+**Choix tranchés (prudents, réversibles).** (1) 10 campagnes et non les 5 par défaut de `ifn_production_reference()` : 3,30 (national) au lieu de 3,47, car la série saute en 2015 (≈ 2,1 avant, ≈ 3,3 après) ; (2) groupe `"tous"`, `prel_vidange` (bois sorti de la forêt, comme la table par essence) ; (3) `taux_mode` ignoré quand `taux_prelevement` est saisi ; (4) le défaut n'est pas changé (option C écartée : « present » est trop haut, cf. ci-dessous).
+
+**Point 3.1 — dénominateurs.** La table est bâtie sur les seuls arbres coupés (`VEGET5 == "6"`) : `n_plac_presence` et `taux_presence` comptent les placettes où l'essence a été **coupée**, `prelev_ha_an_present` est le prélèvement à l'hectare de ces placettes (10 à 24 m³/ha/an), `prelev_ha_an_maille` divise par toutes les placettes revisitées. Documentation corrigée (Rd, commentaire de `data-raw/build_ifn_tables.R`) ; table non régénérée.
+
+**Point 3.2 — écart 2,835 / 3,30.** Pour l'essentiel la **période** : la série de production (campagnes 2010-2024) vaut ≈ 2,1 m³/ha/an sur 2010-2014 et ≈ 3,3 sur 2015-2024 ; sa moyenne sur les quinze campagnes est 2,90, proche de la table (2,84). Le reste (≈ 2 %) vient des approximations déjà dites (arbres sans mesure de première visite écartés, volume de première visite). Établi à partir de la série ; les données brutes de la table ne sont pas rejouées ici. Rien n'est corrigé (hors décision).
+
+**Point 3.3 — usage.** `nemetonshiny` (`R/service_desserte.R:1529`) appelle la fonction sur des parcelles à **une essence** : il doit passer en mode domaine (brief de retour).

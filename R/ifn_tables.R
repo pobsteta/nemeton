@@ -273,6 +273,26 @@ ifn_volume_reference <- function(espar, ser = NULL, min_plac = 30,
 #' national level gives **2.84 m3/ha/year**, consistent with the published
 #' order of magnitude for French forest harvest.
 #'
+#' @section What the columns divide by:
+#' The table is built on **felled trees only**. `n_plac_presence` and
+#' `taux_presence` therefore count the plots where the species was **felled**
+#' (not where it is present), and `prelev_ha_an_present` is the removal per
+#' hectare **of those felled plots** (hence 10 to 24 m3/ha/year): it is not a
+#' per-hectare rate of the species' stands. `prelev_ha_an_maille` divides by
+#' all revisited plots of the mesh, all species together: a species' **share**
+#' of the mean removal, not the removal of a unit carrying that species.
+#'
+#' @section Gap with the published total:
+#' The national sum of `prelev_ha_an_maille` (2.835) is below the harvest of
+#' [ifn_production_reference()] (`prel_vidange`, 3.30 over the ten campaigns
+#' 2015-2024). Most of the gap is the **period**: the production series
+#' (campaigns 2010-2024) averages 2.1 m3/ha/year over 2010-2014 and 3.3 over
+#' 2015-2024, and its mean over all fifteen campaigns is 2.90, close to the
+#' table (2.84). The rest (about 2%) is the approximations above (trees with no
+#' first-visit measurement are dropped; first-visit volume under-states the
+#' felled one). Nothing is corrected: this is documented, not a defect of the
+#' table (spec 040, D10).
+#'
 #' @section Harvest is not prescription:
 #' These figures describe what **has been** removed, not what **should** be.
 #' Sizing a road network on them assumes management carries on unchanged.
@@ -315,8 +335,11 @@ ifn_prelevement_essence_ser <- function(espar = NULL, ser = NULL, greco = NULL,
 #'   Default `30`.
 #' @param mesure `"maille"` (default) returns the rate per hectare of forest in
 #'   the mesh — the figure whose national sum matches published harvest.
-#'   `"present"` returns the rate over the plots where the species occurs,
-#'   which is much higher for a clear-felled species such as poplar.
+#'   `"present"` returns the removal per hectare of the plots where the species
+#'   was **felled** (not where it is present), which is much higher
+#'   (10 to 24 m3/ha/year for the main species): do not apply it to a whole
+#'   stand. For a unit carrying a single species, see `taux_mode = "domaine"`
+#'   in [volume_mobilisable()].
 #'
 #' @return A data.frame with one row per `espar`: `espar`, `libelle_essence`,
 #'   `taux_m3_ha_an`, `niveau_utilise`, `n_plac_presence`, `ser`, `greco`.
