@@ -148,3 +148,11 @@ test_that("la cle `defaut` du yml est lue (vac -> 256), repli lbc si absente ou 
   expect_identical(rend(avec(NULL))$edition, "lbc")
   expect_identical(rend(avec("autre"))$defaut, "lbc")
 })
+
+test_that("valeur_action_climat : raison deflateur_manquant quand l'annee du bilan n'a pas d'indice", {
+  r <- bilan_elargi(vr_bilan_l4(), vr_volumes_l4(annee = 2040L))$carbone      # defaut LBC : non touche
+  expect_equal(r$valeur_carbone_eur, 107.25 * 33, tolerance = 1e-9)
+  expect_false(is.na(r$valeur_action_climat$valeur_edition))
+  expect_true(is.na(r$valeur_action_climat$valeur_carbone_eur))
+  expect_identical(r$valeur_action_climat$raison, "deflateur_manquant")
+})

@@ -200,7 +200,6 @@ test_that("B1 : volume, P systemique ponderee par le capital en valeur : memes s
   expect_false(isTRUE(r$valeurs$volume$volume_non_disponible))
   # les P des deux UGF different vraiment (k = 0,5 et 3), et la P unique est ponderee par le capital en VALEUR (1/6, 5/6)
   Pu <- 1 - 0.95^c(0.5, 3)
-  expect_false(isTRUE(all.equal(Pu[1], Pu[2])))
   Pv <- r$controle$P_annuelle$central[["tempete"]]
   expect_equal(Pv, sum(Pu * c(1000, 5000) / 6000), tolerance = 1e-9)
   # variante : memes entrees mais capital en volume inverse : la valeur ne bouge pas, N_systemique non plus
