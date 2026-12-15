@@ -3,6 +3,47 @@
 ## nemeton 2026.12.12.9000 (development)
 
 - **feat:
+  [`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md),
+  bilan élargi du lot 4 « Scénarios » de « Valeur & risque »** (mission
+  261, spec 076 lot 4 § 8, L4-T20 à T22, annexe A mission 7).
+  `R/vr_bilan_elargi.R`, fonction exportée (Rd à la main,
+  `_pkgdown.yml`). Carbone : `C_tC/ha` par essence depuis les volumes du
+  compte d’actifs
+  ([`infradensite_espar()`](https://pobsteta.github.io/nemeton/reference/infradensite_espar.md),
+  BEF du yml, colonne `carbon_content_fraction`, pas C1), ΔC en tC et
+  tCO2 (44/12), seul le flux est valorisé (pas de `stock_valeur`), un
+  seul inventaire : `ΔC = NA`, raison `second_inventaire_absent`, stock
+  rendu sans euros ; aucun sinistre retiré ; contrôle fraction GIEC
+  0,47, contrôle IGN 81 tC/ha (jamais bloquant), réservoirs exclus dits
+  ; trois références de prix (valeur de l’action pour le climat éditions
+  2025 par défaut et 2019, LBC, EU ETS) et comparaison en euros
+  comparables. Biodiversité : deux groupes jamais fondus, proxys
+  signalés, différence seulement à méthode identique
+  (`methode_differente`, `indicateur_absent`), aucun euro, aucune somme,
+  IBP en option, message de non-monétisation. Le bilan bois du lot 1 est
+  rendu tel quel. `fraction` rendue en nombre (moyenne pondérée), source
+  dans `fraction_source` (L4-T23). Tests :
+  `test-valeur-risque-lot4-bilan.R` et
+  `test-valeur-risque-lot4-bilan-dev.R`. **Choix (réversibles)** : le
+  déflateur du lot 1 est appliqué (reprise 4, D111 : indice manquant =
+  `NA`, raison `deflateur_manquant`, valeur avant déflateur et année des
+  euros rendues) ; fraction par défaut = médiane de la colonne si
+  l’essence est absente de `wood_density.csv` (`fraction_par_defaut`) ;
+  Reprise 4 : fraction résolue comme
+  [`infradensite_espar()`](https://pobsteta.github.io/nemeton/reference/infradensite_espar.md)
+  (code du lot 1 par groupe), `surface_absente` / `duree_absente` /
+  `duree_nulle`, raisons de biodiversité en colonne-liste (une ligne par
+  indicateur, plusieurs raisons possibles), `fraction_par_groupe`,
+  `annee_absente`, parts des réservoirs, année du plateau 2060 et début
+  de la règle géométrique 2040 lus du yml. **D109** (orchestrateur,
+  délégation de Pascal) : une seule ligne du testeur corrigée,
+  `test-valeur-risque-lot4-bilan.R:127` (L4-T22), le motif
+  `total|eur|euro` attrapait la colonne `indicateur` que le même test
+  exige ; nouveau motif `total|euro|(^|_)eur(_|$)`, même intention
+  (aucune colonne en euros ni total), vérifié dans
+  `test-valeur-risque-lot4-bilan-dev.R`.
+
+- **feat:
   [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
   regret entre options de gestion du lot 4 « Scénarios » de « Valeur &
   risque »** (mission 260, spec 076 lot 4 § 7, L4-T18 et T19, annexe A
@@ -453,7 +494,8 @@ pas.
   [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
   [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md),
   [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
-  `bilan_elargi()` (et
+  [`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md)
+  (et
   [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
   du lot 3) n’existent pas. Chiffres de L4-T1, T3, T8, T9, T10, T18,
   T19, T20, T21 recalcules par script : tous confirmes. Monte-Carlo :

@@ -1145,6 +1145,10 @@ Frictionless Data Package)
 - [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md)
   : Regret table between management options (spec 076, lot 4)
 
+- [`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md)
+  : Extended balance sheet: carbon in euros and biodiversity without
+  monetisation
+
 ### Modeles de fondation et N5 (spec 064)
 
 Embeddings de modeles de fondation (AlphaEarth, fournis par le paquet

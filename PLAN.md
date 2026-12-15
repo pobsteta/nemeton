@@ -18651,9 +18651,9 @@ du capital ; calage détecté par l’écart `ell$central` / `p_max × d`. 10
 appliqué à la probabilité (4 tests rouges) ; état aléatoire non restauré
 (2 tests rouges). Reste du lot 4 :
 [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
-`bilan_elargi()`, documentation, release, brief `nemetonshiny`.
-DESCRIPTION inchangée (`2026.12.12.9000`). Pour défaire : revenir sur la
-PR.
+[`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md),
+documentation, release, brief `nemetonshiny`. DESCRIPTION inchangée
+(`2026.12.12.9000`). Pour défaire : revenir sur la PR.
 
 **Journal** — *2026-12-14* (mission 260, branche `mission/260`, ajout
 seul) :
@@ -18663,5 +18663,43 @@ seul) :
 `duree_pi_ans = 0` ; crise après l’horizon sans effet, dite ;
 `1 + g < 0` borné à 0 ; ex aequo rendu dans `ex_aequo`. Piège corrigé :
 `parametres$d` lisait `duree_pi_ans` (correspondance partielle de `$`).
-Reste du lot 4 : `bilan_elargi()` (mission 261), documentation, release.
-DESCRIPTION inchangée. Pour défaire : revert de la PR.
+Reste du lot 4 :
+[`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md)
+(mission 261), documentation, release. DESCRIPTION inchangée. Pour
+défaire : revert de la PR.
+
+**Journal** — *2026-12-14* (mission 261, branche `mission/261`, ajout
+seul) :
+[`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md)
+(spec 076 lot 4 § 8, L4-T20 à T22), `R/vr_bilan_elargi.R`. Choix
+réversibles : déflateur du lot 1 non appliqué (euros de l’édition, dit)
+; fraction par défaut = médiane de `wood_density.csv` si essence absente
+; bilan bois rendu tel quel. Mutations détectées : stock valorisé au
+lieu du flux ; biodiversité additionnée
+(`test-valeur-risque-lot4-bilan-dev.R`). Écart : le test L4-T22 « pas de
+colonne eur » matche `indicateur` (regex `eur`), insatisfiable tel quel.
+DESCRIPTION inchangée. Pour défaire : revenir sur la PR.
+
+**Journal** — *2026-12-14* (mission 261, reprise 1, ajout seul) : D109,
+correction autorisée d’une seule ligne du testeur (L4-T22,
+`test-valeur-risque-lot4-bilan.R:127`) : motif
+`total|euro|(^|_)eur(_|$)` au lieu de `total|eur|euro` (qui attrapait
+`indicateur`). Test du motif dans `test-valeur-risque-lot4-bilan-dev.R`.
+
+**Journal** — *2026-12-14* (mission 261, reprises 3 et 4, ajout seul) :
+reprise 3, fusion de `origin/main` (historique conservé, aucun push
+forcé) et `fraction` numérique. Reprise 4 : D111, déflateur du lot 1
+appliqué à la valeur de l’édition (indice manquant : `NA`,
+`deflateur_manquant`) ; fraction résolue comme
+[`infradensite_espar()`](https://pobsteta.github.io/nemeton/reference/infradensite_espar.md)
+; `surface_absente`, `duree_absente`, `duree_nulle` ; raisons de
+biodiversité en format long ; réservoirs, plateau 2060 et règle 2040 lus
+du yml ; NAMESPACE trié. Mutation détectée : une ligne `somme`/`total`
+dans `indicateur`. Pour défaire : revenir sur la PR.
+
+**Journal** — *2026-12-14* (mission 261, reprise 5, ajout seul) :
+raisons de la biodiversité en colonne-liste, une ligne par indicateur
+(le format long de la reprise 4 dupliquait les indicateurs,
+INTERFACE-lot4 § 6) ; `annee_absente` quand l’année du bilan manque ;
+`deflateur_lot1_applique` faux si le facteur est `NA` ; raison
+`fraction_par_groupe`. Pour défaire : revenir sur la PR.
