@@ -2,6 +2,30 @@
 
 ## nemeton 2026.12.17.9000 (development)
 
+- **fix: temps de rotation en volume : mortalité de fond retirée
+  seulement si la croissance vient d’une référence** (mission 267, spec
+  076 lot 3 § 5.1 et lot 4 § 12, décision de Pascal du 2026-12-15 « lots
+  3 et 4 alignés », D121). `temps_rotation_capital()$vol$net_fond` et
+  `$net_risque` retiraient `m_fond × V` quel que soit `mode_delta` ; ils
+  ne le retirent plus qu’en mode `reference`, comme D120 et comme la
+  valeur. Avec une croissance mesurée (`mesure_*`) ou en `p4`,
+  `net_fond = brut` et la raison
+  `mortalite_fond_non_retiree_hors_reference` est posée (seulement si un
+  temps en volume est calculé ; nom choisi pour valoir aussi en `p4`,
+  qui n’est pas une mesure entre deux inventaires ; **renommage** de
+  `mortalite_fond_non_retiree_hors_reference` de la première version de
+  cette PR, jamais publiée, nemetonshiny n’a pas cette clé) (`m_fond` et
+  `niveau` restent rendus). Le repère `T_sans_sinistre` de
+  [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+  suivait déjà la règle depuis D120 : test de concordance avec le lot 3
+  par mode (`test-valeur-risque-rotation-fond-d121.R`). **Tests du
+  testeur réalignés : aucun** (tous passaient). Deux tests dev mis à
+  jour (`test-valeur-risque-rotation-reliquats.R`, D104 et volume en
+  `p4`). Mutation exécutée puis restaurée (retrait dans tous les modes)
+  : 8 échecs. Spec, Rd et vignette alignés. Changement visible : en `p4`
+  et `mesure_*`, `vol$net_fond` baisse d’autant (plus de `m_fond × V`
+  retiré).
+
 - **feat: `volume_mobilisable(taux_mode = "domaine")`, prélèvement moyen
   du domaine** (mission 268, spec 040 D10, option B, décision de Pascal
   du 2026-12-15). Nouvel argument, **ajout seul** (dernier de la

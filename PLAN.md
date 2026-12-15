@@ -18793,6 +18793,12 @@ retirée en volume selon la même règle qu’en valeur (D120) :
 mode ; choix : le temps de rotation en volume (`temps_rotation_capital`)
 garde son `m_fond` indépendant du mode, hors périmètre de la fiche.
 
+**Journal** — *2026-12-15* (mission 267, ajout seul) : temps de rotation
+en volume aligné sur D120 (`m_fond × V` retiré en mode `reference`
+seulement), D121 ; la simulation suivait déjà la règle, test de
+concordance ajouté ; aucun test du testeur touché ; choix : en `p4` rien
+n’est retiré (comme D120).
+
 **Journal** — *2026-12-15* (mission 268, ajout seul) :
 `volume_mobilisable(taux_mode = "domaine")` (spec 040 D10, option B de
 Pascal) ; documentation de `present` corrigée (placettes coupées) ;

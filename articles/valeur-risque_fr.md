@@ -191,8 +191,12 @@ t$vol$net_risque; t$val$reference; t$indicatif_raisons
   `rotation_infinie`…).
 - **Mode `p4`** : tous les aléas ; seuls les ℓ du temps net **en
   valeur** sont non calés, même avec `mortalite`
-  (`mortalite_ignoree_mode_p4`) ; `m_fond`, `niveau` et le temps en
-  volume gardent le calage de la mortalité IFN fournie. Les autres modes
+  (`mortalite_ignoree_mode_p4`) ; `m_fond`, `niveau` gardent le calage
+  de la mortalité IFN fournie. **Mortalité de fond (D121)** :
+  `m_fond × V` n’est retiré du temps en volume que si la croissance
+  vient d’une référence (mode `reference`) ; avec une croissance mesurée
+  ou en `p4`, elle est déjà nette, rien n’est retiré (raison
+  `mortalite_fond_non_retiree_hors_reference`). Les autres modes
   retirent `aleas_rotation` (l’abroutissement est exclu par défaut).
 - **Prix de classe par qualité** (D43) : moyenne pondérée par les
   volumes par qualité ; avec `production_args`, `delta_ref` et `Vc_t1`

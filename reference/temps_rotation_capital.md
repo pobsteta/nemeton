@@ -95,7 +95,16 @@ volume, D43; `NULL` when no usable price list), `vol` (`brut`,
 `brut = V / P`; `net_fond = V / (P - m_fond V)`;
 `net_risque = V / (P - m_fond V - sum(ell) V)`. The bounds use the low
 and high bounds of `production` and of `ell` (`bas = V / P_haut`).
-`m_fond` withdrawn once. No loss share in volume exists
+`m_fond` withdrawn once, and only when the growth comes from a reference
+(`mode_delta` = `reference`, D121, as D120 does in
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)):
+a growth measured between two inventories (`mesure_*`, `p4`) is already
+net of mortality, nothing is withdrawn (`net_fond` = `brut`) and the
+reason `mortalite_fond_non_retiree_hors_reference` is given (only when a
+volume time is computed). Per mode: `reference` withdraws `m_fond V`;
+`mesure_avec_sinistres` and `mesure_sans_sinistres` (growth measured
+between two inventories) and `p4` (gross yield, not a reference growth,
+same rule as D120) withdraw nothing. No loss share in volume exists
 (`part_perdue_volume_absente`): the share in value stands in as an upper
 bound.
 
@@ -119,9 +128,11 @@ the losses following the mode of `delta` as in
 `mesure_sans_sinistres`: favourable bound withdraws nothing; `p4`:
 `1 / (rendement_brut - pertes_attendues)`, all hazards, with the `ell`
 uncalibrated even if `mortalite` is given: reason
-`mortalite_ignoree_mode_p4`, D102 and D104). The volume times, `m_fond`
-and `niveau` do not depend on the mode of `delta`: they keep the
-calibration on `mortalite`, also in mode `p4` (D104, precised).
+`mortalite_ignoree_mode_p4`, D102 and D104). The calibration of `m_fond`
+and `niveau` does not depend on the mode of `delta`: it keeps the
+calibration on `mortalite`, also in mode `p4` (D104, precised by D121);
+the volume withdrawal of `m_fond V` follows the mode (D121, see
+**Volume**).
 
 **Hazards.** `aleas_rotation` (default from `vr_risque_parametres.yml`:
 `incendie`, `tempete`, `secheresse_sanitaire`) lists the hazards

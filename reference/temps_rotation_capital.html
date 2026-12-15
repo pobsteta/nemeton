@@ -207,7 +207,9 @@ usable price list), <code>vol</code> (<code>brut</code>, <code>net_fond</code>, 
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Volume</strong> (<code>vol</code>, needs <code>volume_m3_ha</code> in <code>ugf</code> and <code>production</code>):
 <code>brut = V / P</code>; <code>net_fond = V / (P - m_fond V)</code>; <code>net_risque = V / (P - m_fond V - sum(ell) V)</code>. The bounds use the low and high bounds of
-<code>production</code> and of <code>ell</code> (<code>bas = V / P_haut</code>). <code>m_fond</code> withdrawn once.
+<code>production</code> and of <code>ell</code> (<code>bas = V / P_haut</code>). <code>m_fond</code> withdrawn once, and only when the growth comes from a reference (<code>mode_delta</code> = <code>reference</code>, D121, as D120 does in <code><a href="risque_valeur.html">risque_valeur()</a></code>): a growth measured between two inventories (<code>mesure_*</code>, <code>p4</code>) is already net of mortality, nothing is withdrawn (<code>net_fond</code> = <code>brut</code>) and the reason <code>mortalite_fond_non_retiree_hors_reference</code> is given (only when a volume time is computed).
+Per mode: <code>reference</code> withdraws <code>m_fond V</code>; <code>mesure_avec_sinistres</code> and <code>mesure_sans_sinistres</code> (growth
+measured between two inventories) and <code>p4</code> (gross yield, not a reference growth, same rule as D120) withdraw nothing.
 No loss share in volume exists (<code>part_perdue_volume_absente</code>): the share in
 value stands in as an upper bound.</p>
 <p><strong>Value</strong> (<code>val</code>): <code>reference = Vc / delta_ref</code> only with an increment table
@@ -224,8 +226,9 @@ two inventories (else <code>second_inventaire_absent</code>). <code>net = Vc / (
 hazards only; <code>mesure_sans_sinistres</code>: favourable bound withdraws nothing;
 <code>p4</code>: <code>1 / (rendement_brut - pertes_attendues)</code>, all hazards, with the <code>ell</code> uncalibrated
 even if <code>mortalite</code> is given: reason <code>mortalite_ignoree_mode_p4</code>, D102 and D104). The
-volume times, <code>m_fond</code> and <code>niveau</code> do not depend on the mode of <code>delta</code>: they keep
-the calibration on <code>mortalite</code>, also in mode <code>p4</code> (D104, precised).</p>
+calibration of <code>m_fond</code> and <code>niveau</code> does not depend on the mode of <code>delta</code>: it keeps
+the calibration on <code>mortalite</code>, also in mode <code>p4</code> (D104, precised by D121); the volume withdrawal of
+<code>m_fond V</code> follows the mode (D121, see <strong>Volume</strong>).</p>
 <p><strong>Hazards.</strong> <code>aleas_rotation</code> (default from <code>vr_risque_parametres.yml</code>:
 <code>incendie</code>, <code>tempete</code>, <code>secheresse_sanitaire</code>) lists the hazards withdrawn;
 <code>abroutissement</code> (seedlings, not the standing capital) is excluded unless

@@ -414,10 +414,15 @@ calculable porte sa raison (<code>production_absente</code>,
 <strong>Mode <code>p4</code></strong> : tous les aléas ; seuls les ℓ
 du temps net <strong>en valeur</strong> sont non calés, même avec
 <code>mortalite</code> (<code>mortalite_ignoree_mode_p4</code>) ;
-<code>m_fond</code>, <code>niveau</code> et le temps en volume gardent
-le calage de la mortalité IFN fournie. Les autres modes retirent
-<code>aleas_rotation</code> (l’abroutissement est exclu par
-défaut).</li>
+<code>m_fond</code>, <code>niveau</code> gardent le calage de la
+mortalité IFN fournie. <strong>Mortalité de fond (D121)</strong> :
+<code>m_fond × V</code> n’est retiré du temps en volume que si la
+croissance vient d’une référence (mode <code>reference</code>) ; avec
+une croissance mesurée ou en <code>p4</code>, elle est déjà nette, rien
+n’est retiré (raison
+<code>mortalite_fond_non_retiree_hors_reference</code>). Les autres
+modes retirent <code>aleas_rotation</code> (l’abroutissement est exclu
+par défaut).</li>
 <li>
 <strong>Prix de classe par qualité</strong> (D43) : moyenne pondérée
 par les volumes par qualité ; avec <code>production_args</code>,
