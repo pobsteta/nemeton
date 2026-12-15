@@ -18792,3 +18792,8 @@ retirée en volume selon la même règle qu’en valeur (D120) :
 `.vr_risque_volume()` reçoit `mf_retire` (reference seul) ; test par
 mode ; choix : le temps de rotation en volume (`temps_rotation_capital`)
 garde son `m_fond` indépendant du mode, hors périmètre de la fiche.
+
+**Journal** — *2026-12-15* (release 2026.12.17, ajout seul) : D120
+(mission 266, mortalité de fond en volume selon la règle de la valeur),
+sous la délégation de Pascal ; ensuite .9000 et plancher de nemetonshiny
+relevé.
