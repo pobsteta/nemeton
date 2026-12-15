@@ -18728,3 +18728,13 @@ dans tous les lots 4, brief complété (raisons `capital_absent`,
 `test-valeur-risque-lot4-simulation-stats.R:100-102`, non modifié) passe
 désormais parce que `volume` porte `volume_non_disponible` ; son
 commentaire (« le risque ne porte que le volume ») date d’avant D108.
+
+**Journal** — *2026-12-15* (release 2026.12.15, ajout seul) : release du
+lot 4 de « Valeur & risque »
+([`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md),
+[`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md),
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md),
+[`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
+[`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md),
+missions 258 à 262), sous la délégation de Pascal ; ensuite retour en
+.9000 et vue nemetonshiny du lot 4.

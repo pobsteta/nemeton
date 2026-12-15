@@ -1,6 +1,24 @@
 # Changelog
 
-## nemeton 2026.12.12.9000 (development)
+## nemeton 2026.12.15 (2026-12-15)
+
+Resume : lot 4 « Scenarios » de « Valeur & risque » : nouvelles
+fonctions
+[`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
+(croissance reduite par k_climat et ses effets sur la decision),
+[`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md)
+(sinistre et chute des cours, perte physique et effet des cours
+separes),
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+(simulation reproductible des aleas, foret entiere, distribution du
+temps de rotation et donnees du graphique de la traine, en valeur),
+[`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md)
+(regret entre options de gestion par classe de diametre, information et
+non recommandation) et
+[`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md)
+(carbone en euros du flux, deflate en euros de l’annee du bilan, et
+biodiversite en deux groupes, jamais monetisee) ; parametres dans
+`vr_scenarios_parametres.yml` (provisoire).
 
 - **docs: lot 4 « Scénarios » : documentation, D108 et D110, reliquats
   des relectures 259 à 261, brief `nemetonshiny`** (mission 262, spec
