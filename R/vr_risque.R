@@ -201,7 +201,7 @@
 #'   [simulation_rotation()] is "in value"), `ugf` (data frame
 #'   `id_ugf`, `capital`, `surface_ha`, `gain_valeur`, `mode_delta`, kept for
 #'   [simulation_rotation()]), `volume` (added 2026-12-15, nothing removed: `unite = "m3_ha"`,
-#'   `capital_m3_ha` and `gain_m3_ha_an` per UGF (the production net of `m_fond`), `perte_m3_ha_si_sinistre`
+#'   `capital_m3_ha` and `gain_m3_ha_an` per UGF (the production, net of `m_fond` x V in the `reference` mode only, as in value: D120), `perte_m3_ha_si_sinistre`
 #'   (`d * V` per UGF and hazard; a named vector for one UGF) and `raison_ugf` (per UGF, `NA` when complete), `part_perdue_volume` per hazard (`NA` = not measured, `d` is then the
 #'   upper bound, reason `part_perdue_volume_absente`), `raisons`; the volume of an UGF is `NA` with its
 #'   reason when `volume_m3_ha` or the production is missing). For one UGF the
@@ -357,7 +357,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
                      m_fond = if (n == 1L) m_fond else stats::setNames(m_fond, ids),
                      source = if (is.null(mortalite)) NA_character_ else "ifn_mortalite"),
        valeur = list(unite = "EUR", source = "capital_et_gain_valeur"),   # K, G et pertes sont en euros
-       volume = .vr_risque_volume(ugf, d, production, m_fond, ids),       # decision du 2026-12-15 : le volume toujours
+       volume = .vr_risque_volume(ugf, d, production, mf_retire, ids),       # decision du 2026-12-15 : le volume toujours
        calage_sommier = sommier, parametres_provisoires = provisoire, statut = statut,
        indicatif_raisons = unique(raisons), statut_foret = statut_foret, date_calcul = date_calcul,
        # entrees conservees pour simulation_rotation() (lot 4) : K_u = capital x surface, gain, mode
@@ -367,9 +367,10 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
 
 # Bloc volume de risque_valeur() : ce dont la simulation en volume a besoin, sans nouvelle hypothese.
 # Capital V = ugf$volume_m3_ha ; production = ugf$production_m3_ha_an, sinon `production` (meme lecture que
-# temps_rotation_capital()) ; mortalite de fond retiree comme au temps en volume (m_fond * V) ; part perdue en
+# temps_rotation_capital()) ; mortalite de fond retiree selon la meme regle qu'en valeur (D120) : m_fond * V
+# seulement en mode `reference` (mf_retire, par UGF, 0 sinon : la croissance mesuree est deja nette) ; part perdue en
 # volume = celle du descripteur si mesuree (NA ici : lot 3 section 4.8), sinon d en borne haute.
-.vr_risque_volume <- function(ugf, d, production, m_fond, ids) {
+.vr_risque_volume <- function(ugf, d, production, mf_retire, ids) {
   n <- nrow(ugf)
   V <- if ("volume_m3_ha" %in% names(ugf)) suppressWarnings(as.numeric(ugf$volume_m3_ha)) else rep(NA_real_, n)
   V[!is.na(V) & V <= 0] <- NA_real_
@@ -377,7 +378,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
     pr <- .vr_rot_production(if (is.list(production)) production else NULL, NULL)
     rep(if (is.null(pr)) NA_real_ else pr$central, n)
   }
-  mf <- ifelse(is.na(m_fond), 0, m_fond)
+  mf <- ifelse(is.na(mf_retire), 0, mf_retire)
   raisons <- "part_perdue_volume_absente"
   if (anyNA(V)) raisons <- c(raisons, "volume_capital_absent")
   if (anyNA(P)) raisons <- c(raisons, "production_volume_absente")

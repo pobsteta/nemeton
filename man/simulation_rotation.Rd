@@ -54,7 +54,8 @@ the simulation never fails on censoring.
 }
 \details{
 \strong{Model.} \emph{Deterministic part}: \code{G_net = G - m_fond * Vc * S} in the \code{reference}
-mode, nothing to withdraw in the measured modes. \emph{Random part}: each hazard is
+mode, nothing to withdraw in the measured modes (the volume follows the same rule, D120: \code{m_fond * V} in
+the \code{reference} mode only). \emph{Random part}: each hazard is
 drawn once a year, at most once, with probability \code{P = 1 - (1 - p_max)^m}, where
 the multiplier \code{m} (\code{k} of the calibration, 0.5 or 2 before it) applies to the
 \strong{Poisson rate} \code{lambda_poisson = -log(1 - p_max)}, never to the probability
