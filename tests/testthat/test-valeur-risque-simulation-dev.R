@@ -83,7 +83,7 @@ test_that("horizon_ans invalide : erreur typee", {
 test_that("hypotheses rendues avec leurs accents", {
   s <- simulation_rotation(rk(), n_tirages = 200)
   expect_true(any(grepl("ann\u00e9es", s$hypotheses, fixed = TRUE)))
-  expect_false(any(grepl("annees|secheresse|temp\u00eate?te", s$hypotheses)))
+  expect_false(any(grepl("annees|secheresse|tempete", s$hypotheses)))
 })
 
 test_that("calage lu dans risque$calage$k : k NA = non cale, k fourni = P = 1 - (1 - p)^k", {
@@ -108,4 +108,22 @@ test_that("ecart_p4 compare a la borne utilisee", {
                sum(r$ell$central[, "tempete"] * r$ugf$capital * r$ugf$surface_ha), tolerance = 1e-9)
   expect_equal(sh$controle$perte_annuelle_moyenne - sh$controle$ecart_p4,
                sum(r$ell$haut[, "tempete"] * r$ugf$capital * r$ugf$surface_ha), tolerance = 1e-9)
+})
+
+test_that("graine par defaut lue du yml et rendue ; surcharge par parametres", {
+  s <- simulation_rotation(rk(), n_tirages = 200)
+  expect_identical(s$controle$graine, 20261212L)
+  s2 <- simulation_rotation(rk(), n_tirages = 200, parametres = list(graine = 7L, seuil_prudence = 0.2))
+  expect_identical(s2$graine, 7L)
+  expect_equal(s2$valeurs$T_prudence$valeur, sort(s2$valeurs$T)[160])      # quantile 0,8 de 200
+})
+
+test_that("performance : 10 000 tirages sur 30 UGF en quelques secondes", {
+  u <- vr_ugf_l3a(capital = 3000, gain = 150)
+  u <- u[rep(1, 30), ]; u$id_ugf <- paste0("U", 1:30)
+  r <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(
+    tempete = list(p_max = 0.02), incendie = list(p_max = 0.01)))))
+  t <- system.time(s <- simulation_rotation(r, n_tirages = 10000))[["elapsed"]]
+  expect_lt(t, 30)
+  expect_equal(sum(s$valeurs$histogramme$n), 10000)
 })
