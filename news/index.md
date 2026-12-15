@@ -1,6 +1,15 @@
 # Changelog
 
-## nemeton 2026.12.15.9000 (development)
+## nemeton 2026.12.16 (2026-12-15)
+
+Resume : « Valeur & risque » : la simulation des aleas rend toujours
+aussi le volume (decision de Pascal du 2026-12-15, D108 remplacee) avec
+les memes sinistres qu’en valeur ; nouvelle fonction
+[`vr_groupe_pi()`](https://pobsteta.github.io/nemeton/reference/vr_groupe_pi.md)
+(code essence BD Foret vers groupe de chute des cours) ; valeurs terrain
+sourcees (pi hetre 0,28, chene 0,32, duree du creux 4 ans) ; prix du
+carbone par defaut = Label bas carbone 33 EUR/tCO2 (valeur de l’action
+pour le climat rendue a cote) ; reliquats du lot 3.
 
 - **feat: la simulation des aléas rend toujours le volume,
   [`vr_groupe_pi()`](https://pobsteta.github.io/nemeton/reference/vr_groupe_pi.md),

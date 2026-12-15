@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.15.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,7 +119,8 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="2026.12.15.9000" id="nemeton-202612159000-development">nemeton 2026.12.15.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202612159000-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="2026.12.16" id="nemeton-20261216-2026-12-15">nemeton 2026.12.16 (2026-12-15)<a class="anchor" aria-label="anchor" href="#nemeton-20261216-2026-12-15"></a></h2>
+<p>Resume : « Valeur &amp; risque » : la simulation des aleas rend toujours aussi le volume (decision de Pascal du 2026-12-15, D108 remplacee) avec les memes sinistres qu’en valeur ; nouvelle fonction <code><a href="../reference/vr_groupe_pi.html">vr_groupe_pi()</a></code> (code essence BD Foret vers groupe de chute des cours) ; valeurs terrain sourcees (pi hetre 0,28, chene 0,32, duree du creux 4 ans) ; prix du carbone par defaut = Label bas carbone 33 EUR/tCO2 (valeur de l’action pour le climat rendue a cote) ; reliquats du lot 3.</p>
 <ul><li>
 <strong>feat: la simulation des aléas rend toujours le volume, <code><a href="../reference/vr_groupe_pi.html">vr_groupe_pi()</a></code>, reliquats du lot 3</strong> (mission 264, spec 076 lot 4 § 6.1 et § 12, décision de Pascal du 2026-12-15 qui remplace D108). <code><a href="../reference/simulation_rotation.html">simulation_rotation()</a></code> rend <code>valeurs$volume</code> (m³/ha et durées en années, mêmes tirages que la valeur) : <code>part_perdue_volume</code> mesurée, sinon <code>part_perdue</code> en borne haute avec la raison <code>part_perdue_volume_absente</code> ; <code>volume_non_disponible</code> seulement si une entrée manque (<code>volume_capital_absent</code>, <code>production_volume_absente</code>), jamais par simple absence de <code>d_volume</code>. <code><a href="../reference/risque_valeur.html">risque_valeur()</a></code> rend un bloc <code>volume</code> en <strong>ajout seul</strong> (capital <code>volume_m3_ha</code>, production, pertes en m³/ha par aléa et par UGF) ; l’argument <code>production</code> est lu pour ce bloc. <strong>D115</strong> : L4-T15 du testeur réaligné sur sa description (volume et valeur, même graine, pertes proportionnelles), lui seul. Nouvelle fonction exportée <code>vr_groupe_pi(code)</code> (D112, table <code>inst/extdata/vr_groupes_pi.csv</code>, tous les codes des règles BD Forêt, vérifiée code par code contre la table de l’application, en lecture seule ; test qui échoue si un code manque). Reliquats du lot 3 : vignette (mode <code>p4</code>), test chiffré du volume en <code>p4</code> (<code>m_fond</code> fixé à 0,001), test propre de la garde D103. Mutation exécutée puis restaurée : <code>volume_non_disponible</code> remis sans <code>d_volume</code>, 9 échecs.</li>
 <li>

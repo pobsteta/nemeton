@@ -18777,3 +18777,12 @@ yml lue, test B1 nettoyé.
 contradictions de la spec lot 4 levées, test B1 allégé, test
 `deflateur_manquant` ajouté. Deux fichiers de tests lancés seulement, la
 suite complète est prouvée par l’orchestrateur.
+
+**Journal** — *2026-12-15* (release 2026.12.16, ajout seul) : volume
+toujours,
+[`vr_groupe_pi()`](https://pobsteta.github.io/nemeton/reference/vr_groupe_pi.md),
+valeurs terrain et prix LBC par défaut (mission 264), sous la délégation
+de Pascal ; ensuite retour en .9000 et mission nemetonshiny 265. Note :
+la release précédente aurait dû s appeler 2026.12.13 (compteur N du
+mois), elle a été posée en 2026.12.15 par erreur ; la suite reprend à
+N+1.
