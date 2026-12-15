@@ -1,3 +1,5 @@
+# nemeton 2026.12.17.9000 (development)
+
 # nemeton 2026.12.17 (2026-12-15)
 
 Resume : « Valeur & risque » : en volume, la mortalite de fond n'est plus retiree qu'en mode reference, comme en valeur (D120, mission 266) : volume et valeur reposent sur la meme croissance.
