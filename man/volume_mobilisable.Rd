@@ -7,7 +7,8 @@
 volume_mobilisable(units, volume_col = "P1", unite = c("m3_total", "m3_ha"),
   taux_prelevement = NULL, horizon_ans = NULL, espar_field = "espar",
   ser = NULL, min_plac = 30, na_policy = c("na", "zero", "error"),
-  p1_max_plausible = 800, column_name = "volume_mobilisable")
+  p1_max_plausible = 800, column_name = "volume_mobilisable",
+  taux_mode = c("essence", "domaine"))
 }
 \arguments{
 \item{units}{An \code{sf} object carrying the P1 column.}
@@ -33,7 +34,9 @@ Latin name — and resolved by \code{\link{resoudre_espar}}.}
 rates.}
 
 \item{min_plac}{Minimum plots for an IFN mesh level to qualify, passed to
-\code{\link{ifn_taux_prelevement}}.}
+\code{\link{ifn_taux_prelevement}}. With \code{taux_mode = "domaine"}, the plots summed
+over the campaigns of the direct estimates, passed to
+\code{\link{ifn_production_reference}}.}
 
 \item{horizon_ans}{Planning horizon in years. Required whenever
 \code{taux_prelevement} is supplied.}
@@ -53,6 +56,10 @@ the check. Typical French standing volume is 100-400 m3/ha (see
 \code{\link{indicateur_p1_volume}}).}
 
 \item{column_name}{Name of the added column. Default \code{"volume_mobilisable"}.}
+
+\item{taux_mode}{\code{"essence"} (default) or \code{"domaine"}, see the section
+"Rate mode". Only used when \code{taux_prelevement} is \code{NULL}. Appended last
+so that the existing signature is unchanged.}
 }
 \value{
 \code{units} with the \code{column_name} column added.
@@ -95,6 +102,36 @@ sylvoecoregion table (\code{\link{ifn_taux_prelevement}}), which requires
 \code{espar_field} on \code{units} — the IFN species code. The level actually
 used (SER, GRECO or national) is reported through the
 \code{niveau_prelevement} attribute of the returned object, never silently.
+}
+
+\section{Rate mode (\code{taux_mode})}{
+
+The species table rate is the removal of the species \strong{per hectare of the
+whole forest of the mesh, all species together} (see
+\code{\link{ifn_prelevement_essence_ser}}). It is therefore a \emph{share} of the mean
+removal. Two modes, chosen with \code{taux_mode}:
+\itemize{
+\item \code{"essence"} (default, unchanged): one rate per species. Use it for units
+described \strong{species by species, whose volumes add up} (the shares then sum
+to the domain removal).
+\item \code{"domaine"}: the mean removal of the domain,
+\code{ifn_production_reference(ser, "prel_vidange", "tous", n_campagnes = 10)}
+(about 3.3 m3/ha/year nationally), with the same SER -> GRECO -> national
+fallback. Use it for units carrying \strong{a single species or a generic label}
+(BD Foret "Feuillus", "Coniferes", "Mixte", \code{BROADLEAF_GENUS},
+\code{CONIFER_GENUS}): applying a species share to a whole single-species unit
+under-estimates it by about one order of magnitude (1 ha of beech over 10
+years: about 2.5 m3 in \code{"essence"} mode, about 33 m3 in \code{"domaine"} mode).
+No species column is needed; the species is not used. The mean is taken
+over the ten most recent campaigns (2015-2024, the mean of the campaigns 2015
+onwards, as in the brief that motivated the mode), not the five of
+\code{\link{ifn_production_reference}}: the series jumps in 2015, so five
+campaigns give 3.47 against 3.30 m3/ha/year nationally. \code{min_plac} counts
+here the plots summed over the campaigns of the direct estimates of
+\code{\link{ifn_production_reference}} (a SER or GRECO level below it is skipped).
+}
+Both modes report the level reached in the \code{niveau_prelevement} attribute.
+\code{taux_mode} is ignored when \code{taux_prelevement} is supplied.
 }
 
 \section{Lifecycle}{

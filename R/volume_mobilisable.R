@@ -50,6 +50,34 @@
 #' national) is reported through the `niveau_prelevement` attribute of the
 #' returned object, never silently.
 #'
+#' @section Rate mode (`taux_mode`):
+#' The species table rate is the removal of the species **per hectare of the
+#' whole forest of the mesh, all species together** (see
+#' [ifn_prelevement_essence_ser()]). It is therefore a *share* of the mean
+#' removal. Two modes, chosen with `taux_mode`:
+#' \itemize{
+#'   \item `"essence"` (default, unchanged): one rate per species. Use it for
+#'     units described **species by species, whose volumes add up** (the shares
+#'     then sum to the domain removal).
+#'   \item `"domaine"`: the mean removal of the domain,
+#'     `ifn_production_reference(ser, "prel_vidange", "tous", n_campagnes = 10)`
+#'     (about 3.3 m3/ha/year nationally), with the same SER -> GRECO -> national
+#'     fallback. Use it for units carrying **a single species or a generic
+#'     label** (BD Foret "Feuillus", "Coniferes", "Mixte", `BROADLEAF_GENUS`,
+#'     `CONIFER_GENUS`): applying a species share to a whole single-species unit
+#'     under-estimates it by about one order of magnitude (1 ha of beech over 10
+#'     years: about 2.5 m3 in `"essence"` mode, about 33 m3 in `"domaine"` mode).
+#'     No species column is needed; the species is not used. The mean is taken
+#'     over the ten most recent campaigns (2015-2024, the mean of the campaigns
+#'     2015 onwards, as in the brief that motivated the mode), not the five of
+#'     [ifn_production_reference()]: the series jumps in 2015, so five campaigns
+#'     give 3.47 against 3.30 m3/ha/year nationally. `min_plac` counts here the
+#'     plots summed over the campaigns of the direct estimates of
+#'     [ifn_production_reference()] (a SER or GRECO level below it is skipped).
+#' }
+#' Both modes report the level reached in the `niveau_prelevement` attribute.
+#' `taux_mode` is ignored when `taux_prelevement` is supplied.
+#'
 #' @param units An `sf` object carrying the P1 column.
 #' @param volume_col Name of the standing-volume column, in m3/ha, as produced
 #'   by [indicateur_p1_volume()]. Default `"P1"`.
@@ -66,7 +94,9 @@
 #' @param ser SER code for the units, a single string, used only when
 #'   `taux_prelevement` is `NULL`. `NULL` falls back to national rates.
 #' @param min_plac Minimum plots for an IFN mesh level to qualify, passed to
-#'   [ifn_taux_prelevement()].
+#'   [ifn_taux_prelevement()]. With `taux_mode = "domaine"`, the plots summed
+#'   over the campaigns of the direct estimates, passed to
+#'   [ifn_production_reference()].
 #' @param horizon_ans Planning horizon in years. Required whenever
 #'   `taux_prelevement` is supplied.
 #' @param na_policy What to do with units whose volume is `NA` — typically the
@@ -82,6 +112,9 @@
 #'   ceiling; `NULL` disables the check. Typical French standing volume is
 #'   100-400 m3/ha (see [indicateur_p1_volume()]).
 #' @param column_name Name of the added column. Default `"volume_mobilisable"`.
+#' @param taux_mode `"essence"` (default) or `"domaine"`, see the section
+#'   "Rate mode". Only used when `taux_prelevement` is `NULL`. Appended last so
+#'   that the existing signature is unchanged.
 #'
 #' @return `units` with the `column_name` column added.
 #'
@@ -111,12 +144,14 @@ volume_mobilisable <- function(units,
                                min_plac = 30,
                                na_policy = c("na", "zero", "error"),
                                p1_max_plausible = 800,
-                               column_name = "volume_mobilisable") {
+                               column_name = "volume_mobilisable",
+                               taux_mode = c("essence", "domaine")) {
   if (!inherits(units, "sf")) {
     cli::cli_abort("{.arg units} must be an sf object.")
   }
   unite <- match.arg(unite)
   na_policy <- match.arg(na_policy)
+  taux_mode <- match.arg(taux_mode)
 
   if (!volume_col %in% names(units)) {
     cli::cli_abort(c(
@@ -129,7 +164,24 @@ volume_mobilisable <- function(units,
   # Mode table : résolution par essence via l'IFN, avec la cascade
   # SER -> GRECO -> national. Le niveau atteint est remonté en attribut.
   niveau_prelev <- NULL
-  if (is.null(taux_prelevement)) {
+  if (is.null(taux_prelevement) && identical(taux_mode, "domaine")) {
+    # Mode domaine : prelevement moyen du domaine (toutes essences), meme
+    # cascade SER -> GRECO -> national. 10 campagnes (2015-2024 : 3,30 m3/ha/an
+    # au national) pour lisser le saut de 2015.
+    if (!is.null(ser) && (length(ser) != 1L || is.na(ser))) {
+      cli::cli_abort("{.arg ser} must be a single SER code, or NULL.")
+    }
+    ref <- ifn_production_reference(ser, attribut = "prel_vidange",
+                                    groupe = "tous", n_campagnes = 10L,
+                                    min_plac = min_plac)
+    if (is.na(ref$valeur)) {
+      cli::cli_warn("No IFN domain harvest rate reachable: rate left NA.")
+    }
+    taux_prelevement <- rep(ref$valeur, nrow(units))
+    niveau_prelev <- rep(ref$niveau_utilise, nrow(units))
+    taux_na <- is.na(taux_prelevement)
+    taux_prelevement[taux_na] <- 0
+  } else if (is.null(taux_prelevement)) {
     if (!espar_field %in% names(units)) {
       cli::cli_abort(c(
         "{.arg taux_prelevement} is NULL, so the IFN table is used.",
@@ -143,6 +195,17 @@ volume_mobilisable <- function(units,
     # code IFN. Exiger l'espar rendait la fonction pénible à appeler depuis
     # des données d'UGF, qui portent rarement les codes de l'inventaire.
     esp <- resoudre_espar(as.character(units[[espar_field]]))
+    if (all(is.na(esp))) {
+      cli::cli_abort(c(
+        "No unit has a resolvable IFN species code, so the species table has \\
+         no rate to give.",
+        "i" = "Generic labels (\"Feuillus\", \"Coniferes\", \"Mixte\", \\
+               {.val BROADLEAF_GENUS}, {.val CONIFER_GENUS}) have no species \\
+               rate by construction.",
+        "i" = "Use {.code taux_mode = \"domaine\"} (mean removal of the \\
+               domain), or supply {.arg taux_prelevement}."
+      ))
+    }
     ref <- ifn_taux_prelevement(unique(esp[!is.na(esp)]), ser = ser,
                                 min_plac = min_plac)
     idx <- match(esp, ref$espar)
@@ -150,10 +213,16 @@ volume_mobilisable <- function(units,
     niveau_prelev <- ref$niveau_utilise[idx]
     n_sans <- sum(is.na(taux_prelevement))
     if (n_sans > 0L) {
-      cli::cli_warn(
+      n_generique <- sum(is.na(esp))
+      cli::cli_warn(c(
         "{n_sans} unit{?s} with no IFN harvest rate (unknown species, or no \\
-         mesh level reaching min_plac = {min_plac}): rate left NA."
-      )
+         mesh level reaching min_plac = {min_plac}): rate left NA.",
+        "i" = if (n_generique > 0L)
+          "{n_generique} unit{?s} ha{?s/ve} no resolvable IFN species code \\
+           (generic label such as \"Feuillus\" or \"Coniferes\", or unknown): \\
+           the species table has no rate for them. Use \\
+           {.code taux_mode = \"domaine\"} to apply the domain mean removal."
+      ))
     }
     # Les NA de taux doivent suivre la politique NA, pas faire échouer la
     # validation numérique ci-dessous.

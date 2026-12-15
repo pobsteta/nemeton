@@ -132,6 +132,12 @@ message(nrow(coupes), " arbres coupes, dont ", nrow(c2),
         " avec une mesure de 1re visite (", round(100 * nrow(c2) / nrow(coupes)),
         " %)")
 
+# ATTENTION (mission 268, point 3.1) : la table est bâtie sur les SEULS arbres
+# coupés. Dans agreger(), `n_plac_presence` / `taux_presence` comptent donc les
+# placettes où l'essence a été COUPÉE (pas présente), et `prelev_ha_an_present`
+# est le prélèvement à l'hectare de ces placettes coupées (10 à 24 m3/ha/an),
+# pas un taux des peuplements de l'essence. `prelev_ha_an_maille` divise par
+# toutes les placettes revisitées, toutes essences : une part du prélèvement moyen.
 # Placettes revisitees : le denominateur du taux.
 pl2 <- unique(pl[VISITE == "2", .(IDP, SER, GRECO)])
 prelev_plac <- c2[IDP %in% pl2$IDP, .(val = sum(V * W)), by = .(IDP, ESPAR)]
