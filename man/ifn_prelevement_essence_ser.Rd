@@ -79,7 +79,7 @@ The national sum of \code{prelev_ha_an_maille} (2.835) is below the harvest of
 (2.84). The rest (about 2\%) is the approximations above (trees with no
 first-visit measurement are dropped; first-visit volume under-states the felled
 one). Nothing is corrected: this is documented, not a defect of the table (spec
-040, D11).
+040, D10).
 }
 
 \section{Harvest is not prescription}{

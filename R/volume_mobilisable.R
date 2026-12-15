@@ -67,7 +67,13 @@
 #'     `CONIFER_GENUS`): applying a species share to a whole single-species unit
 #'     under-estimates it by about one order of magnitude (1 ha of beech over 10
 #'     years: about 2.5 m3 in `"essence"` mode, about 33 m3 in `"domaine"` mode).
-#'     No species column is needed; the species is not used.
+#'     No species column is needed; the species is not used. The mean is taken
+#'     over the ten most recent campaigns (2015-2024, the mean of the campaigns
+#'     2015 onwards, as in the brief that motivated the mode), not the five of
+#'     [ifn_production_reference()]: the series jumps in 2015, so five campaigns
+#'     give 3.47 against 3.30 m3/ha/year nationally. `min_plac` counts here the
+#'     plots summed over the campaigns of the direct estimates of
+#'     [ifn_production_reference()] (a SER or GRECO level below it is skipped).
 #' }
 #' Both modes report the level reached in the `niveau_prelevement` attribute.
 #' `taux_mode` is ignored when `taux_prelevement` is supplied.
@@ -88,7 +94,9 @@
 #' @param ser SER code for the units, a single string, used only when
 #'   `taux_prelevement` is `NULL`. `NULL` falls back to national rates.
 #' @param min_plac Minimum plots for an IFN mesh level to qualify, passed to
-#'   [ifn_taux_prelevement()].
+#'   [ifn_taux_prelevement()]. With `taux_mode = "domaine"`, the plots summed
+#'   over the campaigns of the direct estimates, passed to
+#'   [ifn_production_reference()].
 #' @param horizon_ans Planning horizon in years. Required whenever
 #'   `taux_prelevement` is supplied.
 #' @param na_policy What to do with units whose volume is `NA` — typically the
@@ -157,9 +165,9 @@ volume_mobilisable <- function(units,
   # SER -> GRECO -> national. Le niveau atteint est remonté en attribut.
   niveau_prelev <- NULL
   if (is.null(taux_prelevement) && identical(taux_mode, "domaine")) {
-    # Mode domaine : prélèvement moyen du domaine (toutes essences), même
+    # Mode domaine : prelevement moyen du domaine (toutes essences), meme
     # cascade SER -> GRECO -> national. 10 campagnes (2015-2024 : 3,30 m3/ha/an
-    # au national) pour lisser le saut de méthode de 2015.
+    # au national) pour lisser le saut de 2015.
     if (!is.null(ser) && (length(ser) != 1L || is.na(ser))) {
       cli::cli_abort("{.arg ser} must be a single SER code, or NULL.")
     }

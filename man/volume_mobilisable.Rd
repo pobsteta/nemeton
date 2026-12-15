@@ -34,7 +34,9 @@ Latin name — and resolved by \code{\link{resoudre_espar}}.}
 rates.}
 
 \item{min_plac}{Minimum plots for an IFN mesh level to qualify, passed to
-\code{\link{ifn_taux_prelevement}}.}
+\code{\link{ifn_taux_prelevement}}. With \code{taux_mode = "domaine"}, the plots summed
+over the campaigns of the direct estimates, passed to
+\code{\link{ifn_production_reference}}.}
 
 \item{horizon_ans}{Planning horizon in years. Required whenever
 \code{taux_prelevement} is supplied.}
@@ -120,7 +122,13 @@ fallback. Use it for units carrying \strong{a single species or a generic label}
 \code{CONIFER_GENUS}): applying a species share to a whole single-species unit
 under-estimates it by about one order of magnitude (1 ha of beech over 10
 years: about 2.5 m3 in \code{"essence"} mode, about 33 m3 in \code{"domaine"} mode).
-No species column is needed; the species is not used.
+No species column is needed; the species is not used. The mean is taken
+over the ten most recent campaigns (2015-2024, the mean of the campaigns 2015
+onwards, as in the brief that motivated the mode), not the five of
+\code{\link{ifn_production_reference}}: the series jumps in 2015, so five
+campaigns give 3.47 against 3.30 m3/ha/year nationally. \code{min_plac} counts
+here the plots summed over the campaigns of the direct estimates of
+\code{\link{ifn_production_reference}} (a SER or GRECO level below it is skipped).
 }
 Both modes report the level reached in the \code{niveau_prelevement} attribute.
 \code{taux_mode} is ignored when \code{taux_prelevement} is supplied.
