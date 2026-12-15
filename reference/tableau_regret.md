@@ -72,7 +72,13 @@ A list: `valeurs` (`W` and `regret`, matrices options x scenarios;
 `regret_maximal`, named; `option_regret_minimal`; `ex_aequo`), `statut`,
 `indicatif_raisons`, `hypotheses`, `controle` (`g`, the parameters used,
 the smallest regret of each scenario). A missing input gives `NA`, never
-0, with its reason.
+0, with its reason; **an entry missing for one class (D110: `capital`,
+`gain_valeur`, `pertes_retirees`) leaves the whole matrix `NA`**
+(dropping the class would change the ranking without saying so), with
+the reason `entree_manquante:<classe>:<entree>`. A scenario without
+`k_climat` takes the `k_climat` of the parameters. `parametres` that is
+neither `NULL` nor a list is an error `nemeton_vr_regret_parametre`;
+`pi_provisoire` is raised only when a crisis scenario uses `pi`.
 
 ## Details
 

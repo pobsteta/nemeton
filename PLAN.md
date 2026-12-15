@@ -18703,3 +18703,28 @@ raisons de la biodiversité en colonne-liste, une ligne par indicateur
 INTERFACE-lot4 § 6) ; `annee_absente` quand l’année du bilan manque ;
 `deflateur_lot1_applique` faux si le facteur est `NA` ; raison
 `fraction_par_groupe`. Pour défaire : revenir sur la PR.
+
+**Journal** — *2026-12-15* (mission 262, ajout seul) : documentation du
+lot 4 (vignette, Rd à la main), D108 (sortie en valeur, `valeur` rendue
+par
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md),
+`volume_non_disponible`) et D110 (matrice du regret à NA, raison
+`entree_manquante:<classe>:<entree>`), reliquats des relectures 259 à
+261, D108 à D111 au § 12 de la spec du lot 4, brief `nemetonshiny`
+(annexe A n° 9) déposé dans `~/dev/briefs/vers-nemetonshiny/`. Choix
+tranchés (réversibles) :
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+gagne un champ `valeur` (`unite = "EUR"`) plutôt que de modifier L4-T15
+du testeur, qui attend encore `valeur_non_disponible` pour une entrée
+sans `valeur` ni `d_volume` ; `valeur_non_disponible` ne subsiste que
+pour une entrée construite à la main. Version inchangée (`.9000`) : la
+release se fera à part.
+
+**Journal** — *2026-12-15* (mission 262, reprise 1, ajout seul) : deux
+tests dev remis (graine par défaut, performance), hypothèses accentuées
+dans tous les lots 4, brief complété (raisons `capital_absent`,
+`fraction_par_defaut`, `fraction_par_groupe`, `annee_hors_trajectoire`,
+`perimetre`), précision D108 en § 6.1. L4-T15 (testeur,
+`test-valeur-risque-lot4-simulation-stats.R:100-102`, non modifié) passe
+désormais parce que `volume` porte `volume_non_disponible` ; son
+commentaire (« le risque ne porte que le volume ») date d’avant D108.

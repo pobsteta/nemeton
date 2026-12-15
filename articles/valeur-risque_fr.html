@@ -432,14 +432,96 @@ provisoires, le statut reste <code>indicatif</code>.</li>
 </ul>
 </div>
 <div class="section level2">
+<h2 id="lot-4-les-scénarios">Lot 4 : les scénarios<a class="anchor" aria-label="anchor" href="#lot-4-les-sc%C3%A9narios"></a>
+</h2>
+<p>Cinq fonctions, qui ne calculent rien de nouveau sur le bilan : elles
+le <strong>testent</strong>.</p>
+<ul>
+<li>
+<code>coefficient_climatique(x, k_climat)</code> met à l’échelle la
+croissance en valeur (<code>delta_k = k_climat × delta</code>) :
+<code>k_climat = 1</code> (central), <code>0,96</code> (tendance
+observée) ou <code>0,8</code> (climat dégradé). Il ne touche ni les
+prix, ni λ, ni d.</li>
+<li>
+<code>test_de_crise(ugf, ...)</code> sépare la <strong>perte
+physique</strong> (le bois emporté, en valeur avec <code>d</code>) de
+l’<strong>effet des cours</strong> (la baisse π sur le bois sain
+restant, temporaire) ; les deux ne s’additionnent pas. Il rend aussi le
+temps de reconstitution.</li>
+<li>
+<code>simulation_rotation(risque)</code> tire les aléas de
+<code><a href="../reference/risque_valeur.html">risque_valeur()</a></code> (au plus un sinistre par aléa et par an),
+année après année, et rend le <strong>temps de rotation du
+capital</strong> par histoire : médiane, quantiles, <strong>seuil de
+prudence</strong> (durée tenue neuf fois sur dix), part sans sinistre
+systémique, et l’<strong>histogramme de la traîne</strong> par tranches
+de 5 ans, la dernière étant « 70 ans et plus » (censurés compris, somme
+= nombre de tirages). La sortie principale est <strong>en
+valeur</strong> (euros) ; le volume n’est rendu que si le lot 3 fournit
+<code>d_volume</code>, sinon <code>volume_non_disponible</code>.</li>
+<li>
+<code>tableau_regret(ugf)</code> compare des
+<strong>options</strong> (tout garder, récolter une classe de diamètre,
+tout récolter, un mélange) dans plusieurs scénarios : richesse à
+l’horizon, regret, regret maximal par option.</li>
+<li>
+<code>bilan_elargi(bilan, volumes, biodiversite, prix_carbone)</code>
+ajoute au bilan le <strong>flux de carbone aérien</strong> valorisé
+(trois références de prix : valeur de l’action pour le climat, Label
+bas-carbone, quota européen) et la biodiversité en deux groupes
+d’indicateurs.</li>
+</ul>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/risque_valeur.html">risque_valeur</a></span><span class="op">(</span><span class="va">ugf</span>, mortalite <span class="op">=</span> <span class="va">m</span><span class="op">)</span></span>
+<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulation_rotation.html">simulation_rotation</a></span><span class="op">(</span><span class="va">r</span>, n_tirages <span class="op">=</span> <span class="fl">10000</span>, fourchette <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">s</span><span class="op">$</span><span class="va">valeurs</span><span class="op">$</span><span class="va">T_prudence</span>; <span class="va">s</span><span class="op">$</span><span class="va">valeurs</span><span class="op">$</span><span class="va">histogramme</span>; <span class="va">s</span><span class="op">$</span><span class="va">valeurs</span><span class="op">$</span><span class="va">valeur</span></span>
+<span><span class="fu"><a href="../reference/tableau_regret.html">tableau_regret</a></span><span class="op">(</span><span class="va">classes</span>, parametres <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.02</span>, d <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">valeurs</span><span class="op">$</span><span class="va">regret</span></span>
+<span><span class="fu"><a href="../reference/bilan_elargi.html">bilan_elargi</a></span><span class="op">(</span><span class="va">bilan</span>, volumes <span class="op">=</span> <span class="va">volumes</span>, biodiversite <span class="op">=</span> <span class="va">indicateurs_b</span><span class="op">)</span></span></code></pre></div>
+<p>À répéter à chaque lecture :</p>
+<ul>
+<li>
+<strong>Aléas et années indépendants, y compris vis-à-vis du
+climat</strong> : le coefficient <code>k_climat</code> ne change pas la
+fréquence des sinistres. Les sécheresses s’enchaînent et un été chaud
+favorise l’incendie ; la simulation sous-estime donc les mauvaises
+séries et sa traîne est une borne indicative.</li>
+<li>
+<strong>Le regret est une information, jamais une
+recommandation.</strong> Le minimax de Savage <strong>dépend des options
+proposées</strong> : ajouter une option peut changer le classement des
+autres. <code>option_regret_minimal</code> n’est pas « l’option
+conseillée ». Une entrée manquante d’une classe laisse toute la matrice
+à <code>NA</code> (raison
+<code>entree_manquante:&lt;classe&gt;:&lt;entree&gt;</code>).</li>
+<li>
+<strong>La biodiversité n’est jamais monétisée ni
+additionnée</strong> : deux groupes d’indicateurs (sensibles à la
+gestion / contexte), une ligne par indicateur.</li>
+<li>
+<strong>Carbone aérien seul</strong> : sol, litière et racines sont
+hors bilan (<code>reservoirs_exclus</code>). Un seul inventaire donne
+<code>NA</code> (<code>second_inventaire_absent</code>) ; la valeur du
+carbone est déflatée en euros de l’année du bilan
+(<code>valeur_avant_deflateur_eur</code>,
+<code>euros_annee_resultat</code>,
+<code>deflateur_manquant</code>).</li>
+<li>
+<strong>Paramètres provisoires</strong> : tant que
+<code>vr_scenarios_parametres.yml</code> l’est, le statut reste
+<code>indicatif</code>. Les décisions D108 à D111 sont au § 12 du lot
+4.</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="pour-aller-plus-loin">Pour aller plus loin<a class="anchor" aria-label="anchor" href="#pour-aller-plus-loin"></a>
 </h2>
 <p>Spec : <code>specs/076-valeur-et-risque/spec.md</code> (annexe C :
 amendements) ; contrat d’échange :
 <code>specs/076-valeur-et-risque/contrat-flux.md</code> ; sources du
 déflateur : <code>inst/extdata/deflateur_ipc_SOURCES.md</code>. Lot 2 :
-<code>specs/076-valeur-et-risque/spec-lot2.md</code>. Lots 3 et 4
-(risque, scénarios) : pas encore livrés.</p>
+<code>specs/076-valeur-et-risque/spec-lot2.md</code>. Lot 3 :
+<code>spec-lot3.md</code> ; lot 4 : <code>spec-lot4.md</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

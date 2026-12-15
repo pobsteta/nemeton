@@ -90,8 +90,14 @@ from
 `haut`), `decision` (`bas`, `central`, `haut`, `affichee`,
 `decision_incertaine`, `mode_delta`, `ecart`), `calage` (`k`, `niveau`,
 `niveau_fond`, `source`), `calage_sommier`, `parametres_provisoires`,
-`statut`, `indicatif_raisons`. For one UGF the per-hazard results are
-named vectors, for several a matrix (rows = UGF).
+`statut`, `indicatif_raisons`, `valeur` (`unite = "EUR"`: capital, gain
+and losses are in euros, so the simulation of
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+is "in value"), `ugf` (data frame `id_ugf`, `capital`, `surface_ha`,
+`gain_valeur`, `mode_delta`, kept for
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)).
+For one UGF the per-hazard results are named vectors, for several a
+matrix (rows = UGF).
 
 ## Details
 

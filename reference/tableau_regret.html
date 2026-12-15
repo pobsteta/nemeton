@@ -214,7 +214,13 @@ required by a crisis scenario; absent = <code>NA</code> and reason <code>d_absen
 <code>regret_maximal</code>, named; <code>option_regret_minimal</code>; <code>ex_aequo</code>), <code>statut</code>,
 <code>indicatif_raisons</code>, <code>hypotheses</code>, <code>controle</code> (<code>g</code>, the parameters used, the
 smallest regret of each scenario). A missing input gives <code>NA</code>, never 0, with
-its reason.</p>
+its reason; <strong>an entry missing for one class (D110: <code>capital</code>, <code>gain_valeur</code>,
+<code>pertes_retirees</code>) leaves the whole matrix <code>NA</code></strong> (dropping the class would change
+the ranking without saying so), with the reason
+<code>entree_manquante:&lt;classe&gt;:&lt;entree&gt;</code>. A scenario without <code>k_climat</code> takes the
+<code>k_climat</code> of the parameters. <code>parametres</code> that is neither <code>NULL</code> nor a list is an
+error <code>nemeton_vr_regret_parametre</code>; <code>pi_provisoire</code> is raised only when a crisis
+scenario uses <code>pi</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

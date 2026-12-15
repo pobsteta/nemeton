@@ -2,6 +2,44 @@
 
 ## nemeton 2026.12.12.9000 (development)
 
+- **docs: lot 4 « Scénarios » : documentation, D108 et D110, reliquats
+  des relectures 259 à 261, brief `nemetonshiny`** (mission 262, spec
+  076 lot 4, annexe A mission 8). Vignette `valeur-risque_fr` : section
+  « Lot 4 » (coefficient climatique, test de crise, simulation et
+  traîne, regret, bilan élargi) avec les hypothèses à répéter ;
+  `man/*.Rd` à la main, `risque_valeur.Rd` gagne le champ `ugf`.
+  **D108** : la sortie principale de
+  [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+  est en valeur (euros) ;
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  rend `valeur` (`unite = "EUR"`), le volume n’est rendu que si
+  `d_volume` existe, sinon `volume_non_disponible` (raison
+  `part_perdue_volume_absente`), plus de `valeur_non_disponible` en
+  usage réel. Reliquats de la 259 : calage lu dans `risque$calage$k`
+  (plus l’heuristique sur ℓ), P d’un aléa **systémique** = moyenne des P
+  par UGF **pondérée par `K_u`** (dit dans le roxygen), `ecart_p4`
+  comparé à la borne utilisée, `horizon_ans` invalide = erreur
+  `nemeton_vr_simulation_horizon`, hypothèses rendues avec leurs accents
+  ; test direct de
+  [`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+  en mode référence avec `m_fond` seul. **D110** et reliquats de la 260
+  : une entrée manquante d’une classe laisse toute la matrice du regret
+  à NA (raison `entree_manquante:<classe>:<entree>`), `k_climat` d’un
+  scénario sans k lu du yml, `pi_provisoire` seulement avec un scénario
+  de crise, `parametres` non-liste = erreur
+  `nemeton_vr_regret_parametre`, test de mutation rendu réel. Spec du
+  lot 4 § 12 : D108 à D111. Brief vers `nemetonshiny` dans
+  `~/dev/briefs/vers-nemetonshiny/`. Reprise 1 : hypothèses accentuées
+  aussi dans
+  [`tableau_regret()`](https://pobsteta.github.io/nemeton/reference/tableau_regret.md),
+  [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
+  et
+  [`test_de_crise()`](https://pobsteta.github.io/nemeton/reference/test_de_crise.md).
+  L4-T15 (testeur, `test-valeur-risque-lot4-simulation-stats.R:100-102`,
+  non modifié) passe désormais parce que `volume` porte
+  `volume_non_disponible` ; son commentaire (« le risque ne porte que le
+  volume ») date d’avant D108. Pas de changement de version.
+
 - **feat:
   [`bilan_elargi()`](https://pobsteta.github.io/nemeton/reference/bilan_elargi.md),
   bilan élargi du lot 4 « Scénarios » de « Valeur & risque »** (mission

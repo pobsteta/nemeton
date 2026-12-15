@@ -212,7 +212,11 @@ hazard, from <code><a href="p4_parametres.html">p4_parametres()</a></code>), <co
 (<code>bas</code>, <code>central</code>, <code>haut</code>), <code>decision</code> (<code>bas</code>, <code>central</code>, <code>haut</code>,
 <code>affichee</code>, <code>decision_incertaine</code>, <code>mode_delta</code>, <code>ecart</code>), <code>calage</code> (<code>k</code>,
 <code>niveau</code>, <code>niveau_fond</code>, <code>source</code>), <code>calage_sommier</code>,
-<code>parametres_provisoires</code>, <code>statut</code>, <code>indicatif_raisons</code>. For one UGF the
+<code>parametres_provisoires</code>, <code>statut</code>, <code>indicatif_raisons</code>, <code>valeur</code> (<code>unite =
+"EUR"</code>: capital, gain and losses are in euros, so the simulation of
+<code><a href="simulation_rotation.html">simulation_rotation()</a></code> is "in value"), <code>ugf</code> (data frame
+<code>id_ugf</code>, <code>capital</code>, <code>surface_ha</code>, <code>gain_valeur</code>, <code>mode_delta</code>, kept for
+<code><a href="simulation_rotation.html">simulation_rotation()</a></code>). For one UGF the
 per-hazard results are named vectors, for several a matrix (rows = UGF).</p>
     </div>
     <div class="section level2">

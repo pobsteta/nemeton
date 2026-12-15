@@ -57,7 +57,9 @@ simulation_rotation(
 
 - horizon_ans:
 
-  Horizon `H` in years (default `horizon_rotation_ans`).
+  Horizon `H` in years, a positive whole number (default
+  `horizon_rotation_ans`); otherwise error
+  `nemeton_vr_simulation_horizon`.
 
 - parametres:
 
@@ -105,8 +107,25 @@ statistics (type 1 of Hyndman and Fan, 1996) with exact rank intervals
 (`qbinom`); proportions use the Wilson interval; the mean uses
 `s / sqrt(n)` over the finite `T`.
 
-**Volume and value.** The volume is always returned (`risque$d_volume`,
-the measured share lost in volume; else `d` as an upper bound, reason
-`part_perdue_volume_absente`); the value only when the risk carries it
-(`risque$valeur`, or a measured `risque$d_volume`), else reason
-`valeur_non_disponible`.
+**Volume and value (D108).** The main output, `valeurs$valeur`, is **in
+value** (euros: the capital, the gain and the losses of
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+are in euros; `perte_annuelle_moyenne` is a share of the capital,
+`perte_annuelle_moyenne_eur` the amount). The volume (`valeurs$volume`)
+is returned only when the risk carries `d_volume` (the measured share
+lost in volume); otherwise it is `volume_non_disponible = TRUE` with the
+reason `part_perdue_volume_absente` (a value is never presented as a
+volume). The risk of
+[`risque_valeur()`](https://pobsteta.github.io/nemeton/reference/risque_valeur.md)
+carries `valeur` (unit `EUR`); an input built without it, and without
+`d_volume`, keeps the reason `valeur_non_disponible`.
+
+**Systemic hazards.** A systemic hazard is one draw for the whole
+forest, with a single probability: the mean of the per-UGF `P`
+**weighted by the capital `K_u`** (it is the plain `P` when the
+calibration is the same everywhere).
+
+**Calibration.** The calibrated hazards are those with a non-`NA`
+multiplier in `risque$calage$k`; `controle$ecart_p4` compares the
+simulated mean annual loss with the additive sum of the lot 3 at the
+**bound used** (`borne`).
