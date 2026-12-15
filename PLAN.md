@@ -11521,3 +11521,5 @@ Périmètre : 100 % `nemetonshiny` — aucun changement cœur `nemeton`.
 **Journal** — *2026-12-15* (mission 266, ajout seul) : mortalité de fond retirée en volume selon la même règle qu'en valeur (D120) : `.vr_risque_volume()` reçoit `mf_retire` (reference seul) ; test par mode ; choix : le temps de rotation en volume (`temps_rotation_capital`) garde son `m_fond` indépendant du mode, hors périmètre de la fiche.
 
 **Journal** — *2026-12-15* (mission 267, ajout seul) : temps de rotation en volume aligné sur D120 (`m_fond × V` retiré en mode `reference` seulement), D121 ; la simulation suivait déjà la règle, test de concordance ajouté ; aucun test du testeur touché ; choix : en `p4` rien n'est retiré (comme D120).
+
+**Journal** — *2026-12-15* (release 2026.12.17, ajout seul) : D120 (mission 266, mortalité de fond en volume selon la règle de la valeur), sous la délégation de Pascal ; ensuite .9000 et plancher de nemetonshiny relevé.
