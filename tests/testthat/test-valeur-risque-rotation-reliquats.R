@@ -52,8 +52,9 @@ test_that("D104 : mode p4 + mortalite -> ell non cales pour val$net, calage gard
   expect_false(is.na(avec$m_fond))
   expect_false(is.na(avec$niveau))
   expect_false("ifn_mortalite_absente" %in% avec$indicatif_raisons)
-  expect_equal(avec$vol$net_fond$central, 200 / (6 - avec$m_fond * 200), tolerance = 1e-9)
-  expect_gt(avec$vol$net_fond$central, avec$vol$brut$central)
+  # D121 : mode p4 = croissance non issue d une reference, m_fond n est plus retire du volume
+  expect_equal(avec$vol$net_fond$central, 200 / 6, tolerance = 1e-9)
+  expect_true("mortalite_fond_non_retiree_hors_reference" %in% avec$indicatif_raisons)
   expect_equal(sans$vol$net_fond$central, sans$vol$brut$central)
   # hors mode p4 la garde n'est pas posee
   ur <- vr_ugf_l3a(mode_delta = "reference", R = c(80, 50, 60, 50))
@@ -89,8 +90,8 @@ test_that("volumes par qualite tous nuls -> qualite_non_ventilee, aucun prix NA 
 })
 
 # --- Mission 264 : reliquats du lot 3 (relecture de 255) ---------------------------------------------------
-test_that("volume en mode p4 : valeur chiffree avec m_fond fixe (0,001), sans recopier la formule de la fonction", {
-  u <- vr_ugf_l3a(mode_delta = "p4", gain = 300, capital = 10000, volume_m3_ha = 200)
+test_that("volume en mode reference (D121) : valeur chiffree avec m_fond fixe (0,001), sans recopier la formule de la fonction", {
+  u <- vr_ugf_l3a(mode_delta = "reference", gain = 300, capital = 10000, volume_m3_ha = 200)   # D121 : reference seul
   r <- rotc(u, production = list(central = 6, bas = 5, haut = 7), mortalite = vr_mortalite(m_fond = 0.0010, m_cata = 0.0016))
   expect_equal(r$m_fond, 0.001)
   expect_equal(r$vol$brut$central, 200 / 6, tolerance = 1e-9)          # 33,3333 ans

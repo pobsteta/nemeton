@@ -122,7 +122,12 @@
 #' **Volume** (`vol`, needs `volume_m3_ha` in `ugf` and `production`):
 #' `brut = V / P`; `net_fond = V / (P - m_fond V)`; `net_risque = V /
 #' (P - m_fond V - sum(ell) V)`. The bounds use the low and high bounds of
-#' `production` and of `ell` (`bas = V / P_haut`). `m_fond` withdrawn once.
+#' `production` and of `ell` (`bas = V / P_haut`). `m_fond` withdrawn once, and only when the growth
+#' comes from a reference (`mode_delta` = `reference`, D121, as D120 does in [risque_valeur()]): a growth
+#' measured between two inventories (`mesure_*`, `p4`) is already net of mortality, nothing is withdrawn
+#' (`net_fond` = `brut`) and the reason `mortalite_fond_non_retiree_hors_reference` is given (only when a volume time is computed).
+#' Per mode: `reference` withdraws `m_fond V`; `mesure_avec_sinistres` and `mesure_sans_sinistres` (growth
+#' measured between two inventories) and `p4` (gross yield, not a reference growth, same rule as D120) withdraw nothing.
 #' No loss share in volume exists (`part_perdue_volume_absente`): the share in
 #' value stands in as an upper bound.
 #'
@@ -141,8 +146,9 @@
 #' hazards only; `mesure_sans_sinistres`: favourable bound withdraws nothing;
 #' `p4`: `1 / (rendement_brut - pertes_attendues)`, all hazards, with the `ell` uncalibrated
 #' even if `mortalite` is given: reason `mortalite_ignoree_mode_p4`, D102 and D104). The
-#' volume times, `m_fond` and `niveau` do not depend on the mode of `delta`: they keep
-#' the calibration on `mortalite`, also in mode `p4` (D104, precised).
+#' calibration of `m_fond` and `niveau` does not depend on the mode of `delta`: it keeps
+#' the calibration on `mortalite`, also in mode `p4` (D104, precised by D121); the volume withdrawal of
+#' `m_fond V` follows the mode (D121, see **Volume**).
 #'
 #' **Hazards.** `aleas_rotation` (default from `vr_risque_parametres.yml`:
 #' `incendie`, `tempete`, `secheresse_sanitaire`) lists the hazards withdrawn;
@@ -216,7 +222,10 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   rv <- suppressWarnings(risque_valeur(ugf, mortalite = mortalite, parametres = parametres))
   raisons <- c(raisons, rv$indicatif_raisons)
   mf <- rv$calage$m_fond[[1L]]
-  mf_vol <- if (is.na(mf)) 0 else mf                       # sans m_fond : rien de retire (L3-T18 d)
+  mode <- rv$decision$mode_delta[[1L]]
+  # D121 (decision de Pascal du 2026-12-15, comme D120 pour risque_valeur()) : m_fond n'est retire que si la
+  # croissance vient d'une reference ; une croissance mesuree entre deux inventaires est deja nette de la mortalite
+  mf_vol <- if (is.na(mf) || !identical(mode, "reference")) 0 else mf   # sans m_fond : rien de retire (L3-T18 d)
   ell_somme <- function(b) { e <- rv$ell[[b]]; sum(e[intersect(aleas_rotation, names(e))]) }
   s_bas <- ell_somme("bas"); s_cen <- ell_somme("central"); s_hau <- ell_somme("haut")
 
@@ -228,6 +237,7 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   } else {
     if (identical(P$nature, "synthetique")) raisons <- c(raisons, "production_synthetique")
     mv <- mf_vol * V
+    if (!is.na(mf) && !identical(mode, "reference")) raisons <- c(raisons, "mortalite_fond_non_retiree_hors_reference")   # seulement si un temps est calcule
     vol <- list(
       brut = .vr_rot_trois(V, P$haut, P$central, P$bas),
       net_fond = .vr_rot_trois(V, P$haut - mv, P$central - mv, P$bas - mv),
@@ -236,7 +246,6 @@ temps_rotation_capital <- function(ugf, production = NULL, accroissement_diametr
   }
 
   # --- Valeur ---------------------------------------------------------------------------------------
-  mode <- rv$decision$mode_delta[[1L]]
   vc <- .p4_colonne_valeur(ugf, "capital", "p4_capital")
   vcm <- if ("capital_moyen" %in% names(ugf)) as.numeric(ugf$capital_moyen) else NA_real_
   delta <- .p4_colonne_valeur(ugf, "gain_valeur", "p4_gain_valeur")
