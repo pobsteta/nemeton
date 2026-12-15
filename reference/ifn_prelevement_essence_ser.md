@@ -61,6 +61,31 @@ As a sanity check, summing `prelev_ha_an_maille` over all species at the
 national level gives **2.84 m3/ha/year**, consistent with the published
 order of magnitude for French forest harvest.
 
+## What the columns divide by
+
+The table is built on **felled trees only**. `n_plac_presence` and
+`taux_presence` therefore count the plots where the species was
+**felled** (not where it is present), and `prelev_ha_an_present` is the
+removal per hectare **of those felled plots** (hence 10 to 24
+m3/ha/year): it is not a per-hectare rate of the species' stands.
+`prelev_ha_an_maille` divides by all revisited plots of the mesh, all
+species together: a species' **share** of the mean removal, not the
+removal of a unit carrying that species.
+
+## Gap with the published total
+
+The national sum of `prelev_ha_an_maille` (2.835) is below the harvest
+of
+[`ifn_production_reference`](https://pobsteta.github.io/nemeton/reference/ifn_production_reference.md)
+(`prel_vidange`, 3.30 over the ten campaigns 2015-2024). Most of the gap
+is the **period**: the production series (campaigns 2010-2024) averages
+2.1 m3/ha/year over 2010-2014 and 3.3 over 2015-2024, and its mean over
+all fifteen campaigns is 2.90, close to the table (2.84). The rest
+(about 2%) is the approximations above (trees with no first-visit
+measurement are dropped; first-visit volume under-states the felled
+one). Nothing is corrected: this is documented, not a defect of the
+table (spec 040, D10).
+
 ## Harvest is not prescription
 
 These figures describe what **has been** removed, not what **should**

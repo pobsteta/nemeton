@@ -32,8 +32,12 @@ ifn_taux_prelevement(espar, ser = NULL, min_plac = 30,
 
   `"maille"` (default) returns the rate per hectare of forest in the
   mesh — the figure whose national sum matches published harvest.
-  `"present"` returns the rate over the plots where the species occurs,
-  which is much higher for a clear-felled species such as poplar.
+  `"present"` returns the removal per hectare of the plots where the
+  species was **felled** (not where it is present), which is much higher
+  (10 to 24 m3/ha/year for the main species): do not apply it to a whole
+  stand. For a unit carrying a single species, see
+  `taux_mode = "domaine"` in
+  [`volume_mobilisable`](https://pobsteta.github.io/nemeton/reference/volume_mobilisable.md).
 
 ## Value
 

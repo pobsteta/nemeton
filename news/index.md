@@ -2,6 +2,23 @@
 
 ## nemeton 2026.12.17.9000 (development)
 
+- **feat: `volume_mobilisable(taux_mode = "domaine")`, prélèvement moyen
+  du domaine** (mission 268, spec 040 D10, option B, décision de Pascal
+  du 2026-12-15). Nouvel argument, **ajout seul** (dernier de la
+  signature, défaut `"essence"` inchangé, contrat 1.0). `"domaine"`
+  applique
+  `ifn_production_reference(ser, "prel_vidange", "tous", n_campagnes = 10)`
+  (≈ 3,3 m³/ha/an au national) avec la cascade SER → GRECO → national et
+  l’échelon dans `niveau_prelevement` ; pour les unités mono-essence ou
+  génériques (« Feuillus », « Conifères », « Mixte », `BROADLEAF_GENUS`,
+  `CONIFER_GENUS`), qui reçoivent ainsi un taux. 1 ha de hêtraie sur 10
+  ans : 2,5 m³ en mode essence, ≈ 33 m³ en mode domaine. Mode essence :
+  la raison de l’absence de taux d’un libellé générique est dite.
+  Documentation : `prelev_ha_an_present` et `taux_presence` comptent les
+  placettes où l’essence a été **coupée** (pas présente) ; l’écart 2,835
+  / 3,30 s’explique surtout par la période (spec 040 § 5.e). Mutation
+  exécutée puis restaurée (cascade neutralisée : 3 échecs).
+
 ## nemeton 2026.12.17 (2026-12-15)
 
 Resume : « Valeur & risque » : en volume, la mortalite de fond n’est

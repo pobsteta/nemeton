@@ -16,7 +16,8 @@ and weights.
 volume_mobilisable(units, volume_col = "P1", unite = c("m3_total", "m3_ha"),
   taux_prelevement = NULL, horizon_ans = NULL, espar_field = "espar",
   ser = NULL, min_plac = 30, na_policy = c("na", "zero", "error"),
-  p1_max_plausible = 800, column_name = "volume_mobilisable")
+  p1_max_plausible = 800, column_name = "volume_mobilisable",
+  taux_mode = c("essence", "domaine"))
 ```
 
 ## Arguments
@@ -61,6 +62,9 @@ volume_mobilisable(units, volume_col = "P1", unite = c("m3_total", "m3_ha"),
 
   Minimum plots for an IFN mesh level to qualify, passed to
   [`ifn_taux_prelevement`](https://pobsteta.github.io/nemeton/reference/ifn_taux_prelevement.md).
+  With `taux_mode = "domaine"`, the plots summed over the campaigns of
+  the direct estimates, passed to
+  [`ifn_production_reference`](https://pobsteta.github.io/nemeton/reference/ifn_production_reference.md).
 
 - horizon_ans:
 
@@ -89,6 +93,12 @@ volume_mobilisable(units, volume_col = "P1", unite = c("m3_total", "m3_ha"),
 - column_name:
 
   Name of the added column. Default `"volume_mobilisable"`.
+
+- taux_mode:
+
+  `"essence"` (default) or `"domaine"`, see the section "Rate mode".
+  Only used when `taux_prelevement` is `NULL`. Appended last so that the
+  existing signature is unchanged.
 
 ## Value
 
@@ -124,6 +134,40 @@ sylvoecoregion table
 which requires `espar_field` on `units` — the IFN species code. The
 level actually used (SER, GRECO or national) is reported through the
 `niveau_prelevement` attribute of the returned object, never silently.
+
+## Rate mode (`taux_mode`)
+
+The species table rate is the removal of the species **per hectare of
+the whole forest of the mesh, all species together** (see
+[`ifn_prelevement_essence_ser`](https://pobsteta.github.io/nemeton/reference/ifn_prelevement_essence_ser.md)).
+It is therefore a *share* of the mean removal. Two modes, chosen with
+`taux_mode`:
+
+- `"essence"` (default, unchanged): one rate per species. Use it for
+  units described **species by species, whose volumes add up** (the
+  shares then sum to the domain removal).
+
+- `"domaine"`: the mean removal of the domain,
+  `ifn_production_reference(ser, "prel_vidange", "tous", n_campagnes = 10)`
+  (about 3.3 m3/ha/year nationally), with the same SER -\> GRECO -\>
+  national fallback. Use it for units carrying **a single species or a
+  generic label** (BD Foret "Feuillus", "Coniferes", "Mixte",
+  `BROADLEAF_GENUS`, `CONIFER_GENUS`): applying a species share to a
+  whole single-species unit under-estimates it by about one order of
+  magnitude (1 ha of beech over 10 years: about 2.5 m3 in `"essence"`
+  mode, about 33 m3 in `"domaine"` mode). No species column is needed;
+  the species is not used. The mean is taken over the ten most recent
+  campaigns (2015-2024, the mean of the campaigns 2015 onwards, as in
+  the brief that motivated the mode), not the five of
+  [`ifn_production_reference`](https://pobsteta.github.io/nemeton/reference/ifn_production_reference.md):
+  the series jumps in 2015, so five campaigns give 3.47 against 3.30
+  m3/ha/year nationally. `min_plac` counts here the plots summed over
+  the campaigns of the direct estimates of
+  [`ifn_production_reference`](https://pobsteta.github.io/nemeton/reference/ifn_production_reference.md)
+  (a SER or GRECO level below it is skipped).
+
+Both modes report the level reached in the `niveau_prelevement`
+attribute. `taux_mode` is ignored when `taux_prelevement` is supplied.
 
 ## Lifecycle
 

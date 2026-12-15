@@ -140,7 +140,8 @@ owner of the IFN tarif. This function only converts and weights.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">volume_mobilisable</span><span class="op">(</span><span class="va">units</span>, volume_col <span class="op">=</span> <span class="st">"P1"</span>, unite <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"m3_total"</span>, <span class="st">"m3_ha"</span><span class="op">)</span>,</span>
 <span>  taux_prelevement <span class="op">=</span> <span class="cn">NULL</span>, horizon_ans <span class="op">=</span> <span class="cn">NULL</span>, espar_field <span class="op">=</span> <span class="st">"espar"</span>,</span>
 <span>  ser <span class="op">=</span> <span class="cn">NULL</span>, min_plac <span class="op">=</span> <span class="fl">30</span>, na_policy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"na"</span>, <span class="st">"zero"</span>, <span class="st">"error"</span><span class="op">)</span>,</span>
-<span>  p1_max_plausible <span class="op">=</span> <span class="fl">800</span>, column_name <span class="op">=</span> <span class="st">"volume_mobilisable"</span><span class="op">)</span></span></code></pre></div>
+<span>  p1_max_plausible <span class="op">=</span> <span class="fl">800</span>, column_name <span class="op">=</span> <span class="st">"volume_mobilisable"</span>,</span>
+<span>  taux_mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"essence"</span>, <span class="st">"domaine"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -183,7 +184,9 @@ rates.</p></dd>
 
 <dt id="arg-min-plac">min_plac<a class="anchor" aria-label="anchor" href="#arg-min-plac"></a></dt>
 <dd><p>Minimum plots for an IFN mesh level to qualify, passed to
-<code><a href="ifn_taux_prelevement.html">ifn_taux_prelevement</a></code>.</p></dd>
+<code><a href="ifn_taux_prelevement.html">ifn_taux_prelevement</a></code>. With <code>taux_mode = "domaine"</code>, the plots summed
+over the campaigns of the direct estimates, passed to
+<code><a href="ifn_production_reference.html">ifn_production_reference</a></code>.</p></dd>
 
 
 <dt id="arg-horizon-ans">horizon_ans<a class="anchor" aria-label="anchor" href="#arg-horizon-ans"></a></dt>
@@ -211,6 +214,12 @@ the check. Typical French standing volume is 100-400 m3/ha (see
 
 <dt id="arg-column-name">column_name<a class="anchor" aria-label="anchor" href="#arg-column-name"></a></dt>
 <dd><p>Name of the added column. Default <code>"volume_mobilisable"</code>.</p></dd>
+
+
+<dt id="arg-taux-mode">taux_mode<a class="anchor" aria-label="anchor" href="#arg-taux-mode"></a></dt>
+<dd><p><code>"essence"</code> (default) or <code>"domaine"</code>, see the section
+"Rate mode". Only used when <code>taux_prelevement</code> is <code>NULL</code>. Appended last
+so that the existing signature is unchanged.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -246,6 +255,34 @@ sylvoecoregion table (<code><a href="ifn_taux_prelevement.html">ifn_taux_preleve
 <code>espar_field</code> on <code>units</code> — the IFN species code. The level actually
 used (SER, GRECO or national) is reported through the
 <code>niveau_prelevement</code> attribute of the returned object, never silently.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="rate-mode-taux-mode-">Rate mode (<code>taux_mode</code>)<a class="anchor" aria-label="anchor" href="#rate-mode-taux-mode-"></a></h2>
+
+
+<p>The species table rate is the removal of the species <strong>per hectare of the
+whole forest of the mesh, all species together</strong> (see
+<code><a href="ifn_prelevement_essence_ser.html">ifn_prelevement_essence_ser</a></code>). It is therefore a <em>share</em> of the mean
+removal. Two modes, chosen with <code>taux_mode</code>:</p><ul><li><p><code>"essence"</code> (default, unchanged): one rate per species. Use it for units
+described <strong>species by species, whose volumes add up</strong> (the shares then sum
+to the domain removal).</p></li>
+<li><p><code>"domaine"</code>: the mean removal of the domain,
+<code>ifn_production_reference(ser, "prel_vidange", "tous", n_campagnes = 10)</code>
+(about 3.3 m3/ha/year nationally), with the same SER -&gt; GRECO -&gt; national
+fallback. Use it for units carrying <strong>a single species or a generic label</strong>
+(BD Foret "Feuillus", "Coniferes", "Mixte", <code>BROADLEAF_GENUS</code>,
+<code>CONIFER_GENUS</code>): applying a species share to a whole single-species unit
+under-estimates it by about one order of magnitude (1 ha of beech over 10
+years: about 2.5 m3 in <code>"essence"</code> mode, about 33 m3 in <code>"domaine"</code> mode).
+No species column is needed; the species is not used. The mean is taken
+over the ten most recent campaigns (2015-2024, the mean of the campaigns 2015
+onwards, as in the brief that motivated the mode), not the five of
+<code><a href="ifn_production_reference.html">ifn_production_reference</a></code>: the series jumps in 2015, so five
+campaigns give 3.47 against 3.30 m3/ha/year nationally. <code>min_plac</code> counts
+here the plots summed over the campaigns of the direct estimates of
+<code><a href="ifn_production_reference.html">ifn_production_reference</a></code> (a SER or GRECO level below it is skipped).</p></li>
+</ul><p>Both modes report the level reached in the <code>niveau_prelevement</code> attribute.
+<code>taux_mode</code> is ignored when <code>taux_prelevement</code> is supplied.</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
