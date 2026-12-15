@@ -153,11 +153,23 @@
 #' Hyndman and Fan, 1996) with exact rank intervals (`qbinom`); proportions use
 #' the Wilson interval; the mean uses `s / sqrt(n)` over the finite `T`.
 #'
-#' **Volume and value.** The volume is always returned (`risque$d_volume`, the
-#' measured share lost in volume; else `d` as an upper bound, reason
-#' `part_perdue_volume_absente`); the value only when the risk carries it
-#' (`risque$valeur`, or a measured `risque$d_volume`), else reason
-#' `valeur_non_disponible`.
+#' **Volume and value (D108).** The main output, `valeurs$valeur`, is **in value**
+#' (euros: the capital, the gain and the losses of [risque_valeur()] are in euros;
+#' `perte_annuelle_moyenne` is a share of the capital, `perte_annuelle_moyenne_eur`
+#' the amount). The volume (`valeurs$volume`) is returned only when the risk
+#' carries `d_volume` (the measured share lost in volume); otherwise it is
+#' `volume_non_disponible = TRUE` with the reason `part_perdue_volume_absente`
+#' (a value is never presented as a volume). The risk of [risque_valeur()] carries
+#' `valeur` (unit `EUR`); an input built without it, and without `d_volume`, keeps
+#' the reason `valeur_non_disponible`.
+#'
+#' **Systemic hazards.** A systemic hazard is one draw for the whole forest, with a
+#' single probability: the mean of the per-UGF `P` **weighted by the capital `K_u`**
+#' (it is the plain `P` when the calibration is the same everywhere).
+#'
+#' **Calibration.** The calibrated hazards are those with a non-`NA` multiplier in
+#' `risque$calage$k`; `controle$ecart_p4` compares the simulated mean annual loss
+#' with the additive sum of the lot 3 at the **bound used** (`borne`).
 #'
 #' @param risque Output of [risque_valeur()] (it keeps the UGF table in `ugf`).
 #' @param rotation Output of [temps_rotation_capital()] (optional, recorded only).
@@ -166,7 +178,8 @@
 #' @param graine Integer seed (default from the yml); returned.
 #' @param borne `"bas"`, `"central"` or `"haut"`: the bound of the hazards used.
 #' @param fourchette Also run the three bounds with the common seed.
-#' @param horizon_ans Horizon `H` in years (default `horizon_rotation_ans`).
+#' @param horizon_ans Horizon `H` in years, a positive whole number (default
+#'   `horizon_rotation_ans`); otherwise error `nemeton_vr_simulation_horizon`.
 #' @param parametres Named list merged over `vr_scenarios_parametres.yml`
 #'   (`n_tirages`, `graine`, `horizon_rotation_ans`, `seuil_prudence`, ...).
 #' @return A list: `valeurs` (`T`, `T_sans_sinistre`, `mediane`, `moyenne`,
@@ -190,7 +203,11 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   }
   n <- as.integer(n)
   graine <- as.integer(if (is.null(graine)) .vr_sv(pm$graine) else graine)
-  H <- as.integer(if (is.null(horizon_ans)) .vr_sv(pm$horizon_rotation_ans) else horizon_ans)
+  H <- if (is.null(horizon_ans)) .vr_sv(pm$horizon_rotation_ans) else horizon_ans
+  if (!is.numeric(H) || length(H) != 1L || !is.finite(H) || H < 1 || H != round(H)) {
+    cli::cli_abort("{.arg horizon_ans} must be a positive whole number of years.", class = "nemeton_vr_simulation_horizon")
+  }
+  H <- as.integer(H)
   seuil <- .vr_sv(pm$seuil_prudence)
   quant <- as.numeric(unlist(pm$quantiles)); tranche <- .vr_sv(pm$tranche_ans); queue <- .vr_sv(pm$borne_queue)
   vp <- .vr_risque_parametres()
@@ -213,12 +230,13 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   ok <- !is.na(Ku) & !is.na(Gu) & Ku > 0 &
     vapply(seq_len(nu), function(u) sans[u] || !anyNA(d[u, tire]), logical(1))
   raisons <- as.character(risque$indicatif_raisons)
-  hyp <- c("Les annees sont independantes, alors que les secheresses s'enchainent.",
-           "Les aleas sont independants entre eux, alors qu'une secheresse favorise l'incendie et les scolytes.",
-           "La croissance reste la meme apres un sinistre, alors qu'un peuplement abime pousse moins.",
-           "Les prix ne bougent pas, alors qu'ils chutent apres une tempete.",
-           "Les probabilites sont constantes, alors que le climat les fait evoluer ; les tirages sont aussi independants du climat.",
-           "Les parametres de P4 sont provisoires (provisoire: true).")
+  # accents ecrits en \u : le fichier reste portable
+  hyp <- c("Les ann\u00e9es sont ind\u00e9pendantes, alors que les s\u00e9cheresses s'encha\u00eenent.",
+           "Les al\u00e9as sont ind\u00e9pendants entre eux, alors qu'une s\u00e9cheresse favorise l'incendie et les scolytes.",
+           "La croissance reste la m\u00eame apr\u00e8s un sinistre, alors qu'un peuplement ab\u00eem\u00e9 pousse moins.",
+           "Les prix ne bougent pas, alors qu'ils chutent apr\u00e8s une temp\u00eate.",
+           "Les probabilit\u00e9s sont constantes, alors que le climat les fait \u00e9voluer ; les tirages sont aussi ind\u00e9pendants du climat.",
+           "Les param\u00e8tres de P4 sont provisoires (provisoire: true).")
   sortie <- function(valeurs, statut, raisons, controle = list()) {
     list(valeurs = valeurs, statut = statut, indicatif_raisons = unique(raisons), hypotheses = hyp,
          ugf_ecartees = ids[!ok], graine = graine, controle = controle)
@@ -249,8 +267,16 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   # multiplicateurs sur le taux de Poisson : k du calage (lu dans ell) ou 0,5 / 1 / 2 avant calage
   lamd <- sweep(d, 2L, lam, `*`)
   ecc <- .vr_sim_mat(risque$ell$central, nu, aleas)
+  # calage lu dans risque$calage$k (une valeur par UGF, NA = non cale), pas devine sur l'ecart ell / p_max x d
+  kl <- risque$calage$k                                     # une UGF : vecteur nomme (essences, UGF) ; sinon liste par UGF
+  kl <- if (is.list(kl)) kl else list(kl)
+  kc <- vapply(seq_len(nu), function(u) {
+    x <- if (length(kl) == nu) kl[[u]] else NULL
+    v <- if (is.null(x)) NA_real_ else if (!is.null(names(x)) && "UGF" %in% names(x)) x[["UGF"]] else x[[length(x)]]
+    suppressWarnings(as.numeric(v))
+  }, numeric(1))
   cal <- matrix(aleas %in% unlist(vp$aleas_calables), nu, length(aleas), byrow = TRUE) & lamd > 0 &
-    !is.na(ecc) & abs(ecc - lamd) > 1e-9 * lamd
+    !is.na(ecc) & matrix(!is.na(kc), nu, length(aleas))
   mult <- function(b) {
     m0 <- c(bas = vp$facteur_ell_bas, central = 1, haut = vp$facteur_ell_haut)[[b]]
     e <- .vr_sim_mat(risque$ell[[b]], nu, aleas)
@@ -267,7 +293,6 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
     dv <- matrix(dvn, nu, length(aleas), byrow = TRUE, dimnames = list(NULL, aleas))
     dv <- ifelse(is.na(dv), dd, dv * actif)
   }
-  valeur_dispo <- !is.null(risque$valeur) || !is.null(dv)
   ent <- list(Ku = Ku[ok], Gnet = Gnet, d = dd[ok, , drop = FALSE], dv = if (is.null(dv)) NULL else dv[ok, , drop = FALSE],
               port = port, draw = draw)
   Pb <- lapply(stats::setNames(c("bas", "central", "haut"), c("bas", "central", "haut")), function(b) Pmat(b)[ok, , drop = FALSE])
@@ -284,12 +309,25 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
       s[c("mediane", "T_prudence", "part_censuree")]
     })
   }
-  vol <- list(perte_annuelle_moyenne = r$volume_moyenne, unite = "part_du_capital")
-  if (is.null(dv)) raisons <- c(raisons, "part_perdue_volume_absente")
-  valeurs$volume <- vol
-  if (valeur_dispo) valeurs$valeur <- list(perte_annuelle_moyenne = r$perte_moyenne / K, unite = "part_du_capital") else
+  # D108 : la sortie principale est en VALEUR (euros : K, G et pertes du lot 3) ; le volume n'est rendu que si le
+  # lot 3 fournit d_volume, sinon volume_non_disponible avec sa raison (jamais une valeur presentee comme volume)
+  # `valeur` est rendu par risque_valeur() (unite EUR) : une entree construite sans lui (ni d_volume) garde la raison
+  # valeur_non_disponible ; en usage reel (sortie de risque_valeur()) elle n'apparait plus jamais
+  if (!is.null(risque$valeur) || !is.null(dv)) {
+    valeurs$valeur <- list(perte_annuelle_moyenne = r$perte_moyenne / K, perte_annuelle_moyenne_eur = r$perte_moyenne,
+                           unite = "part_du_capital", devise = "EUR")
+  } else {
     raisons <- c(raisons, "valeur_non_disponible")
-  p4_add <- sum((ecc * actif)[ok, , drop = FALSE] * Ku[ok], na.rm = TRUE)   # P4 additif (lot 3)
+  }
+  if (is.null(dv)) {
+    raisons <- c(raisons, "volume_non_disponible", "part_perdue_volume_absente")
+    valeurs$volume <- list(volume_non_disponible = TRUE, raison = "part_perdue_volume_absente")
+  } else {
+    valeurs$volume <- list(perte_annuelle_moyenne = r$volume_moyenne, unite = "part_du_capital")
+  }
+  # P4 additif (lot 3) a la borne utilisee (bas, central ou haut), pas toujours au central
+  eb <- .vr_sim_mat(risque$ell[[borne]], nu, aleas)
+  p4_add <- sum((eb * actif)[ok, , drop = FALSE] * Ku[ok], na.rm = TRUE)
   ctl <- list(perte_annuelle_moyenne = r$perte_moyenne, perte_annuelle_ecart_type = r$perte_sd,
               perte_annuelle_max = r$perte_max, gain_net_moyen = Gnet - r$perte_moyenne,
               ecart_p4 = r$perte_moyenne - p4_add, mode = mode_f, graine = graine, rng = RNGkind(),

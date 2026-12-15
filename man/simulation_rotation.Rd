@@ -29,7 +29,8 @@ minimum 100, else error \code{nemeton_vr_n_tirages_trop_petit}).}
 
 \item{fourchette}{Also run the three bounds with the common seed.}
 
-\item{horizon_ans}{Horizon \code{H} in years (default \code{horizon_rotation_ans}).}
+\item{horizon_ans}{Horizon \code{H} in years, a positive whole number (default
+\code{horizon_rotation_ans}); otherwise error \code{nemeton_vr_simulation_horizon}.}
 
 \item{parametres}{Named list merged over \code{vr_scenarios_parametres.yml}
 (\code{n_tirages}, \code{graine}, \code{horizon_rotation_ans}, \code{seuil_prudence}, ...).}
@@ -75,9 +76,21 @@ made by blocks of 1 000 histories. Quantiles are order statistics (type 1 of
 Hyndman and Fan, 1996) with exact rank intervals (\code{qbinom}); proportions use
 the Wilson interval; the mean uses \code{s / sqrt(n)} over the finite \code{T}.
 
-\strong{Volume and value.} The volume is always returned (\code{risque$d_volume}, the
-measured share lost in volume; else \code{d} as an upper bound, reason
-\code{part_perdue_volume_absente}); the value only when the risk carries it
-(\code{risque$valeur}, or a measured \code{risque$d_volume}), else reason
-\code{valeur_non_disponible}.
+\strong{Volume and value (D108).} The main output, \code{valeurs$valeur}, is \strong{in value}
+(euros: the capital, the gain and the losses of \code{\link[=risque_valeur]{risque_valeur()}} are in euros;
+\code{perte_annuelle_moyenne} is a share of the capital, \code{perte_annuelle_moyenne_eur}
+the amount). The volume (\code{valeurs$volume}) is returned only when the risk
+carries \code{d_volume} (the measured share lost in volume); otherwise it is
+\code{volume_non_disponible = TRUE} with the reason \code{part_perdue_volume_absente}
+(a value is never presented as a volume). The risk of \code{\link[=risque_valeur]{risque_valeur()}} carries
+\code{valeur} (unit \code{EUR}); an input built without it, and without \code{d_volume}, keeps
+the reason \code{valeur_non_disponible}.
+
+\strong{Systemic hazards.} A systemic hazard is one draw for the whole forest, with a
+single probability: the mean of the per-UGF \code{P} \strong{weighted by the capital \code{K_u}}
+(it is the plain \code{P} when the calibration is the same everywhere).
+
+\strong{Calibration.} The calibrated hazards are those with a non-\code{NA} multiplier in
+\code{risque$calage$k}; \code{controle$ecart_p4} compares the simulated mean annual loss
+with the additive sum of the lot 3 at the \strong{bound used} (\code{borne}).
 }

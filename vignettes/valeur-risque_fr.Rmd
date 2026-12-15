@@ -185,9 +185,63 @@ t$vol$net_risque; t$val$reference; t$indicatif_raisons
 * `ell`, `m_fond` et `statut` : tant que les paramètres de
   `vr_risque_parametres.yml` sont provisoires, le statut reste `indicatif`.
 
+## Lot 4 : les scénarios
+
+Cinq fonctions, qui ne calculent rien de nouveau sur le bilan : elles le **testent**.
+
+* `coefficient_climatique(x, k_climat)` met à l'échelle la croissance en valeur
+  (`delta_k = k_climat × delta`) : `k_climat = 1` (central), `0,96` (tendance
+  observée) ou `0,8` (climat dégradé). Il ne touche ni les prix, ni λ, ni d.
+* `test_de_crise(ugf, ...)` sépare la **perte physique** (le bois emporté, en
+  valeur avec `d`) de l'**effet des cours** (la baisse π sur le bois sain restant,
+  temporaire) ; les deux ne s'additionnent pas. Il rend aussi le temps de
+  reconstitution.
+* `simulation_rotation(risque)` tire les aléas de `risque_valeur()` (au plus un
+  sinistre par aléa et par an), année après année, et rend le **temps de rotation
+  du capital** par histoire : médiane, quantiles, **seuil de prudence** (durée
+  tenue neuf fois sur dix), part sans sinistre systémique, et l'**histogramme de
+  la traîne** par tranches de 5 ans, la dernière étant « 70 ans et plus »
+  (censurés compris, somme = nombre de tirages). La sortie principale est **en
+  valeur** (euros) ; le volume n'est rendu que si le lot 3 fournit `d_volume`,
+  sinon `volume_non_disponible`.
+* `tableau_regret(ugf)` compare des **options** (tout garder, récolter une classe
+  de diamètre, tout récolter, un mélange) dans plusieurs scénarios : richesse à
+  l'horizon, regret, regret maximal par option.
+* `bilan_elargi(bilan, volumes, biodiversite, prix_carbone)` ajoute au bilan le
+  **flux de carbone aérien** valorisé (trois références de prix : valeur de
+  l'action pour le climat, Label bas-carbone, quota européen) et la biodiversité
+  en deux groupes d'indicateurs.
+
+```{r lot4, eval = FALSE}
+r <- risque_valeur(ugf, mortalite = m)
+s <- simulation_rotation(r, n_tirages = 10000, fourchette = TRUE)
+s$valeurs$T_prudence; s$valeurs$histogramme; s$valeurs$valeur
+tableau_regret(classes, parametres = list(r = 0.02, d = 0.25))$valeurs$regret
+bilan_elargi(bilan, volumes = volumes, biodiversite = indicateurs_b)
+```
+
+À répéter à chaque lecture :
+
+* **Aléas et années indépendants, y compris vis-à-vis du climat** : le coefficient
+  `k_climat` ne change pas la fréquence des sinistres. Les sécheresses s'enchaînent
+  et un été chaud favorise l'incendie ; la simulation sous-estime donc les mauvaises
+  séries et sa traîne est une borne indicative.
+* **Le regret est une information, jamais une recommandation.** Le minimax de
+  Savage **dépend des options proposées** : ajouter une option peut changer le
+  classement des autres. `option_regret_minimal` n'est pas « l'option conseillée ».
+  Une entrée manquante d'une classe laisse toute la matrice à `NA` (raison
+  `entree_manquante:<classe>:<entree>`).
+* **La biodiversité n'est jamais monétisée ni additionnée** : deux groupes
+  d'indicateurs (sensibles à la gestion / contexte), une ligne par indicateur.
+* **Carbone aérien seul** : sol, litière et racines sont hors bilan
+  (`reservoirs_exclus`). Un seul inventaire donne `NA` (`second_inventaire_absent`) ;
+  la valeur du carbone est déflatée en euros de l'année du bilan
+  (`valeur_avant_deflateur_eur`, `euros_annee_resultat`, `deflateur_manquant`).
+* **Paramètres provisoires** : tant que `vr_scenarios_parametres.yml` l'est, le
+  statut reste `indicatif`. Les décisions D108 à D111 sont au § 12 du lot 4.
+
 ## Pour aller plus loin
 
 Spec : `specs/076-valeur-et-risque/spec.md` (annexe C : amendements) ; contrat
 d'échange : `specs/076-valeur-et-risque/contrat-flux.md` ; sources du déflateur :
-`inst/extdata/deflateur_ipc_SOURCES.md`. Lot 2 : `specs/076-valeur-et-risque/spec-lot2.md`. Lots 3 et 4 (risque,
-scénarios) : pas encore livrés.
+`inst/extdata/deflateur_ipc_SOURCES.md`. Lot 2 : `specs/076-valeur-et-risque/spec-lot2.md`. Lot 3 : `spec-lot3.md` ; lot 4 : `spec-lot4.md`.

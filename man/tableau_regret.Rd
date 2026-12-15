@@ -42,7 +42,13 @@ A list: \code{valeurs} (\code{W} and \code{regret}, matrices options x scenarios
 \code{regret_maximal}, named; \code{option_regret_minimal}; \code{ex_aequo}), \code{statut},
 \code{indicatif_raisons}, \code{hypotheses}, \code{controle} (\code{g}, the parameters used, the
 smallest regret of each scenario). A missing input gives \code{NA}, never 0, with
-its reason.
+its reason; \strong{an entry missing for one class (D110: \code{capital}, \code{gain_valeur},
+\code{pertes_retirees}) leaves the whole matrix \code{NA}} (dropping the class would change
+the ranking without saying so), with the reason
+\verb{entree_manquante:<classe>:<entree>}. A scenario without \code{k_climat} takes the
+\code{k_climat} of the parameters. \code{parametres} that is neither \code{NULL} nor a list is an
+error \code{nemeton_vr_regret_parametre}; \code{pi_provisoire} is raised only when a crisis
+scenario uses \code{pi}.
 }
 \description{
 For each option (a keep / harvest choice for every diameter class) and each
