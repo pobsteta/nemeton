@@ -174,8 +174,9 @@ t$vol$net_risque; t$val$reference; t$indicatif_raisons
 * **`NA` n'est jamais 0** : chaque temps non calculable porte sa raison
   (`production_absente`, `second_inventaire_absent`, `qualite_non_ventilee`,
   `prix_classe_non_applique`, `rotation_infinie`...).
-* **Mode `p4`** : tous les aléas, ℓ non calés même avec `mortalite`
-  (`mortalite_ignoree_mode_p4`). Les autres modes retirent `aleas_rotation`
+* **Mode `p4`** : tous les aléas ; seuls les ℓ du temps net **en valeur** sont non
+  calés, même avec `mortalite` (`mortalite_ignoree_mode_p4`) ; `m_fond`, `niveau`
+  et le temps en volume gardent le calage de la mortalité IFN fournie. Les autres modes retirent `aleas_rotation`
   (l'abroutissement est exclu par défaut).
 * **Prix de classe par qualité** (D43) : moyenne pondérée par les volumes par
   qualité ; avec `production_args`, `delta_ref` et `Vc_t1` sont recalculés à ce
@@ -202,8 +203,14 @@ Cinq fonctions, qui ne calculent rien de nouveau sur le bilan : elles le **teste
   tenue neuf fois sur dix), part sans sinistre systémique, et l'**histogramme de
   la traîne** par tranches de 5 ans, la dernière étant « 70 ans et plus »
   (censurés compris, somme = nombre de tirages). La sortie principale est **en
-  valeur** (euros) ; le volume n'est rendu que si le lot 3 fournit `d_volume`,
-  sinon `volume_non_disponible`.
+  valeur** (euros) et le **volume** est rendu à côté, toujours (m³/ha et durées
+  en années, mêmes tirages) : avec `part_perdue_volume` mesurée, sinon avec
+  `part_perdue` en borne haute (raison `part_perdue_volume_absente`).
+  `volume_non_disponible` ne reste que si une entrée de volume manque vraiment
+  (`volume_capital_absent`, `production_volume_absente`). Pour cela
+  `risque_valeur()` rend un bloc `volume` (ajout seul), lu depuis `volume_m3_ha`
+  et `production_m3_ha_an` de l'UGF (ou `production`). `vr_groupe_pi(code)` donne
+  le groupe de baisse des cours d'un code essence (`NA` : π provisoire).
 * `tableau_regret(ugf)` compare des **options** (tout garder, récolter une classe
   de diamètre, tout récolter, un mélange) dans plusieurs scénarios : richesse à
   l'horizon, regret, regret maximal par option.
@@ -238,7 +245,7 @@ bilan_elargi(bilan, volumes = volumes, biodiversite = indicateurs_b)
   la valeur du carbone est déflatée en euros de l'année du bilan
   (`valeur_avant_deflateur_eur`, `euros_annee_resultat`, `deflateur_manquant`).
 * **Paramètres provisoires** : tant que `vr_scenarios_parametres.yml` l'est, le
-  statut reste `indicatif`. Les décisions D108 à D111 sont au § 12 du lot 4.
+  statut reste `indicatif`. Les décisions D108 (remplacée le 2026-12-15 : volume toujours) à D111 sont au § 12 du lot 4.
 
 ## Pour aller plus loin
 

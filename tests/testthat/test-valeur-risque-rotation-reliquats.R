@@ -87,3 +87,27 @@ test_that("volumes par qualite tous nuls -> qualite_non_ventilee, aucun prix NA 
   r2 <- rotc(vr_prod(g = g), accroissement_diametre = g, mercuriale = merc_deux_qualites(vol = c(0, 0)))
   expect_identical(r2$val$reference$raison, "qualite_non_ventilee")
 })
+
+# --- Mission 264 : reliquats du lot 3 (relecture de 255) ---------------------------------------------------
+test_that("volume en mode p4 : valeur chiffree avec m_fond fixe (0,001), sans recopier la formule de la fonction", {
+  u <- vr_ugf_l3a(mode_delta = "p4", gain = 300, capital = 10000, volume_m3_ha = 200)
+  r <- rotc(u, production = list(central = 6, bas = 5, haut = 7), mortalite = vr_mortalite(m_fond = 0.0010, m_cata = 0.0016))
+  expect_equal(r$m_fond, 0.001)
+  expect_equal(r$vol$brut$central, 200 / 6, tolerance = 1e-9)          # 33,3333 ans
+  expect_equal(r$vol$net_fond$central, 200 / 5.8, tolerance = 1e-9)    # 6 - 0,001 x 200 = 5,8 : 34,4828 ans
+  expect_equal(round(r$vol$net_fond$central, 4), 34.4828)
+})
+
+test_that("D103 : la garde ne se pose qu'en mode reference, avec delta et capital, sans production_args", {
+  m2 <- merc_deux_qualites()
+  # reference, mais delta absent : T_val_ref est NA, pas de raison
+  u <- vr_ugf_l3a(mode_delta = "reference"); u$gain_valeur <- NA_real_
+  r <- rotc(u, accroissement_diametre = g_ok(), mercuriale = m2)
+  expect_false("prix_classe_non_applique" %in% r$indicatif_raisons)
+  # mode mesure : pas de raison non plus
+  um <- vr_ugf_l3a(mode_delta = "mesure_avec_sinistres", capital_moyen = 3110)
+  expect_false("prix_classe_non_applique" %in% rotc(um, accroissement_diametre = g_ok(), mercuriale = m2)$indicatif_raisons)
+  # reference complete : la raison est posee (temoin)
+  ur <- vr_ugf_l3a(mode_delta = "reference")
+  expect_true("prix_classe_non_applique" %in% rotc(ur, accroissement_diametre = g_ok(), mercuriale = m2)$indicatif_raisons)
+})

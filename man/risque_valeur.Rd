@@ -24,7 +24,9 @@ accepted), \code{greco} (else the letter of the SER), \code{composition}, \code{
 (\code{p4_capital} and \code{p4_gain_valeur} are read when \code{capital} / \code{gain_valeur}
 are absent.)}
 
-\item{production}{Reserved (output of \code{\link[=production_valeur]{production_valeur()}}); not read yet.}
+\item{production}{Production in volume (m3/ha/yr): a list with \code{central} (or \code{production_m3_ha_an}),
+optional \code{bas}/\code{haut}; read only for the \code{volume} element. The column \code{production_m3_ha_an} of \code{ugf}
+takes precedence. Anything else is ignored.}
 
 \item{bilan}{Output of \code{\link[=bilan_valeur_risque]{bilan_valeur_risque()}} on the same package: its \code{sinistres} table
 gives the loss of each claim (\code{perte_totale_eur}).}
@@ -54,7 +56,11 @@ hazard, from \code{\link[=p4_parametres]{p4_parametres()}}), \code{ell} (\code{b
 \code{niveau}, \code{niveau_fond}, \code{source}), \code{calage_sommier},
 \code{parametres_provisoires}, \code{statut}, \code{indicatif_raisons}, \code{valeur} (\code{unite =
 "EUR"}: capital, gain and losses are in euros, so the simulation of
-\code{\link[=simulation_rotation]{simulation_rotation()}} is "in value"), \code{ugf} (data frame
+\code{\link[=simulation_rotation]{simulation_rotation()}} is "in value"), \code{volume} (added 2026-12-15, nothing removed:
+\code{unite = "m3_ha"}, \code{capital_m3_ha} and \code{gain_m3_ha_an} per UGF (the production net of \code{m_fond}),
+\code{perte_m3_ha_si_sinistre} (\code{d * V} per UGF and hazard), \code{part_perdue_volume} per hazard (\code{NA} = not
+measured, \code{d} is then the upper bound, reason \code{part_perdue_volume_absente}), \code{raisons}; the volume of an
+UGF is \code{NA} with its reason when \code{volume_m3_ha} or the production is missing), \code{ugf} (data frame
 \code{id_ugf}, \code{capital}, \code{surface_ha}, \code{gain_valeur}, \code{mode_delta}, kept for
 \code{\link[=simulation_rotation]{simulation_rotation()}}). For one UGF the
 per-hazard results are named vectors, for several a matrix (rows = UGF).

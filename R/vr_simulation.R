@@ -153,15 +153,16 @@
 #' Hyndman and Fan, 1996) with exact rank intervals (`qbinom`); proportions use
 #' the Wilson interval; the mean uses `s / sqrt(n)` over the finite `T`.
 #'
-#' **Volume and value (D108).** The main output, `valeurs$valeur`, is **in value**
-#' (euros: the capital, the gain and the losses of [risque_valeur()] are in euros;
-#' `perte_annuelle_moyenne` is a share of the capital, `perte_annuelle_moyenne_eur`
-#' the amount). The volume (`valeurs$volume`) is returned only when the risk
-#' carries `d_volume` (the measured share lost in volume); otherwise it is
-#' `volume_non_disponible = TRUE` with the reason `part_perdue_volume_absente`
-#' (a value is never presented as a volume). The risk of [risque_valeur()] carries
-#' `valeur` (unit `EUR`); an input built without it, and without `d_volume`, keeps
-#' the reason `valeur_non_disponible`.
+#' **Volume and value (decision of 2026-12-15, replaces D108).** The simulation always returns
+#' the volume next to the value. `valeurs$valeur` is in euros (`perte_annuelle_moyenne` is a share of the
+#' capital, `perte_annuelle_moyenne_eur` the amount). `valeurs$volume` is in m3/ha and years: same seed,
+#' same draws, the losses are proportional to the share lost in volume (`part_perdue_volume` of
+#' `risque$volume` or `risque$d_volume` when measured, else `d` as an **upper bound**, reason
+#' `part_perdue_volume_absente`, lot 3 section 4.8); it carries the rotation time in years (`mediane`,
+#' `T_prudence`, `quantiles`, `T_sans_sinistre`), `capital_m3_ha`, `perte_annuelle_moyenne` (share) and
+#' `perte_annuelle_moyenne_m3_ha`. It is `volume_non_disponible = TRUE` only when an input of volume really
+#' misses (`volume_capital_absent`: no `volume_m3_ha` in the UGF; `production_volume_absente`: no production),
+#' with that reason; never for the mere absence of `d_volume`.
 #'
 #' **Systemic hazards.** A systemic hazard is one draw for the whole forest, with a
 #' single probability: the mean of the per-UGF `P` **weighted by the capital `K_u`**
@@ -287,12 +288,16 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   Pmat <- function(b) 1 - (1 - matrix(lam, nu, length(aleas), byrow = TRUE))^mult(b)
   dd <- d; dd[is.na(dd)] <- 0; dd[!actif] <- 0
   draw <- aleas[tire & colSums(actif) > 0]
-  dv <- NULL
-  if (!is.null(risque$d_volume)) {
-    dvn <- as.numeric(risque$d_volume[aleas])                  # NA : part en volume inconnue, d en borne haute
-    dv <- matrix(dvn, nu, length(aleas), byrow = TRUE, dimnames = list(NULL, aleas))
-    dv <- ifelse(is.na(dv), dd, dv * actif)
+  # volume (decision de Pascal du 2026-12-15, remplace D108) : toujours rendu avec la valeur. Part perdue en volume =
+  # celle mesuree (risque$volume$part_perdue_volume ou risque$d_volume) ; NA : d en borne haute (lot 3 § 4.8)
+  vol <- risque$volume
+  dvn <- rep(NA_real_, length(aleas)); names(dvn) <- aleas
+  for (src in list(vol$part_perdue_volume, risque$d_volume)) {
+    if (!is.null(src)) { x <- suppressWarnings(as.numeric(src[aleas])); dvn[!is.na(x)] <- x[!is.na(x)] }
   }
+  dv <- matrix(dvn, nu, length(aleas), byrow = TRUE, dimnames = list(NULL, aleas))
+  dv <- ifelse(is.na(dv), dd, dv * actif)
+  dv[!actif] <- 0
   ent <- list(Ku = Ku[ok], Gnet = Gnet, d = dd[ok, , drop = FALSE], dv = if (is.null(dv)) NULL else dv[ok, , drop = FALSE],
               port = port, draw = draw)
   Pb <- lapply(stats::setNames(c("bas", "central", "haut"), c("bas", "central", "haut")), function(b) Pmat(b)[ok, , drop = FALSE])
@@ -309,21 +314,35 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
       s[c("mediane", "T_prudence", "part_censuree")]
     })
   }
-  # D108 : la sortie principale est en VALEUR (euros : K, G et pertes du lot 3) ; le volume n'est rendu que si le
-  # lot 3 fournit d_volume, sinon volume_non_disponible avec sa raison (jamais une valeur presentee comme volume)
-  # `valeur` est rendu par risque_valeur() (unite EUR) : une entree construite sans lui (ni d_volume) garde la raison
-  # valeur_non_disponible ; en usage reel (sortie de risque_valeur()) elle n'apparait plus jamais
-  if (!is.null(risque$valeur) || !is.null(dv)) {
+  # Valeur : K, G et pertes du lot 3 (euros). `valeur` est rendu par risque_valeur() ; une entree construite sans lui
+  # garde la raison valeur_non_disponible.
+  if (!is.null(risque$valeur)) {
     valeurs$valeur <- list(perte_annuelle_moyenne = r$perte_moyenne / K, perte_annuelle_moyenne_eur = r$perte_moyenne,
                            unite = "part_du_capital", devise = "EUR")
   } else {
     raisons <- c(raisons, "valeur_non_disponible")
   }
-  if (is.null(dv)) {
-    raisons <- c(raisons, "volume_non_disponible", "part_perdue_volume_absente")
-    valeurs$volume <- list(volume_non_disponible = TRUE, raison = "part_perdue_volume_absente")
+  # Volume (m3/ha, annees) : toujours, avec les memes tirages (meme graine, memes P) ; absent seulement si une
+  # entree de volume manque vraiment, avec sa raison (jamais par simple absence de d_volume).
+  Vu <- as.numeric(vol$capital_m3_ha)[seq_len(nu)]; Pu <- as.numeric(vol$gain_m3_ha_an)[seq_len(nu)]
+  manque <- if (is.null(vol)) "volume_capital_absent" else c(
+    if (anyNA(Vu[ok])) "volume_capital_absent", if (anyNA(Pu[ok])) "production_volume_absente")
+  if (length(manque)) {
+    raisons <- c(raisons, "volume_non_disponible", manque)
+    valeurs$volume <- list(volume_non_disponible = TRUE, raison = manque[[1L]], raisons = manque)
   } else {
-    valeurs$volume <- list(perte_annuelle_moyenne = r$volume_moyenne, unite = "part_du_capital")
+    Sh <- ug$surface_ha
+    Kv <- Vu * Sh; Gv <- sum((Pu * Sh)[ok])
+    entv <- list(Ku = Kv[ok], Gnet = Gv, d = dv[ok, , drop = FALSE], dv = NULL, port = port, draw = draw)
+    rv <- .vr_sim_run(entv, Pb[[borne]], n, H, graine)
+    sv <- .vr_sim_resume(rv$T, rv$N, H, seuil, quant, tranche, queue)
+    mesuree <- all(!is.na(dvn[draw]))
+    valeurs$volume <- c(sv[c("mediane", "moyenne", "quantiles", "T_prudence", "part_censuree")],
+      list(T_sans_sinistre = sum(Kv[ok]) / Gv, unite = "m3_ha", unite_duree = "annees",
+           capital_m3_ha = sum(Kv[ok]) / sum(Sh[ok]), perte_annuelle_moyenne = rv$perte_moyenne / sum(Kv[ok]),
+           perte_annuelle_moyenne_m3_ha = rv$perte_moyenne / sum(Sh[ok]),
+           borne = if (mesuree) "mesuree" else "part_perdue_borne_haute"))
+    if (!mesuree) raisons <- c(raisons, "part_perdue_volume_absente")
   }
   # P4 additif (lot 3) a la borne utilisee (bas, central ou haut), pas toujours au central
   eb <- .vr_sim_mat(risque$ell[[borne]], nu, aleas)

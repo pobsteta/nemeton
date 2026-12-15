@@ -92,19 +92,57 @@ test_that("L4-T14 : T = 70 exactement et T = Inf tombent dans la derniere tranch
   expect_equal(sum(g0$valeurs$histogramme$n), n)
 })
 
-test_that("L4-T15 : volume seul : valeur_non_disponible ; volume et valeur : memes tirages, pertes proportionnelles", {
+test_that("L4-T15 : volume toujours (decision 2026-12-15) : memes tirages, pertes proportionnelles a part_perdue_volume / d", {
   skip_si_absent(SIM)
-  rk <- risque_t8(p = 0.05, d = 0.25)
-  # lot 3 sans valeur : le risque ne porte que le volume
-  rv <- rk; rv$valeur <- NULL
-  seul <- sim(rv, n_tirages = 2000, graine = 3L)
-  expect_true("valeur_non_disponible" %in% seul$indicatif_raisons)
-  expect_true(!is.null(seul$valeurs$volume))
-  # volume et valeur : part_perdue_volume = 0,2 contre d = 0,25, meme graine => memes sinistres
-  rk$d_volume <- c(incendie = 0, tempete = 0.20, secheresse_sanitaire = 0, abroutissement = 0)
+  # vraie sortie de risque_valeur() : le volume vient de la sortie, pas d'une forme construite a la main
+  u <- vr_ugf_l4a(); u$volume_m3_ha <- 200; u$production_m3_ha_an <- 6
+  rk <- risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05, part_perdue = 0.25)))))
+  # volume sans part_perdue_volume mesuree : d en borne haute, raison dite, et la valeur a cote
+  seul <- sim(rk, n_tirages = 2000, graine = 3L)
+  expect_false(isTRUE(seul$valeurs$volume$volume_non_disponible))
+  expect_identical(seul$valeurs$volume$unite, "m3_ha")
+  expect_identical(seul$valeurs$volume$borne, "part_perdue_borne_haute")
+  expect_true("part_perdue_volume_absente" %in% seul$indicatif_raisons)
+  expect_false("valeur_non_disponible" %in% seul$indicatif_raisons)
+  expect_equal(seul$valeurs$volume$perte_annuelle_moyenne, seul$valeurs$valeur$perte_annuelle_moyenne, tolerance = 1e-9)
+  expect_equal(seul$valeurs$volume$capital_m3_ha, 200)
+  # part_perdue_volume = 0,2 contre d = 0,25, meme graine => memes sinistres
+  rk$volume$part_perdue_volume["tempete"] <- 0.20
+  rk$volume$part_perdue_volume[setdiff(names(rk$volume$part_perdue_volume), "tempete")] <- 0
   both <- sim(rk, n_tirages = 2000, graine = 3L)
+  expect_identical(both$valeurs$volume$borne, "mesuree")
   expect_equal(both$valeurs$volume$perte_annuelle_moyenne / both$valeurs$valeur$perte_annuelle_moyenne,
                0.20 / 0.25, tolerance = 1e-9)
+  expect_equal(both$valeurs$volume$perte_annuelle_moyenne_m3_ha, both$valeurs$volume$perte_annuelle_moyenne * 200, tolerance = 1e-9)
+})
+
+test_that("volume : absent seulement si une entree de volume manque, avec sa raison nommee", {
+  skip_si_absent(SIM)
+  rk <- risque_t8(p = 0.05, d = 0.25)                       # UGF sans volume_m3_ha ni production
+  r <- sim(rk, n_tirages = 500, graine = 3L)
+  expect_true(isTRUE(r$valeurs$volume$volume_non_disponible))
+  expect_true(all(c("volume_capital_absent", "production_volume_absente") %in% r$valeurs$volume$raisons))
+  expect_identical(r$valeurs$volume$raison, "volume_capital_absent")
+  # d_volume present n'y change rien : la raison est l'entree manquante, pas d_volume
+  rk$d_volume <- c(incendie = 0, tempete = 0.2, secheresse_sanitaire = 0, abroutissement = 0)
+  expect_true(isTRUE(sim(rk, n_tirages = 500, graine = 3L)$valeurs$volume$volume_non_disponible))
+  # production seule absente
+  u <- vr_ugf_l4a(); u$volume_m3_ha <- 200
+  r2 <- sim(risque_valeur(u, parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05))))), n_tirages = 500, graine = 3L)
+  expect_identical(r2$valeurs$volume$raisons, "production_volume_absente")
+})
+
+test_that("volume : la sortie de risque_valeur() porte le bloc volume en ajout seul", {
+  skip_si_absent(SIM)
+  u <- vr_ugf_l4a(); u$volume_m3_ha <- c(200, 300)
+  rk <- risque_valeur(u, production = list(central = 5), parametres = list(p4 = list(aleas = vr_aleas_l4(tempete = list(p_max = 0.05, part_perdue = 0.25)))))
+  expect_true(all(c("lambda", "d", "ell", "decision", "calage", "valeur", "ugf", "statut") %in% names(rk)))
+  expect_identical(rk$volume$unite, "m3_ha")
+  expect_equal(unname(rk$volume$capital_m3_ha), c(200, 300))
+  expect_equal(unname(rk$volume$gain_m3_ha_an), c(5, 5))           # sans m_fond : rien de retire
+  expect_equal(unname(rk$volume$perte_m3_ha_si_sinistre[, "tempete"]), c(0.25 * 200, 0.25 * 300))
+  expect_true(all(is.na(rk$volume$part_perdue_volume)))
+  expect_true("part_perdue_volume_absente" %in% rk$volume$raisons)
 })
 
 test_that("L4-T16 : P4 NA : NA + p4_absent sans erreur ; une UGF NA sur deux : ecartee et rendue", {

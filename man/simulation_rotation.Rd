@@ -76,15 +76,16 @@ made by blocks of 1 000 histories. Quantiles are order statistics (type 1 of
 Hyndman and Fan, 1996) with exact rank intervals (\code{qbinom}); proportions use
 the Wilson interval; the mean uses \code{s / sqrt(n)} over the finite \code{T}.
 
-\strong{Volume and value (D108).} The main output, \code{valeurs$valeur}, is \strong{in value}
-(euros: the capital, the gain and the losses of \code{\link[=risque_valeur]{risque_valeur()}} are in euros;
-\code{perte_annuelle_moyenne} is a share of the capital, \code{perte_annuelle_moyenne_eur}
-the amount). The volume (\code{valeurs$volume}) is returned only when the risk
-carries \code{d_volume} (the measured share lost in volume); otherwise it is
-\code{volume_non_disponible = TRUE} with the reason \code{part_perdue_volume_absente}
-(a value is never presented as a volume). The risk of \code{\link[=risque_valeur]{risque_valeur()}} carries
-\code{valeur} (unit \code{EUR}); an input built without it, and without \code{d_volume}, keeps
-the reason \code{valeur_non_disponible}.
+\strong{Volume and value (decision of 2026-12-15, replaces D108).} The simulation always returns
+the volume next to the value. \code{valeurs$valeur} is in euros (\code{perte_annuelle_moyenne} is a share of the
+capital, \code{perte_annuelle_moyenne_eur} the amount). \code{valeurs$volume} is in m3/ha and years: same seed,
+same draws, the losses are proportional to the share lost in volume (\code{part_perdue_volume} of
+\code{risque$volume} or \code{risque$d_volume} when measured, else \code{d} as an \strong{upper bound}, reason
+\code{part_perdue_volume_absente}, lot 3 section 4.8); it carries the rotation time in years (\code{mediane},
+\code{T_prudence}, \code{quantiles}, \code{T_sans_sinistre}), \code{capital_m3_ha}, \code{perte_annuelle_moyenne} (share) and
+\code{perte_annuelle_moyenne_m3_ha}. It is \code{volume_non_disponible = TRUE} only when an input of volume really
+misses (\code{volume_capital_absent}: no \code{volume_m3_ha} in the UGF; \code{production_volume_absente}: no production),
+with that reason; never for the mere absence of \code{d_volume}.
 
 \strong{Systemic hazards.} A systemic hazard is one draw for the whole forest, with a
 single probability: the mean of the per-UGF \code{P} \strong{weighted by the capital \code{K_u}}
