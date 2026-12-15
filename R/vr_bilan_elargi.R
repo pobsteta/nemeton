@@ -177,7 +177,9 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
   # prix : defaut = Label bas carbone (decision de Pascal du 2026-12-15, remplace D75) ; la valeur de l'action pour
   # le climat (France Strategie) n'est prise que demandee (`edition`) et reste rendue a cote (valeur_action_climat)
   v <- p$prix_carbone$vac
-  defaut_lbc <- is.null(prix_carbone)
+  defaut_cle <- .vr_sv(p$prix_carbone$defaut)                   # cle `defaut` du yml ; repli lbc
+  if (is.null(defaut_cle) || !defaut_cle %in% c("lbc", "vac")) defaut_cle <- "lbc"
+  defaut_lbc <- is.null(prix_carbone) && identical(defaut_cle, "lbc")
   fixe <- is.numeric(prix_carbone) || defaut_lbc                 # prix pris tel quel : aucune conversion d'euros
   if (is.numeric(prix_carbone)) {
     pr <- list(valeur = prix_carbone, raison = character(), euros = NA_real_)
@@ -188,7 +190,7 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
     edition <- "lbc"
     source <- "Label bas carbone, prix moyen des ventes 2025 (InfoCC, Etat des lieux 2026, p. 14)"
     sens <- "ce que le proprietaire peut esperer toucher (Label bas carbone)"
-  } else {
+  } else {      # edition demandee, ou defaut `vac` du yml
     edition <- if (is.list(prix_carbone) && !is.null(prix_carbone$edition)) prix_carbone$edition else "fs_2025"
     an <- if (is.list(prix_carbone) && !is.null(prix_carbone$annee)) prix_carbone$annee else annee
     pr <- if (is.na(an)) list(valeur = NA_real_, raison = "annee_absente", euros = NA_real_) else .vr_prix_edition(edition, an, p)
@@ -224,7 +226,9 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
   # valeur de l'action pour le climat (France Strategie, edition 2025) a l'annee du bilan, rendue a cote : valeur pour la collectivite
   pv <- if (is.na(annee)) list(valeur = NA_real_, euros = NA_real_) else .vr_prix_edition("fs_2025", annee, p)
   fv <- if (is.na(pv$valeur)) NA_real_ else defl_eur(pv)
-  vac <- list(valeur_edition = pv$valeur, euros_annee = pv$euros, valeur_carbone_eur = dco2 * pv$valeur * fv,
+  raison_vac <- if (is.na(annee)) "annee_absente" else if (!is.null(pv$raison) && length(pv$raison)) pv$raison else
+    if (is.na(pv$valeur) || is.na(fv)) "deflateur_manquant" else character()
+  vac <- list(valeur_edition = pv$valeur, euros_annee = pv$euros, raison = raison_vac, valeur_carbone_eur = dco2 * pv$valeur * fv,
               sens = "valeur pour la collectivite (action pour le climat), pas un revenu pour le proprietaire")
 
   carbone <- list(
@@ -244,7 +248,7 @@ bilan_elargi <- function(bilan, volumes = NULL, biodiversite = NULL, prix_carbon
                 source = source, deflateur_lot1_applique = !fixe && !is.na(facteur), facteur_deflateur = facteur,
                 conversion = if (is.numeric(prix_carbone)) "prix injecte, pris tel quel (aucune conversion)" else
                   if (defaut_lbc) "prix du Label bas carbone pris tel quel (aucune conversion)" else .vr_sv(p$prix_carbone$conversion),
-                defaut = "lbc", sens = sens),
+                defaut = defaut_cle, sens = sens),
     references = list(lbc = c(list(valeur = .vr_sv(p$prix_carbone$lbc$valeur), plage_forestiere = unlist(p$prix_carbone$lbc$plage_forestiere),
                                    sens = "defaut : ce que le proprietaire peut esperer toucher"),
                               p$prix_carbone$lbc[c("par_methode", "part_porteur", "seuil_difficulte_vente", "seuil_non_viable")]),

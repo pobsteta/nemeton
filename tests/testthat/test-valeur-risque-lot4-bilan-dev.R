@@ -124,3 +124,27 @@ test_that("bilan_elargi : defaut = Label bas carbone (33), valeur de l'action po
   # le prix de l'action pour le climat reste calculable a la demande : 256 explicite
   expect_equal(bilan_elargi(vr_bilan_l4(), vr_volumes_l4(), prix_carbone = list(edition = "fs_2025"))$carbone$prix$valeur_edition, 256)
 })
+
+test_that("valeur_action_climat NA : la raison de .vr_prix_edition est rendue (hors trajectoire, annee absente)", {
+  r <- bilan_elargi(vr_bilan_l4(), vr_volumes_l4(annee = 2024L))$carbone
+  expect_true(is.na(r$valeur_action_climat$valeur_carbone_eur))
+  expect_identical(r$valeur_action_climat$raison, "annee_hors_trajectoire")
+  expect_equal(r$valeur_carbone_eur, 107.25 * 33, tolerance = 1e-9)          # le defaut LBC n'est pas touche
+  v <- vr_volumes_l4(); v$annee <- NULL
+  expect_identical(bilan_elargi(vr_bilan_l4(), v)$carbone$valeur_action_climat$raison, "annee_absente")
+  expect_length(bilan_elargi(vr_bilan_l4(), vr_volumes_l4())$carbone$valeur_action_climat$raison, 0)
+})
+
+test_that("la cle `defaut` du yml est lue (vac -> 256), repli lbc si absente ou inconnue", {
+  p0 <- nemeton:::.vr_scenarios_parametres()
+  avec <- function(d) { p <- p0; p$prix_carbone$defaut <- d; p }
+  rend <- function(p) {
+    testthat::local_mocked_bindings(.vr_scenarios_parametres = function(...) p, .package = "nemeton")
+    bilan_elargi(vr_bilan_l4(), vr_volumes_l4())$carbone$prix
+  }
+  expect_identical(rend(avec("vac"))$edition, "fs_2025")
+  expect_equal(rend(avec("vac"))$valeur_edition, 256)
+  expect_identical(rend(avec("lbc"))$edition, "lbc")
+  expect_identical(rend(avec(NULL))$edition, "lbc")
+  expect_identical(rend(avec("autre"))$defaut, "lbc")
+})
