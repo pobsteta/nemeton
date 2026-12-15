@@ -58,10 +58,56 @@ test_that("modes hors p4 : seuls les aleas de aleas_rotation sont tires (abrouti
   expect_equal(re$controle$perte_annuelle_moyenne, 0)
 })
 
-test_that("part_perdue_volume : les UGF a d NA sont ecartees ; volume sans d_volume = d en borne haute", {
+test_that("D108 : sortie principale en valeur (euros) ; volume seulement si d_volume, sinon volume_non_disponible", {
   r <- rk(); s <- simulation_rotation(r, n_tirages = 200)
-  expect_true("part_perdue_volume_absente" %in% s$indicatif_raisons)
-  expect_equal(s$valeurs$volume$perte_annuelle_moyenne, s$controle$perte_annuelle_moyenne / 60000)
+  expect_equal(s$valeurs$valeur$perte_annuelle_moyenne, s$controle$perte_annuelle_moyenne / 60000)
+  expect_equal(s$valeurs$valeur$perte_annuelle_moyenne_eur, s$controle$perte_annuelle_moyenne)
+  expect_identical(s$valeurs$valeur$devise, "EUR")
+  expect_false("valeur_non_disponible" %in% s$indicatif_raisons)
+  expect_true(isTRUE(s$valeurs$volume$volume_non_disponible))
+  expect_null(s$valeurs$volume$perte_annuelle_moyenne)            # mutation : la valeur n'est plus presentee comme volume
+  expect_true(all(c("volume_non_disponible", "part_perdue_volume_absente") %in% s$indicatif_raisons))
+  r$d_volume <- c(incendie = 0, tempete = 0.2, secheresse_sanitaire = 0, abroutissement = 0)
+  s2 <- simulation_rotation(r, n_tirages = 200)
+  expect_null(s2$valeurs$volume$volume_non_disponible)
+  expect_false(is.null(s2$valeurs$volume$perte_annuelle_moyenne))
+  expect_false("volume_non_disponible" %in% s2$indicatif_raisons)
+})
+
+test_that("horizon_ans invalide : erreur typee", {
+  for (h in list(0, -3, 2.5, NA, "a", c(10, 20))) {
+    expect_error(simulation_rotation(rk(), n_tirages = 200, horizon_ans = h), class = "nemeton_vr_simulation_horizon")
+  }
+})
+
+test_that("hypotheses rendues avec leurs accents", {
+  s <- simulation_rotation(rk(), n_tirages = 200)
+  expect_true(any(grepl("ann\u00e9es", s$hypotheses, fixed = TRUE)))
+  expect_false(any(grepl("annees|secheresse|tempete", s$hypotheses)))
+})
+
+test_that("calage lu dans risque$calage$k : k NA = non cale, k fourni = P = 1 - (1 - p)^k", {
+  r <- rk()
+  nu <- nrow(r$ugf)
+  expect_true(all(is.na(unlist(r$calage$k))))                  # sans mortalite : aucun calage
+  sa <- simulation_rotation(r, n_tirages = 200)
+  expect_equal(unname(sa$controle$P_annuelle$central["tempete"]), 0.05, tolerance = 1e-12)
+  r$calage$k <- lapply(seq_len(nu), function(u) c(CHSE = 0.5, UGF = 0.5))       # calage du lot 3 : ell = k p d
+  r$ell$central[, "tempete"] <- 0.5 * 0.05 * 0.25
+  sb <- simulation_rotation(r, n_tirages = 200)
+  expect_equal(unname(sb$controle$P_annuelle$central["tempete"]), 1 - 0.95^0.5, tolerance = 1e-12)
+})
+
+test_that("ecart_p4 compare a la borne utilisee", {
+  r <- rk()
+  r$ell$haut[, "tempete"] <- 2 * r$ell$central[, "tempete"]
+  sc <- simulation_rotation(r, n_tirages = 200, borne = "central")
+  sh <- simulation_rotation(r, n_tirages = 200, borne = "haut")
+  K <- sum(r$ugf$capital * r$ugf$surface_ha)
+  expect_equal(sc$controle$perte_annuelle_moyenne - sc$controle$ecart_p4,
+               sum(r$ell$central[, "tempete"] * r$ugf$capital * r$ugf$surface_ha), tolerance = 1e-9)
+  expect_equal(sh$controle$perte_annuelle_moyenne - sh$controle$ecart_p4,
+               sum(r$ell$haut[, "tempete"] * r$ugf$capital * r$ugf$surface_ha), tolerance = 1e-9)
 })
 
 test_that("graine par defaut lue du yml et rendue ; surcharge par parametres", {

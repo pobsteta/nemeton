@@ -52,7 +52,11 @@ hazard, from \code{\link[=p4_parametres]{p4_parametres()}}), \code{ell} (\code{b
 (\code{bas}, \code{central}, \code{haut}), \code{decision} (\code{bas}, \code{central}, \code{haut},
 \code{affichee}, \code{decision_incertaine}, \code{mode_delta}, \code{ecart}), \code{calage} (\code{k},
 \code{niveau}, \code{niveau_fond}, \code{source}), \code{calage_sommier},
-\code{parametres_provisoires}, \code{statut}, \code{indicatif_raisons}. For one UGF the
+\code{parametres_provisoires}, \code{statut}, \code{indicatif_raisons}, \code{valeur} (\code{unite =
+"EUR"}: capital, gain and losses are in euros, so the simulation of
+\code{\link[=simulation_rotation]{simulation_rotation()}} is "in value"), \code{ugf} (data frame
+\code{id_ugf}, \code{capital}, \code{surface_ha}, \code{gain_valeur}, \code{mode_delta}, kept for
+\code{\link[=simulation_rotation]{simulation_rotation()}}). For one UGF the
 per-hazard results are named vectors, for several a matrix (rows = UGF).
 }
 \description{

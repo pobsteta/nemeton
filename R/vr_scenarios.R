@@ -109,9 +109,9 @@ coefficient_climatique <- function(x, k_climat = 1, mode_delta = NULL) {
     statut = if (length(raisons)) "indicatif" else "complet",
     indicatif_raisons = raisons,
     hypotheses = c(
-      "k_climat ne touche que la croissance : ni les prix, ni lambda, ni d (aleas independants, probabilites constantes)",
-      "delta_k = k_climat * delta : exact en mode reference, projection de la croissance a venir en mode mesure",
-      "P_k = k_climat * P : approximation (le recrutement, independant de la croissance, n'est pas mis a l'echelle)"),
+      "k_climat ne touche que la croissance : ni les prix, ni lambda, ni d (al\u00e9as ind\u00e9pendants, probabilit\u00e9s constantes)",
+      "delta_k = k_climat * delta : exact en mode r\u00e9f\u00e9rence, projection de la croissance \u00e0 venir en mode mesur\u00e9",
+      "P_k = k_climat * P : approximation (le recrutement, ind\u00e9pendant de la croissance, n'est pas mis \u00e0 l'\u00e9chelle)"),
     controle = list(mode_delta = mode, k_egal_1_redonne_lot3 = k_egal_1))
 }
 
@@ -295,11 +295,11 @@ test_de_crise <- function(ugf, alea = NULL, pi = NULL, duree_pi = NULL, annee_cr
     statut = if (length(raisons)) "indicatif" else "complet",
     indicatif_raisons = raisons,
     hypotheses = c(
-      "pi ne porte que sur le bois sain restant : le prix des bois chablis ou scolytes est deja dans d",
-      "pi est temporaire (duree_pi ans) ; la reconstitution du prix est plus longue que le creux observe",
-      "perte physique et effet des cours sont separes, jamais additionnes ; l'effet des cours est latent, non realise si l'on ne vend pas",
-      "T_reconstitution est en valeur avec d, a prix constants, sans nouveau sinistre (D105)",
-      "carbone : tout le volume sinistre quitte le peuplement, recupere ou non ; devenir du bois recupere hors perimetre"),
+      "pi ne porte que sur le bois sain restant : le prix des bois chablis ou scolyt\u00e9s est d\u00e9j\u00e0 dans d",
+      "pi est temporaire (duree_pi ans) ; la reconstitution du prix est plus longue que le creux observ\u00e9",
+      "perte physique et effet des cours sont s\u00e9par\u00e9s, jamais additionn\u00e9s ; l'effet des cours est latent, non r\u00e9alis\u00e9 si l'on ne vend pas",
+      "T_reconstitution est en valeur avec d, \u00e0 prix constants, sans nouveau sinistre (D105)",
+      "carbone : tout le volume sinistr\u00e9 quitte le peuplement, r\u00e9cup\u00e9r\u00e9 ou non ; devenir du bois r\u00e9cup\u00e9r\u00e9 hors p\u00e9rim\u00e8tre"),
     controle = list(perte_instantanee = perte_phys + effet,
                     perte_instantanee_formule = sum(vc * (d + pi_v - d * pi_v))))
 }

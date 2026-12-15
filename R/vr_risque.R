@@ -194,7 +194,9 @@
 #'   (`bas`, `central`, `haut`), `decision` (`bas`, `central`, `haut`,
 #'   `affichee`, `decision_incertaine`, `mode_delta`, `ecart`), `calage` (`k`,
 #'   `niveau`, `niveau_fond`, `source`), `calage_sommier`,
-#'   `parametres_provisoires`, `statut`, `indicatif_raisons`, `ugf` (data frame
+#'   `parametres_provisoires`, `statut`, `indicatif_raisons`, `valeur` (`unite =
+#'   "EUR"`: capital, gain and losses are in euros, so the simulation of
+#'   [simulation_rotation()] is "in value"), `ugf` (data frame
 #'   `id_ugf`, `capital`, `surface_ha`, `gain_valeur`, `mode_delta`, kept for
 #'   [simulation_rotation()]). For one UGF the
 #'   per-hazard results are named vectors, for several a matrix (rows = UGF).
@@ -348,6 +350,7 @@ risque_valeur <- function(ugf, production = NULL, bilan = NULL, sinistres = NULL
        calage = list(k = k_out, niveau = niv_out, niveau_fond = nf_out,
                      m_fond = if (n == 1L) m_fond else stats::setNames(m_fond, ids),
                      source = if (is.null(mortalite)) NA_character_ else "ifn_mortalite"),
+       valeur = list(unite = "EUR", source = "capital_et_gain_valeur"),   # D108 : K, G et pertes sont en euros
        calage_sommier = sommier, parametres_provisoires = provisoire, statut = statut,
        indicatif_raisons = unique(raisons), statut_foret = statut_foret, date_calcul = date_calcul,
        # entrees conservees pour simulation_rotation() (lot 4) : K_u = capital x surface, gain, mode

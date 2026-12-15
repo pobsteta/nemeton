@@ -103,6 +103,31 @@ test_that("mutations : recolter en simple, ou regret negatif, sont detectes par 
   r <- tableau_regret(cl, c("capitaliser", "recolter_tout"), vr_scenarios_regret(FALSE), 20, P())
   # recolter en simple (Vc * (1 + r * h)) differerait de la formule composee
   expect_gt(abs(r$valeurs$W["recolter_tout", "central"] - 3000 * (1 + 0.02 * 20)), 1)
+  # regret recalcule a la main : W(capitaliser) = sum Vc (1+g)^20, W(recolter_tout) = 3000 * 1.02^20
+  wc <- sum(c(1000, 2000) * (1 + c(0.056, 0.011))^20); wr <- 3000 * 1.02^20
+  expect_equal(unname(r$valeurs$regret["capitaliser", "central"]), max(0, wr - wc), tolerance = 1e-9)
+  expect_equal(unname(r$valeurs$regret["recolter_tout", "central"]), max(0, wc - wr), tolerance = 1e-9)
   expect_true(all(r$valeurs$regret >= 0))
   expect_equal(unname(apply(r$valeurs$regret, 2, min)), c(0, 0))
+})
+
+test_that("D110 : une entree manquante d'une classe laisse toute la matrice a NA, avec la classe et l'entree", {
+  for (e in c("capital", "gain_valeur", "pertes_retirees")) {
+    u <- cl; u[[e]][2] <- NA
+    r <- tableau_regret(u, c("capitaliser", "recolter_tout"), vr_scenarios_regret(FALSE), 20, P())
+    expect_true(all(is.na(r$valeurs$W)))
+    expect_true(all(is.na(r$valeurs$regret)))
+    expect_true(paste0("entree_manquante:", u$classe[2], ":", e) %in% r$indicatif_raisons)
+    expect_true(is.na(r$valeurs$option_regret_minimal))
+  }
+})
+
+test_that("D110 : k_climat d'un scenario sans k lu du yml ; pi_provisoire seulement avec une crise ; parametres non-liste", {
+  r <- tableau_regret(cl, c("capitaliser", "recolter_tout"), list(a = list(), b = list(k_climat = 0.9)), 20, P(k_climat = 0.97))
+  expect_equal(unname(r$valeurs$W["capitaliser", "a"]),
+               sum(c(1000, 2000) * (1 + (0.97 * c(60, 30) - c(4, 8)) / c(1000, 2000))^20), tolerance = 1e-9)
+  expect_false("pi_provisoire" %in% r$indicatif_raisons)
+  rc <- tableau_regret(cl, c("capitaliser", "recolter_tout"), vr_scenarios_regret(TRUE), 20, P(pi = NULL))
+  expect_true("pi_provisoire" %in% rc$indicatif_raisons)
+  expect_error(tableau_regret(cl, parametres = "x"), class = "nemeton_vr_regret_parametre")
 })

@@ -47,7 +47,13 @@
 #'   `regret_maximal`, named; `option_regret_minimal`; `ex_aequo`), `statut`,
 #'   `indicatif_raisons`, `hypotheses`, `controle` (`g`, the parameters used, the
 #'   smallest regret of each scenario). A missing input gives `NA`, never 0, with
-#'   its reason.
+#'   its reason; **an entry missing for one class (D110: `capital`, `gain_valeur`,
+#'   `pertes_retirees`) leaves the whole matrix `NA`** (dropping the class would change
+#'   the ranking without saying so), with the reason
+#'   `entree_manquante:<classe>:<entree>`. A scenario without `k_climat` takes the
+#'   `k_climat` of the parameters. `parametres` that is neither `NULL` nor a list is an
+#'   error `nemeton_vr_regret_parametre`; `pi_provisoire` is raised only when a crisis
+#'   scenario uses `pi`.
 #' @export
 tableau_regret <- function(ugf, options = NULL, scenarios = NULL, horizon_ans = 20, parametres = NULL) {
   cols <- c("classe", "capital", "gain_valeur", "pertes_retirees")
@@ -60,6 +66,9 @@ tableau_regret <- function(ugf, options = NULL, scenarios = NULL, horizon_ans = 
     cli::cli_abort("{.arg horizon_ans} must be a positive whole number of years.", class = "nemeton_vr_regret_horizon")
   }
   h <- as.numeric(horizon_ans)
+  if (!is.null(parametres) && !is.list(parametres)) {
+    cli::cli_abort("{.arg parametres} must be {.code NULL} or a list.", class = "nemeton_vr_regret_parametre")
+  }
   vp <- .vr_scenarios_parametres(surcharge = if (is.list(parametres)) parametres else NULL)
   raisons <- character()
   if (isTRUE(vp$provisoire)) raisons <- c(raisons, "parametres_provisoires")
@@ -82,7 +91,6 @@ tableau_regret <- function(ugf, options = NULL, scenarios = NULL, horizon_ans = 
   r <- if (is.null(pa[["r"]])) NA_real_ else nombre(pa[["r"]], "r", bas = -0.999)
   d <- if (is.null(pa[["d"]])) NA_real_ else nombre(pa[["d"]], "d", 0, 1, "nemeton_vr_crise_d")
   pi_ <- nombre(if (is.null(pa[["pi"]])) .vr_sv(vp$pi_crise) else pa[["pi"]], "pi", 0, 1, "nemeton_vr_crise_pi")
-  if (is.null(pa[["pi"]]) && !identical(.vr_sv_statut(vp$pi_crise), "source")) raisons <- c(raisons, "pi_provisoire")
   duree <- nombre(.vr_sv(vp$duree_pi_ans), "duree_pi_ans", 0)
   a <- nombre(vp$annee_crise, "annee_crise", 0)
   cav <- vp$crise_avant_vente
@@ -104,10 +112,14 @@ tableau_regret <- function(ugf, options = NULL, scenarios = NULL, horizon_ans = 
     cli::cli_abort("{.arg scenarios} must be a named list of distinct names.", class = "nemeton_vr_regret_scenario")
   }
   k_sc <- vapply(scenarios, function(s) {
-    k <- if (is.null(s$k_climat)) 1 else s$k_climat
+    k <- if (is.null(s$k_climat)) .vr_sv(vp$k_climat) else s$k_climat   # D110 : defaut lu du yml, pas 1 en dur
     nombre(k, "k_climat", 0, classe = "nemeton_vr_k_invalide")
   }, numeric(1))
   crise_sc <- vapply(scenarios, function(s) isTRUE(s$crise), logical(1))
+  # pi_provisoire seulement si un scenario de crise utilise pi (D110)
+  if (any(crise_sc) && is.null(pa[["pi"]]) && !identical(.vr_sv_statut(vp$pi_crise), "source")) {
+    raisons <- c(raisons, "pi_provisoire")
+  }
   if (any(k_sc > 1)) raisons <- c(raisons, "k_superieur_a_1")
   crise_apres <- any(crise_sc) && a > h                       # crise apres l'horizon : sans effet, dite
   if (crise_apres) raisons <- c(raisons, "crise_apres_horizon")
@@ -174,6 +186,12 @@ tableau_regret <- function(ugf, options = NULL, scenarios = NULL, horizon_ans = 
     }
   }
 
+  # D110 : une entree manquante d'une classe laisse TOUTE la matrice a NA (ecarter la classe changerait le
+  # classement sans le dire), avec une raison qui nomme la classe et l'entree
+  manque <- list(capital = is.na(vc), gain_valeur = is.na(dl), pertes_retirees = is.na(pr))
+  for (e in names(manque)) for (cl_ in classes[manque[[e]]]) raisons <- c(raisons, paste0("entree_manquante:", cl_, ":", e))
+  if (any(unlist(manque))) W[] <- NA_real_
+
   # --- regret ----------------------------------------------------------------------------------------------
   meilleur <- apply(W, 2, max)                                # NA si une richesse manque dans la colonne
   regret <- sweep(-W, 2, meilleur, "+")
@@ -200,10 +218,10 @@ tableau_regret <- function(ugf, options = NULL, scenarios = NULL, horizon_ans = 
     indicatif_raisons = raisons,
     hypotheses = c(
       "le regret est une information, jamais une recommandation",
-      "le minimax de Savage depend des options proposees : ajouter une option peut changer le classement des autres (Chernoff 1954, Milnor 1954 ; cites, non relus)",
-      "deux branches en compose : garder = Vc (1 + g)^h, recolter = Vc (1 + r)^h, le produit etant place au taux r (cout d'opportunite)",
-      "frais de vente, impots, reboisement, amenites et biodiversite ignores",
-      "crise datee : d partout, pi temporaire sur le bois sain ; vente apres la crise si crise_avant_vente"),
+      "le minimax de Savage d\u00e9pend des options propos\u00e9es : ajouter une option peut changer le classement des autres (Chernoff 1954, Milnor 1954 ; cit\u00e9s, non relus)",
+      "deux branches en compos\u00e9 : garder = Vc (1 + g)^h, r\u00e9colter = Vc (1 + r)^h, le produit \u00e9tant plac\u00e9 au taux r (co\u00fbt d'opportunit\u00e9)",
+      "frais de vente, imp\u00f4ts, reboisement, am\u00e9nit\u00e9s et biodiversit\u00e9 ignor\u00e9s",
+      "crise dat\u00e9e : d partout, pi temporaire sur le bois sain ; vente apr\u00e8s la crise si crise_avant_vente"),
     controle = list(g = g_tab, horizon_ans = h,
                     parametres = list(r = r, d = d, pi = pi_, duree_pi_ans = duree, annee_crise = a,
                                       crise_avant_vente = cav, part_recoltee_mixte = f_mixte),
