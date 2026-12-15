@@ -1,3 +1,5 @@
+# nemeton 2026.12.18.9000 (development)
+
 # nemeton 2026.12.18 (2026-12-15)
 
 Resume : « Valeur & risque » : le temps de rotation du capital suit la meme regle de mortalite de fond que la valeur (D121, mission 267) ; `volume_mobilisable(taux_mode = "domaine")` applique le prelevement moyen du domaine aux unites mono-essence ou generiques (D10, option B, mission 268).
