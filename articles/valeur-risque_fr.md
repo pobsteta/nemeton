@@ -200,6 +200,12 @@ t$vol$net_risque; t$val$reference; t$indicatif_raisons
   delta et sa raison.
 - **Limite des pertes par UGF** (D99) : un sinistre sans UGF rend `NA`
   la croissance de chaque UGF de `par_ugf`.
+- **Mortalité de fond en volume** (D120) : le gain en volume
+  (`risque_valeur()$volume$gain_m3_ha_an`, repris par
+  [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md))
+  retire `m_fond × V` seulement en mode `reference`, comme la valeur ;
+  en modes `p4` et `mesure_*` la croissance n’est pas diminuée (elle est
+  déjà nette).
 - `ell`, `m_fond` et `statut` : tant que les paramètres de
   `vr_risque_parametres.yml` sont provisoires, le statut reste
   `indicatif`.

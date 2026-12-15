@@ -81,10 +81,11 @@ A list: `valeurs` (`T`, `T_sans_sinistre`, `mediane`, `moyenne`,
 ## Details
 
 **Model.** *Deterministic part*: `G_net = G - m_fond * Vc * S` in the
-`reference` mode, nothing to withdraw in the measured modes. *Random
-part*: each hazard is drawn once a year, at most once, with probability
-`P = 1 - (1 - p_max)^m`, where the multiplier `m` (`k` of the
-calibration, 0.5 or 2 before it) applies to the **Poisson rate**
+`reference` mode, nothing to withdraw in the measured modes (the volume
+follows the same rule, D120: `m_fond * V` in the `reference` mode only).
+*Random part*: each hazard is drawn once a year, at most once, with
+probability `P = 1 - (1 - p_max)^m`, where the multiplier `m` (`k` of
+the calibration, 0.5 or 2 before it) applies to the **Poisson rate**
 `lambda_poisson = -log(1 - p_max)`, never to the probability (no
 clipping, `P < 1`). A systemic hazard is one draw for the whole forest,
 a localised hazard one draw per UGF; all draws are independent (hazards,

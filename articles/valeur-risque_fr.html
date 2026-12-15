@@ -428,6 +428,13 @@ sans lui, un UGF au format P4 garde son delta et sa raison.</li>
 UGF rend <code>NA</code> la croissance de chaque UGF de
 <code>par_ugf</code>.</li>
 <li>
+<strong>Mortalité de fond en volume</strong> (D120) : le gain en
+volume (<code>risque_valeur()$volume$gain_m3_ha_an</code>, repris par
+<code><a href="../reference/simulation_rotation.html">simulation_rotation()</a></code>) retire <code>m_fond × V</code>
+seulement en mode <code>reference</code>, comme la valeur ; en modes
+<code>p4</code> et <code>mesure_*</code> la croissance n’est pas
+diminuée (elle est déjà nette).</li>
+<li>
 <code>ell</code>, <code>m_fond</code> et <code>statut</code> : tant
 que les paramètres de <code>vr_risque_parametres.yml</code> sont
 provisoires, le statut reste <code>indicatif</code>.</li>

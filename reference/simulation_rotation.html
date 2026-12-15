@@ -204,7 +204,8 @@ result: <code>ecart_p4</code>, <code>perte_annuelle_moyenne</code>, <code>perte_
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Model.</strong> <em>Deterministic part</em>: <code>G_net = G - m_fond * Vc * S</code> in the <code>reference</code>
-mode, nothing to withdraw in the measured modes. <em>Random part</em>: each hazard is
+mode, nothing to withdraw in the measured modes (the volume follows the same rule, D120: <code>m_fond * V</code> in
+the <code>reference</code> mode only). <em>Random part</em>: each hazard is
 drawn once a year, at most once, with probability <code>P = 1 - (1 - p_max)^m</code>, where
 the multiplier <code>m</code> (<code>k</code> of the calibration, 0.5 or 2 before it) applies to the
 <strong>Poisson rate</strong> <code>lambda_poisson = -log(1 - p_max)</code>, never to the probability

@@ -120,7 +120,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.16.9000" id="nemeton-202612169000-development">nemeton 2026.12.16.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202612169000-development"></a></h2>
-</div>
+<ul><li>
+<strong>fix: mortalité de fond en volume selon la même règle qu’en valeur</strong> (mission 266, spec 076 lot 4 § 12, D120). <code>risque_valeur()$volume$gain_m3_ha_an</code> retirait <code>m_fond × V</code> quel que soit <code>mode_delta</code> ; il ne le retire plus qu’en mode <code>reference</code> (même <code>mf_retire</code> par UGF que la décision en valeur), la croissance mesurée étant déjà nette. Effet sur <code>simulation_rotation()$valeurs$volume</code> : en modes <code>p4</code> et <code>mesure_*</code>, la production n’est plus diminuée de <code>m_fond × V</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.16" id="nemeton-20261216-2026-12-15">nemeton 2026.12.16 (2026-12-15)<a class="anchor" aria-label="anchor" href="#nemeton-20261216-2026-12-15"></a></h2>
 <p>Resume : « Valeur &amp; risque » : la simulation des aleas rend toujours aussi le volume (decision de Pascal du 2026-12-15, D108 remplacee) avec les memes sinistres qu’en valeur ; nouvelle fonction <code><a href="../reference/vr_groupe_pi.html">vr_groupe_pi()</a></code> (code essence BD Foret vers groupe de chute des cours) ; valeurs terrain sourcees (pi hetre 0,28, chene 0,32, duree du creux 4 ans) ; prix du carbone par defaut = Label bas carbone 33 EUR/tCO2 (valeur de l’action pour le climat rendue a cote) ; reliquats du lot 3.</p>
