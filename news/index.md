@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.18.9000 (development)
+
 ## nemeton 2026.12.18 (2026-12-15)
 
 Resume : « Valeur & risque » : le temps de rotation du capital suit la
