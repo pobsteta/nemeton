@@ -17,9 +17,9 @@
 #' \strong{Multi-Family Indicator System:}
 #' \itemize{
 #'   \item \strong{C - Carbon & Vitality}: C1-C2
-#'   \item \strong{B - Biodiversity}: B1-B4
+#'   \item \strong{B - Biodiversity}: B1-B6
 #'   \item \strong{W - Water}: W1-W4
-#'   \item \strong{A - Air & Microclimate}: A1-A5
+#'   \item \strong{A - Air & Microclimate}: A1-A6
 #'   \item \strong{F - Soil Fertility}: fertility (F1), erosion risk (F2)
 #'   \item \strong{L - Landscape}: edge effect (L1), fragmentation (L2), spectral heterogeneity (L3)
 #'   \item \strong{T - Temporal Dynamics}: T1-T3
@@ -28,7 +28,7 @@
 #'   \item \strong{P - Production}: P1-P3
 #'   \item \strong{E - Energy & Climate}: E1-E2
 #'   \item \strong{N - Naturalness}: N1-N3, N5 (distance to reference, spec 064)
-#'   \item Some indicators are conditional on optional sources (R5 FORDEAD, T3 SUFOSAT, A5 LST, R7 SAFRAN, N5 embedding); see \code{indicator_families()}.
+#'   \item Some indicators are conditional on optional sources (R5 FORDEAD, T3 SUFOSAT, A5 LST, R7 SAFRAN, N5 embedding, A6 and B6 microclimate slope raster); see \code{indicator_families()}.
 #' }
 #'
 #' \strong{Temporal Analysis:}

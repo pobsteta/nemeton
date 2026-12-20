@@ -46,14 +46,15 @@ INDICATOR_FAMILIES <- list(
     description_en = "Regulatory protection, structural diversity, ecological connectivity, spectral diversity and vertical stratification",
     icon = "bug-fill",
     color = "#9932CC",
-    indicators = c("B1", "B2", "B3", "B4", "B5"),
-    column_names = c("indicateur_b1_protection", "indicateur_b2_structure", "indicateur_b3_connectivite", "indicateur_b4_div_spectrale", "indicateur_b5_stratification"),
+    indicators = c("B1", "B2", "B3", "B4", "B5", "B6"),
+    column_names = c("indicateur_b1_protection", "indicateur_b2_structure", "indicateur_b3_connectivite", "indicateur_b4_div_spectrale", "indicateur_b5_stratification", "indicateur_b6_refuge_microclimatique"),
     indicator_labels = list(
       B1 = list(fr = "Protection biodiversit\u00e9", en = "Biodiversity Protection"),
       B2 = list(fr = "Diversit\u00e9 structurale", en = "Structural Diversity"),
       B3 = list(fr = "Connectivit\u00e9 \u00e9cologique", en = "Ecological Connectivity"),
       B4 = list(fr = "Diversit\u00e9 spectrale", en = "Spectral Diversity"),
-      B5 = list(fr = "Stratification verticale", en = "Vertical Stratification")
+      B5 = list(fr = "Stratification verticale", en = "Vertical Stratification"),
+      B6 = list(fr = "Refuge microclimatique", en = "Microclimatic refuge")
     ),
     indicator_tooltips = list(
       B1 = list(
@@ -75,6 +76,10 @@ INDICATOR_FAMILIES <- list(
       B5 = list(
         fr = "R\u00e9partition des retours LiDAR entre cinq strates de hauteur (0-2, 2-5, 5-10, 10-20, > 20 m), lue dans le nuage de points et non dans le mod\u00e8le de hauteur : entropie de Shannon normalis\u00e9e, 100 = r\u00e9partition \u00e9gale entre strates. Le LiDAR HD sous-\u00e9chantillonne les sous-\u00e9tages des peuplements ferm\u00e9s : B5 y sous-estime la stratification. Mesure l'\u00e9quilibre du profil, pas la hauteur. Conditionnel : exige un nuage LiDAR.",
         en = "Distribution of LiDAR returns between five height strata (0-2, 2-5, 5-10, 10-20, > 20 m), read in the point cloud rather than in the height model: normalised Shannon entropy, 100 = even distribution between strata. LiDAR HD under-samples the understorey of closed stands, where B5 underestimates the stratification. Measures the evenness of the profile, not height. Conditional: needs a LiDAR point cloud."
+      ),
+      B6 = list(
+        fr = "Part de la surface de l'unit\u00e9 (0 \u00e0 1) en taches continues class\u00e9es \u00ab plus frais \u00bb par le mod\u00e8le de pente de Gril et al. (2023), d'une taille minimale (0,5 ha par d\u00e9faut, provisoire). Plus grand = mieux. Les coefficients par d\u00e9faut sont ceux de la for\u00eat de Blois : ne pas comparer deux for\u00eats calcul\u00e9es avec des jeux diff\u00e9rents (colonne b6_jeu) ; la surface en ha est en colonne b6_surface_ha. Conditionnel : exige le raster de pente microclimatique.",
+        en = "Share (0 to 1) of the unit surface in continuous patches classed 'cooler' by the slope model of Gril et al. (2023), above a minimal size (0.5 ha by default, provisional). Larger = better. The default coefficients are those of the Blois forest: do not compare two forests computed with different sets (column b6_jeu); the area in ha is in column b6_surface_ha. Conditional: needs the microclimate slope raster."
       )
     ),
     indicator_docs = list(
@@ -136,14 +141,15 @@ INDICATOR_FAMILIES <- list(
     description_en = "Forest buffer, air quality, under-canopy microclimate and urban cooling",
     icon = "wind",
     color = "#87CEEB",
-    indicators = c("A1", "A2", "A3", "A4", "A5"),
-    column_names = c("indicateur_a1_couverture", "indicateur_a2_qualite_air", "indicateur_a3_microclimat", "indicateur_a4_tamponnement", "indicateur_a5_rafraichissement"),
+    indicators = c("A1", "A2", "A3", "A4", "A5", "A6"),
+    column_names = c("indicateur_a1_couverture", "indicateur_a2_qualite_air", "indicateur_a3_microclimat", "indicateur_a4_tamponnement", "indicateur_a5_rafraichissement", "indicateur_a6_pouvoir_tampon"),
     indicator_labels = list(
       A1 = list(fr = "Tampon forestier", en = "Forest Buffer"),
       A2 = list(fr = "Qualit\u00e9 de l'air", en = "Air Quality"),
       A3 = list(fr = "Microclimat sous couvert", en = "Under-canopy microclimate"),
       A4 = list(fr = "Tamponnement canop\u00e9e", en = "Canopy buffering"),
-      A5 = list(fr = "Rafra\u00eechissement urbain", en = "Urban cooling")
+      A5 = list(fr = "Rafra\u00eechissement urbain", en = "Urban cooling"),
+      A6 = list(fr = "Pouvoir tampon thermique", en = "Thermal buffering power")
     ),
     indicator_tooltips = list(
       A1 = list(
@@ -165,6 +171,10 @@ INDICATOR_FAMILIES <- list(
       A5 = list(
         fr = "Rafra\u00eechissement urbain : fra\u00eecheur de surface (LST) de l'unit\u00e9 vs son environnement. Orient\u00e9 arbre en ville (LST disponible en m\u00e9tropole). Score \u00e9lev\u00e9 = plus frais que l'entour. NA hors couverture LST.",
         en = "Urban cooling: relative surface freshness (LST) of the unit vs its surroundings. Urban-tree oriented (LST available over metropolises). High score = cooler than surroundings. NA outside LST coverage."
+      ),
+      A6 = list(
+        fr = "Pouvoir tampon thermique : log(pente) moyen du mod\u00e8le de Gril et al. (2023) sur l'unit\u00e9 (sous 0 : plus frais que le dehors par temps chaud, au-dessus : plus chaud). Plus bas = mieux ; score \u00e9lev\u00e9 = plus tamponn\u00e9. Donne le sens et l'intensit\u00e9, pas une temp\u00e9rature. Les coefficients par d\u00e9faut sont ceux de la for\u00eat de Blois (colonne a6_jeu). Conditionnel : exige le raster de pente microclimatique.",
+        en = "Thermal buffering power: mean log(slope) of the model of Gril et al. (2023) over the unit (below 0: cooler than outside in hot weather, above: hotter). Lower = better; high score = more buffered. Gives direction and strength, not a temperature. The default coefficients are those of the Blois forest (column a6_jeu). Conditional: needs the microclimate slope raster."
       )
     ),
     indicator_docs = list(
