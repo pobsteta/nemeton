@@ -1,5 +1,7 @@
 # nemeton 2026.12.21.9000 (development)
 
+- **docs: fiche indicateur P4 « Rendement net du risque »** (mission 307). Nouvelle vignette `fiche-p4-rendement-net_fr` (même plan que P3 : identité, formules, aléas, prix FBF / ONF, valeurs provisoires, lecture, limites), déclarée dans `indicator_docs` (famille P) et `_pkgdown.yml` : `indicator_labels()` rend désormais un `doc_url` pour P4, d'où l'icône de fiche dans nemetonshiny une fois le cœur publié et installé. Pas de fiche anglaise ni de diagramme SVG (choix prudent : le générateur `data-raw/fiche_diagrams.R` n'est pas touché). Test : `test-indicator-families.R`.
+
 # nemeton 2026.12.21 (2026-12-20)
 
 Resume : N5 se calcule sur tout projet qui a un embedding et assez d'UGF couvertes : repli sur une référence relative au massif (mission 299).
