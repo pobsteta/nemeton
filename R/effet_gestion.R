@@ -18,8 +18,9 @@
 #' @param resultats Character. Outcome columns. `NULL` (default): the
 #'   family indices present (`famille_*`).
 #' @param covariables Character. Site covariates. Only those present in
-#'   `units` are used; at least one is required. Default
-#'   `c("P2", "altitude", "pente", "ser")`.
+#'   `units` are used. If none is used (`character(0)`, or none present in
+#'   `units`), the function does not fail: it returns an unadjusted comparison
+#'   (see Details). Default `c("P2", "altitude", "pente", "ser")`.
 #' @param reference Character. Reference level of `traitement`. `NULL`: the
 #'   most frequent level.
 #' @param methode `"x_learner"` (default) or `"t_learner"`.
@@ -35,16 +36,23 @@
 #'   \describe{
 #'     \item{resume}{one row per contrast (`traitement` against `reference`)
 #'       and outcome: `traitement`, `reference`, `resultat`, `n_traite`,
-#'       `n_reference`, `part_support`, `effet_moyen` (doubly robust, AIPW,
-#'       mean effect over the units in the support), `ic_bas`, `ic_haut`
-#'       (90 % interval from its influence function), `statut` (`calcule`,
-#'       `recouvrement_insuffisant`, `trop_peu_unites`).}
+#'       `n_reference`, `part_support`, `effet_moyen` (with covariates:
+#'       doubly robust, AIPW, mean effect over the units in the support;
+#'       without: difference of group means, treatment minus reference),
+#'       `ic_bas`, `ic_haut` (90 % interval: from the AIPW influence function,
+#'       or Welch's t interval in the unadjusted case), `statut` (`calcule`,
+#'       `recouvrement_insuffisant`, `trop_peu_unites`), `ajustement`
+#'       (`"aipw"`, or `"aucun"` for an unadjusted comparison, in which case
+#'       `part_support` is `NA`).}
 #'     \item{unites}{one row per unit of a computed contrast and outcome:
 #'       `unite` (row number), `traitement`, `resultat`, `effet` (individual
 #'       effect from the T- or X-learner), `ic_bas`, `ic_haut` (bootstrap
 #'       5-95 % quantiles, indicative), `support`; `NA` outside the support.}
 #'     \item{reference, methode, apprenant, covariables}{what was used;
-#'       `apprenant` is `"ranger"` when installed, else `"lm"`.}
+#'       `apprenant` is `"ranger"` when installed, else `"lm"`. Neither
+#'       `methode` nor `apprenant` is used in the unadjusted case.}
+#'     \item{ajustement}{`"aipw"` (at least one covariate) or `"aucun"`
+#'       (unadjusted comparison, no covariate).}
 #'   }
 #'
 #' @details
@@ -66,6 +74,15 @@
 #' unit is in the common support when its score lies within the range shared
 #' by both groups and within `[0.05, 0.95]`.
 #'
+#' **Unadjusted comparison.** Without any covariate, `effet_moyen` is the
+#' difference of the group means (treatment minus reference) with a 90 %
+#' interval from Welch's unequal-variance t statistic (Welch 1947), and
+#' `ajustement` is `"aucun"`. There is no propensity score and no 70 %
+#' common-support check, and `unites` is empty. Such a comparison is only worth
+#' the homogeneity of the site: if the treated and reference units differ in
+#' soil, altitude or history, the difference may come from something other
+#' than management. It must always be shown as unadjusted.
+#'
 #' **What it is not** (fiche): an association adjusted for the covariates,
 #' not a causal effect unless every confounder is among them; a declared
 #' management type is not necessarily the one applied; with few units per
@@ -79,6 +96,9 @@
 #' Kunzel, S. R., Sekhon, J. S., Bickel, P. J. & Yu, B. (2019). Metalearners
 #' for estimating heterogeneous treatment effects using machine learning.
 #' *PNAS* 116(10), 4156-4165.
+#'
+#' Welch, B. L. (1947). The generalization of "Student's" problem when several
+#' different population variances are involved. *Biometrika* 34(1-2), 28-35.
 #'
 #' @seealso [comparer_itineraires()]
 #' @export
@@ -111,9 +131,8 @@ effet_gestion <- function(units,
     cli::cli_abort("Outcome columns missing: {.field {if (length(absents)) absents else 'famille_*'}}.")
   }
   cov <- intersect(covariables, names(d))
-  if (!length(cov)) {
-    cli::cli_abort("None of the covariates {.field {covariables}} is in {.arg units}.")
-  }
+  # aucune covariable (demandee vide, ou aucune presente) : comparaison non ajustee
+  ajustement <- if (length(cov)) "aipw" else "aucun"
   if (!is.numeric(support_min) || support_min < 0 || support_min > 1) {
     cli::cli_abort("{.arg support_min} must be in [0, 1].")
   }
@@ -145,10 +164,19 @@ effet_gestion <- function(units,
     ligne <- function(res, statut, part = NA_real_, m = NA_real_, lo = NA_real_, hi = NA_real_) {
       data.frame(traitement = niv, reference = reference, resultat = res,
                  n_traite = n1, n_reference = n0, part_support = part,
-                 effet_moyen = m, ic_bas = lo, ic_haut = hi, statut = statut)
+                 effet_moyen = m, ic_bas = lo, ic_haut = hi, statut = statut,
+                 ajustement = ajustement)
     }
     if (n1 < min_par_traitement || n0 < min_par_traitement) {
       resume <- c(resume, lapply(resultats, ligne, statut = "trop_peu_unites"))
+      next
+    }
+    if (ajustement == "aucun") {
+      # difference de moyennes de Welch, sans score de propension ni support
+      for (res in resultats) {
+        y <- suppressWarnings(as.numeric(d[[res]][idx]))
+        resume[[length(resume) + 1L]] <- do.call(ligne, c(list(res), .eg_welch(y, w)))
+      }
       next
     }
     ps <- .eg_propension(Xc, w)
@@ -195,17 +223,39 @@ effet_gestion <- function(units,
     reference = reference,
     methode = methode,
     apprenant = apprenant,
-    covariables = cov
+    covariables = cov,
+    ajustement = ajustement
   ), class = "effet_gestion")
 }
 
 #' @export
 print.effet_gestion <- function(x, ...) {
+  if (identical(x$ajustement, "aucun")) {
+    cat(sprintf("Management effects, UNADJUSTED comparison (Welch difference of means), reference: %s\n",
+                x$reference))
+    print(x$resume, row.names = FALSE)
+    cat("Unadjusted comparison: a difference may come from something other than management.\n")
+    return(invisible(x))
+  }
   cat(sprintf("Management effects (%s, %s), reference: %s; covariates: %s\n",
               x$methode, x$apprenant, x$reference, paste(x$covariables, collapse = ", ")))
   print(x$resume, row.names = FALSE)
   cat("Association adjusted for the covariates, not a proven causal effect.\n")
   invisible(x)
+}
+
+# Difference de moyennes traitement - reference (Welch, IC a 90 %), rend les
+# arguments de `ligne` (statut, m, lo, hi). Moins de 2 valeurs par groupe : NA.
+.eg_welch <- function(y, w) {
+  y1 <- y[w == 1L & !is.na(y)]; y0 <- y[w == 0L & !is.na(y)]
+  if (length(y1) < 2L || length(y0) < 2L) return(list(statut = "trop_peu_unites"))
+  v1 <- stats::var(y1) / length(y1); v0 <- stats::var(y0) / length(y0)
+  est <- mean(y1) - mean(y0)
+  se <- sqrt(v1 + v0)
+  if (!is.finite(se) || se == 0) return(list(statut = "calcule", m = est, lo = est, hi = est))
+  ddl <- (v1 + v0)^2 / (v1^2 / (length(y1) - 1) + v0^2 / (length(y0) - 1))
+  q <- stats::qt(0.95, ddl)
+  list(statut = "calcule", m = est, lo = est - q * se, hi = est + q * se)
 }
 
 # ranger est-il installe ? (fonction a part pour la simuler en test)

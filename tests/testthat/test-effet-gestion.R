@@ -72,10 +72,56 @@ test_that("effet_gestion validates its arguments", {
   d <- .eg_sim(n = 60)
   expect_error(effet_gestion(d, traitement = "absent"), "not found")
   expect_error(effet_gestion(d, resultats = "absent"), "missing")
-  expect_error(effet_gestion(d[, c("type_sylviculture", "famille_production")]), "covariates")
   expect_error(effet_gestion(d, reference = "taillis"), "not a level")
   d1 <- d; d1$type_sylviculture <- "regulier"
   expect_error(effet_gestion(d1), "two levels")
   expect_error(effet_gestion(d, support_min = 2), "\\[0, 1\\]")
   expect_error(effet_gestion(d, n_boot = 1), "at least 2")
+})
+
+test_that("effet_gestion without covariates gives an unadjusted Welch comparison", {
+  # jeu a la main : traitement 12, 14, 16, 18, 20 (moy 16) ; reference 4, 6, 8, 10, 12 (moy 8)
+  d <- data.frame(type_sylviculture = rep(c("irregulier", "regulier"), each = 5),
+                  famille_biodiversite = c(12, 14, 16, 18, 20, 4, 6, 8, 10, 12))
+  e <- effet_gestion(d, reference = "regulier", covariables = character(0),
+                     min_par_traitement = 5L)
+  expect_equal(e$ajustement, "aucun")
+  r <- e$resume
+  expect_equal(r$ajustement, "aucun")
+  expect_equal(r$statut, "calcule")
+  expect_equal(r$effet_moyen, 8)
+  # var = 10 par groupe, se = sqrt(2 + 2) = 2, ddl = 8, IC 90 % = 8 -/+ qt(0.95, 8) * 2
+  expect_equal(r$ic_bas, 8 - 1.859548 * 2, tolerance = 1e-6)
+  expect_equal(r$ic_haut, 8 + 1.859548 * 2, tolerance = 1e-6)
+  expect_true(is.na(r$part_support))
+  expect_equal(nrow(e$unites), 0L)
+  # accord avec t.test (Welch)
+  tt <- stats::t.test(d$famille_biodiversite[1:5], d$famille_biodiversite[6:10], conf.level = 0.9)
+  expect_equal(c(r$ic_bas, r$ic_haut), as.numeric(tt$conf.int), tolerance = 1e-8)
+  expect_output(print(e), "UNADJUSTED")
+})
+
+test_that("effet_gestion falls back to the unadjusted comparison when no covariate is present", {
+  d <- .eg_sim(n = 60)
+  d <- d[, c("type_sylviculture", "famille_production")]
+  e <- effet_gestion(d, reference = "regulier", min_par_traitement = 5L)
+  expect_equal(e$ajustement, "aucun")
+  expect_equal(e$covariables, character(0))
+  expect_equal(e$resume$statut, "calcule")
+})
+
+test_that("effet_gestion unadjusted still refuses too few units", {
+  d <- data.frame(type_sylviculture = c("a", "a", "b", "b"), famille_x = c(1, 2, 3, 4))
+  e <- effet_gestion(d, reference = "b", covariables = character(0))
+  expect_equal(e$resume$statut, "trop_peu_unites")
+})
+
+test_that("effet_gestion with covariates is unchanged and tagged aipw", {
+  d <- .eg_sim(n = 120, graine = 3)
+  e <- effet_gestion(d, reference = "regulier", n_boot = 5)
+  expect_equal(e$ajustement, "aipw")
+  expect_true(all(e$resume$ajustement == "aipw"))
+  expect_true(all(e$resume$statut == "calcule"))
+  expect_gt(nrow(e$unites), 0L)
+  expect_false(is.na(e$resume$part_support[1]))
 })

@@ -1,5 +1,7 @@
 # nemeton 2026.12.18.9000 (development)
 
+- **feat: `effet_gestion()` sans covariable rend une comparaison non ajustée** (mission 291, décision de Pascal du 2026-12-19 : « comparaison non ajustée » visible). Quand `covariables = character(0)` ou qu'aucune covariable demandée n'est dans `units`, la fonction ne lève plus l erreur « None of the covariates » : elle rend, par contraste et par résultat, la différence de moyennes traitement − référence avec son intervalle à 90 % de Welch, sans score de propension ni support à 70 %, `unites` vide. Nouveau champ `ajustement` (`"aipw"` ou `"aucun"`) dans `resume` (colonne ajoutée) et dans l'objet ; `print()` dit « UNADJUSTED ». Cas habituel inchangé. Tests : jeu à la main (écart 8, IC = t.test de Welch), repli sans covariable présente, `trop_peu_unites` conservé, non-régression avec covariables. Doc roxygen et `.Rd` (à la main). Suite côté `nemetonshiny` : brief à déposer après la fusion.
+
 # nemeton 2026.12.18 (2026-12-15)
 
 Resume : « Valeur & risque » : le temps de rotation du capital suit la meme regle de mortalite de fond que la valeur (D121, mission 267) ; `volume_mobilisable(taux_mode = "domaine")` applique le prelevement moyen du domaine aux unites mono-essence ou generiques (D10, option B, mission 268).

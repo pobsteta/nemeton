@@ -28,8 +28,9 @@ Default \code{"type_sylviculture"}.}
 family indices present (\verb{famille_*}).}
 
 \item{covariables}{Character. Site covariates. Only those present in
-\code{units} are used; at least one is required. Default
-\code{c("P2", "altitude", "pente", "ser")}.}
+\code{units} are used. If none is used (\code{character(0)}, or none present in
+\code{units}), the function does not fail: it returns an unadjusted comparison
+(see Details). Default \code{c("P2", "altitude", "pente", "ser")}.}
 
 \item{reference}{Character. Reference level of \code{traitement}. \code{NULL}: the
 most frequent level.}
@@ -52,16 +53,23 @@ A list of class \code{"effet_gestion"}:
 \describe{
 \item{resume}{one row per contrast (\code{traitement} against \code{reference})
 and outcome: \code{traitement}, \code{reference}, \code{resultat}, \code{n_traite},
-\code{n_reference}, \code{part_support}, \code{effet_moyen} (doubly robust, AIPW,
-mean effect over the units in the support), \code{ic_bas}, \code{ic_haut}
-(90 \% interval from its influence function), \code{statut} (\code{calcule},
-\code{recouvrement_insuffisant}, \code{trop_peu_unites}).}
+\code{n_reference}, \code{part_support}, \code{effet_moyen} (with covariates:
+doubly robust, AIPW, mean effect over the units in the support; without:
+difference of group means, treatment minus reference),
+\code{ic_bas}, \code{ic_haut} (90 \% interval: from the AIPW influence function,
+or Welch's t interval in the unadjusted case), \code{statut} (\code{calcule},
+\code{recouvrement_insuffisant}, \code{trop_peu_unites}), \code{ajustement}
+(\code{"aipw"}, or \code{"aucun"} for an unadjusted comparison, in which case
+\code{part_support} is \code{NA}).}
 \item{unites}{one row per unit of a computed contrast and outcome:
 \code{unite} (row number), \code{traitement}, \code{resultat}, \code{effet} (individual
 effect from the T- or X-learner), \code{ic_bas}, \code{ic_haut} (bootstrap
 5-95 \% quantiles, indicative), \code{support}; \code{NA} outside the support.}
 \item{reference, methode, apprenant, covariables}{what was used;
-\code{apprenant} is \code{"ranger"} when installed, else \code{"lm"}.}
+\code{apprenant} is \code{"ranger"} when installed, else \code{"lm"}. Neither
+\code{methode} nor \code{apprenant} is used in the unadjusted case.}
+\item{ajustement}{\code{"aipw"} (at least one covariate) or \code{"aucun"}
+(unadjusted comparison, no covariate).}
 }
 }
 \description{
@@ -95,6 +103,15 @@ value 93 \% of the time: a small downward bias remains with forests.
 unit is in the common support when its score lies within the range shared
 by both groups and within \verb{[0.05, 0.95]}.
 
+\strong{Unadjusted comparison.} Without any covariate, \code{effet_moyen} is the
+difference of the group means (treatment minus reference) with a 90 \% interval
+from Welch's unequal-variance t statistic (Welch 1947), and \code{ajustement} is
+\code{"aucun"}. There is no propensity score and no 70 \% common-support check,
+and \code{unites} is empty. Such a comparison is only worth the homogeneity of
+the site: if the treated and reference units differ in soil, altitude or
+history, the difference may come from something other than management. It
+must always be shown as unadjusted.
+
 \strong{What it is not} (fiche): an association adjusted for the covariates,
 not a causal effect unless every confounder is among them; a declared
 management type is not necessarily the one applied; with few units per
@@ -119,6 +136,9 @@ e$resume
 Kunzel, S. R., Sekhon, J. S., Bickel, P. J. & Yu, B. (2019). Metalearners
 for estimating heterogeneous treatment effects using machine learning.
 \emph{PNAS} 116(10), 4156-4165.
+
+Welch, B. L. (1947). The generalization of "Student's" problem when several
+different population variances are involved. \emph{Biometrika} 34(1-2), 28-35.
 }
 \seealso{
 \code{\link[=comparer_itineraires]{comparer_itineraires()}}
