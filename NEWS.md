@@ -1,3 +1,5 @@
+# nemeton 2026.12.21.9000 (development)
+
 # nemeton 2026.12.21 (2026-12-20)
 
 Resume : N5 se calcule sur tout projet qui a un embedding et assez d'UGF couvertes : repli sur une référence relative au massif (mission 299).
