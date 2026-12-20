@@ -430,8 +430,8 @@ INDICATOR_FAMILIES <- list(
     indicator_docs = list(
       P1 = list(fr = "articles/fiche-p1-volume_fr.html"),
       P2 = list(fr = "articles/fiche-p2-station_fr.html"),
-      P3 = list(fr = "articles/fiche-p3-qualite-bois_fr.html")
-      # P4 n'a pas encore de fiche : pas de cle, doc_url sort a NA
+      P3 = list(fr = "articles/fiche-p3-qualite-bois_fr.html"),
+      P4 = list(fr = "articles/fiche-p4-rendement-net_fr.html")
     )
   ),
 

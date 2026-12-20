@@ -25,6 +25,18 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — cache durable de l'archive IFN (mission 308)
+
+**État (2026-12-20)** : cœur livré en PR (temps 1), pas de release (l'orchestrateur la fait) ; suite = 308b côté `nemetonshiny`.
+
+- Archive dans `tools::R_user_dir("nemeton", "cache")/ifn` (option `nemeton.ifn_cache`), plus `tempdir()`.
+- Hors ligne : repli sur la plus récente archive saine en cache (message) ; sans archive, erreur inchangée.
+- Mémoïsation faite (une lecture par session pour mortalité + accroissement ; clé = chemin + mtime + taille ; pas de sonde réseau tant que l'archive est inchangée).
+- Attributs `ifn_campagne`, `ifn_millesime`, `ifn_date` sur les résultats de `ifn_mortalite()` / `ifn_accroissement_diametre()` pour 308b.
+- Choix tranchés (délégation du 2026-12-18) : pas de nouvelle fonction exportée (attributs suffisent, rien à ajouter au NAMESPACE) ; la sonde de la dernière campagne reste faite à chaque première lecture de session en ligne (c'est elle qui détecte une nouvelle campagne) ; `dest_dir` de `ifn_telecharger()` reçoit un défaut.
+
+---
+
 # Chantier — un dossier par méthode dans `cache/layers` (mission 188)
 
 **État (2026-12-06)** : cœur livré, en attente de relecture ; câblage de l'application = mission 189 (ordre : 188 → release de nemeton → 189).
@@ -11548,6 +11560,11 @@ Inventaire des autres opérations métriques sur unités possiblement en WGS84 (
 
 **Journal** — *2026-12-20* (release 2026.12.21, orchestrateur nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION) après la fusion de #851 (mission 299 : N5 toujours calculé, cascade de référence avec repli relatif au massif), pour la suite nemetonshiny (fiche 299b : afficher la référence utilisée, plancher `nemeton (>= 2026.12.21)`). Contre-épreuve de l’orchestrateur sur un projet réel de 50 UGF (N1 de 3,8 à 41, lecture seule) : v2026.12.20 → `skipped_reference_too_small` ×50 ; 7e7c084a1 → `calculated` ×50, `relative_foret_ancienne`, N5 de 0 à 100 (médiane 40).
 
+**Journal** — *2026-12-20* (mission 307, branche `mission/307`) : fiche `fiche-p4-rendement-net_fr` (plan de P3, chaque affirmation relue dans `R/indicateur_p4_rendement_net.R`, `p4_parametres.yml`, `p4_prix_reference.csv`, `normalization.R`) ; `P4` ajouté à `indicator_docs` et à `_pkgdown.yml` → `doc_url` non NA, d'où l'icône côté nemetonshiny après publication. Choix tranchés (prudents, réversibles) : pas de fiche anglaise ni de diagramme SVG ; toutes les valeurs économiques dites « provisoires », prix seuls sourcés ; aucune release (orchestrateur).
+
 **Journal** — *2026-12-20* (mission 303, branche `mission/303`, temps 1 : cœur) : `.eg_welch()` rend `sans_variation` (effet exact, IC `NA`) quand l'erreur-type est nulle ; un seul groupe constant reste `calcule`. Choix tranchés : erreur-type non finie (valeurs infinies) → `calcule` avec IC `NA` plutôt qu'un faux point ; `.Rd` édité à la main, contenu identique au roxygen (`document()` dégrade les Rd). **Voie ajustée (AIPW), non modifiée** : `.eg_aipw()` calcule `se = sd(psi)/sqrt(n)` ; avec un résultat constant dans les deux groupes, les modèles prédisent la constante, `psi` est constant, `se = 0` et l'intervalle est lui aussi d'un point, statut `calcule` (même défaut, à traiter à part si Pascal le veut). Pas de release (orchestrateur). Temps 2 : nemetonshiny, fiche 303b.
 
 **Journal** — *2026-12-20* (mission 303c, branche `mission/303c`) : `effet_gestion()`, voie AIPW : `sans_variation` quand `y` est constant dans les deux groupes **sur le support** (`.eg_constant()`, tolérance relative 1e-12). Critère sur `y` et non `sd(psi) == 0` : les prédictions lm / ranger bruitent à 1e-15 près, `sd(psi)` n'est jamais exactement nul. `effet_moyen` = différence exacte des deux constantes (identique à la voie non ajustée, pas l'estimation AIPW bruitée) ; `ic_*` = `NA` ; test et sortie avant le bootstrap, donc aucune ligne `unites`. Un seul groupe constant : `calcule`. Effets individuels (`.eg_effet`, `unites`) : leur intervalle bootstrap n'est pas le même chemin d'affichage (colonne `unites`, « indicatif ») ; dans le cas deux groupes constants on n'en produit plus, dans le cas un seul groupe constant ils restent calculés — non modifié, à signaler. Valeurs infinies : `.eg_y_fini()` (Inf/-Inf/NaN → NA) dans les deux voies ; seuil `min_par_traitement` sur les unités à score fini, par famille (`trop_peu_unites`), `n_traite` / `n_reference` gardent le compte des unités du contraste. Choix prudent ajouté : en AIPW, le seuil est aussi appliqué aux unités du support à score fini. Contre-épreuves : critère constant retiré → 6 échecs ; filtre fini retiré → 5 échecs. `.Rd` édité à la main, identique au roxygen.
+**Journal** — *2026-12-20* (mission 304, branche `mission/304`) : `inventaire_depuis_projet()` rend `dg_mesure_cm` (Dg des tiges mesurées du groupe ; = `diametre_cm` en plein). Choix tranchés : colonne ajoutée **après** `valider_inventaire_vr()` et hors `.vr_inv_colonnes` (le contrat du § 7 et les `rbind`/`cols` du bilan restent intacts, donc aucun lecteur existant — production, affouage, P4, bilan — ne voit de différence) ; le garde-fou écarte déjà les tiges sans diamètre, donc le cas « NA » n'arrive que par construction défensive ; `.Rd` édité à la main. Pas de release (orchestrateur). Reprise côté nemetonshiny après release.
+
+**Journal** — *2026-12-20* (mission 307, reprise 1) : fusion de `origin/main` (conflits NEWS/PLAN : deux ajouts gardés) ; fiche P4 complétée (NDP, pièges dont P2 sylvoécorégion, codes sans accent, vocation absente/manquante, source ONF, affichage app). Diagramme SVG non fait : généré par `data-raw/fiche_diagrams.R` (script de l'ensemble des fiches), hors périmètre.

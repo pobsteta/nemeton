@@ -133,6 +133,8 @@ navbar:
         href: articles/fiche-p2-station_fr.html
       - text: "P3 - Qualite du bois"
         href: articles/fiche-p3-qualite-bois_fr.html
+      - text: "P4 - Rendement net du risque"
+        href: articles/fiche-p4-rendement-net_fr.html
       - text: "---"
       - text: "Famille E - Energie & Climat"
       - text: "E1 - Potentiel bois-energie"

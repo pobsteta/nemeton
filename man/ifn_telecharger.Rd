@@ -4,10 +4,11 @@
 \alias{ifn_telecharger}
 \title{Download the raw French NFI export}
 \usage{
-ifn_telecharger(dest_dir, campagne = NULL, force = FALSE)
+ifn_telecharger(dest_dir = .ifn_cache_dir(), campagne = NULL, force = FALSE)
 }
 \arguments{
-\item{dest_dir}{Directory holding the cached archive. Created if needed.}
+\item{dest_dir}{Directory holding the cached archive. Created if needed.
+See the cache section below for the default.}
 
 \item{campagne}{Campaign year to fetch: a single year, 2005 or later.
 \code{NULL} (default) resolves the most recent one via
@@ -20,7 +21,9 @@ into place only once its zip directory reads back.}
 }
 \value{
 The path to the cached \code{.zip}, invisibly, with attributes
-\code{campagne} and \code{millesime}.
+\code{campagne}, \code{millesime}, \code{date} (modification time of the archive,
+\code{POSIXct}) and \code{hors_ligne} (\code{TRUE} when the server was unreachable and
+the cached archive was used).
 }
 \description{
 Fetches the IGN annual export archive and caches it in \code{dest_dir}. An
@@ -36,6 +39,20 @@ which is exactly where a download step belongs. Here the choice is an argument:
 \code{force = FALSE} reuses, \code{force = TRUE} re-downloads.
 }
 
+\section{Durable cache}{
+
+The archive (about 65 MB) is kept across R sessions. By default it lives in
+\code{file.path(tools::R_user_dir("nemeton", "cache"), "ifn")}; set
+\code{options(nemeton.ifn_cache = "<dir>")} to use another folder. To free the
+space, delete that folder (or the \code{.zip} inside it): the next call
+downloads again. A given campaign is downloaded once; a newer published
+campaign is a new file.
+
+When the IGN server cannot be reached (offline, server down) and a valid
+archive is already cached, the most recent cached campaign is used, with a
+message saying so; without any cached archive the error is unchanged.
+}
+
 \section{Lifecycle}{
 
 Stable: covered by the 1.0 API contract (spec 057).
@@ -43,6 +60,6 @@ Stable: covered by the 1.0 API contract (spec 057).
 
 \examples{
 \dontrun{
-zip <- ifn_telecharger(tempdir())
+zip <- ifn_telecharger(file.path(tempdir(), "ifn"))
 }
 }

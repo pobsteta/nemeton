@@ -52,7 +52,7 @@ ones); a \code{t0} not earlier than \code{t1} stops with
 }
 \value{
 A list: \code{t0} and \code{t1} (data frames with the columns of
-section 7, \code{t0} \code{NULL} without an earlier inventory),
+section 7 plus \code{dg_mesure_cm}, \code{t0} \code{NULL} without an earlier inventory),
 \code{dates} (\code{t0}, \code{t1}), \code{campagnes} (all inventories
 found) and \code{ecartes} (data frame \code{type}, \code{id},
 \code{motif} of what was set aside) and \code{a_verifier} (for \code{t0}
@@ -160,6 +160,16 @@ project layers} for the real-schema rules (\code{essence_arbre},
 }
 Only living trees are kept (\code{statut} \code{"vivant"} or missing). Only
 the main layers are read, never \code{*_alternatives}.
+}
+
+\section{Measured quadratic mean diameter}{
+
+Column \code{dg_mesure_cm} of \code{t0}/\code{t1}: the quadratic mean
+diameter \code{sqrt(mean(d^2))} (cm) of the measured stems of the row's group
+(plot x species x 5 cm class x sub-plot kind), \code{NA} when no stem of the
+group has a measured diameter. In \code{"plein"} mode it equals
+\code{diametre_cm}. \code{diametre_cm} itself stays \code{NA} in
+\code{"echantillon"} mode and no existing computation reads the new column.
 }
 
 \section{Vocation}{
