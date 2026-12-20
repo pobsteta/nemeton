@@ -19059,3 +19059,12 @@ toujours refusée ; `.Rd` avec en-tête roxygen ;
 voir les tests (origine décalée d’une cellule → refus). Contre-épreuve
 de l’origine : tolérance de xmin ouverte → 1 échec (origine décalée
 d’une cellule acceptée).
+
+**Journal** — *2026-12-21* (release 2026.12.23, orchestrateur de
+nemetonplateforme) : missions 303c
+([`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md)
+ajusté, `sans_variation` et seuil dans le support, \#857) et 310
+(contrat `station-gradients-v1`,
+[`valider_station_gradients()`](https://pobsteta.github.io/nemeton/reference/valider_station_gradients.md),
+[`moyenne_station_ugf()`](https://pobsteta.github.io/nemeton/reference/moyenne_station_ugf.md),
+\#861) ; tag posé par release.yml après R-CMD-check vert sur main.

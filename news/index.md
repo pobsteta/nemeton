@@ -1,6 +1,11 @@
 # Changelog
 
-## nemeton 2026.12.22.9000 (development)
+## nemeton 2026.12.23 (2026-12-21)
+
+Resume : contrat `station-gradients-v1` des cartes de station (schéma,
+validation, moyenne par UGF avec couverture ; mission 310, ADR 0007) ; «
+Effet de la gestion » ajusté sans variation, sans intervalle d’un point
+ni score infini (mission 303c).
 
 - **feat: contrat `station-gradients-v1` et moyenne par UGF d’une carte
   de station** (mission 310, ADR 0007 de nemetonplateforme). Schéma
