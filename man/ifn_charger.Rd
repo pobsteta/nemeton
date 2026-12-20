@@ -5,7 +5,7 @@
 \title{Load raw French NFI tables}
 \usage{
 ifn_charger(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
-  dest_dir = file.path(tempdir(), "ifn"), visite = NULL, force = FALSE)
+  dest_dir = .ifn_cache_dir(), visite = NULL, force = FALSE)
 }
 \arguments{
 \item{tables}{Character vector of table names, without extension, e.g.
@@ -16,7 +16,9 @@ ifn_charger(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
 \item{campagne}{Campaign year, or \code{NULL} for the most recent.}
 
 \item{dest_dir}{Directory holding (or receiving) the cached archive. Defaults
-to a session temporary directory.}
+to a durable per-user cache (see the cache section of
+\code{\link{ifn_telecharger}}: \code{tools::R_user_dir("nemeton", "cache")/ifn}, or
+\code{options(nemeton.ifn_cache = )}), no longer a session temporary directory.}
 
 \item{visite}{Optional visit filter applied to \code{PLACETTE} only: \code{1}
 (first measurement), \code{2} (the five-year revisit) or \code{c(1, 2)}.
@@ -25,8 +27,9 @@ to a session temporary directory.}
 \item{force}{Passed to \code{\link{ifn_telecharger}}.}
 }
 \value{
-A named list of data.frames, one per requested table, carrying a
-\code{millesime} attribute.
+A named list of data.frames, one per requested table, carrying
+the attributes \code{millesime}, \code{campagne}, \code{date} (modification time of the
+archive read) and \code{archive} (its path).
 }
 \description{
 Reads the requested CSV tables out of the IGN export archive and returns them.

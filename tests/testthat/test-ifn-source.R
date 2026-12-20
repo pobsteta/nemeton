@@ -3,7 +3,6 @@
 # la disponibilité du serveur de l'IGN.
 
 test_that("argument validation happens before any network access", {
-  expect_error(ifn_telecharger(), "dest_dir")
   expect_error(ifn_telecharger(c("a", "b")), "dest_dir")
   expect_error(ifn_charger(character(0)), "non-empty")
   expect_error(ifn_charger("ARBRE", visite = 3), "visite")

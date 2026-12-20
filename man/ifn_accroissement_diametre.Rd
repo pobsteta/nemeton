@@ -43,6 +43,9 @@ increment comes from: \code{"IFN, campagne <years>, <arbres sains|tous arbres>, 
 (the campaigns read, the tree filter, and the note that part of the IR5 increments are imputed);
 a source that says \code{sains} makes \code{\link[=temps_rotation_capital]{temps_rotation_capital()}} add the reason
 \code{accroissement_sains_borne_haute} (healthy trees only: an upper bound).
+When the trees are read from the IFN export (\code{arbres = NULL}), the result
+carries the attributes \code{ifn_campagne}, \code{ifn_millesime} (e.g. \code{"2005-2024"})
+and \code{ifn_date} (modification time of the archive read, \code{POSIXct}).
 }
 \description{
 Mean annual diameter increment (cm/yr) of the live trees of the IFN export,

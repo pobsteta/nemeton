@@ -45,6 +45,9 @@ A data.frame: \code{essence}, \code{ser}, \code{m_pied}, \code{m_chablis}, \code
 \code{"national"}, \code{"groupe"}, or \code{NA}), \code{niveau_fond}, \code{n_placettes_fond},
 \code{n_non_retrouves}, \code{campagne}, \code{campagne_ref}, \code{fenetre_ans}, \code{source}. A
 missing column of \code{ARBRE} is an error of class \code{nemeton_ifn_mortalite_colonne}.
+When the trees are read from the IFN export (\code{arbres = NULL}), the result
+carries the attributes \code{ifn_campagne}, \code{ifn_millesime} (e.g. \code{"2005-2024"})
+and \code{ifn_date} (modification time of the archive read, \code{POSIXct}).
 }
 \description{
 Annual mortality (share of the live volume per year) from the IFN \code{ARBRE}

@@ -8,14 +8,48 @@
 
 # Arbres de l'export IFN, colonnes numeriques converties, SER ajoutee depuis PLACETTE.
 # Seule fonction de ce fichier qui touche au reseau / au cache ; les tests injectent `arbres`.
+# L'archive n'est lue qu'une fois par session (memo, cle = chemin + date de modification + taille) :
+# mortalite et accroissement partagent la meme lecture.
+.ifn_memo <- new.env(parent = emptyenv())
+
+.ifn_cle_archive <- function(chemin) {
+  i <- file.info(chemin)
+  paste(normalizePath(chemin, mustWork = FALSE), format(i$mtime, "%Y%m%d%H%M%OS3"), i$size, sep = "|")
+}
+
 .ifn_arbres_lire <- function() {
+  m <- .ifn_memo$lecture
+  # Memo encore valide : ni reseau ni relecture (l'archive n'a pas change sur le disque).
+  if (!is.null(m) && file.exists(m$archive) && identical(.ifn_cle_archive(m$archive), m$cle)) {
+    return(m$arbres)
+  }
   d <- ifn_charger(c("ARBRE", "PLACETTE"))
   a <- as.data.frame(d$ARBRE, stringsAsFactors = FALSE)
   p <- as.data.frame(d$PLACETTE, stringsAsFactors = FALSE)
   p <- p[!is.na(p$SER) & p$SER != "", c("IDP", "SER"), drop = FALSE]
   p <- p[!duplicated(p$IDP), , drop = FALSE]
   a$SER <- p$SER[match(a$IDP, p$IDP)]
+  arch <- attr(d, "archive")
+  attr(a, "ifn_archive") <- list(campagne = attr(d, "campagne"), millesime = attr(d, "millesime"),
+                                 date = attr(d, "date"), archive = arch)
+  .ifn_memo$lecture <- list(archive = arch, cle = .ifn_cle_archive(arch), arbres = a)
   a
+}
+
+# Campagne / millesime / date de l'archive lue (NULL si `arbres` etait injecte).
+.ifn_archive_lue <- function(arbres) {
+  if (!is.null(arbres)) return(NULL)
+  .ifn_memo$lecture$arbres |> attr("ifn_archive")
+}
+
+# Pose sur un resultat les attributs `ifn_campagne`, `ifn_millesime`, `ifn_date`.
+.ifn_attacher_archive <- function(out, arbres) {
+  i <- .ifn_archive_lue(arbres)
+  if (is.null(i)) return(out)
+  attr(out, "ifn_campagne") <- i$campagne
+  attr(out, "ifn_millesime") <- i$millesime
+  attr(out, "ifn_date") <- i$date
+  out
 }
 
 # Prepare les arbres injectes ou lus : numeriques, GRECO deduit de la SER si absent.
@@ -87,6 +121,9 @@
 #'   (the campaigns read, the tree filter, and the note that part of the IR5 increments are imputed);
 #'   a source that says `sains` makes [temps_rotation_capital()] add the reason
 #'   `accroissement_sains_borne_haute` (healthy trees only: an upper bound).
+#'   When the trees are read from the IFN export (`arbres = NULL`), the result
+#'   carries the attributes `ifn_campagne`, `ifn_millesime` (e.g. `"2005-2024"`)
+#'   and `ifn_date` (modification time of the archive read, `POSIXct`).
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 3).
@@ -99,6 +136,11 @@
 ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL, sains = TRUE,
                                        min_plac = .vr_param_ifn("min_plac"), arbres = NULL,
                                        branches_mortes_codes = .vr_param_ifn("branches_mortes_codes")) {
+  out <- .ifn_accroissement_calcul(ser, greco, campagne, sains, min_plac, arbres, branches_mortes_codes)
+  .ifn_attacher_archive(out, arbres)
+}
+
+.ifn_accroissement_calcul <- function(ser, greco, campagne, sains, min_plac, arbres, branches_mortes_codes) {
   a <- .ifn_arbres_preparer(arbres, c("C13", "IR5", "W", "V"))
   requis <- c("IDP", "ESPAR", "SER", "VEGET", "C13", "IR5", "W")
   manque <- setdiff(requis, names(a))
@@ -360,6 +402,9 @@ ifn_accroissement_diametre <- function(ser = NULL, greco = NULL, campagne = NULL
 #'   `"national"`, `"groupe"`, or `NA`), `niveau_fond`, `n_placettes_fond`,
 #'   `n_non_retrouves`, `campagne`, `campagne_ref`, `fenetre_ans`, `source`. A
 #'   missing column of `ARBRE` is an error of class `nemeton_ifn_mortalite_colonne`.
+#'   When the trees are read from the IFN export (`arbres = NULL`), the result
+#'   carries the attributes `ifn_campagne`, `ifn_millesime` (e.g. `"2005-2024"`)
+#'   and `ifn_date` (modification time of the archive read, `POSIXct`).
 #'
 #' @section Lifecycle:
 #' Experimental (spec 076, lot 3).
@@ -373,6 +418,11 @@ ifn_mortalite <- function(ser = NULL, greco = NULL, campagne = NULL,
                           min_plac = .vr_param_ifn("min_plac"),
                           fenetre_ans = .vr_param_ifn("fenetre_ans"), arbres = NULL, essence = NULL,
                           campagne_ref = 2015:2017) {
+  out <- .ifn_mortalite_calcul(ser, greco, campagne, min_plac, fenetre_ans, arbres, essence, campagne_ref)
+  .ifn_attacher_archive(out, arbres)
+}
+
+.ifn_mortalite_calcul <- function(ser, greco, campagne, min_plac, fenetre_ans, arbres, essence, campagne_ref) {
   tout <- .ifn_mortalite_arbres(arbres, NULL)
   tout$grp <- .ifn_groupe_espar(tout$ESPAR)
   ref <- tout[tout$camp_rev %in% as.character(campagne_ref), , drop = FALSE]
