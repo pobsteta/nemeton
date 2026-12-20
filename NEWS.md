@@ -1,3 +1,5 @@
+# nemeton 2026.12.20.9000 (development)
+
 # nemeton 2026.12.20 (2026-12-20)
 
 Resume : N5 (distance à la référence) et validation croisée par blocs calculés en mètres sur un projet en WGS84 (mission 293) : plus d'erreur s2 « duplicate vertex », plus de bloc unique de 2000 m.
