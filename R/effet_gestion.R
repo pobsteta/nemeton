@@ -28,8 +28,9 @@
 #'   contrast that must lie in the common support; below it the contrast is
 #'   refused (`recouvrement_insuffisant`). Default 0.7 (spec 068, D-4).
 #' @param min_par_traitement Integer. Minimum number of units per level in a
-#'   contrast (units with a finite score for the outcome); below it,
-#'   `trop_peu_unites`. Default 10 (D-4).
+#'   contrast (units with a finite score for the outcome; when adjusted, only
+#'   the units in the common support count); below it, `trop_peu_unites`.
+#'   Default 10 (D-4).
 #' @param n_boot Integer. Bootstrap replicates for the intervals. Default 50.
 #' @param graine Integer. Random seed. Default 1.
 #'
@@ -279,8 +280,9 @@ print.effet_gestion <- function(x, ...) {
   est <- mean(y1) - mean(y0)
   se <- sqrt(v1 + v0)
   # les deux groupes sans variation : difference rendue, pas d'intervalle d'un point
-  if (is.finite(se) && se == 0) return(list(statut = "sans_variation", m = est))
-  if (!is.finite(se)) return(list(statut = "calcule", m = est))
+  # meme critere que la voie ajustee (.eg_constant), robuste au bruit de 1e-15 ;
+  # se fini garanti : les valeurs non finies sont deja ecartees (.eg_y_fini)
+  if (.eg_constant(y1) && .eg_constant(y0)) return(list(statut = "sans_variation", m = est))
   ddl <- (v1 + v0)^2 / (v1^2 / (length(y1) - 1) + v0^2 / (length(y0) - 1))
   q <- stats::qt(0.95, ddl)
   list(statut = "calcule", m = est, lo = est - q * se, hi = est + q * se)

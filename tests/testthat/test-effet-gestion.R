@@ -231,3 +231,30 @@ test_that("non-finite scores count against min_par_traitement", {
   r <- effet_gestion(d, reference = "regulier", covariables = character(0))$resume
   expect_equal(r$statut, "trop_peu_unites")
 })
+
+test_that("both ways detect sans_variation with float noise (1e-12 on scores of ~50)", {
+  d <- .eg_const()
+  set.seed(7)
+  d$famille_biodiversite <- d$famille_biodiversite + rnorm(nrow(d), 0, 1e-12)
+  expect_equal(effet_gestion(d, reference = "regulier", covariables = character(0))$resume$statut,
+               "sans_variation")
+  expect_equal(effet_gestion(d, reference = "regulier", n_boot = 5)$resume$statut,
+               "sans_variation")
+})
+
+test_that("adjusted: min_par_traitement counts units in the support", {
+  # 15 par groupe, part du support 0,77, mais 8 unites traitees dans le support
+  set.seed(32)
+  n <- 30
+  d <- data.frame(type_sylviculture = rep(c("irregulier", "regulier"), each = 15),
+                  altitude = runif(n, 200, 900))
+  d$P2 <- c(rnorm(15, 5, 1.3), rnorm(15, 4, 1.3))
+  d$famille_biodiversite <- 30 + 2 * d$P2 + rnorm(n)
+  r <- effet_gestion(d, reference = "regulier", n_boot = 5, min_par_traitement = 10L)$resume
+  expect_gte(r$n_traite, 10L); expect_gte(r$n_reference, 10L)
+  expect_gte(r$part_support, 0.7)
+  expect_equal(r$statut, "trop_peu_unites")
+  expect_true(is.na(r$effet_moyen))
+  r0 <- effet_gestion(d, reference = "regulier", n_boot = 5, min_par_traitement = 5L)$resume
+  expect_equal(r0$statut, "calcule")
+})

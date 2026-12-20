@@ -42,8 +42,9 @@ contrast that must lie in the common support; below it the contrast is
 refused (\code{recouvrement_insuffisant}). Default 0.7 (spec 068, D-4).}
 
 \item{min_par_traitement}{Integer. Minimum number of units per level in a
-contrast (units with a finite score for the outcome); below it,
-\code{trop_peu_unites}. Default 10 (D-4).}
+contrast (units with a finite score for the outcome; when adjusted, only
+the units in the common support count); below it, \code{trop_peu_unites}.
+Default 10 (D-4).}
 
 \item{n_boot}{Integer. Bootstrap replicates for the intervals. Default 50.}
 
