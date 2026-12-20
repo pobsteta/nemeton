@@ -18846,3 +18846,44 @@ nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION)
 après la fusion de \#845 (mission 291, temps 1), pour que nemetonshiny
 puisse relever son plancher (temps 2) ; `release.yml` pose le tag ;
 retour en `2026.12.19.9000` juste après.
+
+**Journal** — *2026-12-20* (mission 293, nemeton PR \#847) : N5 et blocs
+de validation croisée en mètres sur unités WGS84.
+`.n5_reference_defaut()` travaille en EPSG:3035 quand les unités sont
+géographiques ;
+[`embedding_regress()`](https://pobsteta.github.io/nemeton/reference/embedding_regress.md)
+et
+[`probe_indicator()`](https://pobsteta.github.io/nemeton/reference/probe_indicator.md)
+passent leurs centroïdes par `.centroides_metres()` ; nouveau statut
+`skipped_reference_unusable` pour les seules erreurs géométriques (les
+autres remontent). **Contre-épreuve** : reproduite par l’orchestrateur
+sur données réelles (Marsannay, lecture seule, hors dépôt) : ancien
+`.n5_reference_defaut` sur les 50 UGF en EPSG:4326 et la couche forêt
+ancienne IGN → « Loop 1 is not valid: Edge 6 is degenerate (duplicate
+vertex) » ; code de la PR → pas d’erreur (en 4326 et en L93). Non
+reproduite sur jeu synthétique (s2 local accepte le sommet dupliqué).
+Suite nemetonshiny : traduire `skipped_reference_unusable`, erreur des
+sondes en français, relever le minimum `nemeton`. Inventaire des autres
+opérations métriques sur unités possiblement en WGS84 (non corrigées
+sauf mention) : - *Traité* : `R/embedding_regress.R:102` et
+`R/probe_indicator.R:73` (blocs) ;
+`R/indicateur_n5_distance_reference.R` `.n5_reference_defaut`. - *Sans
+risque* : `st_area` / `st_distance` / `st_buffer` sur WGS84 passent par
+s2 et rendent des mètres / m² géodésiques
+(`R/indicators-naturalness.R:61,76`, `R/indicators-air.R:98,315,389`) ;
+`R/indicators-biodiversity.R:785` (centroïdes déjà reprojetés en
+métrique, `parcelles_metric`) ; `R/climat_cercle.R:182,541` (déjà en
+3035) ; `R/fordead_validity.R:288` (2154) ;
+`R/reconfort_apprentissage.R:47-52` : `x`/`y` viennent de
+[`terra::xyFromCell()`](https://rspatial.github.io/terra/reference/xyCellFrom.html)
+du gabarit RECONFORT (`R/reconfort_carte_spike.R:300-301`), projeté en
+mètres par construction, donc blocs corrects ; aucune garde si un
+gabarit géographique y était passé. - *À traiter* :
+`R/indicators-naturalness.R:183-200` (N2) : `st_intersection` s2 sur
+`bdforet` / `foret_ancienne` WGS84 dans un `tryCatch(error = NULL)` :
+une erreur s2 donne en silence `taux_ancienne = 0` (même cause que N5,
+résultat faux sans message) ; `R/indicators-biodiversity.R:173-196` (B1,
+même motif `tryCatch` s2) ; `R/indicators-families.R:925,1700,1963`
+(`st_intersection` de couches externes sans `tryCatch`, risque d’erreur
+s2 sur géométrie à sommet dupliqué en WGS84). Corriger demande de
+reprojeter chaque couche : hors périmètre (non triviale).

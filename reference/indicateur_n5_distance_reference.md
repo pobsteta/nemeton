@@ -104,8 +104,9 @@ indicateur_n5_distance_reference(
 - n5_status:
 
   `calculated`, `skipped_no_embedding`, `skipped_no_reference`,
-  `skipped_reference_too_small` or `skipped_no_coverage` (fewer than
-  `min_pixels` valid pixels in the unit).
+  `skipped_reference_too_small`, `skipped_reference_unusable` (the
+  ancient-forest layer cannot be processed) or `skipped_no_coverage`
+  (fewer than `min_pixels` valid pixels in the unit).
 
 - n5_source:
 
