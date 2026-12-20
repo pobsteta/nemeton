@@ -69,8 +69,9 @@ effet_gestion(
 
 - min_par_traitement:
 
-  Integer. Minimum number of units per level in a contrast; below it,
-  `trop_peu_unites`. Default 10 (D-4).
+  Integer. Minimum number of units per level in a contrast (units with a
+  finite score for the outcome; when adjusted, only the units in the
+  common support count); below it, `trop_peu_unites`. Default 10 (D-4).
 
 - n_boot:
 
@@ -95,12 +96,15 @@ A list of class `"effet_gestion"`:
   the unadjusted case), `statut` (`calcule`, `recouvrement_insuffisant`,
   `trop_peu_unites`, `sans_variation`), `ajustement` (`"aipw"`, or
   `"aucun"` for an unadjusted comparison, in which case `part_support`
-  is `NA`). `sans_variation` only occurs in the unadjusted case, when
-  the outcome is constant in both groups (null standard error):
-  `effet_moyen` is the exact difference of means, `ic_bas` and `ic_haut`
-  are `NA` (a one-point interval would pass for certainty). If only one
-  group is constant, Welch's interval is still defined and the status
-  stays `calcule`.
+  is `NA`). `sans_variation` occurs, in both cases, when the outcome is
+  constant in both groups (among the units in the support when
+  adjusted): `effet_moyen` is the exact difference of the two constants,
+  `ic_bas` and `ic_haut` are `NA` (a one-point interval would pass for
+  certainty), and no row is added to `unites`. If only one group is
+  constant, the interval is still defined and the status stays
+  `calcule`. A non-finite score (`Inf`, `-Inf`, `NaN`) is treated as
+  `NA`: the unit is dropped for that outcome, and `min_par_traitement`
+  applies to the remaining units.
 
 - unites:
 

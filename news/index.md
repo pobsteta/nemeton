@@ -2,6 +2,23 @@
 
 ## nemeton 2026.12.22.9000 (development)
 
+- **fix:
+  [`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md),
+  comparaison ajustée sans variation et scores infinis** (mission 303c,
+  décisions de Pascal du 2026-12-20). Voie AIPW : quand le résultat est
+  constant dans les deux groupes (sur le support), statut
+  `sans_variation`, `effet_moyen` = différence exacte des deux
+  constantes, `ic_bas` / `ic_haut` = `NA`, aucune ligne dans `unites`
+  (avant : `calcule` avec un intervalle d’un point). Un seul groupe
+  constant : `calcule`, inchangé. Un score `Inf` / `-Inf` / `NaN` vaut
+  `NA` dans les deux voies (unité écartée pour la famille) ;
+  `min_par_traitement` s’applique aux unités à score fini
+  (`trop_peu_unites` sinon) ; en AIPW, ce seuil est compté sur les
+  unités du support commun à score fini (décision de Pascal du
+  2026-12-20). Les deux voies détectent « sans variation » par le même
+  critère (`.eg_constant`, tolérance relative 1e-12). Plus de `calcule`
+  avec un effet infini.
+
 ## nemeton 2026.12.22 (2026-12-20)
 
 Resume : « Effet de la gestion » dit « sans variation » au lieu d’un

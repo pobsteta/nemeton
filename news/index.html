@@ -121,7 +121,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.22.9000" id="nemeton-202612229000-development">nemeton 2026.12.22.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202612229000-development"></a></h2>
-</div>
+<ul><li>
+<strong>fix: <code><a href="../reference/effet_gestion.html">effet_gestion()</a></code>, comparaison ajustée sans variation et scores infinis</strong> (mission 303c, décisions de Pascal du 2026-12-20). Voie AIPW : quand le résultat est constant dans les deux groupes (sur le support), statut <code>sans_variation</code>, <code>effet_moyen</code> = différence exacte des deux constantes, <code>ic_bas</code> / <code>ic_haut</code> = <code>NA</code>, aucune ligne dans <code>unites</code> (avant : <code>calcule</code> avec un intervalle d’un point). Un seul groupe constant : <code>calcule</code>, inchangé. Un score <code>Inf</code> / <code>-Inf</code> / <code>NaN</code> vaut <code>NA</code> dans les deux voies (unité écartée pour la famille) ; <code>min_par_traitement</code> s’applique aux unités à score fini (<code>trop_peu_unites</code> sinon) ; en AIPW, ce seuil est compté sur les unités du support commun à score fini (décision de Pascal du 2026-12-20). Les deux voies détectent « sans variation » par le même critère (<code>.eg_constant</code>, tolérance relative 1e-12). Plus de <code>calcule</code> avec un effet infini.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.22" id="nemeton-20261222-2026-12-20">nemeton 2026.12.22 (2026-12-20)<a class="anchor" aria-label="anchor" href="#nemeton-20261222-2026-12-20"></a></h2>
 <p>Resume : « Effet de la gestion » dit « sans variation » au lieu d’un intervalle d’un point (mission 303) ; l’inventaire garde le diamètre mesuré (<code>dg_mesure_cm</code>, mission 304) ; P4 a sa fiche explicative (mission 307) ; l’archive IFN est gardée dans un cache durable et lisible hors ligne (mission 308).</p>

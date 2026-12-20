@@ -210,7 +210,9 @@ refused (<code>recouvrement_insuffisant</code>). Default 0.7 (spec 068, D-4).</p
 
 <dt id="arg-min-par-traitement">min_par_traitement<a class="anchor" aria-label="anchor" href="#arg-min-par-traitement"></a></dt>
 <dd><p>Integer. Minimum number of units per level in a
-contrast; below it, <code>trop_peu_unites</code>. Default 10 (D-4).</p></dd>
+contrast (units with a finite score for the outcome; when adjusted, only
+the units in the common support count); below it, <code>trop_peu_unites</code>.
+Default 10 (D-4).</p></dd>
 
 
 <dt id="arg-n-boot">n_boot<a class="anchor" aria-label="anchor" href="#arg-n-boot"></a></dt>
@@ -234,12 +236,15 @@ or Welch's t interval in the unadjusted case), <code>statut</code> (<code>calcul
 <code>recouvrement_insuffisant</code>, <code>trop_peu_unites</code>, <code>sans_variation</code>),
 <code>ajustement</code>
 (<code>"aipw"</code>, or <code>"aucun"</code> for an unadjusted comparison, in which case
-<code>part_support</code> is <code>NA</code>). <code>sans_variation</code> only occurs in the unadjusted
-case, when the outcome is constant in both groups (null standard
-error): <code>effet_moyen</code> is the exact difference of means, <code>ic_bas</code> and
-<code>ic_haut</code> are <code>NA</code> (a one-point interval would pass for certainty).
-If only one group is constant, Welch's interval is still defined and
-the status stays <code>calcule</code>.</p></dd>
+<code>part_support</code> is <code>NA</code>). <code>sans_variation</code> occurs, in both cases, when
+the outcome is constant in both groups (among the units in the support
+when adjusted): <code>effet_moyen</code> is the exact difference of the two
+constants, <code>ic_bas</code> and <code>ic_haut</code> are <code>NA</code> (a one-point interval would
+pass for certainty), and no row is added to <code>unites</code>. If only one
+group is constant, the interval is still defined and the status stays
+<code>calcule</code>. A non-finite score (<code>Inf</code>, <code>-Inf</code>, <code>NaN</code>) is treated as
+<code>NA</code>: the unit is dropped for that outcome, and <code>min_par_traitement</code>
+applies to the remaining units.</p></dd>
 
 <dt>unites</dt>
 <dd><p>one row per unit of a computed contrast and outcome:

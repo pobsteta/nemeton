@@ -18975,7 +18975,30 @@ avec un résultat constant dans les deux groupes, les modèles prédisent
 la constante, `psi` est constant, `se = 0` et l’intervalle est lui aussi
 d’un point, statut `calcule` (même défaut, à traiter à part si Pascal le
 veut). Pas de release (orchestrateur). Temps 2 : nemetonshiny, fiche
-303b. **Journal** — *2026-12-20* (mission 304, branche `mission/304`) :
+303b.
+
+**Journal** — *2026-12-20* (mission 303c, branche `mission/303c`) :
+[`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md),
+voie AIPW : `sans_variation` quand `y` est constant dans les deux
+groupes **sur le support** (`.eg_constant()`, tolérance relative 1e-12).
+Critère sur `y` et non `sd(psi) == 0` : les prédictions lm / ranger
+bruitent à 1e-15 près, `sd(psi)` n’est jamais exactement nul.
+`effet_moyen` = différence exacte des deux constantes (identique à la
+voie non ajustée, pas l’estimation AIPW bruitée) ; `ic_*` = `NA` ; test
+et sortie avant le bootstrap, donc aucune ligne `unites`. Un seul groupe
+constant : `calcule`. Effets individuels (`.eg_effet`, `unites`) : leur
+intervalle bootstrap n’est pas le même chemin d’affichage (colonne
+`unites`, « indicatif ») ; dans le cas deux groupes constants on n’en
+produit plus, dans le cas un seul groupe constant ils restent calculés —
+non modifié, à signaler. Valeurs infinies : `.eg_y_fini()` (Inf/-Inf/NaN
+→ NA) dans les deux voies ; seuil `min_par_traitement` sur les unités à
+score fini, par famille (`trop_peu_unites`), `n_traite` / `n_reference`
+gardent le compte des unités du contraste. Choix prudent ajouté : en
+AIPW, le seuil est aussi appliqué aux unités du support à score fini.
+Contre-épreuves : critère constant retiré → 6 échecs ; filtre fini
+retiré → 5 échecs. `.Rd` édité à la main, identique au roxygen.
+
+**Journal** — *2026-12-20* (mission 304, branche `mission/304`) :
 [`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
 rend `dg_mesure_cm` (Dg des tiges mesurées du groupe ; = `diametre_cm`
 en plein). Choix tranchés : colonne ajoutée **après**
@@ -19000,3 +19023,15 @@ ajusté), 304 (`dg_mesure_cm`), 307 (fiche P4), 308 (cache IFN durable).
 La 303c (#857, voie ajustée et valeurs infinies) attend une décision de
 Pascal sur le seuil compté dans le support : elle ira dans la release
 suivante.
+
+**Journal** — *2026-12-20* (mission 303c, reprise 1) : fusion de
+`origin/main` (conflits NEWS/PLAN : ajouts gardés). Décision de Pascal :
+en AIPW, `min_par_traitement` est compté sur les unités du support
+commun à score fini (test : 15 par groupe, part du support 0,77, 8
+traitées dans le support → `trop_peu_unites` ; seuil retiré → 2 échecs).
+`.eg_welch()` réutilise `.eg_constant()` : les deux voies détectent «
+sans variation » de la même façon, y compris à 1e-12 près (ancien
+`se == 0` → 1 échec sur le test). Branche `!is.finite(se)` de
+`.eg_welch` **supprimée** : inatteignable depuis que les valeurs non
+finies sont écartées (≥ 2 valeurs finies par groupe ⇒ variance finie) ;
+la garder aurait publié `calcule` sans intervalle.
