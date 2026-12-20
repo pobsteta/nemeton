@@ -1,3 +1,7 @@
+# nemeton (development version)
+
+- **fix: `effet_gestion()`, statut `sans_variation` en comparaison non ajustée** (mission 303, temps 1). Quand le résultat est constant dans les deux groupes (erreur-type nulle), Welch rendait `calcule` avec `ic_bas = ic_haut = effet_moyen` : un intervalle d'un point qui passait pour une certitude. Le statut est désormais `sans_variation` : `effet_moyen` est la différence exacte, `ic_bas` / `ic_haut` valent `NA`. Si un seul groupe est constant, Welch reste défini (`calcule`, inchangé). Voie ajustée (AIPW) non modifiée. Suite nemetonshiny : fiche 303b.
+
 # nemeton 2026.12.21 (2026-12-20)
 
 Resume : N5 se calcule sur tout projet qui a un embedding et assez d'UGF couvertes : repli sur une référence relative au massif (mission 299).
