@@ -18914,3 +18914,13 @@ mise à jour (cascade, valeurs relatives) ; statut aligné sur la doc
 : le plus juste) ; test (b) sur notes figées de l’ancien code ;
 [`nemeton_compute()`](https://pobsteta.github.io/nemeton/reference/nemeton_compute.md)
 garde `n5_reference`.
+
+**Journal** — *2026-12-20* (release 2026.12.21, orchestrateur
+nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION)
+après la fusion de \#851 (mission 299 : N5 toujours calculé, cascade de
+référence avec repli relatif au massif), pour la suite nemetonshiny
+(fiche 299b : afficher la référence utilisée, plancher
+`nemeton (>= 2026.12.21)`). Contre-épreuve de l’orchestrateur sur un
+projet réel de 50 UGF (N1 de 3,8 à 41, lecture seule) : v2026.12.20 →
+`skipped_reference_too_small` ×50 ; 7e7c084a1 → `calculated` ×50,
+`relative_foret_ancienne`, N5 de 0 à 100 (médiane 40).

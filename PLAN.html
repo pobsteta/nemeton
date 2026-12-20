@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -4439,6 +4439,7 @@ Sep 03 16:49:26 run-r459be71b….scope: Consumed 32min 52s CPU time,
 <p><strong>Journal</strong> — <em>2026-12-20</em> (release 2026.12.20, orchestrateur nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION) après la fusion de #847 (mission 293), pour la suite nemetonshiny (traduction de <code>skipped_reference_unusable</code>, erreur des sondes en français) ; <code>release.yml</code> pose le tag ; retour en <code>2026.12.20.9000</code> juste après.</p>
 <p><strong>Journal</strong> — <em>2026-12-20</em> (mission 299, branche <code>mission/299</code>, temps 1 : cœur) : N5 gagne <code>repli = TRUE</code> et la cascade utilisateur → défaut → relative forêt ancienne → relative massif (UGF de plus fort N1, ex æquo inclus), <code>n5_reference</code> dit laquelle a servi. Choix tranchés : plancher <code>min_reference</code> = 15 gardé (aucune source pour descendre) ; couche <code>foret_ancienne</code> inutilisable → repli massif au lieu de <code>skipped_reference_unusable</code> (conservé avec <code>repli = FALSE</code>) ; N1 absent → statut inchangé, rien de fabriqué ; ex æquo au seuil tous inclus (la référence peut dépasser 15) ; <code>.Rd</code> édité à la main (convention du dépôt, <code>document()</code> dégrade les Rd) ; <code>.n5_reference_defaut()</code> gardé, <code>.n5_part_ancienne()</code> extrait. Pas de release (orchestrateur). Temps 2 : nemetonshiny, fiche 299b.</p>
 <p><strong>Journal</strong> — <em>2026-12-20</em> (mission 299, reprise 1) : fiche N5 française mise à jour (cascade, valeurs relatives) ; statut aligné sur la doc (<code>skipped_reference_too_small</code> quand N1 présent et <code>repli = TRUE</code>, choix : le plus juste) ; test (b) sur notes figées de l’ancien code ; <code><a href="reference/nemeton_compute.html">nemeton_compute()</a></code> garde <code>n5_reference</code>.</p>
+<p><strong>Journal</strong> — <em>2026-12-20</em> (release 2026.12.21, orchestrateur nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION) après la fusion de #851 (mission 299 : N5 toujours calculé, cascade de référence avec repli relatif au massif), pour la suite nemetonshiny (fiche 299b : afficher la référence utilisée, plancher <code>nemeton (&gt;= 2026.12.21)</code>). Contre-épreuve de l’orchestrateur sur un projet réel de 50 UGF (N1 de 3,8 à 41, lecture seule) : v2026.12.20 → <code>skipped_reference_too_small</code> ×50 ; 7e7c084a1 → <code>calculated</code> ×50, <code>relative_foret_ancienne</code>, N5 de 0 à 100 (médiane 40).</p>
 </div>
 </div>
 </div>
