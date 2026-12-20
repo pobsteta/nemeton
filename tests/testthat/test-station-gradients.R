@@ -5,7 +5,7 @@ sg_contrat <- function() {
     version_schema = 1L, fichier = "gradients.tif", ser = "C20",
     emprise = list(xmin = 0, ymin = 0, xmax = 40, ymax = 40),
     masque = list(fichier = "forest_mask.gpkg", empreinte = strrep("a", 64)),
-    grille = list(crs = "EPSG:2154", resolution_m = 20, nb_colonnes = 2L, nb_lignes = 2L),
+    grille = list(crs = "EPSG:2154", resolution_m = 20, nb_colonnes = 2L, nb_lignes = 2L, xmin = 0, ymax = 40),
     producteur = list(nom = "sylvostation", version = "0.1.0", commit = "65b632f"),
     date_calcul = "2026-12-07T10:00:00Z",
     validation = list(statut = "non_valide", accord_cle = list(valeur = 0.432, critere = 0.7), part_extrapolee = 0.296),
@@ -200,4 +200,57 @@ test_that("moyenne : raster donne en chemin, raster a une bande, id, entrees vid
     expect_equal(nrow(vide), 0L)
     expect_named(vide, c("ugf", "bande", "moyenne", "couverture", "n_cellules", "avant_traitement", "utilisable_covariable"))
   })
+})
+
+test_that("origine de la grille : decalee d'une cellule, refusee ; resolution et dimensions aussi", {
+  withr::with_tempdir({
+    sg_tif(".")
+    x <- sg_contrat(); x$grille$xmin <- 20
+    f <- sg_ecrire(x, ".")
+    expect_error(valider_station_gradients(f), "xmin", class = "nemeton_station_grille")
+    x <- sg_contrat(); x$grille$ymax <- 60
+    expect_error(valider_station_gradients(sg_ecrire(x, ".")), "ymax", class = "nemeton_station_grille")
+    x <- sg_contrat(); x$grille$xmin <- 9 # moins d'une demi-cellule : accepte
+    expect_s3_class(valider_station_gradients(sg_ecrire(x, ".")), "station_gradients")
+    x <- sg_contrat(); x$grille$nb_colonnes <- 3L
+    expect_error(valider_station_gradients(sg_ecrire(x, ".")), "nb_colonnes", class = "nemeton_station_grille")
+    x <- sg_contrat(); x$grille$resolution_m <- 50
+    expect_error(valider_station_gradients(sg_ecrire(x, ".")), "solution", class = "nemeton_station_grille")
+    x <- sg_contrat(); x$grille$xmin <- NULL
+    expect_error(valider_station_gradients(sg_ecrire(x, "."), tif = NA), "grille/xmin|xmin", class = "nemeton_station_champ")
+  })
+})
+
+test_that("messages : chemin du champ et accents", {
+  withr::with_tempdir({
+    x <- sg_contrat(); x$ser <- NULL; x$grille$xmin <- NULL
+    msg <- tryCatch(valider_station_gradients(sg_ecrire(x, "."), tif = NA), error = conditionMessage)
+    expect_match(msg, "(racine) : cl\u00e9(s) absente(s) : ser", fixed = TRUE)
+    expect_match(msg, "/grille : cl\u00e9(s) absente(s) : xmin", fixed = TRUE)
+    expect_no_match(msg, "- : ")
+  })
+})
+
+test_that("bande du raster absente du contrat : refusee en covariable (FALSE)", {
+  r <- sg_raster()
+  ct <- sg_contrat(); ct$bandes[[1]] <- NULL # seule bioclim declaree
+  ct <- structure(ct, class = c("station_gradients", "list"))
+  res <- moyenne_station_ugf(sg_ugf(list(c(0, 20, 20, 40))), r, contrat = ct)
+  expect_identical(res$utilisable_covariable[res$bande == "hydric"], FALSE)
+  expect_true(is.na(res$avant_traitement[res$bande == "hydric"]))
+})
+
+test_that("couverture exactement au seuil : la valeur est gardee", {
+  r <- sg_raster()
+  u <- sg_ugf(list(c(30, 20, 50, 30))) # 10 m sur 20 dans l'emprise : 0,5
+  h <- moyenne_station_ugf(u, r)
+  h <- h[h$bande == "hydric", ]
+  expect_equal(h$couverture, 0.5)
+  expect_equal(h$moyenne, 8)
+})
+
+test_that("UGF sans CRS : erreur claire", {
+  u <- sg_ugf(list(c(0, 0, 10, 10)))
+  sf::st_crs(u) <- NA
+  expect_error(moyenne_station_ugf(u, sg_raster()), "syst\u00e8me de coordonn\u00e9es", class = "nemeton_station_crs")
 })

@@ -11576,3 +11576,6 @@ Inventaire des autres opérations métriques sur unités possiblement en WGS84 (
 
 **Journal** — *2026-12-20* (mission 310, branche `mission/310`) : contrat `station-gradients-v1` (schéma, `valider_station_gradients()`) et `moyenne_station_ugf()` dans `R/station_gradients.R`. Choix tranchés : la couverture compte comme non couverte la part d'UGF hors emprise du raster (rapport d'aires, UGF reprojetée) ; moyenne pondérée par la fraction de cellule ; `unite` doit être nulle pour `bioclim` ; clés sans accent (NMT) ; `part_extrapolee` et `accord_cle` bornés à [0, 1] ; commit producteur en hexadécimal 7 à 40 car. ; pas de release (orchestrateur) ; suites : 311 (sylvostation), 313 (nemetonshiny).
 Contre-épreuves : seuil de couverture retiré → 2 échecs ; part hors emprise ignorée → 3 échecs.
+
+**Journal** — *2026-12-20* (mission 310, reprise 1) : origine de grille obligatoire (`xmin`, `ymax`) et concordance avec le GeoTIFF ; noms français gardés (décision de l'orchestrateur) ; version inconnue toujours refusée ; `.Rd` avec en-tête roxygen ; `utilisable_covariable = FALSE` pour une bande hors contrat ; tolérance 1e-9 sur le seuil ; messages avec chemin. Contre-épreuve de l'origine : voir les tests (origine décalée d'une cellule → refus).
+Contre-épreuve de l'origine : tolérance de xmin ouverte → 1 échec (origine décalée d'une cellule acceptée).

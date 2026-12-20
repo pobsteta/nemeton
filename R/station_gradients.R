@@ -36,7 +36,10 @@
 .sg_ecarts <- function(contrat) {
   sch <- .sg_schema()
   err <- .dp_val(contrat, sch, sch)
-  vapply(err, function(e) e[[2L]], character(1))
+  txt <- vapply(err, function(e) e[[2L]], character(1))
+  txt <- sub("^ : ", "(racine) : ", txt)
+  txt <- gsub("cle(s) absente(s)", "cl\u00e9(s) absente(s)", txt, fixed = TRUE)
+  gsub("schema faux", "sch\u00e9ma faux", txt, fixed = TRUE)
 }
 
 #' Read and validate a `station-gradients-v1` contract
@@ -56,7 +59,14 @@
 #' @param tif Path to the GeoTIFF. `NULL` (default): the file named by the
 #'   `fichier` field of the contract, or `gradients.tif`, in the same folder.
 #'   `NA` skips the check of the bands.
-#' @return The contract, as a list, invisibly classed `station_gradients`.
+#' The check of the grid (origin `xmin`/`ymax`, resolution, dimensions against
+#' the GeoTIFF) tolerates half a cell.
+#'
+#' Unlike `deperis-v1`, whose reader accepts higher versions and ignores what
+#' it does not know, an unknown `version_schema` is refused here: a v2 is a
+#' breaking change, and a v1 reader must not read it.
+#'
+#' @return The contract, as a list of class `station_gradients`.
 #'   Its `bandes` are kept as lists; use [moyenne_station_ugf()] with
 #'   `contrat =` to carry `avant_traitement` into the result.
 #' @export
@@ -84,7 +94,7 @@ valider_station_gradients <- function(chemin, tif = NULL) {
   }
   ecarts <- .sg_ecarts(contrat)
   if (length(ecarts)) {
-    manque <- grepl("cle(s) absente(s)", ecarts, fixed = TRUE)
+    manque <- grepl("absente(s)", ecarts, fixed = TRUE)
     .sg_abort(c(
       paste0("Contrat station-gradients-v1 invalide (", length(ecarts), " \u00e9cart", if (length(ecarts) > 1L) "s", ") :"),
       paste0("- ", ecarts)
@@ -100,6 +110,18 @@ valider_station_gradients <- function(chemin, tif = NULL) {
     r <- tryCatch(terra::rast(tif), error = function(e) {
       .sg_abort(paste0("GeoTIFF illisible : ", conditionMessage(e)), "nemeton_station_tif")
     })
+    g <- contrat[["grille"]]
+    ecart_grille <- c(
+      if (!isTRUE(abs(terra::xmin(r) - g[["xmin"]]) <= g[["resolution_m"]] / 2)) paste0("xmin : contrat ", g[["xmin"]], ", GeoTIFF ", terra::xmin(r)),
+      if (!isTRUE(abs(terra::ymax(r) - g[["ymax"]]) <= g[["resolution_m"]] / 2)) paste0("ymax : contrat ", g[["ymax"]], ", GeoTIFF ", terra::ymax(r)),
+      if (!isTRUE(abs(terra::xres(r) - g[["resolution_m"]]) <= g[["resolution_m"]] / 2)) paste0("r\u00e9solution : contrat ", g[["resolution_m"]], ", GeoTIFF ", terra::xres(r)),
+      if (!isTRUE(as.numeric(g[["nb_colonnes"]]) == terra::ncol(r))) paste0("nb_colonnes : contrat ", g[["nb_colonnes"]], ", GeoTIFF ", terra::ncol(r)),
+      if (!isTRUE(as.numeric(g[["nb_lignes"]]) == terra::nrow(r))) paste0("nb_lignes : contrat ", g[["nb_lignes"]], ", GeoTIFF ", terra::nrow(r))
+    )
+    if (length(ecart_grille)) {
+      .sg_abort(c("La grille du contrat ne concorde pas avec le GeoTIFF (tol\u00e9rance : une demi-cellule) :", paste0("- ", ecart_grille)),
+                "nemeton_station_grille")
+    }
     declarees <- vapply(contrat[["bandes"]], function(b) b[["nom"]], character(1))
     absentes <- setdiff(declarees, names(r))
     if (length(absentes)) {
@@ -138,7 +160,8 @@ valider_station_gradients <- function(chemin, tif = NULL) {
 #' Bands whose `avant_traitement` is `"non"` in the contract are returned (for
 #' display) but flagged `utilisable_covariable = FALSE`, so that the application
 #' refuses them as covariates. Without `contrat`, `avant_traitement` is `NA`
-#' and `utilisable_covariable` is `NA`. `effet_gestion()` is not changed.
+#' and `utilisable_covariable` is `NA`. With a contract, a band of the raster
+#' that the contract does not declare is flagged `FALSE`. `effet_gestion()` is not changed.
 #'
 #' @param ugf An `sf` object (any CRS).
 #' @param raster A `SpatRaster` with named bands, or a path to a GeoTIFF.
@@ -156,6 +179,9 @@ moyenne_station_ugf <- function(ugf, raster, contrat = NULL, couverture_min = 0.
   if (!is.numeric(couverture_min) || length(couverture_min) != 1L || is.na(couverture_min) ||
         couverture_min < 0 || couverture_min > 1) {
     cli::cli_abort("{.arg couverture_min} must be a number between 0 and 1.")
+  }
+  if (is.na(sf::st_crs(ugf))) {
+    .sg_abort("Les UGF n'ont pas de syst\u00e8me de coordonn\u00e9es (CRS) : impossible de les reprojeter vers celui du raster.", "nemeton_station_crs")
   }
   if (is.character(raster)) raster <- terra::rast(raster)
   if (!inherits(raster, "SpatRaster")) cli::cli_abort("{.arg raster} must be a {.cls SpatRaster} or a file path.")
@@ -192,7 +218,7 @@ moyenne_station_ugf <- function(ugf, raster, contrat = NULL, couverture_min = 0.
       w_tot <- sum(cf)
       w_ok <- sum(cf[ok])
       couv <- if (w_tot > 0) dans[i] * w_ok / w_tot else 0
-      moy <- if (w_ok > 0 && couv >= couverture_min && couv > 0) sum(v[ok] * cf[ok]) / w_ok else NA_real_
+      moy <- if (w_ok > 0 && couv >= couverture_min - 1e-9 && couv > 0) sum(v[ok] * cf[ok]) / w_ok else NA_real_
       lignes[[k]] <- data.frame(ugf = ids[i], bande = b, moyenne = moy, couverture = couv,
                                 n_cellules = sum(ok), stringsAsFactors = FALSE)
     }
@@ -203,7 +229,8 @@ moyenne_station_ugf <- function(ugf, raster, contrat = NULL, couverture_min = 0.
                       n_cellules = integer(0), stringsAsFactors = FALSE)
   }
   res$avant_traitement <- if (is.null(avant)) rep(NA_character_, nrow(res)) else unname(avant[res$bande])
-  res$utilisable_covariable <- if (is.null(avant)) rep(NA, nrow(res)) else res$avant_traitement == "oui"
+  # bande du raster absente du contrat : refusee en covariable (FALSE, pas NA)
+  res$utilisable_covariable <- if (is.null(avant)) rep(NA, nrow(res)) else !is.na(res$avant_traitement) & res$avant_traitement == "oui"
   rownames(res) <- NULL
   res
 }
