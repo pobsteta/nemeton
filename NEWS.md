@@ -1,3 +1,5 @@
+# nemeton 2026.12.19.9000 (development)
+
 # nemeton 2026.12.19 (2026-12-20)
 
 Resume : « Effet de la gestion » : sans covariable de station, `effet_gestion()` rend une comparaison non ajustée (différence de moyennes, intervalle de Welch à 90 %), signalée comme telle (mission 291).
