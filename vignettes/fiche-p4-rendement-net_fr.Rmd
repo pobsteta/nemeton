@@ -43,9 +43,13 @@ sur pied par an, une fois retirées les pertes que les aléas lui font subir en
 moyenne ? »* Puis il compare ce rendement au **taux exigé par la vocation** de
 l'UGF (production, mixte, protection, accueil, naturalité).
 
-Sans `vocation`, P4 n'est pas calculé : `P4 = NA` et
-`p4_status = "skipped_no_p4_source"`. Les projets existants gardent ainsi leur
-score de famille P à l'identique.
+Deux cas à ne pas confondre :
+
+- **colonne `vocation` absente** (ou ni capital et gain, ni `P1` et `P2`) : P4
+  n'est pas calculé, `P4 = NA` et `p4_status = "skipped_no_p4_source"`. Les
+  projets existants gardent ainsi leur score de famille P à l'identique ;
+- **vocation manquante sur une ligne** : P4 est calculé (rendement net) pour
+  cette ligne, mais `p4_taux_exige`, `p4_ecart` et `p4_decision` valent `NA`.
 
 ## 3. Méthode et formules
 
@@ -87,19 +91,22 @@ refusée (`nemeton_p4_colonne_brute`) ; si les deux existent, `Ri_norm` doit
 
 | Vocation | Taux exigé | Si l'écart est négatif |
 |---|---|---|
-| production | 3 % | récolter |
-| mixte | 2 % | récolter |
+| production | 3 % | recolter |
+| mixte | 2 % | recolter |
 | protection | 1 % | surveiller |
 | accueil | 1 % | surveiller |
 | naturalité | 0 % | surveiller |
 
-Une vocation hors de cette liste arrête le calcul (`nemeton_p4_vocation_inconnue`).
+Les valeurs de code sont écrites **sans accent** : `production`, `mixte`,
+`protection`, `accueil`, `naturalite` ; `recolter`, `surveiller`. Une vocation
+hors de cette liste, y compris `naturalité` accentué, arrête le calcul
+(`nemeton_p4_vocation_inconnue`).
 
 ### Décision
 
 Avec un seuil de 0,5 point (`seuil_decision`, provisoire) :
-`ecart > seuil` → **capitaliser** ; `|ecart| ≤ seuil` → **équilibre** ;
-`ecart < -seuil` → la lecture de la vocation (**récolter** ou **surveiller**).
+`ecart > seuil` → `capitaliser` ; `|ecart| ≤ seuil` → `equilibre` ;
+`ecart < -seuil` → la lecture de la vocation (`recolter` ou `surveiller`).
 
 ## 4. Données et paramètres
 
@@ -118,8 +125,10 @@ bois sur pied, en EUR/m³.
 - **Forêt privée** : France Bois Forêt, Observatoire économique, indicateur 2026
   (prix 2025), catégorie « moyenne ». Réutilisation autorisée par France Bois
   Forêt.
-- **Forêt publique** : ONF (prix 2024), par catégorie de diamètre (par exemple
-  « 30_45 », « 50_et_plus » pour le chêne), avec une ligne « total ».
+- **Forêt publique** : ONF, ventes d'automne 2024 ; Généré B. (2025), *Les
+  ventes de bois des forêts publiques en 2024*, Revue forestière française
+  76(4), annexe 1, p. 388, licence CC BY 4.0. Par catégorie de diamètre (par
+  exemple `30_45`, `50_et_plus` pour le chêne), avec une ligne `total`.
 - La correspondance entre les essences de la source et les codes à 4 lettres
   reçus par P4 est dans `p4_prix_essences.csv`. Elle est « exacte » ou
   « approchée » (le prix du pin laricio va à `PINI`, décision de Pascal du
@@ -134,15 +143,47 @@ bois sur pied, en EUR/m³.
 `P4`, `P4_norm`, `p4_rendement_brut`, `p4_capital`, `p4_gain_valeur`,
 `p4_perte_<aléa>`, `p4_pertes_attendues`, `p4_rendement_geometrique`,
 `p4_taux_exige`, `p4_ecart`, `p4_decision`, `p4_alea_dominant`,
-`p4_signal_seulement`, `p4_ndp`, `p4_status` (`calculated` ou `na_input`).
+`p4_signal_seulement`, `p4_ndp`, `p4_status` (`calculated`, `na_input` ou
+`skipped_no_p4_source`).
+
+## 5 bis. Le calcul par niveau NDP
+
+Capital et gain selon la précision des données (spec 072 § 4). P4 hérite du NDP
+**le plus faible** de ses entrées ; en dessous du NDP 3, ou NDP inconnu,
+`p4_signal_seulement = TRUE`.
+
+| NDP | Capital K | Gain ΔK | Usage de P4 |
+|---|---|---|---|
+| 0 | `P1` (m³/ha) × prix moyen par essence | `P2` (m³/ha/an) × prix moyen | signal, repérage |
+| 1 | `P1` avec hauteur du CHM × prix moyen | `P2` par indice de station | classement relatif |
+| 2 | tiges détectées par drone, hauteur par arbre | idem | zones exposées dans l'UGF |
+| 3 | inventaire : volume par essence, catégorie de diamètre et qualité × prix par qualité | accroissement mesuré par comparaison d'inventaires | **décision** |
+| 4 | jumeau numérique | croissance simulée arbre par arbre | décision par arbre |
+
+Dans le cœur, `indicateur_p4_rendement_net()` calcule capital et gain depuis
+`P1`, `P2` et les prix, ou lit les colonnes `capital` et `gain_valeur`
+fournies (c'est ainsi qu'un niveau plus fin les alimente).
+
+## 5 ter. Pièges
+
+1. **`P2` en mode sylvoécorégion** : c'est une production régionale, pas
+   l'accroissement de l'UGF. À NDP 0, le rendement brut est un **ordre de
+   grandeur** : sur Marsannay, `P2` est identique sur toutes les UGF, donc les
+   écarts de rendement entre UGF viennent du prix et des aléas, pas de la
+   croissance.
+2. **Valeur accentuée** : `naturalité` au lieu de `naturalite` arrête le calcul
+   (`nemeton_p4_vocation_inconnue`).
+3. **Colonne R brute sans `_norm`** : refusée (voir § 3), pour ne pas lire un
+   score « haut = risque » comme « haut = bon ».
+4. **Score élevé ≠ objectif atteint** : voir § 6.
 
 ## 6. Lecture
 
-- **Haut (score proche de 100)** : le capital rapporte, net des aléas, au moins
-  6 %/an (plafond provisoire). Le score ne dit **pas** si l'UGF atteint son
-  taux exigé : c'est le rôle de `p4_ecart` et de `p4_decision`.
-- **Bas ou 0** : rendement net nul ou négatif (les pertes attendues dépassent
-  le gain).
+- **100** : le rendement net atteint au moins 6 %/an (plafond 0,06, provisoire) ;
+  entre 0 et 100, le score est proportionnel. Le score ne dit **pas** si l'UGF
+  atteint son taux exigé : c'est le rôle de `p4_ecart` et de `p4_decision`.
+- **0** : rendement net nul ou négatif (les pertes attendues dépassent le
+  gain). Seul 0 a ce sens ; un score bas mais positif est un faible rendement.
 - `p4_alea_dominant` désigne l'aléa qui pèse le plus dans les pertes.
 - **Échelle de la forêt** (hors score P4) : `p4_synthese_foret()` (rendement
   net pondéré par le capital, part du capital en écart négatif, pertes
@@ -170,7 +211,11 @@ bois sur pied, en EUR/m³.
 Dans nemetonshiny, l'indicateur apparaît sous le nom **« Rendement net du
 risque »** dans la famille Production ; son infobulle rappelle qu'il est
 conditionnel et provisoire, et l'icône de fiche à droite du « i » ouvre cette
-page.
+page. L'application affiche le **score 0–100** (`P4_norm`), pas le rendement en
+%/an. Pour la forêt publique, elle prend le **prix ONF de la classe de diamètre
+de chaque UGF** (`p4_prix_par_essence("publique", categorie = ...)` appelé par
+catégorie) ; les essences au
+prix saisi à la main ou hors ONF gardent leur prix.
 
 ## 9. Références internes
 
@@ -181,4 +226,4 @@ page.
 | Prix | `inst/extdata/p4_prix_reference.csv`, `p4_prix_essences.csv`, `R/p4_prix_reference.R` |
 | Forêt, ruine, Pareto | `R/p4_foret.R` |
 | Normalisation | `R/normalization.R` (règle dédiée P4) |
-| Spec | `specs/072-p4-rendement-net-risque/spec.md` |
+| Spec (dont § 4, niveaux NDP) | `specs/072-p4-rendement-net-risque/spec.md` |

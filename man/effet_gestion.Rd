@@ -58,9 +58,15 @@ doubly robust, AIPW, mean effect over the units in the support; without:
 difference of group means, treatment minus reference),
 \code{ic_bas}, \code{ic_haut} (90 \% interval: from the AIPW influence function,
 or Welch's t interval in the unadjusted case), \code{statut} (\code{calcule},
-\code{recouvrement_insuffisant}, \code{trop_peu_unites}), \code{ajustement}
+\code{recouvrement_insuffisant}, \code{trop_peu_unites}, \code{sans_variation}),
+\code{ajustement}
 (\code{"aipw"}, or \code{"aucun"} for an unadjusted comparison, in which case
-\code{part_support} is \code{NA}).}
+\code{part_support} is \code{NA}). \code{sans_variation} only occurs in the unadjusted
+case, when the outcome is constant in both groups (null standard
+error): \code{effet_moyen} is the exact difference of means, \code{ic_bas} and
+\code{ic_haut} are \code{NA} (a one-point interval would pass for certainty).
+If only one group is constant, Welch's interval is still defined and
+the status stays \code{calcule}.}
 \item{unites}{one row per unit of a computed contrast and outcome:
 \code{unite} (row number), \code{traitement}, \code{resultat}, \code{effet} (individual
 effect from the T- or X-learner), \code{ic_bas}, \code{ic_haut} (bootstrap
