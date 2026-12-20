@@ -36,16 +36,23 @@
 #'   \describe{
 #'     \item{resume}{one row per contrast (`traitement` against `reference`)
 #'       and outcome: `traitement`, `reference`, `resultat`, `n_traite`,
-#'       `n_reference`, `part_support`, `effet_moyen` (doubly robust, AIPW,
-#'       mean effect over the units in the support), `ic_bas`, `ic_haut`
-#'       (90 % interval from its influence function), `statut` (`calcule`,
-#'       `recouvrement_insuffisant`, `trop_peu_unites`).}
+#'       `n_reference`, `part_support`, `effet_moyen` (with covariates:
+#'       doubly robust, AIPW, mean effect over the units in the support;
+#'       without: difference of group means, treatment minus reference),
+#'       `ic_bas`, `ic_haut` (90 % interval: from the AIPW influence function,
+#'       or Welch's t interval in the unadjusted case), `statut` (`calcule`,
+#'       `recouvrement_insuffisant`, `trop_peu_unites`), `ajustement`
+#'       (`"aipw"`, or `"aucun"` for an unadjusted comparison, in which case
+#'       `part_support` is `NA`).}
 #'     \item{unites}{one row per unit of a computed contrast and outcome:
 #'       `unite` (row number), `traitement`, `resultat`, `effet` (individual
 #'       effect from the T- or X-learner), `ic_bas`, `ic_haut` (bootstrap
 #'       5-95 % quantiles, indicative), `support`; `NA` outside the support.}
 #'     \item{reference, methode, apprenant, covariables}{what was used;
-#'       `apprenant` is `"ranger"` when installed, else `"lm"`.}
+#'       `apprenant` is `"ranger"` when installed, else `"lm"`. Neither
+#'       `methode` nor `apprenant` is used in the unadjusted case.}
+#'     \item{ajustement}{`"aipw"` (at least one covariate) or `"aucun"`
+#'       (unadjusted comparison, no covariate).}
 #'   }
 #'
 #' @details
@@ -89,6 +96,9 @@
 #' Kunzel, S. R., Sekhon, J. S., Bickel, P. J. & Yu, B. (2019). Metalearners
 #' for estimating heterogeneous treatment effects using machine learning.
 #' *PNAS* 116(10), 4156-4165.
+#'
+#' Welch, B. L. (1947). The generalization of "Student's" problem when several
+#' different population variances are involved. *Biometrika* 34(1-2), 28-35.
 #'
 #' @seealso [comparer_itineraires()]
 #' @export
