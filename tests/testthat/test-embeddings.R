@@ -207,7 +207,9 @@ test_that("N5 default reference = top ancient-forest tier and N1 >= n1_min", {
 
   # N1 sous le seuil : la reference fond sous 15
   u$N1[1] <- 70
-  res2 <- suppressMessages(indicateur_n5_distance_reference(u, r, foret_ancienne = fa))
+  res2 <- suppressMessages(
+    indicateur_n5_distance_reference(u, r, foret_ancienne = fa, repli = FALSE)
+  )
   expect_true(all(res2$n5_status == "skipped_reference_too_small"))
 })
 
@@ -314,14 +316,20 @@ test_that("N5 reports an unusable ancient-forest layer instead of failing (missi
   cas <- .n5_wgs84_cas()
   fa <- sf::st_sf(anciennete = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 2154))
   testthat::local_mocked_bindings(
-    .n5_reference_defaut = function(...) stop("Loop 1 is not valid"),
+    .n5_part_ancienne = function(...) stop("Loop 1 is not valid"),
     .package = "nemeton"
   )
   res <- suppressMessages(
-    indicateur_n5_distance_reference(cas$u, cas$r, foret_ancienne = fa)
+    indicateur_n5_distance_reference(cas$u, cas$r, foret_ancienne = fa, repli = FALSE)
   )
   expect_true(all(is.na(res$N5)))
   expect_true(all(res$n5_status == "skipped_reference_unusable"))
+  # avec le repli (defaut), la couche inutilisable n'empeche plus le calcul
+  rep <- suppressMessages(
+    indicateur_n5_distance_reference(cas$u, cas$r, foret_ancienne = fa)
+  )
+  expect_true(all(rep$n5_status == "calculated"))
+  expect_true(all(rep$n5_reference == "relative_massif"))
 })
 
 test_that("N5 only catches geometric errors, others propagate (mission 293)", {
@@ -329,11 +337,114 @@ test_that("N5 only catches geometric errors, others propagate (mission 293)", {
   cas <- .n5_wgs84_cas()
   fa <- sf::st_sf(anciennete = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 2154))
   testthat::local_mocked_bindings(
-    .n5_reference_defaut = function(...) stop("object 'zzz' not found"),
+    .n5_part_ancienne = function(...) stop("object 'zzz' not found"),
     .package = "nemeton"
   )
   expect_error(
     suppressMessages(indicateur_n5_distance_reference(cas$u, cas$r, foret_ancienne = fa)),
     "zzz"
   )
+})
+
+# Mission 299 : cascade de reference, repli relatif au massif
+.n5_fa_bas <- function() {
+  # palier max sur UGF 1-10 (rangee du bas), seule
+  sf::st_sf(anciennete = 2L, geometry = sf::st_sfc(
+    sf::st_polygon(list(rbind(c(0, 0), c(1000, 0), c(1000, 100), c(0, 100), c(0, 0)))),
+    crs = 2154))
+}
+
+test_that("N5 falls back on a project-relative reference when no unit reaches N1 >= n1_min (mission 299)", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  u$N1 <- seq(40, 2, length.out = 20)       # aucune UGF a 80
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  # sans forêt ancienne exploitable : relative au massif
+  res <- suppressMessages(indicateur_n5_distance_reference(u, r))
+  expect_true(all(res$n5_status == "calculated"))
+  expect_true(all(res$n5_reference == "relative_massif"))
+  expect_false(anyNA(res$N5))
+  # les 15 UGF de plus fort N1 (1-15) font la reference : 16-20 s'eloignent
+  expect_equal(res$N5[19:20], c(0, 0))
+  # repli = FALSE : comportement d'avant
+  sans <- suppressMessages(indicateur_n5_distance_reference(u, r, repli = FALSE))
+  expect_true(all(sans$n5_status == "skipped_no_reference"))
+  expect_true(all(is.na(sans$N5)))
+})
+
+test_that("N5 relative reference prefers ancient forest, then the whole project (mission 299)", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  u$N1 <- c(rep(50, 10), rep(10, 10))
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  # forêt ancienne sur 1-10 seulement : 10 < 15, retombe sur le massif
+  res <- suppressMessages(
+    indicateur_n5_distance_reference(u, r, foret_ancienne = .n5_fa_bas())
+  )
+  expect_true(all(res$n5_reference == "relative_massif"))
+  # forêt ancienne sur toutes les UGF : relative_foret_ancienne
+  fa_tout <- sf::st_sf(anciennete = 2L, geometry = sf::st_as_sfc(sf::st_bbox(u)))
+  res2 <- suppressMessages(
+    indicateur_n5_distance_reference(u, r, foret_ancienne = fa_tout)
+  )
+  expect_true(all(res2$n5_reference == "relative_foret_ancienne"))
+  expect_true(all(res2$n5_status == "calculated"))
+})
+
+test_that("N5 default reference (b) is unchanged when it suffices (mission 299)", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  u$N1 <- c(rep(90, 15), rep(50, 5))
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  fa_tout <- sf::st_sf(anciennete = 2L, geometry = sf::st_as_sfc(sf::st_bbox(u)))
+  avec <- suppressMessages(indicateur_n5_distance_reference(u, r, foret_ancienne = fa_tout))
+  sans <- suppressMessages(
+    indicateur_n5_distance_reference(u, r, foret_ancienne = fa_tout, repli = FALSE)
+  )
+  expect_true(all(avec$n5_reference == "defaut"))
+  expect_equal(avec$N5, sans$N5)
+  expect_equal(avec$n5_distance, sans$n5_distance)
+})
+
+test_that(".n5_top_n1 keeps ties at the threshold and refuses a too small pool (mission 299)", {
+  n1 <- c(10, 9, 8, 8, 8, 1)
+  ok <- rep(TRUE, 6)
+  # k = 3 : seuil 8, les trois ex aequo sont gardes (4 unites >= 8 : 10, 9, 8, 8, 8 = 5)
+  expect_equal(which(nemeton:::.n5_top_n1(n1, ok, 3)), 1:5)
+  expect_equal(which(nemeton:::.n5_top_n1(n1, ok, 2)), 1:2)
+  expect_null(nemeton:::.n5_top_n1(n1, ok, 7))
+  # N1 NA exclu, candidat respecte
+  expect_equal(which(nemeton:::.n5_top_n1(c(5, NA, 4, 3), c(TRUE, TRUE, TRUE, FALSE), 2)), c(1, 3))
+})
+
+test_that("N5 stays NA without N1 or with too few covered units, repli or not (mission 299)", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  # pas de N1 : rien a classer, rien de fabrique
+  sansn1 <- suppressMessages(indicateur_n5_distance_reference(u, r))
+  expect_true(all(sansn1$n5_status == "skipped_no_reference"))
+  # moins de 15 unites couvertes en tout
+  u$N1 <- 20
+  petit <- suppressMessages(indicateur_n5_distance_reference(u[1:14, ], r))
+  expect_true(all(petit$n5_status == "skipped_no_reference" |
+                    petit$n5_status == "skipped_reference_too_small"))
+  expect_true(all(is.na(petit$N5)))
+  petit2 <- suppressMessages(
+    indicateur_n5_distance_reference(u[1:14, ], r, foret_ancienne = .n5_fa_bas())
+  )
+  expect_true(all(petit2$n5_status == "skipped_reference_too_small"))
+})
+
+test_that("N5 relative score: reference units score on leave-one-out, far units 0 (mission 299, contre-epreuve)", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  u$N1 <- c(seq(30, 16, by = -1), 5, 4, 3, 2, 1)   # 1-15 plus fort N1
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  rel <- suppressMessages(indicateur_n5_distance_reference(u, r))
+  usr <- suppressMessages(indicateur_n5_distance_reference(u, r, reference = u[1:15, ]))
+  # meme reference (UGF 1-15) : meme distance pour les unites hors reference
+  expect_equal(rel$n5_distance[16:20], usr$n5_distance[16:20])
+  expect_equal(rel$N5[16:20], usr$N5[16:20])
+  expect_true(all(rel$n5_reference == "relative_massif"))
 })

@@ -33,6 +33,9 @@
 #' @param source Label stored in `n5_source` (`"aef"`; `"forpt"` and
 #'   `"fused"` are reserved for spec 064 chantier C). Default: the
 #'   `embedding_source` attribute of the raster, else `"aef"`.
+#' @param repli Logical. If `TRUE` (default) and the default reference has
+#'   fewer than `min_reference` units, N5 falls back on a reference relative
+#'   to the project (see Details) instead of being `NA`. `FALSE`: no fallback.
 #'
 #' @return `units` with
 #'   \describe{
@@ -44,7 +47,8 @@
 #'       `skipped_no_coverage` (fewer than `min_pixels` valid pixels in the
 #'       unit).}
 #'     \item{n5_source}{embedding source.}
-#'     \item{n5_reference}{`"defaut"` or `"utilisateur"`.}
+#'     \item{n5_reference}{reference used: `"utilisateur"`, `"defaut"`,
+#'       `"relative_foret_ancienne"` or `"relative_massif"` (see Details).}
 #'     \item{n5_annee}{year of the embedding used (`NA` if unknown).}
 #'     \item{n5_distance}{raw distance (Mahalanobis, Ledoit-Wolf).}
 #'   }
@@ -54,6 +58,19 @@
 #' top tier of `foret_ancienne` (its `anciennete` column when present, else
 #' every polygon) **and** with `N1 >= n1_min`. It therefore needs the `N1`
 #' column, which is why N5 is computed after N1 by [nemeton_compute()].
+#'
+#' **Reference cascade** (the first step with at least `min_reference` covered
+#' units wins): (a) `reference` given by the user; (b) the absolute default
+#' above; (c) `repli = TRUE`, relative to ancient forest: among the units
+#' covered by the top tier (share >= `couverture_min`), the `min_reference`
+#' with the highest N1; (d) `repli = TRUE`, relative to the project: among
+#' all units with an embedding, the `min_reference` with the highest N1. Ties
+#' at the threshold are all kept. A relative score reads "close to what the
+#' project has of the least disturbed", **not** "close to a low-disturbance
+#' forest": it is not comparable between projects. N5 stays `NA` when there is
+#' no embedding, when fewer than `min_reference` units are covered at all
+#' (`skipped_reference_too_small`), or when N1 is missing (no ranking
+#' possible, nothing is fabricated). The floor stays at 15 (see below).
 #'
 #' **Distance**: [distance_reference()] on the mean embeddings of
 #' [embedding_summary()].
@@ -95,7 +112,8 @@ indicateur_n5_distance_reference <- function(units,
                                              couverture_min = 0.5,
                                              score = c("reference", "projet"),
                                              min_pixels = 10,
-                                             source = NULL) {
+                                             source = NULL,
+                                             repli = TRUE) {
   if (!inherits(units, "sf")) cli::cli_abort("units must be an sf object")
   score <- match.arg(score)
   n <- nrow(units)
@@ -166,29 +184,60 @@ indicateur_n5_distance_reference <- function(units,
     if (is.null(foret_ancienne) && inherits(layers, "nemeton_layers")) {
       foret_ancienne <- resolve_vector_layer(layers, "foret_ancienne")
     }
-    if (is.null(foret_ancienne) || !inherits(foret_ancienne, "sf") ||
-        !nrow(foret_ancienne) || !"N1" %in% names(units)) {
-      cli::cli_alert_info(
-        "N5: no reference (needs {.arg reference}, or {.field foret_ancienne} and {.field N1}), returning NA"
+    a_fa <- !is.null(foret_ancienne) && inherits(foret_ancienne, "sf") &&
+      nrow(foret_ancienne) > 0
+    a_n1 <- "N1" %in% names(units)
+    statut_vide <- "skipped_no_reference"
+    part <- NULL
+    if (a_fa && a_n1) {
+      part <- tryCatch(
+        .n5_part_ancienne(units, foret_ancienne),
+        error = function(e) {
+          # seules les erreurs geometriques (s2 / GEOS / sf) sont rattrapees ;
+          # toute autre erreur (bug, argument) remonte
+          if (!.n5_erreur_geometrique(e)) stop(e)
+          cli::cli_alert_warning(
+            "N5: the {.field foret_ancienne} layer is unusable ({conditionMessage(e)})"
+          )
+          NULL
+        }
       )
-      return(sortie(NA_real_, "skipped_no_reference", source_lbl = source_lbl,
-                    ref_lbl = ref_lbl, an = an))
+      statut_vide <- if (is.null(part)) "skipped_reference_unusable"
+                     else "skipped_reference_too_small"
     }
-    dans_ref <- tryCatch(
-      .n5_reference_defaut(units, foret_ancienne, n1_min, couverture_min),
-      error = function(e) {
-        # seules les erreurs geometriques (s2 / GEOS / sf) sont rattrapees ;
-        # toute autre erreur (bug, argument) remonte
-        if (!.n5_erreur_geometrique(e)) stop(e)
-        cli::cli_alert_warning(
-          "N5: the {.field foret_ancienne} layer is unusable ({conditionMessage(e)}), returning NA"
-        )
-        NULL
+    # a. (reference utilisateur traitee plus haut) b. defaut absolu
+    if (!is.null(part)) {
+      dans_ref <- couvert & part >= couverture_min & !is.na(units$N1) &
+        units$N1 >= n1_min
+    }
+    suffisant <- function(m) sum(m & couvert) >= max(3L, min_reference)
+    if (!suffisant(dans_ref)) {
+      dans_ref <- rep(FALSE, n)
+      # c-d. repli relatif : les unites au plus fort N1 du projet
+      if (isTRUE(repli) && a_n1) {
+        choix <- .n5_reference_relative(units$N1, couvert, part,
+                                        couverture_min, max(3L, min_reference))
+        if (!is.null(choix)) {
+          dans_ref <- choix$dans
+          ref_lbl <- choix$etiquette
+          cli::cli_alert_info(
+            "N5: absolute reference too small, falling back on a project-relative reference ({ref_lbl})"
+          )
+        }
       }
-    )
-    if (is.null(dans_ref)) {
-      return(sortie(NA_real_, "skipped_reference_unusable", source_lbl = source_lbl,
-                    ref_lbl = ref_lbl, an = an))
+      if (!any(dans_ref)) {
+        if (statut_vide == "skipped_no_reference") {
+          cli::cli_alert_info(
+            "N5: no reference (needs {.arg reference}, or {.field foret_ancienne} and {.field N1}), returning NA"
+          )
+        } else {
+          cli::cli_alert_info(
+            "N5: reference too small (< {min_reference} covered units), returning NA"
+          )
+        }
+        return(sortie(NA_real_, statut_vide, source_lbl = source_lbl,
+                      ref_lbl = ref_lbl, an = an))
+      }
     }
     ref_x <- x[dans_ref, , drop = FALSE]
   }
@@ -241,9 +290,8 @@ indicateur_n5_distance_reference <- function(units,
         conditionMessage(e), ignore.case = TRUE)
 }
 
-# Reference par defaut : part de l'unite couverte par le palier maximal de
-# `foret_ancienne` >= couverture_min, et N1 >= n1_min.
-.n5_reference_defaut <- function(units, foret_ancienne, n1_min, couverture_min) {
+# Part de chaque unite couverte par le palier maximal de `foret_ancienne`.
+.n5_part_ancienne <- function(units, foret_ancienne) {
   # Surfaces en SCR metrique : en geographique (4326), sf passe par s2, qui
   # refuse les anneaux a sommet duplique que st_make_valid ne repare pas.
   units <- .en_metres(units)
@@ -261,7 +309,36 @@ indicateur_n5_distance_reference <- function(units,
     inter <- suppressWarnings(sf::st_intersection(geom[i], palier))
     part[i] <- sum(as.numeric(sf::st_area(inter)))
   }
-  part <- ifelse(aire > 0, part / aire, 0)
+  ifelse(aire > 0, part / aire, 0)
+}
+
+# Reference par defaut : part de l'unite couverte par le palier maximal de
+# `foret_ancienne` >= couverture_min, et N1 >= n1_min.
+.n5_reference_defaut <- function(units, foret_ancienne, n1_min, couverture_min) {
+  part <- .n5_part_ancienne(units, foret_ancienne)
   n1 <- units$N1
   part >= couverture_min & !is.na(n1) & n1 >= n1_min
+}
+
+# Les `k` unites de plus fort N1 parmi `candidat` ; ex aequo au seuil inclus.
+.n5_top_n1 <- function(n1, candidat, k) {
+  ok <- candidat & is.finite(n1)
+  if (sum(ok) < k) return(NULL)
+  seuil <- sort(n1[ok], decreasing = TRUE)[k]
+  ok & n1 >= seuil
+}
+
+# Repli relatif : (c) forêt ancienne puis (d) massif ; NULL si impossible.
+.n5_reference_relative <- function(n1, couvert, part, couverture_min, k) {
+  if (!is.null(part)) {
+    dans <- .n5_top_n1(n1, couvert & part >= couverture_min, k)
+    if (!is.null(dans)) {
+      return(list(dans = dans, etiquette = "relative_foret_ancienne"))
+    }
+  }
+  dans <- .n5_top_n1(n1, couvert, k)
+  if (!is.null(dans)) {
+    return(list(dans = dans, etiquette = "relative_massif"))
+  }
+  NULL
 }
