@@ -38,7 +38,9 @@
 #'   \describe{
 #'     \item{N5}{score 0-100, 100 = indistinguishable from the reference.}
 #'     \item{n5_status}{`calculated`, `skipped_no_embedding`,
-#'       `skipped_no_reference`, `skipped_reference_too_small` or
+#'       `skipped_no_reference`, `skipped_reference_too_small`,
+#'       `skipped_reference_unusable` (the ancient-forest layer cannot be
+#'       processed) or
 #'       `skipped_no_coverage` (fewer than `min_pixels` valid pixels in the
 #'       unit).}
 #'     \item{n5_source}{embedding source.}
@@ -172,8 +174,19 @@ indicateur_n5_distance_reference <- function(units,
       return(sortie(NA_real_, "skipped_no_reference", source_lbl = source_lbl,
                     ref_lbl = ref_lbl, an = an))
     }
-    dans_ref <- .n5_reference_defaut(units, foret_ancienne, n1_min,
-                                     couverture_min)
+    dans_ref <- tryCatch(
+      .n5_reference_defaut(units, foret_ancienne, n1_min, couverture_min),
+      error = function(e) {
+        cli::cli_alert_warning(
+          "N5: the {.field foret_ancienne} layer is unusable ({conditionMessage(e)}), returning NA"
+        )
+        NULL
+      }
+    )
+    if (is.null(dans_ref)) {
+      return(sortie(NA_real_, "skipped_reference_unusable", source_lbl = source_lbl,
+                    ref_lbl = ref_lbl, an = an))
+    }
     ref_x <- x[dans_ref, , drop = FALSE]
   }
   ref_ok <- apply(is.finite(ref_x), 1L, all)
@@ -222,6 +235,9 @@ indicateur_n5_distance_reference <- function(units,
 # Reference par defaut : part de l'unite couverte par le palier maximal de
 # `foret_ancienne` >= couverture_min, et N1 >= n1_min.
 .n5_reference_defaut <- function(units, foret_ancienne, n1_min, couverture_min) {
+  # Surfaces en SCR metrique : en geographique (4326), sf passe par s2, qui
+  # refuse les anneaux a sommet duplique que st_make_valid ne repare pas.
+  units <- .en_metres(units)
   fa <- sf::st_make_valid(sf::st_transform(foret_ancienne, sf::st_crs(units)))
   if ("anciennete" %in% names(fa) && any(is.finite(fa$anciennete))) {
     fa <- fa[!is.na(fa$anciennete) &

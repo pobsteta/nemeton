@@ -63,7 +63,7 @@ reference. Default 0.5.}
 \describe{
 \item{N5}{score 0-100, 100 = indistinguishable from the reference.}
 \item{n5_status}{\code{calculated}, \code{skipped_no_embedding},
-\code{skipped_no_reference}, \code{skipped_reference_too_small} or
+\code{skipped_no_reference}, \code{skipped_reference_too_small}, \code{skipped_reference_unusable} (the ancient-forest layer cannot be processed) or
 \code{skipped_no_coverage} (fewer than \code{min_pixels} valid pixels in the
 unit).}
 \item{n5_source}{embedding source.}

@@ -99,7 +99,7 @@ embedding_regress <- function(train, embedding, target = "H0",
   }
   x <- x[ok, , drop = FALSE]
   y <- y[ok]
-  xy <- sf::st_coordinates(suppressWarnings(sf::st_centroid(sf::st_geometry(train)[ok])))
+  xy <- .centroides_metres(sf::st_geometry(train)[ok])
 
   ajuste <- function(xa, ya) {
     if (methode == "ridge") .ridge_ajuste(xa, ya)
@@ -177,6 +177,20 @@ print.embedding_regression <- function(x, ...) {
 .ridge_predit <- function(m, x) {
   z <- sweep(sweep(as.matrix(x), 2L, m$mu), 2L, m$s, "/")
   as.numeric(z %*% m$beta) + m$intercept
+}
+
+# SCR metrique pour les operations en metres : un SCR geographique est
+# reprojete en EPSG:3035 (LAEA Europe, ADR-008), un SCR projete est laisse tel quel.
+.en_metres <- function(x) {
+  crs <- sf::st_crs(x)
+  if (is.na(crs) || !isTRUE(sf::st_is_longlat(x))) return(x)
+  sf::st_transform(x, 3035)
+}
+
+# Centroides (matrice X, Y en metres) d'une geometrie dans un SCR metrique.
+.centroides_metres <- function(geom) {
+  g <- .en_metres(geom)
+  sf::st_coordinates(suppressWarnings(sf::st_centroid(g)))
 }
 
 # Validation croisee par blocs spatiaux, commune a embedding_regress() et

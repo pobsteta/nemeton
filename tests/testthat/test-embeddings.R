@@ -280,3 +280,46 @@ test_that("detect_ndp flags embedding_ml without changing the level", {
   expect_true("aef_embedding" %in% r$sources)
   expect_false("embedding_ml" %in% detect_ndp(data.frame(x = 1))$augmented)
 })
+
+# Mission 293 : N5 en WGS84 avec une couche forêt ancienne à sommet dupliqué
+.n5_wgs84_cas <- function() {
+  u <- .emb_units()
+  sf::st_crs(u) <- 2154
+  u$N1 <- 90
+  list(u = u, r = .emb_raster(.emb_vecteurs()))
+}
+
+test_that("N5 default reference works in EPSG:4326 with a duplicated vertex (mission 293)", {
+  skip_if_not_installed("exactextractr")
+  cas <- .n5_wgs84_cas()
+  u <- cas$u
+  fa <- sf::st_sf(
+    anciennete = 2L,
+    geometry = sf::st_sfc(
+      sf::st_polygon(list(rbind(c(0, 0), c(1000, 0), c(1000, 0), c(1000, 100),
+                                c(0, 100), c(0, 0)))), crs = 2154)
+  )
+  # reference de non-regression : calcul en Lambert-93
+  dans_l93 <- nemeton:::.n5_reference_defaut(u, fa, n1_min = 80, couverture_min = 0.5)
+  # meme couche et memes unites en 4326, sommet duplique conserve
+  u4 <- sf::st_transform(u, 4326)
+  fa4 <- sf::st_transform(fa, 4326)
+  dans_4326 <- nemeton:::.n5_reference_defaut(u4, fa4, n1_min = 80, couverture_min = 0.5)
+  expect_equal(dans_4326, dans_l93)
+  expect_true(any(dans_4326))
+})
+
+test_that("N5 reports an unusable ancient-forest layer instead of failing (mission 293)", {
+  skip_if_not_installed("exactextractr")
+  cas <- .n5_wgs84_cas()
+  fa <- sf::st_sf(anciennete = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 2154))
+  testthat::local_mocked_bindings(
+    .n5_reference_defaut = function(...) stop("Loop 1 is not valid"),
+    .package = "nemeton"
+  )
+  res <- suppressMessages(
+    indicateur_n5_distance_reference(cas$u, cas$r, foret_ancienne = fa)
+  )
+  expect_true(all(is.na(res$N5)))
+  expect_true(all(res$n5_status == "skipped_reference_unusable"))
+})
