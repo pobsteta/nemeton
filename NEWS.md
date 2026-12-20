@@ -1,5 +1,7 @@
 # nemeton 2026.12.21.9000 (development)
 
+- **fix: `effet_gestion()`, comparaison ajustée sans variation et scores infinis** (mission 303c, décisions de Pascal du 2026-12-20). Voie AIPW : quand le résultat est constant dans les deux groupes (sur le support), statut `sans_variation`, `effet_moyen` = différence exacte des deux constantes, `ic_bas` / `ic_haut` = `NA`, aucune ligne dans `unites` (avant : `calcule` avec un intervalle d'un point). Un seul groupe constant : `calcule`, inchangé. Un score `Inf` / `-Inf` / `NaN` vaut `NA` dans les deux voies (unité écartée pour la famille) ; `min_par_traitement` s'applique aux unités à score fini (`trop_peu_unites` sinon). Plus de `calcule` avec un effet infini.
+
 - **fix: `effet_gestion()`, statut `sans_variation` en comparaison non ajustée** (mission 303, temps 1). Quand le résultat est constant dans les deux groupes (erreur-type nulle), Welch rendait `calcule` avec `ic_bas = ic_haut = effet_moyen` : un intervalle d'un point qui passait pour une certitude. Le statut est désormais `sans_variation` : `effet_moyen` est la différence exacte, `ic_bas` / `ic_haut` valent `NA`. Si un seul groupe est constant, Welch reste défini (`calcule`, inchangé). Voie ajustée (AIPW) non modifiée. Suite nemetonshiny : fiche 303b.
 
 # nemeton 2026.12.21 (2026-12-20)

@@ -157,3 +157,77 @@ test_that("effet_gestion with covariates is unchanged and tagged aipw", {
   expect_gt(nrow(e$unites), 0L)
   expect_false(is.na(e$resume$part_support[1]))
 })
+
+# --- mission 303c : voie ajustee sans variation, valeurs infinies -----------
+
+.eg_const <- function(n = 40, y1 = 60, y0 = 45, graine = 4) {
+  set.seed(graine)
+  d <- data.frame(P2 = runif(n, 2, 10), altitude = runif(n, 200, 900))
+  d$type_sylviculture <- rep(c("irregulier", "regulier"), each = n / 2)
+  d$P2 <- d$P2 + 0.3 * (d$type_sylviculture == "irregulier")  # recouvrement large
+  d$famille_biodiversite <- ifelse(d$type_sylviculture == "irregulier", y1, y0)
+  d
+}
+
+test_that("adjusted: both groups constant gives sans_variation, no interval", {
+  for (app in c("lm", "ranger")) {
+    if (app == "ranger") skip_if_not_installed("ranger")
+    testthat::local_mocked_bindings(.eg_ranger_ok = function() app == "ranger")
+    e <- effet_gestion(.eg_const(), reference = "regulier", n_boot = 5)
+    r <- e$resume
+    expect_equal(r$ajustement, "aipw")
+    expect_equal(r$statut, "sans_variation")
+    expect_equal(r$effet_moyen, 15)
+    expect_true(is.na(r$ic_bas) && is.na(r$ic_haut))
+    expect_false(is.na(r$part_support))
+    expect_equal(nrow(e$unites), 0L)
+  }
+})
+
+test_that("adjusted: one constant group stays calcule with a real interval", {
+  d <- .eg_const()
+  set.seed(5)
+  irr <- d$type_sylviculture == "irregulier"
+  d$famille_biodiversite[!irr] <- 45 + 2 * d$P2[!irr] + rnorm(sum(!irr), 0, 2)
+  r <- effet_gestion(d, reference = "regulier", n_boot = 5)$resume
+  expect_equal(r$statut, "calcule")
+  expect_true(is.finite(r$ic_bas) && r$ic_haut > r$ic_bas)
+})
+
+test_that("adjusted: ordinary case unchanged (frozen values)", {
+  d <- .eg_sim(n = 120, graine = 3)
+  r <- effet_gestion(d, reference = "regulier", n_boot = 5)$resume
+  expect_true(all(r$statut == "calcule"))
+  # valeurs rendues par le code d'avant la mission 303c (identiques au bit pres)
+  expect_equal(r$effet_moyen, c(7.8871374925083, 0.512047965577023), tolerance = 1e-6)
+  expect_equal(r$ic_bas, c(4.55110868843024, -1.65320295457068), tolerance = 1e-6)
+  expect_true(all(r$ic_haut > r$ic_bas))
+})
+
+test_that("non-finite score is treated as NA, both ways", {
+  d <- .eg_const(n = 60)
+  set.seed(6)
+  d$famille_biodiversite <- d$famille_biodiversite + rnorm(60)
+  dinf <- d; dna <- d
+  dinf$famille_biodiversite[c(3, 40)] <- c(Inf, -Inf)
+  dna$famille_biodiversite[c(3, 40)] <- NA
+  for (cov in list(character(0), c("P2", "altitude"))) {
+    a <- effet_gestion(dinf, reference = "regulier", covariables = cov, n_boot = 5)$resume
+    b <- effet_gestion(dna, reference = "regulier", covariables = cov, n_boot = 5)$resume
+    expect_equal(a, b)
+    expect_equal(a$statut, "calcule")
+    expect_true(is.finite(a$effet_moyen))
+  }
+  dnan <- d; dnan$famille_biodiversite[3] <- NaN
+  dna1 <- d; dna1$famille_biodiversite[3] <- NA
+  expect_equal(effet_gestion(dnan, reference = "regulier", covariables = character(0))$resume,
+               effet_gestion(dna1, reference = "regulier", covariables = character(0))$resume)
+})
+
+test_that("non-finite scores count against min_par_traitement", {
+  d <- data.frame(type_sylviculture = rep(c("irregulier", "regulier"), each = 10),
+                  famille_biodiversite = c(1:10, 11:20) + 0.5)
+  d$famille_biodiversite[1] <- Inf
+  r <- effet_gestion(d, reference = "regulier", covariables = character(0))$resume
+  expect_equal(r$statut, "trop_peu_unites")
+})

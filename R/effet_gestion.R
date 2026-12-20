@@ -28,7 +28,8 @@
 #'   contrast that must lie in the common support; below it the contrast is
 #'   refused (`recouvrement_insuffisant`). Default 0.7 (spec 068, D-4).
 #' @param min_par_traitement Integer. Minimum number of units per level in a
-#'   contrast; below it, `trop_peu_unites`. Default 10 (D-4).
+#'   contrast (units with a finite score for the outcome); below it,
+#'   `trop_peu_unites`. Default 10 (D-4).
 #' @param n_boot Integer. Bootstrap replicates for the intervals. Default 50.
 #' @param graine Integer. Random seed. Default 1.
 #'
@@ -44,12 +45,15 @@
 #'       `recouvrement_insuffisant`, `trop_peu_unites`, `sans_variation`),
 #'       `ajustement`
 #'       (`"aipw"`, or `"aucun"` for an unadjusted comparison, in which case
-#'       `part_support` is `NA`). `sans_variation` only occurs in the unadjusted
-#'       case, when the outcome is constant in both groups (null standard
-#'       error): `effet_moyen` is the exact difference of means, `ic_bas` and
-#'       `ic_haut` are `NA` (a one-point interval would pass for certainty).
-#'       If only one group is constant, Welch's interval is still defined and
-#'       the status stays `calcule`.}
+#'       `part_support` is `NA`). `sans_variation` occurs, in both cases, when
+#'       the outcome is constant in both groups (among the units in the support
+#'       when adjusted): `effet_moyen` is the exact difference of the two
+#'       constants, `ic_bas` and `ic_haut` are `NA` (a one-point interval would
+#'       pass for certainty), and no row is added to `unites`. If only one
+#'       group is constant, the interval is still defined and the status stays
+#'       `calcule`. A non-finite score (`Inf`, `-Inf`, `NaN`) is treated as
+#'       `NA`: the unit is dropped for that outcome, and `min_par_traitement`
+#'       applies to the remaining units.}
 #'     \item{unites}{one row per unit of a computed contrast and outcome:
 #'       `unite` (row number), `traitement`, `resultat`, `effet` (individual
 #'       effect from the T- or X-learner), `ic_bas`, `ic_haut` (bootstrap
@@ -180,7 +184,11 @@ effet_gestion <- function(units,
     if (ajustement == "aucun") {
       # difference de moyennes de Welch, sans score de propension ni support
       for (res in resultats) {
-        y <- suppressWarnings(as.numeric(d[[res]][idx]))
+        y <- .eg_y_fini(d[[res]][idx])
+        if (sum(w == 1L & !is.na(y)) < min_par_traitement || sum(w == 0L & !is.na(y)) < min_par_traitement) {
+          resume[[length(resume) + 1L]] <- ligne(res, "trop_peu_unites")
+          next
+        }
         resume[[length(resume) + 1L]] <- do.call(ligne, c(list(res), .eg_welch(y, w)))
       }
       next
@@ -194,8 +202,20 @@ effet_gestion <- function(units,
       next
     }
     for (res in resultats) {
-      y <- suppressWarnings(as.numeric(d[[res]][idx]))
+      y <- .eg_y_fini(d[[res]][idx])
       ok <- support & !is.na(y)
+      if (sum(ok & w == 1L) < min_par_traitement || sum(ok & w == 0L) < min_par_traitement) {
+        resume[[length(resume) + 1L]] <- ligne(res, "trop_peu_unites", part = part)
+        next
+      }
+      # les deux groupes constants (sur le support) : difference exacte des
+      # constantes, pas d'intervalle d'un point (meme regle que la voie non ajustee)
+      if (.eg_constant(y[ok & w == 1L]) && .eg_constant(y[ok & w == 0L])) {
+        resume[[length(resume) + 1L]] <- ligne(
+          res, "sans_variation", part = part,
+          m = mean(y[ok & w == 1L]) - mean(y[ok & w == 0L]))
+        next
+      }
       tau <- rep(NA_real_, length(idx))
       tau[ok] <- .eg_effet(Xc[ok, , drop = FALSE], y[ok], w[ok], ps[ok], methode, apprenant)
       # bootstrap stratifie par groupe, sur les unites du support
@@ -253,7 +273,7 @@ print.effet_gestion <- function(x, ...) {
 # Difference de moyennes traitement - reference (Welch, IC a 90 %), rend les
 # arguments de `ligne` (statut, m, lo, hi). Moins de 2 valeurs par groupe : NA.
 .eg_welch <- function(y, w) {
-  y1 <- y[w == 1L & !is.na(y)]; y0 <- y[w == 0L & !is.na(y)]
+  y1 <- y[w == 1L & is.finite(y)]; y0 <- y[w == 0L & is.finite(y)]
   if (length(y1) < 2L || length(y0) < 2L) return(list(statut = "trop_peu_unites"))
   v1 <- stats::var(y1) / length(y1); v0 <- stats::var(y0) / length(y0)
   est <- mean(y1) - mean(y0)
@@ -264,6 +284,19 @@ print.effet_gestion <- function(x, ...) {
   ddl <- (v1 + v0)^2 / (v1^2 / (length(y1) - 1) + v0^2 / (length(y0) - 1))
   q <- stats::qt(0.95, ddl)
   list(statut = "calcule", m = est, lo = est - q * se, hi = est + q * se)
+}
+
+# Score numerique ; Inf, -Inf et NaN valent NA (unite ecartee pour cette famille).
+.eg_y_fini <- function(v) {
+  y <- suppressWarnings(as.numeric(v))
+  y[!is.finite(y)] <- NA_real_
+  y
+}
+
+# Groupe sans variation : test sur y (et non sd(psi) == 0, que le bruit de
+# 1e-15 des predictions de lm / ranger rend faux), tolerance relative 1e-12.
+.eg_constant <- function(y) {
+  length(y) > 0L && all(abs(y - y[1]) <= 1e-12 * max(1, abs(y[1])))
 }
 
 # ranger est-il installe ? (fonction a part pour la simuler en test)
