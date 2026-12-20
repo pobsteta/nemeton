@@ -23,7 +23,8 @@ indicateur_n5_distance_reference(
   couverture_min = 0.5,
   score = c("reference", "projet"),
   min_pixels = 10,
-  source = NULL
+  source = NULL,
+  repli = TRUE
 )
 ```
 
@@ -93,6 +94,12 @@ indicateur_n5_distance_reference(
   reserved for spec 064 chantier C). Default: the `embedding_source`
   attribute of the raster, else `"aef"`.
 
+- repli:
+
+  Logical. If `TRUE` (default) and the default reference has fewer than
+  `min_reference` units, N5 falls back on a reference relative to the
+  project (see Details) instead of being `NA`. `FALSE`: no fallback.
+
 ## Value
 
 `units` with
@@ -114,7 +121,8 @@ indicateur_n5_distance_reference(
 
 - n5_reference:
 
-  `"defaut"` or `"utilisateur"`.
+  reference used: `"utilisateur"`, `"defaut"`,
+  `"relative_foret_ancienne"` or `"relative_massif"` (see Details).
 
 - n5_annee:
 
@@ -131,6 +139,20 @@ top tier of `foret_ancienne` (its `anciennete` column when present, else
 every polygon) **and** with `N1 >= n1_min`. It therefore needs the `N1`
 column, which is why N5 is computed after N1 by
 [`nemeton_compute()`](https://pobsteta.github.io/nemeton/reference/nemeton_compute.md).
+
+**Reference cascade** (the first step with at least `min_reference`
+covered units wins): (a) `reference` given by the user; (b) the absolute
+default above; (c) `repli = TRUE`, relative to ancient forest: among the
+units covered by the top tier (share \>= `couverture_min`), the
+`min_reference` with the highest N1; (d) `repli = TRUE`, relative to the
+project: among all units with an embedding, the `min_reference` with the
+highest N1. Ties at the threshold are all kept. A relative score reads
+"close to what the project has of the least disturbed", **not** "close
+to a low-disturbance forest": it is not comparable between projects. N5
+stays `NA` when there is no embedding, when fewer than `min_reference`
+units are covered at all (`skipped_reference_too_small`), or when N1 is
+missing (no ranking possible, nothing is fabricated). The floor stays at
+15 (see below).
 
 **Distance**:
 [`distance_reference()`](https://pobsteta.github.io/nemeton/reference/distance_reference.md)

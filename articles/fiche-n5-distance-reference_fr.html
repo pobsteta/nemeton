@@ -230,8 +230,10 @@ unités</td>
 </table>
 <p>Colonnes rendues : <code>N5</code>, <code>n5_status</code>,
 <code>n5_source</code> (<code>"aef"</code>), <code>n5_reference</code>
-(<code>"defaut"</code> ou <code>"utilisateur"</code>),
-<code>n5_annee</code>, <code>n5_distance</code> (distance brute).</p>
+(<code>"utilisateur"</code>, <code>"defaut"</code>,
+<code>"relative_foret_ancienne"</code> ou
+<code>"relative_massif"</code>, voir § 2), <code>n5_annee</code>,
+<code>n5_distance</code> (distance brute).</p>
 </div>
 <div class="section level2">
 <h2 id="le-calcul">2. Le calcul<a class="anchor" aria-label="anchor" href="#le-calcul"></a>
@@ -257,7 +259,16 @@ pixel couverte. Une UGF de moins de 10 pixels valides reste
 au moins par le <strong>palier le plus ancien</strong> de
 <code>foret_ancienne</code> <strong>et</strong> dont
 <code>N1 ≥ 80</code>. L’utilisateur peut fournir la sienne : réserves
-intégrales, îlots de sénescence, placettes de référence.</li>
+intégrales, îlots de sénescence, placettes de référence.
+<strong>Repli</strong> (<code>repli = TRUE</code>, défaut) : si cette
+référence compte moins de 15 UGF, on prend les 15 UGF de plus fort N1,
+d’abord parmi celles couvertes par le palier ancien
+(<code>n5_reference = "relative_foret_ancienne"</code>), sinon parmi
+toutes les UGF couvertes (<code>"relative_massif"</code>) ; ex æquo au
+seuil tous gardés. Une note relative se lit « proche de ce que le massif
+a de moins perturbé », pas « proche d’une forêt peu perturbée » : elle
+n’est pas comparable d’un projet à l’autre. N5 reste <code>NA</code>
+sans embedding, sans N1, ou avec moins de 15 UGF couvertes.</li>
 <li>
 <strong>La distance.</strong> <code><a href="../reference/distance_reference.html">distance_reference()</a></code> :
 distance de Mahalanobis au centroïde de la référence, avec une
