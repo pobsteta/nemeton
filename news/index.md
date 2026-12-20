@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.22.9000 (development)
+
 ## nemeton 2026.12.22 (2026-12-20)
 
 Resume : « Effet de la gestion » dit « sans variation » au lieu d’un
