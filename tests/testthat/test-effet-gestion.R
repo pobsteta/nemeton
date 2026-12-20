@@ -110,6 +110,38 @@ test_that("effet_gestion falls back to the unadjusted comparison when no covaria
   expect_equal(e$resume$statut, "calcule")
 })
 
+test_that("unadjusted: both groups constant gives sans_variation, no interval", {
+  d <- data.frame(type_sylviculture = rep(c("irregulier", "regulier"), each = 10),
+                  famille_biodiversite = rep(c(60, 45), each = 10))
+  e <- effet_gestion(d, reference = "regulier", covariables = character(0))
+  r <- e$resume
+  expect_equal(r$statut, "sans_variation")
+  expect_equal(r$effet_moyen, 15)            # 60 - 45, exact
+  expect_true(is.na(r$ic_bas) && is.na(r$ic_haut))
+  expect_equal(r$ajustement, "aucun")
+})
+
+test_that("unadjusted: one constant group keeps a finite Welch interval", {
+  y1 <- c(10, 12, 14, 16, 18, 20, 22, 24, 26, 28)   # moy 19, var 33.33
+  d <- data.frame(type_sylviculture = rep(c("irregulier", "regulier"), each = 10),
+                  famille_biodiversite = c(y1, rep(5, 10)))
+  r <- effet_gestion(d, reference = "regulier", covariables = character(0))$resume
+  expect_equal(r$statut, "calcule")
+  expect_equal(r$effet_moyen, 14)
+  tt <- stats::t.test(y1, rep(5, 10), conf.level = 0.9)
+  expect_equal(c(r$ic_bas, r$ic_haut), as.numeric(tt$conf.int), tolerance = 1e-8)
+  expect_true(is.finite(r$ic_bas) && r$ic_haut > r$ic_bas)
+})
+
+test_that("unadjusted: an ordinary two-group case is not sans_variation", {
+  set.seed(2)
+  d <- data.frame(type_sylviculture = rep(c("irregulier", "regulier"), each = 12),
+                  famille_biodiversite = c(rnorm(12, 60), rnorm(12, 50)))
+  r <- effet_gestion(d, reference = "regulier", covariables = character(0))$resume
+  expect_equal(r$statut, "calcule")
+  expect_false(anyNA(c(r$ic_bas, r$ic_haut)))
+})
+
 test_that("effet_gestion unadjusted still refuses too few units", {
   d <- data.frame(type_sylviculture = c("a", "a", "b", "b"), famille_x = c(1, 2, 3, 4))
   e <- effet_gestion(d, reference = "b", covariables = character(0))
