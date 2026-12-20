@@ -205,6 +205,11 @@ indicateur_n5_distance_reference <- function(units,
       statut_vide <- if (is.null(part)) "skipped_reference_unusable"
                      else "skipped_reference_too_small"
     }
+    # sans couche forêt ancienne mais avec N1 et repli : le seul obstacle
+    # possible est le manque d'UGF couvertes
+    if (a_n1 && isTRUE(repli) && statut_vide == "skipped_no_reference") {
+      statut_vide <- "skipped_reference_too_small"
+    }
     # a. (reference utilisateur traitee plus haut) b. defaut absolu
     if (!is.null(part)) {
       dans_ref <- couvert & part >= couverture_min & !is.na(units$N1) &

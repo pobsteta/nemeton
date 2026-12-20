@@ -937,10 +937,14 @@ test_that("nemeton_compute returns NA plus status for conditional indicators", {
   units <- massif_demo_units[1:3, "parcel_id"]
   layers <- massif_demo_layers()
   inds <- c("indicateur_a3_microclimat", "indicateur_t3_coupes_rases",
-            "indicateur_r7_gel", "indicateur_b4_div_spectrale")
+            "indicateur_r7_gel", "indicateur_b4_div_spectrale",
+            "indicateur_n5_distance_reference")
   res <- suppressMessages(nemeton_compute(units, layers, indicators = inds,
                                           progress = FALSE))
   for (ind in inds) expect_true(all(is.na(res[[ind]])), info = ind)
+  expect_equal(unique(res$n5_status), "skipped_no_embedding")
+  # mission 299 : la référence de N5 est conservée en sortie
+  expect_true("n5_reference" %in% names(res))
   expect_equal(unique(res$a3_status), "skipped_no_micro")
   expect_equal(unique(res$t3_status), "skipped_no_sufosat")
   expect_equal(unique(res$r7_status), "skipped_no_tmin")

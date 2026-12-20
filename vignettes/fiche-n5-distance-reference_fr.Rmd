@@ -35,7 +35,8 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 | Conditionnel | oui : sans embedding, `NA` et `n5_status = "skipped_no_embedding"` |
 
 Colonnes rendues : `N5`, `n5_status`, `n5_source` (`"aef"`), `n5_reference`
-(`"defaut"` ou `"utilisateur"`), `n5_annee`, `n5_distance` (distance brute).
+(`"utilisateur"`, `"defaut"`, `"relative_foret_ancienne"` ou
+`"relative_massif"`, voir § 2), `n5_annee`, `n5_distance` (distance brute).
 
 ## 2. Le calcul
 
@@ -53,7 +54,15 @@ telle que la voit un modèle de fondation.
 3. **La référence.** Par défaut, les UGF couvertes à 50 % au moins par le
    **palier le plus ancien** de `foret_ancienne` **et** dont `N1 ≥ 80`.
    L'utilisateur peut fournir la sienne : réserves intégrales, îlots de
-   sénescence, placettes de référence.
+   sénescence, placettes de référence. **Repli** (`repli = TRUE`, défaut) :
+   si cette référence compte moins de 15 UGF, on prend les 15 UGF de plus
+   fort N1, d'abord parmi celles couvertes par le palier ancien
+   (`n5_reference = "relative_foret_ancienne"`), sinon parmi toutes les UGF
+   couvertes (`"relative_massif"`) ; ex æquo au seuil tous gardés. Une note
+   relative se lit « proche de ce que le massif a de moins perturbé », pas
+   « proche d'une forêt peu perturbée » : elle n'est pas comparable d'un
+   projet à l'autre. N5 reste `NA` sans embedding, sans N1, ou avec moins
+   de 15 UGF couvertes.
 4. **La distance.** `distance_reference()` : distance de Mahalanobis au
    centroïde de la référence, avec une covariance régularisée par
    Ledoit-Wolf (2004). Sans régularisation, 15 unités en 64 dimensions

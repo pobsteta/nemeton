@@ -398,12 +398,13 @@ test_that("N5 default reference (b) is unchanged when it suffices (mission 299)"
   r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
   fa_tout <- sf::st_sf(anciennete = 2L, geometry = sf::st_as_sfc(sf::st_bbox(u)))
   avec <- suppressMessages(indicateur_n5_distance_reference(u, r, foret_ancienne = fa_tout))
-  sans <- suppressMessages(
-    indicateur_n5_distance_reference(u, r, foret_ancienne = fa_tout, repli = FALSE)
-  )
   expect_true(all(avec$n5_reference == "defaut"))
-  expect_equal(avec$N5, sans$N5)
-  expect_equal(avec$n5_distance, sans$n5_distance)
+  # valeurs figées : notes de l'ancien code (v2026.12.20) sur ce jeu, mesurées avant la PR
+  fige <- c(20, 6.6667, 40, 13.3333, 86.6667, 0, 60, 93.3333, 53.3333,
+            66.6667, 80, 26.6667, 73.3333, 46.6667, 33.3333, 0, 0, 0, 0, 0)
+  expect_equal(avec$N5, fige, tolerance = 1e-4)
+  expect_equal(avec$n5_distance[16:20],
+               c(4.8580218, 9.2936306, 18.304621, 36.725678, 73.617073), tolerance = 1e-6)
 })
 
 test_that(".n5_top_n1 keeps ties at the threshold and refuses a too small pool (mission 299)", {
@@ -427,8 +428,7 @@ test_that("N5 stays NA without N1 or with too few covered units, repli or not (m
   # moins de 15 unites couvertes en tout
   u$N1 <- 20
   petit <- suppressMessages(indicateur_n5_distance_reference(u[1:14, ], r))
-  expect_true(all(petit$n5_status == "skipped_no_reference" |
-                    petit$n5_status == "skipped_reference_too_small"))
+  expect_true(all(petit$n5_status == "skipped_reference_too_small"))
   expect_true(all(is.na(petit$N5)))
   petit2 <- suppressMessages(
     indicateur_n5_distance_reference(u[1:14, ], r, foret_ancienne = .n5_fa_bas())
