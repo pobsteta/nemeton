@@ -47,8 +47,10 @@ effet_gestion(
 
 - covariables:
 
-  Character. Site covariates. Only those present in `units` are used; at
-  least one is required. Default `c("P2", "altitude", "pente", "ser")`.
+  Character. Site covariates. Only those present in `units` are used. If
+  none is used (`character(0)`, or none present in `units`), the
+  function does not fail: it returns an unadjusted comparison (see
+  Details). Default `c("P2", "altitude", "pente", "ser")`.
 
 - reference:
 
@@ -86,10 +88,13 @@ A list of class `"effet_gestion"`:
 
   one row per contrast (`traitement` against `reference`) and outcome:
   `traitement`, `reference`, `resultat`, `n_traite`, `n_reference`,
-  `part_support`, `effet_moyen` (doubly robust, AIPW, mean effect over
-  the units in the support), `ic_bas`, `ic_haut` (90 % interval from its
-  influence function), `statut` (`calcule`, `recouvrement_insuffisant`,
-  `trop_peu_unites`).
+  `part_support`, `effet_moyen` (with covariates: doubly robust, AIPW,
+  mean effect over the units in the support; without: difference of
+  group means, treatment minus reference), `ic_bas`, `ic_haut` (90 %
+  interval: from the AIPW influence function, or Welch's t interval in
+  the unadjusted case), `statut` (`calcule`, `recouvrement_insuffisant`,
+  `trop_peu_unites`), `ajustement` (`"aipw"`, or `"aucun"` for an
+  unadjusted comparison, in which case `part_support` is `NA`).
 
 - unites:
 
@@ -101,6 +106,12 @@ A list of class `"effet_gestion"`:
 - reference, methode, apprenant, covariables:
 
   what was used; `apprenant` is `"ranger"` when installed, else `"lm"`.
+  Neither `methode` nor `apprenant` is used in the unadjusted case.
+
+- ajustement:
+
+  `"aipw"` (at least one covariate) or `"aucun"` (unadjusted comparison,
+  no covariate).
 
 ## Details
 
@@ -123,6 +134,15 @@ forests.
 a unit is in the common support when its score lies within the range
 shared by both groups and within `[0.05, 0.95]`.
 
+**Unadjusted comparison.** Without any covariate, `effet_moyen` is the
+difference of the group means (treatment minus reference) with a 90 %
+interval from Welch's unequal-variance t statistic (Welch 1947), and
+`ajustement` is `"aucun"`. There is no propensity score and no 70 %
+common-support check, and `unites` is empty. Such a comparison is only
+worth the homogeneity of the site: if the treated and reference units
+differ in soil, altitude or history, the difference may come from
+something other than management. It must always be shown as unadjusted.
+
 **What it is not** (fiche): an association adjusted for the covariates,
 not a causal effect unless every confounder is among them; a declared
 management type is not necessarily the one applied; with few units per
@@ -138,6 +158,10 @@ Experimental (spec 068): may change in any release.
 Kunzel, S. R., Sekhon, J. S., Bickel, P. J. & Yu, B. (2019).
 Metalearners for estimating heterogeneous treatment effects using
 machine learning. *PNAS* 116(10), 4156-4165.
+
+Welch, B. L. (1947). The generalization of "Student's" problem when
+several different population variances are involved. *Biometrika*
+34(1-2), 28-35.
 
 ## See also
 
@@ -155,6 +179,6 @@ e <- effet_gestion(d, reference = "regulier", n_boot = 20)
 e$resume
 #>   traitement reference             resultat n_traite n_reference part_support
 #> 1 irregulier  regulier famille_biodiversite       68          52          0.8
-#>   effet_moyen   ic_bas  ic_haut  statut
-#> 1    7.928485 6.329075 9.527895 calcule
+#>   effet_moyen   ic_bas  ic_haut  statut ajustement
+#> 1    7.928485 6.329075 9.527895 calcule       aipw
 ```

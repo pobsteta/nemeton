@@ -187,8 +187,9 @@ family indices present (<code>famille_*</code>).</p></dd>
 
 <dt id="arg-covariables">covariables<a class="anchor" aria-label="anchor" href="#arg-covariables"></a></dt>
 <dd><p>Character. Site covariates. Only those present in
-<code>units</code> are used; at least one is required. Default
-<code>c("P2", "altitude", "pente", "ser")</code>.</p></dd>
+<code>units</code> are used. If none is used (<code>character(0)</code>, or none present in
+<code>units</code>), the function does not fail: it returns an unadjusted comparison
+(see Details). Default <code>c("P2", "altitude", "pente", "ser")</code>.</p></dd>
 
 
 <dt id="arg-reference">reference<a class="anchor" aria-label="anchor" href="#arg-reference"></a></dt>
@@ -224,10 +225,14 @@ contrast; below it, <code>trop_peu_unites</code>. Default 10 (D-4).</p></dd>
     <p>A list of class <code>"effet_gestion"</code>:</p><dl><dt>resume</dt>
 <dd><p>one row per contrast (<code>traitement</code> against <code>reference</code>)
 and outcome: <code>traitement</code>, <code>reference</code>, <code>resultat</code>, <code>n_traite</code>,
-<code>n_reference</code>, <code>part_support</code>, <code>effet_moyen</code> (doubly robust, AIPW,
-mean effect over the units in the support), <code>ic_bas</code>, <code>ic_haut</code>
-(90 % interval from its influence function), <code>statut</code> (<code>calcule</code>,
-<code>recouvrement_insuffisant</code>, <code>trop_peu_unites</code>).</p></dd>
+<code>n_reference</code>, <code>part_support</code>, <code>effet_moyen</code> (with covariates:
+doubly robust, AIPW, mean effect over the units in the support; without:
+difference of group means, treatment minus reference),
+<code>ic_bas</code>, <code>ic_haut</code> (90 % interval: from the AIPW influence function,
+or Welch's t interval in the unadjusted case), <code>statut</code> (<code>calcule</code>,
+<code>recouvrement_insuffisant</code>, <code>trop_peu_unites</code>), <code>ajustement</code>
+(<code>"aipw"</code>, or <code>"aucun"</code> for an unadjusted comparison, in which case
+<code>part_support</code> is <code>NA</code>).</p></dd>
 
 <dt>unites</dt>
 <dd><p>one row per unit of a computed contrast and outcome:
@@ -237,7 +242,12 @@ effect from the T- or X-learner), <code>ic_bas</code>, <code>ic_haut</code> (boo
 
 <dt>reference, methode, apprenant, covariables</dt>
 <dd><p>what was used;
-<code>apprenant</code> is <code>"ranger"</code> when installed, else <code>"lm"</code>.</p></dd>
+<code>apprenant</code> is <code>"ranger"</code> when installed, else <code>"lm"</code>. Neither
+<code>methode</code> nor <code>apprenant</code> is used in the unadjusted case.</p></dd>
+
+<dt>ajustement</dt>
+<dd><p><code>"aipw"</code> (at least one covariate) or <code>"aucun"</code>
+(unadjusted comparison, no covariate).</p></dd>
 
 
 </dl></div>
@@ -258,6 +268,14 @@ value 93 % of the time: a small downward bias remains with forests.</p>
 <p><strong>Support.</strong> Propensity score by logistic regression on the covariates; a
 unit is in the common support when its score lies within the range shared
 by both groups and within <code>[0.05, 0.95]</code>.</p>
+<p><strong>Unadjusted comparison.</strong> Without any covariate, <code>effet_moyen</code> is the
+difference of the group means (treatment minus reference) with a 90 % interval
+from Welch's unequal-variance t statistic (Welch 1947), and <code>ajustement</code> is
+<code>"aucun"</code>. There is no propensity score and no 70 % common-support check,
+and <code>unites</code> is empty. Such a comparison is only worth the homogeneity of
+the site: if the treated and reference units differ in soil, altitude or
+history, the difference may come from something other than management. It
+must always be shown as unadjusted.</p>
 <p><strong>What it is not</strong> (fiche): an association adjusted for the covariates,
 not a causal effect unless every confounder is among them; a declared
 management type is not necessarily the one applied; with few units per
@@ -275,6 +293,8 @@ of the project, cited as such.</p>
     <p>Kunzel, S. R., Sekhon, J. S., Bickel, P. J. &amp; Yu, B. (2019). Metalearners
 for estimating heterogeneous treatment effects using machine learning.
 <em>PNAS</em> 116(10), 4156-4165.</p>
+<p>Welch, B. L. (1947). The generalization of "Student's" problem when several
+different population variances are involved. <em>Biometrika</em> 34(1-2), 28-35.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -292,8 +312,8 @@ for estimating heterogeneous treatment effects using machine learning.
 <span class="r-in"><span><span class="va">e</span><span class="op">$</span><span class="va">resume</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   traitement reference             resultat n_traite n_reference part_support</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 irregulier  regulier famille_biodiversite       68          52          0.8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   effet_moyen   ic_bas  ic_haut  statut</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    7.928485 6.329075 9.527895 calcule</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   effet_moyen   ic_bas  ic_haut  statut ajustement</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    7.928485 6.329075 9.527895 calcule       aipw</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
