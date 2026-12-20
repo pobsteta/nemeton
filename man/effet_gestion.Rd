@@ -42,7 +42,9 @@ contrast that must lie in the common support; below it the contrast is
 refused (\code{recouvrement_insuffisant}). Default 0.7 (spec 068, D-4).}
 
 \item{min_par_traitement}{Integer. Minimum number of units per level in a
-contrast; below it, \code{trop_peu_unites}. Default 10 (D-4).}
+contrast (units with a finite score for the outcome; when adjusted, only
+the units in the common support count); below it, \code{trop_peu_unites}.
+Default 10 (D-4).}
 
 \item{n_boot}{Integer. Bootstrap replicates for the intervals. Default 50.}
 
@@ -61,12 +63,15 @@ or Welch's t interval in the unadjusted case), \code{statut} (\code{calcule},
 \code{recouvrement_insuffisant}, \code{trop_peu_unites}, \code{sans_variation}),
 \code{ajustement}
 (\code{"aipw"}, or \code{"aucun"} for an unadjusted comparison, in which case
-\code{part_support} is \code{NA}). \code{sans_variation} only occurs in the unadjusted
-case, when the outcome is constant in both groups (null standard
-error): \code{effet_moyen} is the exact difference of means, \code{ic_bas} and
-\code{ic_haut} are \code{NA} (a one-point interval would pass for certainty).
-If only one group is constant, Welch's interval is still defined and
-the status stays \code{calcule}.}
+\code{part_support} is \code{NA}). \code{sans_variation} occurs, in both cases, when
+the outcome is constant in both groups (among the units in the support
+when adjusted): \code{effet_moyen} is the exact difference of the two
+constants, \code{ic_bas} and \code{ic_haut} are \code{NA} (a one-point interval would
+pass for certainty), and no row is added to \code{unites}. If only one
+group is constant, the interval is still defined and the status stays
+\code{calcule}. A non-finite score (\code{Inf}, \code{-Inf}, \code{NaN}) is treated as
+\code{NA}: the unit is dropped for that outcome, and \code{min_par_traitement}
+applies to the remaining units.}
 \item{unites}{one row per unit of a computed contrast and outcome:
 \code{unite} (row number), \code{traitement}, \code{resultat}, \code{effet} (individual
 effect from the T- or X-learner), \code{ic_bas}, \code{ic_haut} (bootstrap
