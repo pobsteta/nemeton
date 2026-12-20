@@ -93,8 +93,14 @@ A list of class `"effet_gestion"`:
   group means, treatment minus reference), `ic_bas`, `ic_haut` (90 %
   interval: from the AIPW influence function, or Welch's t interval in
   the unadjusted case), `statut` (`calcule`, `recouvrement_insuffisant`,
-  `trop_peu_unites`), `ajustement` (`"aipw"`, or `"aucun"` for an
-  unadjusted comparison, in which case `part_support` is `NA`).
+  `trop_peu_unites`, `sans_variation`), `ajustement` (`"aipw"`, or
+  `"aucun"` for an unadjusted comparison, in which case `part_support`
+  is `NA`). `sans_variation` only occurs in the unadjusted case, when
+  the outcome is constant in both groups (null standard error):
+  `effet_moyen` is the exact difference of means, `ic_bas` and `ic_haut`
+  are `NA` (a one-point interval would pass for certainty). If only one
+  group is constant, Welch's interval is still defined and the status
+  stays `calcule`.
 
 - unites:
 

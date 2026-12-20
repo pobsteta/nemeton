@@ -120,7 +120,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.21.9000" id="nemeton-202612219000-development">nemeton 2026.12.21.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202612219000-development"></a></h2>
-</div>
+<ul><li>
+<strong>fix: <code><a href="../reference/effet_gestion.html">effet_gestion()</a></code>, statut <code>sans_variation</code> en comparaison non ajustée</strong> (mission 303, temps 1). Quand le résultat est constant dans les deux groupes (erreur-type nulle), Welch rendait <code>calcule</code> avec <code>ic_bas = ic_haut = effet_moyen</code> : un intervalle d’un point qui passait pour une certitude. Le statut est désormais <code>sans_variation</code> : <code>effet_moyen</code> est la différence exacte, <code>ic_bas</code> / <code>ic_haut</code> valent <code>NA</code>. Si un seul groupe est constant, Welch reste défini (<code>calcule</code>, inchangé). Voie ajustée (AIPW) non modifiée. Suite nemetonshiny : fiche 303b.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.21" id="nemeton-20261221-2026-12-20">nemeton 2026.12.21 (2026-12-20)<a class="anchor" aria-label="anchor" href="#nemeton-20261221-2026-12-20"></a></h2>
 <p>Resume : N5 se calcule sur tout projet qui a un embedding et assez d’UGF couvertes : repli sur une référence relative au massif (mission 299).</p>

@@ -18924,3 +18924,16 @@ référence avec repli relatif au massif), pour la suite nemetonshiny
 projet réel de 50 UGF (N1 de 3,8 à 41, lecture seule) : v2026.12.20 →
 `skipped_reference_too_small` ×50 ; 7e7c084a1 → `calculated` ×50,
 `relative_foret_ancienne`, N5 de 0 à 100 (médiane 40).
+
+**Journal** — *2026-12-20* (mission 303, branche `mission/303`, temps 1
+: cœur) : `.eg_welch()` rend `sans_variation` (effet exact, IC `NA`)
+quand l’erreur-type est nulle ; un seul groupe constant reste `calcule`.
+Choix tranchés : erreur-type non finie (valeurs infinies) → `calcule`
+avec IC `NA` plutôt qu’un faux point ; `.Rd` édité à la main, contenu
+identique au roxygen (`document()` dégrade les Rd). **Voie ajustée
+(AIPW), non modifiée** : `.eg_aipw()` calcule `se = sd(psi)/sqrt(n)` ;
+avec un résultat constant dans les deux groupes, les modèles prédisent
+la constante, `psi` est constant, `se = 0` et l’intervalle est lui aussi
+d’un point, statut `calcule` (même défaut, à traiter à part si Pascal le
+veut). Pas de release (orchestrateur). Temps 2 : nemetonshiny, fiche
+303b.
