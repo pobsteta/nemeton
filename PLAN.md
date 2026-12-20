@@ -11579,3 +11579,5 @@ Contre-épreuves : seuil de couverture retiré → 2 échecs ; part hors emprise
 
 **Journal** — *2026-12-20* (mission 310, reprise 1) : origine de grille obligatoire (`xmin`, `ymax`) et concordance avec le GeoTIFF ; noms français gardés (décision de l'orchestrateur) ; version inconnue toujours refusée ; `.Rd` avec en-tête roxygen ; `utilisable_covariable = FALSE` pour une bande hors contrat ; tolérance 1e-9 sur le seuil ; messages avec chemin. Contre-épreuve de l'origine : voir les tests (origine décalée d'une cellule → refus).
 Contre-épreuve de l'origine : tolérance de xmin ouverte → 1 échec (origine décalée d'une cellule acceptée).
+
+**Journal** — *2026-12-21* (release 2026.12.23, orchestrateur de nemetonplateforme) : missions 303c (`effet_gestion()` ajusté, `sans_variation` et seuil dans le support, #857) et 310 (contrat `station-gradients-v1`, `valider_station_gradients()`, `moyenne_station_ugf()`, #861) ; tag posé par release.yml après R-CMD-check vert sur main.
