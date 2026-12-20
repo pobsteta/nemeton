@@ -160,3 +160,44 @@ test_that("arguments invalides", {
   expect_error(moyenne_station_ugf(data.frame(), sg_raster()), "sf")
   expect_error(moyenne_station_ugf(sg_ugf(list(c(0, 0, 1, 1))), sg_raster(), couverture_min = 2), "between 0 and 1")
 })
+
+test_that("erreurs de lecture : contrat introuvable, JSON invalide, GeoTIFF absent ou illisible", {
+  withr::with_tempdir({
+    expect_error(valider_station_gradients("absent.json"), "introuvable", class = "nemeton_station_introuvable")
+    writeLines("{pas du json", "casse.json")
+    expect_error(valider_station_gradients("casse.json", tif = NA), "invalide", class = "nemeton_station_json")
+    writeLines("[]", "tableau.json")
+    expect_error(valider_station_gradients("tableau.json", tif = NA), "objet JSON", class = "nemeton_station_json")
+    f <- sg_ecrire(sg_contrat(), ".")
+    expect_error(valider_station_gradients(f), "GeoTIFF introuvable", class = "nemeton_station_tif")
+    writeLines("pas un tif", "gradients.tif")
+    expect_error(valider_station_gradients(f), "GeoTIFF illisible", class = "nemeton_station_tif")
+    x <- sg_contrat(); x$version_schema <- "un"
+    f2 <- sg_ecrire(x, ".", "autre.json")
+    expect_error(valider_station_gradients(f2, tif = NA), "Version de contrat inconnue")
+  })
+})
+
+test_that("un champ du schema de valeur hors plage est signale (plusieurs ecarts)", {
+  withr::with_tempdir({
+    x <- sg_contrat(); x$validation$part_extrapolee <- 1.5; x$ser <- "xx"
+    f <- sg_ecrire(x, ".")
+    expect_error(valider_station_gradients(f, tif = NA), "2 \u00e9carts", class = "nemeton_station_invalide")
+  })
+})
+
+test_that("moyenne : raster donne en chemin, raster a une bande, id, entrees vides", {
+  withr::with_tempdir({
+    r1 <- sg_raster()[[1]]
+    terra::writeRaster(r1, "une.tif")
+    u <- sg_ugf(list(c(0, 20, 20, 40), c(20, 20, 40, 40)))
+    u$code <- c("a", "b")
+    res <- moyenne_station_ugf(u, "une.tif", id = "code")
+    expect_equal(res$ugf, c("a", "b"))
+    expect_equal(res$moyenne, c(mean(c(1, 2, 5, 6)), mean(c(3, 4, 7, 8))))
+    expect_error(moyenne_station_ugf(u, 1), "SpatRaster")
+    vide <- moyenne_station_ugf(u[0, ], r1)
+    expect_equal(nrow(vide), 0L)
+    expect_named(vide, c("ugf", "bande", "moyenne", "couverture", "n_cellules", "avant_traitement", "utilisable_covariable"))
+  })
+})

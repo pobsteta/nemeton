@@ -202,8 +202,8 @@ moyenne_station_ugf <- function(ugf, raster, contrat = NULL, couverture_min = 0.
     res <- data.frame(ugf = ids[0], bande = character(0), moyenne = numeric(0), couverture = numeric(0),
                       n_cellules = integer(0), stringsAsFactors = FALSE)
   }
-  res$avant_traitement <- if (is.null(avant)) NA_character_ else unname(avant[res$bande])
-  res$utilisable_covariable <- if (is.null(avant)) NA else res$avant_traitement == "oui"
+  res$avant_traitement <- if (is.null(avant)) rep(NA_character_, nrow(res)) else unname(avant[res$bande])
+  res$utilisable_covariable <- if (is.null(avant)) rep(NA, nrow(res)) else res$avant_traitement == "oui"
   rownames(res) <- NULL
   res
 }
