@@ -18925,6 +18925,16 @@ projet réel de 50 UGF (N1 de 3,8 à 41, lecture seule) : v2026.12.20 →
 `skipped_reference_too_small` ×50 ; 7e7c084a1 → `calculated` ×50,
 `relative_foret_ancienne`, N5 de 0 à 100 (médiane 40).
 
+**Journal** — *2026-12-20* (mission 307, branche `mission/307`) : fiche
+`fiche-p4-rendement-net_fr` (plan de P3, chaque affirmation relue dans
+`R/indicateur_p4_rendement_net.R`, `p4_parametres.yml`,
+`p4_prix_reference.csv`, `normalization.R`) ; `P4` ajouté à
+`indicator_docs` et à `_pkgdown.yml` → `doc_url` non NA, d’où l’icône
+côté nemetonshiny après publication. Choix tranchés (prudents,
+réversibles) : pas de fiche anglaise ni de diagramme SVG ; toutes les
+valeurs économiques dites « provisoires », prix seuls sourcés ; aucune
+release (orchestrateur).
+
 **Journal** — *2026-12-20* (mission 303, branche `mission/303`, temps 1
 : cœur) : `.eg_welch()` rend `sans_variation` (effet exact, IC `NA`)
 quand l’erreur-type est nulle ; un seul groupe constant reste `calcule`.
@@ -18947,3 +18957,10 @@ affouage, P4, bilan — ne voit de différence) ; le garde-fou écarte déjà
 les tiges sans diamètre, donc le cas « NA » n’arrive que par
 construction défensive ; `.Rd` édité à la main. Pas de release
 (orchestrateur). Reprise côté nemetonshiny après release.
+
+**Journal** — *2026-12-20* (mission 307, reprise 1) : fusion de
+`origin/main` (conflits NEWS/PLAN : deux ajouts gardés) ; fiche P4
+complétée (NDP, pièges dont P2 sylvoécorégion, codes sans accent,
+vocation absente/manquante, source ONF, affichage app). Diagramme SVG
+non fait : généré par `data-raw/fiche_diagrams.R` (script de l’ensemble
+des fiches), hors périmètre.

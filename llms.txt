@@ -1632,6 +1632,8 @@ lancez nemetonshiny::run_app(language = “fr”).
   station](https://pobsteta.github.io/nemeton/articles/fiche-p2-station_fr.md):
 - [Fiche indicateur P3 - Qualite du
   bois](https://pobsteta.github.io/nemeton/articles/fiche-p3-qualite-bois_fr.md):
+- [Fiche indicateur P4 - Rendement net du
+  risque](https://pobsteta.github.io/nemeton/articles/fiche-p4-rendement-net_fr.md):
 - [Fiche indicateur R1 - Risque
   d'incendie](https://pobsteta.github.io/nemeton/articles/fiche-r1-feu_fr.md):
 - [Fiche indicateur R2 - Vulnerabilite aux

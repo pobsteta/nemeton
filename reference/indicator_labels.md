@@ -187,6 +187,7 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 36   P1
 #> 37   P2
 #> 38   P3
+#> 39   P4
 #> 40   E1
 #> 41   E2
 #> 42   N1
@@ -232,6 +233,7 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 36                  https://pobsteta.github.io/nemeton/articles/fiche-p1-volume_fr.html
 #> 37                 https://pobsteta.github.io/nemeton/articles/fiche-p2-station_fr.html
 #> 38            https://pobsteta.github.io/nemeton/articles/fiche-p3-qualite-bois_fr.html
+#> 39           https://pobsteta.github.io/nemeton/articles/fiche-p4-rendement-net_fr.html
 #> 40            https://pobsteta.github.io/nemeton/articles/fiche-e1-bois-energie_fr.html
 #> 41               https://pobsteta.github.io/nemeton/articles/fiche-e2-evitement_fr.html
 #> 42                https://pobsteta.github.io/nemeton/articles/fiche-n1-distance_fr.html
@@ -277,6 +279,7 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 36       fr
 #> 37       fr
 #> 38       fr
+#> 39       fr
 #> 40       fr
 #> 41       fr
 #> 42       fr
@@ -326,6 +329,7 @@ en[!is.na(en$doc_lang) & en$doc_lang != "en", c("code", "doc_lang")]
 #> 36   P1       fr
 #> 37   P2       fr
 #> 38   P3       fr
+#> 39   P4       fr
 #> 40   E1       fr
 #> 41   E2       fr
 #> 42   N1       fr

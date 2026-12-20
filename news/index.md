@@ -2,6 +2,21 @@
 
 ## nemeton 2026.12.21.9000 (development)
 
+- **docs: fiche indicateur P4 « Rendement net du risque »** (mission
+  307). Nouvelle vignette `fiche-p4-rendement-net_fr` (même plan que P3
+  : identité, formules, aléas, prix FBF / ONF, valeurs provisoires,
+  lecture, limites), déclarée dans `indicator_docs` (famille P) et
+  `_pkgdown.yml` :
+  [`indicator_labels()`](https://pobsteta.github.io/nemeton/reference/indicator_labels.md)
+  rend désormais un `doc_url` pour P4, d’où l’icône de fiche dans
+  nemetonshiny une fois le cœur publié et installé. Reprise 1 : section
+  « calcul par niveau NDP » et pièges (P2 en mode sylvoécorégion), codes
+  sans accent, vocation absente ou manquante, source ONF (Généré B.
+  2025), `skipped_no_p4_source`, affichage dans l’app. Pas de fiche
+  anglaise ni de diagramme SVG (choix prudent : le générateur
+  `data-raw/fiche_diagrams.R` n’est pas touché). Test :
+  `test-indicator-families.R`.
+
 - **fix:
   [`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md),
   statut `sans_variation` en comparaison non ajustée** (mission 303,
