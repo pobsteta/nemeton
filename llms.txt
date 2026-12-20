@@ -1072,6 +1072,19 @@ recalculee)
 - [`importer_deperis()`](https://pobsteta.github.io/nemeton/reference/importer_deperis.md)
   : Import a DEPERIS round returned by Ramulus
 
+### Carte de station (contrat station-gradients-v1, mission 310)
+
+Valider le contrat JSON d’une carte de station (GeoTIFF a bandes
+nommees) et en faire la moyenne par UGF, avec la couverture.
+
+- [`valider_station_gradients()`](https://pobsteta.github.io/nemeton/reference/valider_station_gradients.md)
+  :
+
+  Read and validate a `station-gradients-v1` contract
+
+- [`moyenne_station_ugf()`](https://pobsteta.github.io/nemeton/reference/moyenne_station_ugf.md)
+  : Mean of a station raster per management unit (UGF), with coverage
+
 ### Tarifs Schaeffer par essence x sylvoecoregion (spec 062)
 
 Numeros de tarif Schaeffer calcules depuis les arbres IFN (methode

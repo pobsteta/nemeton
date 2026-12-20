@@ -2,6 +2,33 @@
 
 ## nemeton 2026.12.22.9000 (development)
 
+- **feat: contrat `station-gradients-v1` et moyenne par UGF d’une carte
+  de station** (mission 310, ADR 0007 de nemetonplateforme). Schéma
+  `inst/schemas/station-gradients-v1.schema.json` (SER, emprise, masque
+  et empreinte, grille, producteur / version / commit / date UTC, statut
+  de validation, accord de clé et part extrapolée, bandes avec
+  `avant_traitement`, axe de `bioclim` obligatoire, `origine`
+  facultative), même régime de versions que `deperis-v1` (version
+  inconnue refusée).
+  [`valider_station_gradients()`](https://pobsteta.github.io/nemeton/reference/valider_station_gradients.md)
+  valide le JSON avec l’interpréteur interne de `deperis` et vérifie que
+  les bandes déclarées existent dans le GeoTIFF ; erreurs en français.
+  [`moyenne_station_ugf()`](https://pobsteta.github.io/nemeton/reference/moyenne_station_ugf.md)
+  : moyenne par UGF et par bande, couverture, nombre de cellules ; UGF
+  reprojetées vers le CRS du raster (via `safe_extract()`), `NA` sous
+  `couverture_min` (0,5 par défaut, provisoire), UGF hors emprise `NA`
+  et couverture 0, couches `avant_traitement: non` rendues mais marquées
+  `utilisable_covariable = FALSE`.
+  [`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md)
+  inchangé. `.Rd` édité à la main. Reprise 1 : `grille` porte l’origine
+  (`xmin`, `ymax`, obligatoires) et la validation vérifie origine,
+  résolution et dimensions contre le GeoTIFF (demi-cellule) ; champs en
+  français avec leur équivalent STAC dans la `description` ; version
+  inconnue refusée (contrairement à `deperis-v1`, dit dans la doc) ;
+  bande du raster absente du contrat → `utilisable_covariable = FALSE` ;
+  seuil de couverture avec tolérance 1e-9 ; messages accentués avec
+  chemin du champ ; UGF sans CRS refusées.
+
 - **fix:
   [`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md),
   comparaison ajustée sans variation et scores infinis** (mission 303c,
