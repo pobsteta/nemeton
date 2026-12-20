@@ -18887,3 +18887,10 @@ même motif `tryCatch` s2) ; `R/indicators-families.R:925,1700,1963`
 (`st_intersection` de couches externes sans `tryCatch`, risque d’erreur
 s2 sur géométrie à sommet dupliqué en WGS84). Corriger demande de
 reprojeter chaque couche : hors périmètre (non triviale).
+
+**Journal** — *2026-12-20* (release 2026.12.20, orchestrateur
+nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION)
+après la fusion de \#847 (mission 293), pour la suite nemetonshiny
+(traduction de `skipped_reference_unusable`, erreur des sondes en
+français) ; `release.yml` pose le tag ; retour en `2026.12.20.9000`
+juste après.

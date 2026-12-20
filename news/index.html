@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,7 +119,8 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="2026.12.19.9000" id="nemeton-202612199000-development">nemeton 2026.12.19.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202612199000-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="2026.12.20" id="nemeton-20261220-2026-12-20">nemeton 2026.12.20 (2026-12-20)<a class="anchor" aria-label="anchor" href="#nemeton-20261220-2026-12-20"></a></h2>
+<p>Resume : N5 (distance à la référence) et validation croisée par blocs calculés en mètres sur un projet en WGS84 (mission 293) : plus d’erreur s2 « duplicate vertex », plus de bloc unique de 2000 m.</p>
 <ul><li>
 <strong>fix: N5 et validation croisée par blocs en mètres sur un projet en WGS84</strong> (mission 293). <code>.n5_reference_defaut()</code> fait ses intersections de surface en EPSG:3035 (convention du paquet, ADR-008) quand les unités sont géographiques, au lieu de passer par s2 (« Loop 1 is not valid: Edge 6 is degenerate »). Si la couche <code>foret_ancienne</code> reste inutilisable, N5 rend <code>n5_status = "skipped_reference_unusable"</code> (nouveau statut) avec un message, sans erreur brute. <code><a href="../reference/embedding_regress.html">embedding_regress()</a></code> et <code><a href="../reference/probe_indicator.html">probe_indicator()</a></code> projettent les centroïdes en mètres avant le découpage en blocs (<code>.centroides_metres()</code>) : en EPSG:4326, toutes les unités tombaient dans le bloc (0, 0) et « Sonder les indicateurs » échouait ; résultat inchangé pour des unités déjà projetées. Tests : non-régression L93 contre 4326, statut <code>skipped_reference_unusable</code>, blocs métriques. <strong>Contre-épreuve</strong> : reproduite par l’orchestrateur sur données réelles (Marsannay : « Loop 1 is not valid: Edge 6 is degenerate (duplicate vertex) » avec l’ancien code, rien avec la correction, en 4326 et en L93) ; non reproduite sur jeu synthétique, où les tests garantissent la parité 4326/L93 et le repli. Seules les erreurs géométriques sont rattrapées, les autres remontent. Inventaire des opérations métriques en WGS84 possibles, non corrigées : voir la PR. Suite <code>nemetonshiny</code> : traduire le statut <code>skipped_reference_unusable</code> en français ; minimum <code>nemeton</code> à relever pour la correction des blocs.</li>
 </ul></div>
