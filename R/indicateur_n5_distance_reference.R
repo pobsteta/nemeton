@@ -177,6 +177,9 @@ indicateur_n5_distance_reference <- function(units,
     dans_ref <- tryCatch(
       .n5_reference_defaut(units, foret_ancienne, n1_min, couverture_min),
       error = function(e) {
+        # seules les erreurs geometriques (s2 / GEOS / sf) sont rattrapees ;
+        # toute autre erreur (bug, argument) remonte
+        if (!.n5_erreur_geometrique(e)) stop(e)
         cli::cli_alert_warning(
           "N5: the {.field foret_ancienne} layer is unusable ({conditionMessage(e)}), returning NA"
         )
@@ -230,6 +233,12 @@ indicateur_n5_distance_reference <- function(units,
   }
   sortie(valeur, statut, distance = d, source_lbl = source_lbl,
          ref_lbl = ref_lbl, an = an)
+}
+
+# TRUE si l'erreur vient de la geometrie (s2, GEOS, validite sf).
+.n5_erreur_geometrique <- function(e) {
+  grepl("not valid|degenerate|duplicate vertex|Loop [0-9]+|Edge [0-9]+|TopologyException|GEOS|s2_|st_make_valid|self-intersection|Ring Self",
+        conditionMessage(e), ignore.case = TRUE)
 }
 
 # Reference par defaut : part de l'unite couverte par le palier maximal de

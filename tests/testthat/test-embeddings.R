@@ -323,3 +323,17 @@ test_that("N5 reports an unusable ancient-forest layer instead of failing (missi
   expect_true(all(is.na(res$N5)))
   expect_true(all(res$n5_status == "skipped_reference_unusable"))
 })
+
+test_that("N5 only catches geometric errors, others propagate (mission 293)", {
+  skip_if_not_installed("exactextractr")
+  cas <- .n5_wgs84_cas()
+  fa <- sf::st_sf(anciennete = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 2154))
+  testthat::local_mocked_bindings(
+    .n5_reference_defaut = function(...) stop("object 'zzz' not found"),
+    .package = "nemeton"
+  )
+  expect_error(
+    suppressMessages(indicateur_n5_distance_reference(cas$u, cas$r, foret_ancienne = fa)),
+    "zzz"
+  )
+})
