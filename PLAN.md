@@ -18993,3 +18993,10 @@ complétée (NDP, pièges dont P2 sylvoécorégion, codes sans accent,
 vocation absente/manquante, source ONF, affichage app). Diagramme SVG
 non fait : généré par `data-raw/fiche_diagrams.R` (script de l’ensemble
 des fiches), hors périmètre.
+
+**Journal** — *2026-12-20* (release 2026.12.22, orchestrateur de
+nemetonplateforme) : missions 303 (statut `sans_variation` en non
+ajusté), 304 (`dg_mesure_cm`), 307 (fiche P4), 308 (cache IFN durable).
+La 303c (#857, voie ajustée et valeurs infinies) attend une décision de
+Pascal sur le seuil compté dans le support : elle ira dans la release
+suivante.
