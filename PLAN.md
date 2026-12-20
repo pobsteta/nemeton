@@ -18936,4 +18936,14 @@ avec un résultat constant dans les deux groupes, les modèles prédisent
 la constante, `psi` est constant, `se = 0` et l’intervalle est lui aussi
 d’un point, statut `calcule` (même défaut, à traiter à part si Pascal le
 veut). Pas de release (orchestrateur). Temps 2 : nemetonshiny, fiche
-303b.
+303b. **Journal** — *2026-12-20* (mission 304, branche `mission/304`) :
+[`inventaire_depuis_projet()`](https://pobsteta.github.io/nemeton/reference/inventaire_depuis_projet.md)
+rend `dg_mesure_cm` (Dg des tiges mesurées du groupe ; = `diametre_cm`
+en plein). Choix tranchés : colonne ajoutée **après**
+[`valider_inventaire_vr()`](https://pobsteta.github.io/nemeton/reference/valider_inventaire_vr.md)
+et hors `.vr_inv_colonnes` (le contrat du § 7 et les `rbind`/`cols` du
+bilan restent intacts, donc aucun lecteur existant — production,
+affouage, P4, bilan — ne voit de différence) ; le garde-fou écarte déjà
+les tiges sans diamètre, donc le cas « NA » n’arrive que par
+construction défensive ; `.Rd` édité à la main. Pas de release
+(orchestrateur). Reprise côté nemetonshiny après release.

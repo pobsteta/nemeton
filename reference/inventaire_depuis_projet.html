@@ -215,7 +215,7 @@ ones); a <code>t0</code> not earlier than <code>t1</code> stops with
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list: <code>t0</code> and <code>t1</code> (data frames with the columns of
-section 7, <code>t0</code> <code>NULL</code> without an earlier inventory),
+section 7 plus <code>dg_mesure_cm</code>, <code>t0</code> <code>NULL</code> without an earlier inventory),
 <code>dates</code> (<code>t0</code>, <code>t1</code>), <code>campagnes</code> (all inventories
 found) and <code>ecartes</code> (data frame <code>type</code>, <code>id</code>,
 <code>motif</code> of what was set aside) and <code>a_verifier</code> (for <code>t0</code>
@@ -315,6 +315,17 @@ project layers</em> for the real-schema rules (<code>essence_arbre</code>,
 the main layers are read, never <code>*_alternatives</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="measured-quadratic-mean-diameter">Measured quadratic mean diameter<a class="anchor" aria-label="anchor" href="#measured-quadratic-mean-diameter"></a></h2>
+
+
+<p>Column <code>dg_mesure_cm</code> of <code>t0</code>/<code>t1</code>: the quadratic mean
+diameter <code>sqrt(mean(d^2))</code> (cm) of the measured stems of the row's group
+(plot x species x 5 cm class x sub-plot kind), <code>NA</code> when no stem of the
+group has a measured diameter. In <code>"plein"</code> mode it equals
+<code>diametre_cm</code>. <code>diametre_cm</code> itself stays <code>NA</code> in
+<code>"echantillon"</code> mode and no existing computation reads the new column.</p>
+    </div>
+    <div class="section level2">
     <h2 id="vocation">Vocation<a class="anchor" aria-label="anchor" href="#vocation"></a></h2>
 
 
@@ -361,8 +372,8 @@ stable; messages are in English and translated by the caller.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     U1              5      2024-05-10     echantillon    QUPE          NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   classe_diametre_cm volume_m3 nb_tiges id_placette surface_placette_m2 poids</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                 30       0.9        1          P1               706.9   2.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   strate qualite</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   &lt;NA&gt;    &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   strate qualite dg_mesure_cm</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   &lt;NA&gt;    &lt;NA&gt;           32</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

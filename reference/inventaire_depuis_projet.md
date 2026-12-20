@@ -77,11 +77,11 @@ inventaire_depuis_projet(
 
 ## Value
 
-A list: `t0` and `t1` (data frames with the columns of section 7, `t0`
-`NULL` without an earlier inventory), `dates` (`t0`, `t1`), `campagnes`
-(all inventories found) and `ecartes` (data frame `type`, `id`, `motif`
-of what was set aside) and `a_verifier` (for `t0` and `t1`: `n_arbres`,
-`volume_m3`, `part_volume` of the trees with
+A list: `t0` and `t1` (data frames with the columns of section 7 plus
+`dg_mesure_cm`, `t0` `NULL` without an earlier inventory), `dates`
+(`t0`, `t1`), `campagnes` (all inventories found) and `ecartes` (data
+frame `type`, `id`, `motif` of what was set aside) and `a_verifier` (for
+`t0` and `t1`: `n_arbres`, `volume_m3`, `part_volume` of the trees with
 `etat_detection = "a_verifier"`, which are counted). A project without
 inventory gives an empty `t1` and the warning
 `nemeton_vr_inventaire_vide`.
@@ -185,6 +185,15 @@ perches, `stratum`, UGF join).
 Only living trees are kept (`statut` `"vivant"` or missing). Only the
 main layers are read, never `*_alternatives`.
 
+## Measured quadratic mean diameter
+
+Column `dg_mesure_cm` of `t0`/`t1`: the quadratic mean diameter
+`sqrt(mean(d^2))` (cm) of the measured stems of the row's group (plot x
+species x 5 cm class x sub-plot kind), `NA` when no stem of the group
+has a measured diameter. In `"plein"` mode it equals `diametre_cm`.
+`diametre_cm` itself stays `NA` in `"echantillon"` mode and no existing
+computation reads the new column.
+
 ## Vocation
 
 When the `ugf` layer has a `vocation` column, or when a `ugs.json`
@@ -228,6 +237,6 @@ inv$t1
 #> 1     U1              5      2024-05-10     echantillon    QUPE          NA
 #>   classe_diametre_cm volume_m3 nb_tiges id_placette surface_placette_m2 poids
 #> 1                 30       0.9        1          P1               706.9   2.5
-#>   strate qualite
-#> 1   <NA>    <NA>
+#>   strate qualite dg_mesure_cm
+#> 1   <NA>    <NA>           32
 ```
