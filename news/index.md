@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.19.9000 (development)
+
 ## nemeton 2026.12.19 (2026-12-20)
 
 Resume : « Effet de la gestion » : sans covariable de station,
