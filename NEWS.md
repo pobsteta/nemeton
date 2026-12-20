@@ -1,5 +1,7 @@
 # nemeton 2026.12.21.9000 (development)
 
+- **feat: `inventaire_depuis_projet()` garde le diamètre mesuré** (mission 304, décision de Pascal du 2026-12-20). Nouvelle colonne `dg_mesure_cm` dans `t0`/`t1` : diamètre quadratique moyen `sqrt(mean(d^2))` des tiges mesurées du groupe (placette × essence × classe de 5 cm × perche), NA si aucune tige du groupe n'a de diamètre ; en mode plein, égale à `diametre_cm`. Ajout seul : `diametre_cm` reste NA en mode échantillon, `valider_inventaire_vr()` et les colonnes du § 7 sont inchangés, aucun résultat chiffré ne bouge. `.Rd` édité à la main, identique au roxygen.
+
 # nemeton 2026.12.21 (2026-12-20)
 
 Resume : N5 se calcule sur tout projet qui a un embedding et assez d'UGF couvertes : repli sur une référence relative au massif (mission 299).
