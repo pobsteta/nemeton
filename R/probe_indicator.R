@@ -70,7 +70,7 @@ probe_indicator <- function(units, embedding, indicateurs = NULL,
   }
 
   x <- embedding_summary(units, embedding, stats = "mean")$mean
-  xy <- sf::st_coordinates(suppressWarnings(sf::st_centroid(sf::st_geometry(units))))
+  xy <- .centroides_metres(sf::st_geometry(units))
   emb_ok <- stats::complete.cases(x)
 
   lignes <- lapply(indicateurs, function(code) {

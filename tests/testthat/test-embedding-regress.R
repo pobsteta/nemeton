@@ -88,3 +88,19 @@ test_that("the ridge GCV shrinks towards the mean when there is no signal", {
   expect_lt(max(abs(m$beta)), 0.3)
   expect_equal(length(nemeton:::.ridge_predit(m, x)), 100L)
 })
+
+test_that("spatial blocks are metric even when units are in EPSG:4326 (mission 293)", {
+  # emprise de ~4 x 3 km : plusieurs blocs de 2 km en metres, un seul en degres
+  pts <- sf::st_as_sf(data.frame(x = c(800000, 802000, 804300, 801000, 803000, 804000),
+                                 y = c(6600000, 6601000, 6603000, 6602500, 6600500, 6603100)),
+                      coords = c("x", "y"), crs = 2154)
+  xy4326 <- nemeton:::.centroides_metres(sf::st_geometry(sf::st_transform(pts, 4326)))
+  xy2154 <- nemeton:::.centroides_metres(sf::st_geometry(pts))
+  bloc <- function(xy) length(unique(paste(floor(xy[, 1] / 2000), floor(xy[, 2] / 2000))))
+  expect_gt(bloc(xy4326), 1L)
+  # sans reprojection, tout tombe dans le bloc (0, 0)
+  brut <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(sf::st_transform(pts, 4326))))
+  expect_equal(bloc(brut), 1L)
+  # unites deja projetees : coordonnees inchangees
+  expect_equal(unname(xy2154), unname(sf::st_coordinates(sf::st_centroid(sf::st_geometry(pts)))))
+})
