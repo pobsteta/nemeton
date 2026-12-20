@@ -640,6 +640,14 @@ reference:
     - creer_tournee_deperis
     - importer_deperis
 
+  - subtitle: "Carte de station (contrat station-gradients-v1, mission 310)"
+    desc: >
+      Valider le contrat JSON d'une carte de station (GeoTIFF a bandes
+      nommees) et en faire la moyenne par UGF, avec la couverture.
+    contents:
+    - valider_station_gradients
+    - moyenne_station_ugf
+
   - subtitle: "Tarifs Schaeffer par essence x sylvoecoregion (spec 062)"
     desc: >
       Numeros de tarif Schaeffer calcules depuis les arbres IFN (methode
