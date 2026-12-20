@@ -20,7 +20,7 @@ test_that("echantillon : une ligne par placette, essence et classe de 5 cm", {
   expect_setequal(names(t1), c("id_ugf", "surface_ugf_ha", "date_inventaire", "mode_inventaire",
                                "essence", "diametre_cm", "classe_diametre_cm", "volume_m3",
                                "nb_tiges", "id_placette", "surface_placette_m2", "poids",
-                               "strate", "qualite"))
+                               "strate", "qualite", "dg_mesure_cm"))
   chse <- t1[t1$essence == "QUPE", ]
   expect_equal(chse$classe_diametre_cm, 20)             # 22 et 23 -> classe 20
   expect_equal(chse$nb_tiges, 2L)
@@ -264,7 +264,7 @@ test_that("valider_inventaire_vr : tableaux valides, normalises", {
   expect_equal(nrow(valider_inventaire_vr(inv_plein()[0, ])), 0L)
   # Passe aussi la sortie de inventaire_depuis_projet().
   r <- inventaire_depuis_projet(list(placettes = placettes(), arbres = arbres()), ugf1)
-  expect_equal(valider_inventaire_vr(r$t1), r$t1)
+  expect_equal(valider_inventaire_vr(r$t1), r$t1[, setdiff(names(r$t1), "dg_mesure_cm")])  # mission 304 : Dg hors contrat du par. 7
 })
 
 test_that("valider_inventaire_vr : erreurs declarees", {
@@ -423,4 +423,43 @@ test_that("plan incomplet : avertissement nemeton_vr_plan_inconnu, jamais une er
 test_that("resultat vide : l'element a_verifier existe", {
   r <- suppressWarnings(inventaire_depuis_projet(list(), ugf1))
   expect_true("a_verifier" %in% names(r))
+})
+
+test_that("mission 304 : dg_mesure_cm = diametre quadratique moyen des tiges mesurees", {
+  r <- inventaire_depuis_projet(list(placettes = placettes(1),
+         arbres = arbres(d = c(26, 28, 29), esp = rep("QUPE", 3))), ugf1)
+  t1 <- r$t1
+  expect_equal(nrow(t1), 1L)
+  expect_equal(t1$classe_diametre_cm, 25)
+  expect_equal(t1$nb_tiges, 3L)
+  expect_equal(t1$dg_mesure_cm, sqrt((26^2 + 28^2 + 29^2) / 3))
+  expect_true(is.na(t1$diametre_cm))                   # inchange en echantillon
+  # contre-epreuve chiffree : le Dg n'est pas la moyenne arithmetique ni la borne de classe
+  expect_equal(t1$dg_mesure_cm, 27.7, tolerance = 0.01)
+  expect_gt(t1$dg_mesure_cm, mean(c(26, 28, 29)))
+})
+
+test_that("mission 304 : un Dg par groupe, mode plein = diametre_cm, vide = colonne presente", {
+  ar <- arbres(d = c(22, 23, 31), esp = c("QUPE", "QUPE", "FASY"))
+  t1 <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = ar), ugf1)$t1
+  expect_equal(t1$dg_mesure_cm[t1$essence == "QUPE"], sqrt((22^2 + 23^2) / 2))
+  expect_equal(t1$dg_mesure_cm[t1$essence == "FASY"], 31)
+  tp <- inventaire_depuis_projet(list(placettes = placettes(1), arbres = ar), ugf1,
+                                 mode = "plein")$t1
+  expect_equal(tp$dg_mesure_cm, tp$diametre_cm)
+  v <- suppressWarnings(inventaire_depuis_projet(list(placettes = placettes(1)), ugf1))$t1
+  expect_true("dg_mesure_cm" %in% names(v))
+  expect_equal(nrow(v), 0L)
+})
+
+test_that("mission 304 : non-regression, les colonnes existantes sont inchangees (valeurs figees)", {
+  t1 <- inventaire_depuis_projet(list(placettes = placettes(), arbres = arbres()), ugf1)$t1
+  t1 <- t1[order(t1$essence), ]
+  expect_equal(t1$volume_m3, c(0.31, 0.45))
+  expect_equal(t1$classe_diametre_cm, c(30, 20))
+  expect_equal(t1$nb_tiges, c(1L, 2L))
+  expect_equal(t1$poids, c(5, 5))
+  expect_true(all(is.na(t1$diametre_cm)))
+  # le contrat du par. 7 (valider_inventaire_vr) ne bouge pas
+  expect_false("dg_mesure_cm" %in% names(valider_inventaire_vr(t1)))
 })
