@@ -12,14 +12,16 @@
                call = NULL)
 }
 
-.vr_inv_vide <- function() {
-  data.frame(id_ugf = character(0), surface_ugf_ha = numeric(0),
+.vr_inv_vide <- function(dg = FALSE) {
+  v <- data.frame(id_ugf = character(0), surface_ugf_ha = numeric(0),
              date_inventaire = as.Date(character(0)), mode_inventaire = character(0),
              essence = character(0), diametre_cm = numeric(0),
              classe_diametre_cm = numeric(0), volume_m3 = numeric(0),
              nb_tiges = integer(0), id_placette = character(0),
              surface_placette_m2 = numeric(0), poids = numeric(0),
              strate = character(0), qualite = character(0), stringsAsFactors = FALSE)
+  if (dg) v$dg_mesure_cm <- numeric(0)
+  v
 }
 
 # Lit les couches placette(s), arbre(s) et ugf : chemin de GeoPackage ou liste. La couche des
@@ -271,13 +273,21 @@
 #'   \code{nemeton_vr_inventaire}.
 #'
 #' @return A list: \code{t0} and \code{t1} (data frames with the columns of
-#'   section 7, \code{t0} \code{NULL} without an earlier inventory),
+#'   section 7 plus \code{dg_mesure_cm}, \code{t0} \code{NULL} without an earlier inventory),
 #'   \code{dates} (\code{t0}, \code{t1}), \code{campagnes} (all inventories
 #'   found) and \code{ecartes} (data frame \code{type}, \code{id},
 #'   \code{motif} of what was set aside) and \code{a_verifier} (for \code{t0}
 #'   and \code{t1}: \code{n_arbres}, \code{volume_m3}, \code{part_volume} of the
 #'   trees with \code{etat_detection = "a_verifier"}, which are counted). A project without inventory gives
 #'   an empty \code{t1} and the warning \code{nemeton_vr_inventaire_vide}.
+#'
+#' @section Measured quadratic mean diameter:
+#' Column \code{dg_mesure_cm} of \code{t0}/\code{t1}: the quadratic mean
+#' diameter \code{sqrt(mean(d^2))} (cm) of the measured stems of the row's group
+#' (plot x species x 5 cm class x sub-plot kind), \code{NA} when no stem of the
+#' group has a measured diameter. In \code{"plein"} mode it equals
+#' \code{diametre_cm}. \code{diametre_cm} itself stays \code{NA} in
+#' \code{"echantillon"} mode and no existing computation reads the new column.
 #'
 #' @section Vocation:
 #' When the `ugf` layer has a `vocation` column, or when a `ugs.json` (columns
@@ -363,7 +373,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     .vr_inv_choisir_campagne(campagne_t0, aucune, "campagne_t0")
     .vr_inv_choisir_campagne(campagne_t1, aucune, "campagne_t1")
     .vr_avertir("nemeton_vr_inventaire_vide", "The project has no plot inventory.")
-    list(t0 = NULL, t1 = .vr_inv_vide(), dates = list(t0 = as.Date(NA), t1 = as.Date(NA)),
+    list(t0 = NULL, t1 = .vr_inv_vide(dg = TRUE), dates = list(t0 = as.Date(NA), t1 = as.Date(NA)),
          campagnes = data.frame(campagne = integer(0), date_inventaire = as.Date(character(0))),
          ecartes = ecartes, a_verifier = list(t0 = NULL, t1 = NULL))
   }
@@ -467,7 +477,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     p$.s <- s
     p <- p[!sans_ugf & !sans_s, , drop = FALSE]
     a <- ar[!is.na(ar$.camp) & ar$.camp == k & ar$plot_id %in% p$plot_id, , drop = FALSE]
-    if (!nrow(p)) return(.vr_inv_vide())
+    if (!nrow(p)) return(.vr_inv_vide(dg = TRUE))
 
     # Arbres : vivants, essence et diametre connus.
     if ("statut" %in% names(a)) a <- a[is.na(a$statut) | a$statut %in% "vivant", , drop = FALSE]
@@ -508,7 +518,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
     rp <- rp[garde]
     ess_orig <- ess
     ess <- .vr_inv_code_essence(ess, essences)
-    if (!nrow(a)) return(.vr_inv_vide())
+    if (!nrow(a)) return(.vr_inv_vide(dg = TRUE))
 
     # Volume par tige : colonne du projet, sinon tarif de l'appelant, sinon arret.
     v <- if ("volume_m3" %in% names(a)) as.numeric(a$volume_m3) else NULL
@@ -545,6 +555,7 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
       out$poids <- NA_real_
       out$strate <- NA_character_
       out$qualite <- if ("qualite" %in% names(a)) as.character(a$qualite) else NA_character_
+      out$dg_mesure_cm <- d   # une tige par ligne : Dg = diametre mesure
     } else {
       # Poids : colonne de la placette, sinon surface d'UGF partagee entre ses placettes.
       n_ug <- table(p$.ugf)
@@ -563,14 +574,20 @@ inventaire_depuis_projet <- function(projet, ugf = NULL, mode = c("echantillon",
                    nb_tiges = length(i), id_placette = a$plot_id[j],
                    surface_placette_m2 = surf_tige[j], poids = poids_p[ip[j]],
                    strate = strate_p[ip[j]], qualite = NA_character_,
+                   # Dg des tiges mesurees du groupe ; NA si aucune n'a de diametre
+                   dg_mesure_cm = if (any(!is.na(d[i]))) sqrt(mean(d[i]^2, na.rm = TRUE)) else NA_real_,
                    stringsAsFactors = FALSE)
       }))
     }
-    out <- out[, .vr_inv_colonnes, drop = FALSE]
+    out <- out[, c(.vr_inv_colonnes, "dg_mesure_cm"), drop = FALSE]
     out <- out[order(out$id_ugf, out$id_placette, out$essence, out$classe_diametre_cm), ,
                drop = FALSE]
     rownames(out) <- NULL
-    out <- valider_inventaire_vr(out)
+    dg <- out$dg_mesure_cm
+    # valider_inventaire_vr() garde ses colonnes du par. 7 (contrat inchange) : le Dg est
+    # remis apres, dans le meme ordre de lignes.
+    out <- valider_inventaire_vr(out[, .vr_inv_colonnes, drop = FALSE])
+    out$dg_mesure_cm <- dg
     # Vocation de l'UGF (ugs.json, ou colonne de la couche `ugf`) : colonne optionnelle lue par
     # le bilan pour le taux exige ; absente, le taux reste NA.
     if (!is.null(vocations)) {

@@ -384,3 +384,14 @@ test_that("indicator_families() is pure (no side effect, stable across calls)", 
   expect_identical(indicator_families(), indicator_families())
   expect_identical(indicator_labels(), indicator_labels())
 })
+
+
+test_that("P4 a sa fiche : indicator_labels() rend un doc_url (mission 307)", {
+  ind <- indicator_labels()
+  u <- ind$doc_url[ind$code == "P4"]
+  expect_length(u, 1L)
+  expect_false(is.na(u))
+  expect_match(u, "^https?://")
+  expect_match(u, "articles/fiche-p4-rendement-net_fr\\.html$")
+  expect_equal(ind$doc_lang[ind$code == "P4"], "fr")
+})
