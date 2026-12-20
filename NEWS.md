@@ -1,3 +1,5 @@
+# nemeton 2026.12.22.9000 (development)
+
 # nemeton 2026.12.22 (2026-12-20)
 
 Resume : « Effet de la gestion » dit « sans variation » au lieu d'un intervalle d'un point (mission 303) ; l'inventaire garde le diamètre mesuré (`dg_mesure_cm`, mission 304) ; P4 a sa fiche explicative (mission 307) ; l'archive IFN est gardée dans un cache durable et lisible hors ligne (mission 308).
