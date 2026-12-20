@@ -244,7 +244,10 @@ dead branches". Default: <code>0</code> to <code>branches_mortes_max</code> of
 increment comes from: <code>"IFN, campagne &lt;years&gt;, &lt;arbres sains|tous arbres&gt;, IR5 imput..."</code>
 (the campaigns read, the tree filter, and the note that part of the IR5 increments are imputed);
 a source that says <code>sains</code> makes <code><a href="temps_rotation_capital.html">temps_rotation_capital()</a></code> add the reason
-<code>accroissement_sains_borne_haute</code> (healthy trees only: an upper bound).</p>
+<code>accroissement_sains_borne_haute</code> (healthy trees only: an upper bound).
+When the trees are read from the IFN export (<code>arbres = NULL</code>), the result
+carries the attributes <code>ifn_campagne</code>, <code>ifn_millesime</code> (e.g. <code>"2005-2024"</code>)
+and <code>ifn_date</code> (modification time of the archive read, <code>POSIXct</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>

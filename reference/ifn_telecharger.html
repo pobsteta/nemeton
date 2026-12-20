@@ -132,7 +132,7 @@ asking the user a question — see the note below.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_telecharger</span><span class="op">(</span><span class="va">dest_dir</span>, campagne <span class="op">=</span> <span class="cn">NULL</span>, force <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_telecharger</span><span class="op">(</span>dest_dir <span class="op">=</span> <span class="fu">.ifn_cache_dir</span><span class="op">(</span><span class="op">)</span>, campagne <span class="op">=</span> <span class="cn">NULL</span>, force <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -140,7 +140,8 @@ asking the user a question — see the note below.</p>
 
 
 <dl><dt id="arg-dest-dir">dest_dir<a class="anchor" aria-label="anchor" href="#arg-dest-dir"></a></dt>
-<dd><p>Directory holding the cached archive. Created if needed.</p></dd>
+<dd><p>Directory holding the cached archive. Created if needed.
+See the cache section below for the default.</p></dd>
 
 
 <dt id="arg-campagne">campagne<a class="anchor" aria-label="anchor" href="#arg-campagne"></a></dt>
@@ -159,7 +160,9 @@ into place only once its zip directory reads back.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The path to the cached <code>.zip</code>, invisibly, with attributes
-<code>campagne</code> and <code>millesime</code>.</p>
+<code>campagne</code>, <code>millesime</code>, <code>date</code> (modification time of the archive,
+<code>POSIXct</code>) and <code>hors_ligne</code> (<code>TRUE</code> when the server was unreachable and
+the cached archive was used).</p>
     </div>
     <div class="section level2">
     <h2 id="non-interactive-by-design">Non-interactive by design<a class="anchor" aria-label="anchor" href="#non-interactive-by-design"></a></h2>
@@ -172,6 +175,20 @@ which is exactly where a download step belongs. Here the choice is an argument:
 <code>force = FALSE</code> reuses, <code>force = TRUE</code> re-downloads.</p>
     </div>
     <div class="section level2">
+    <h2 id="durable-cache">Durable cache<a class="anchor" aria-label="anchor" href="#durable-cache"></a></h2>
+
+
+<p>The archive (about 65 MB) is kept across R sessions. By default it lives in
+<code>file.path(tools::R_user_dir("nemeton", "cache"), "ifn")</code>; set
+<code>options(nemeton.ifn_cache = "&lt;dir&gt;")</code> to use another folder. To free the
+space, delete that folder (or the <code>.zip</code> inside it): the next call
+downloads again. A given campaign is downloaded once; a newer published
+campaign is a new file.</p>
+<p>When the IGN server cannot be reached (offline, server down) and a valid
+archive is already cached, the most recent cached campaign is used, with a
+message saying so; without any cached archive the error is unchanged.</p>
+    </div>
+    <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
 
 
@@ -181,7 +198,7 @@ which is exactly where a download step belongs. Here the choice is an argument:
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">zip</span> <span class="op">&lt;-</span> <span class="fu">ifn_telecharger</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">zip</span> <span class="op">&lt;-</span> <span class="fu">ifn_telecharger</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"ifn"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

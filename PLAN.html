@@ -187,6 +187,15 @@
 <hr></div>
 </div>
 <div class="section level1">
+<h1 id="chantier--cache-durable-de-larchive-ifn-mission-308">Chantier — cache durable de l’archive IFN (mission 308)<a class="anchor" aria-label="anchor" href="#chantier--cache-durable-de-larchive-ifn-mission-308"></a></h1>
+<p><strong>État (2026-12-20)</strong> : cœur livré en PR (temps 1), pas de release (l’orchestrateur la fait) ; suite = 308b côté <code>nemetonshiny</code>.</p>
+<ul><li>Archive dans <code>tools::R_user_dir("nemeton", "cache")/ifn</code> (option <code>nemeton.ifn_cache</code>), plus <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>.</li>
+<li>Hors ligne : repli sur la plus récente archive saine en cache (message) ; sans archive, erreur inchangée.</li>
+<li>Mémoïsation faite (une lecture par session pour mortalité + accroissement ; clé = chemin + mtime + taille ; pas de sonde réseau tant que l’archive est inchangée).</li>
+<li>Attributs <code>ifn_campagne</code>, <code>ifn_millesime</code>, <code>ifn_date</code> sur les résultats de <code><a href="reference/ifn_mortalite.html">ifn_mortalite()</a></code> / <code><a href="reference/ifn_accroissement_diametre.html">ifn_accroissement_diametre()</a></code> pour 308b.</li>
+<li>Choix tranchés (délégation du 2026-12-18) : pas de nouvelle fonction exportée (attributs suffisent, rien à ajouter au NAMESPACE) ; la sonde de la dernière campagne reste faite à chaque première lecture de session en ligne (c’est elle qui détecte une nouvelle campagne) ; <code>dest_dir</code> de <code><a href="reference/ifn_telecharger.html">ifn_telecharger()</a></code> reçoit un défaut.</li>
+</ul><hr></div>
+<div class="section level1">
 <h1 id="chantier--un-dossier-par-méthode-dans-cachelayers-mission-188">Chantier — un dossier par méthode dans <code>cache/layers</code> (mission 188)<a class="anchor" aria-label="anchor" href="#chantier--un-dossier-par-m%C3%A9thode-dans-cachelayers-mission-188"></a></h1>
 <p><strong>État (2026-12-06)</strong> : cœur livré, en attente de relecture ; câblage de l’application = mission 189 (ordre : 188 → release de nemeton → 189).</p>
 <p>Organisation validée par Pascal : <code>cache/layers/{fast,fordead,reconfort,icd}/&lt;source&gt;</code>, les bandes <code>sentinel2_&lt;s&gt;</code> restent à la racine, les fichiers communs de RECONFORT restent dans <code>reconfort/</code>.</p>

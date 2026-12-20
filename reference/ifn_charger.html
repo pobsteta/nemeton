@@ -136,7 +136,7 @@ archive applies directly.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ifn_charger</span><span class="op">(</span>tables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ARBRE"</span>, <span class="st">"PLACETTE"</span><span class="op">)</span>, campagne <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  dest_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"ifn"</span><span class="op">)</span>, visite <span class="op">=</span> <span class="cn">NULL</span>, force <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span>  dest_dir <span class="op">=</span> <span class="fu">.ifn_cache_dir</span><span class="op">(</span><span class="op">)</span>, visite <span class="op">=</span> <span class="cn">NULL</span>, force <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -156,7 +156,9 @@ archive applies directly.</p>
 
 <dt id="arg-dest-dir">dest_dir<a class="anchor" aria-label="anchor" href="#arg-dest-dir"></a></dt>
 <dd><p>Directory holding (or receiving) the cached archive. Defaults
-to a session temporary directory.</p></dd>
+to a durable per-user cache (see the cache section of
+<code><a href="ifn_telecharger.html">ifn_telecharger</a></code>: <code>tools::R_user_dir("nemeton", "cache")/ifn</code>, or
+<code>options(nemeton.ifn_cache = )</code>), no longer a session temporary directory.</p></dd>
 
 
 <dt id="arg-visite">visite<a class="anchor" aria-label="anchor" href="#arg-visite"></a></dt>
@@ -171,8 +173,9 @@ to a session temporary directory.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list of data.frames, one per requested table, carrying a
-<code>millesime</code> attribute.</p>
+    <p>A named list of data.frames, one per requested table, carrying
+the attributes <code>millesime</code>, <code>campagne</code>, <code>date</code> (modification time of the
+archive read) and <code>archive</code> (its path).</p>
     </div>
     <div class="section level2">
     <h2 id="improvements-over-frenchnfifinder-get-nfi-">Improvements over <code>FrenchNFIfindeR::get_NFI()</code><a class="anchor" aria-label="anchor" href="#improvements-over-frenchnfifinder-get-nfi-"></a></h2>

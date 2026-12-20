@@ -9,7 +9,7 @@ archive applies directly.
 
 ``` r
 ifn_charger(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
-  dest_dir = file.path(tempdir(), "ifn"), visite = NULL, force = FALSE)
+  dest_dir = .ifn_cache_dir(), visite = NULL, force = FALSE)
 ```
 
 ## Arguments
@@ -28,7 +28,11 @@ ifn_charger(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
 - dest_dir:
 
   Directory holding (or receiving) the cached archive. Defaults to a
-  session temporary directory.
+  durable per-user cache (see the cache section of
+  [`ifn_telecharger`](https://pobsteta.github.io/nemeton/reference/ifn_telecharger.md):
+  `tools::R_user_dir("nemeton", "cache")/ifn`, or
+  `options(nemeton.ifn_cache = )`), no longer a session temporary
+  directory.
 
 - visite:
 
@@ -43,8 +47,9 @@ ifn_charger(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
 
 ## Value
 
-A named list of data.frames, one per requested table, carrying a
-`millesime` attribute.
+A named list of data.frames, one per requested table, carrying the
+attributes `millesime`, `campagne`, `date` (modification time of the
+archive read) and `archive` (its path).
 
 ## Improvements over `FrenchNFIfindeR::get_NFI()`
 

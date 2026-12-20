@@ -108,7 +108,10 @@ year, volume), `m_fond`, `m_cata`, `m_cata_ic_bas`, `m_cata_ic_haut`,
 `"national"`, `"groupe"`, or `NA`), `niveau_fond`, `n_placettes_fond`,
 `n_non_retrouves`, `campagne`, `campagne_ref`, `fenetre_ans`, `source`.
 A missing column of `ARBRE` is an error of class
-`nemeton_ifn_mortalite_colonne`.
+`nemeton_ifn_mortalite_colonne`. When the trees are read from the IFN
+export (`arbres = NULL`), the result carries the attributes
+`ifn_campagne`, `ifn_millesime` (e.g. `"2005-2024"`) and `ifn_date`
+(modification time of the archive read, `POSIXct`).
 
 ## Lifecycle
 

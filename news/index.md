@@ -2,6 +2,33 @@
 
 ## nemeton 2026.12.21.9000 (development)
 
+- **feat: cache durable de l’archive IFN** (mission 308, temps 1).
+  [`ifn_charger()`](https://pobsteta.github.io/nemeton/reference/ifn_charger.md)
+  /
+  [`ifn_telecharger()`](https://pobsteta.github.io/nemeton/reference/ifn_telecharger.md)
+  rangent l’archive (~65 Mo) dans
+  `tools::R_user_dir("nemeton", "cache")/ifn` au lieu de
+  [`tempdir()`](https://rdrr.io/r/base/tempfile.html) ; option
+  `nemeton.ifn_cache` pour changer de dossier (documenté dans
+  [`ifn_telecharger()`](https://pobsteta.github.io/nemeton/reference/ifn_telecharger.md)).
+  Une campagne publiée n’est téléchargée qu’une fois, d’une session R à
+  l’autre. Serveur IGN injoignable : la plus récente archive saine en
+  cache est utilisée, avec un message ; sans archive, l’erreur est
+  inchangée. Mortalité et accroissement
+  ([`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md),
+  [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md))
+  ne lisent l’archive qu’une fois par session (mémo clé = chemin + date
+  de modification + taille, sans sonde réseau). Ces deux fonctions
+  posent les attributs `ifn_campagne`, `ifn_millesime`, `ifn_date` sur
+  leur résultat quand les arbres viennent de l’export ;
+  [`ifn_telecharger()`](https://pobsteta.github.io/nemeton/reference/ifn_telecharger.md)
+  ajoute `date` et `hors_ligne`,
+  [`ifn_charger()`](https://pobsteta.github.io/nemeton/reference/ifn_charger.md)
+  `campagne`, `date`, `archive`. `dest_dir` de
+  [`ifn_telecharger()`](https://pobsteta.github.io/nemeton/reference/ifn_telecharger.md)
+  a maintenant un défaut (ajout seul). Suite `nemetonshiny` : fiche
+  308b.
+
 - **docs: fiche indicateur P4 « Rendement net du risque »** (mission
   307). Nouvelle vignette `fiche-p4-rendement-net_fr` (même plan que P3
   : identité, formules, aléas, prix FBF / ONF, valeurs provisoires,

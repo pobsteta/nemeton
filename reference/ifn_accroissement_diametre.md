@@ -90,7 +90,10 @@ campaigns read, the tree filter, and the note that part of the IR5
 increments are imputed); a source that says `sains` makes
 [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
 add the reason `accroissement_sains_borne_haute` (healthy trees only: an
-upper bound).
+upper bound). When the trees are read from the IFN export
+(`arbres = NULL`), the result carries the attributes `ifn_campagne`,
+`ifn_millesime` (e.g. `"2005-2024"`) and `ifn_date` (modification time
+of the archive read, `POSIXct`).
 
 ## Lifecycle
 
