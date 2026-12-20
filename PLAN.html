@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.18.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -4434,6 +4434,7 @@ Sep 03 16:49:26 run-r459be71b….scope: Consumed 32min 52s CPU time,
 <p><strong>Journal</strong> — <em>2026-12-15</em> (release 2026.12.18, ajout seul) : D121 (mission 267, temps de rotation et mortalité de fond, lots 3 et 4 alignés) et D10 de la spec 040 (mission 268, taux de prélèvement du domaine, option B), sous la délégation de Pascal ; ensuite .9000 et mission nemetonshiny 270 (onglet desserte, plancher 2026.12.18).</p>
 <p><strong>Journal</strong> — <em>2026-12-20</em> (mission 291, branche <code>mission/291</code>, temps 1 : cœur) : <code><a href="reference/effet_gestion.html">effet_gestion()</a></code> sans covariable (vide, ou aucune présente) rend une comparaison non ajustée (différence de moyennes, IC 90 % de Welch) avec <code>ajustement = "aucun"</code> dans <code>resume</code> et l’objet, au lieu d’une erreur. Choix : colonne <code>ajustement</code> ajoutée à <code>resume</code> (ajout seul) ; <code>unites</code> vide et <code>part_support</code> NA dans ce cas ; <code>trop_peu_unites</code> conservé (&lt; 10 unités par groupe) ; pas de changement de version (<code>.9000</code>). Contre-épreuve : signe de la différence inversé → 4 échecs. Temps 2 (nemetonshiny) : après fusion de ce temps ; pas de journal ni de kanban <code>pilotage/</code> dans ce dépôt.</p>
 <p><strong>Journal</strong> — <em>2026-12-20</em> (mission 291, reprise 1) : doc de <code><a href="reference/effet_gestion.html">effet_gestion()</a></code> (roxygen + <code>.Rd</code>) : <code>@return</code> décrit <code>ajustement</code>, <code>effet_moyen</code> / <code>ic_*</code> du cas non ajusté (différence de moyennes, intervalle de Welch à 90 %), <code>methode</code> et <code>apprenant</code> inutilisés ; Welch (1947) en référence. <code><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">devtools::document()</a></code> lancé comme demandé : il réécrit ~250 <code>.Rd</code> en markdown brut et casse <code>\value</code> d’<code>effet_gestion</code> ; seul <code>effet_gestion.Rd</code> est donc gardé, tenu à la main au même contenu que le roxygen (convention du dépôt).</p>
+<p><strong>Journal</strong> — <em>2026-12-20</em> (release 2026.12.19, orchestrateur nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION) après la fusion de #845 (mission 291, temps 1), pour que nemetonshiny puisse relever son plancher (temps 2) ; <code>release.yml</code> pose le tag ; retour en <code>2026.12.19.9000</code> juste après.</p>
 </div>
 </div>
 </div>

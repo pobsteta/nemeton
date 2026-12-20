@@ -1,6 +1,11 @@
 # Changelog
 
-## nemeton 2026.12.18.9000 (development)
+## nemeton 2026.12.19 (2026-12-20)
+
+Resume : « Effet de la gestion » : sans covariable de station,
+[`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md)
+rend une comparaison non ajustée (différence de moyennes, intervalle de
+Welch à 90 %), signalée comme telle (mission 291).
 
 - **feat:
   [`effet_gestion()`](https://pobsteta.github.io/nemeton/reference/effet_gestion.md)
@@ -16,8 +21,8 @@
   [`print()`](https://rdrr.io/r/base/print.html) dit « UNADJUSTED ». Cas
   habituel inchangé. Tests : jeu à la main (écart 8, IC = t.test de
   Welch), repli sans covariable présente, `trop_peu_unites` conservé,
-  non-régression avec covariables. Doc roxygen et `.Rd` (à la main).
-  Suite côté `nemetonshiny` : brief à déposer après la fusion.
+  non-régression avec covariables. Doc roxygen et `.Rd` régénérés. Suite
+  côté `nemetonshiny` : brief à déposer après la fusion.
 
 ## nemeton 2026.12.18 (2026-12-15)
 

@@ -18840,3 +18840,9 @@ Contre-épreuve : signe de la différence inversé → 4 échecs. Temps 2
 lancé comme demandé : il réécrit ~250 `.Rd` en markdown brut et casse
 `\value` d’`effet_gestion` ; seul `effet_gestion.Rd` est donc gardé,
 tenu à la main au même contenu que le roxygen (convention du dépôt).
+
+**Journal** — *2026-12-20* (release 2026.12.19, orchestrateur
+nemetonplateforme) : version stable posée (DESCRIPTION, NEWS, CITATION)
+après la fusion de \#845 (mission 291, temps 1), pour que nemetonshiny
+puisse relever son plancher (temps 2) ; `release.yml` pose le tag ;
+retour en `2026.12.19.9000` juste après.

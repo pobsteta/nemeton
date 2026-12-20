@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.18.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,9 +119,10 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="2026.12.18.9000" id="nemeton-202612189000-development">nemeton 2026.12.18.9000 (development)<a class="anchor" aria-label="anchor" href="#nemeton-202612189000-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="2026.12.19" id="nemeton-20261219-2026-12-20">nemeton 2026.12.19 (2026-12-20)<a class="anchor" aria-label="anchor" href="#nemeton-20261219-2026-12-20"></a></h2>
+<p>Resume : « Effet de la gestion » : sans covariable de station, <code><a href="../reference/effet_gestion.html">effet_gestion()</a></code> rend une comparaison non ajustée (différence de moyennes, intervalle de Welch à 90 %), signalée comme telle (mission 291).</p>
 <ul><li>
-<strong>feat: <code><a href="../reference/effet_gestion.html">effet_gestion()</a></code> sans covariable rend une comparaison non ajustée</strong> (mission 291, décision de Pascal du 2026-12-19 : « comparaison non ajustée » visible). Quand <code>covariables = character(0)</code> ou qu’aucune covariable demandée n’est dans <code>units</code>, la fonction ne lève plus l erreur « None of the covariates » : elle rend, par contraste et par résultat, la différence de moyennes traitement − référence avec son intervalle à 90 % de Welch, sans score de propension ni support à 70 %, <code>unites</code> vide. Nouveau champ <code>ajustement</code> (<code>"aipw"</code> ou <code>"aucun"</code>) dans <code>resume</code> (colonne ajoutée) et dans l’objet ; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> dit « UNADJUSTED ». Cas habituel inchangé. Tests : jeu à la main (écart 8, IC = t.test de Welch), repli sans covariable présente, <code>trop_peu_unites</code> conservé, non-régression avec covariables. Doc roxygen et <code>.Rd</code> (à la main). Suite côté <code>nemetonshiny</code> : brief à déposer après la fusion.</li>
+<strong>feat: <code><a href="../reference/effet_gestion.html">effet_gestion()</a></code> sans covariable rend une comparaison non ajustée</strong> (mission 291, décision de Pascal du 2026-12-19 : « comparaison non ajustée » visible). Quand <code>covariables = character(0)</code> ou qu’aucune covariable demandée n’est dans <code>units</code>, la fonction ne lève plus l erreur « None of the covariates » : elle rend, par contraste et par résultat, la différence de moyennes traitement − référence avec son intervalle à 90 % de Welch, sans score de propension ni support à 70 %, <code>unites</code> vide. Nouveau champ <code>ajustement</code> (<code>"aipw"</code> ou <code>"aucun"</code>) dans <code>resume</code> (colonne ajoutée) et dans l’objet ; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> dit « UNADJUSTED ». Cas habituel inchangé. Tests : jeu à la main (écart 8, IC = t.test de Welch), repli sans covariable présente, <code>trop_peu_unites</code> conservé, non-régression avec covariables. Doc roxygen et <code>.Rd</code> régénérés. Suite côté <code>nemetonshiny</code> : brief à déposer après la fusion.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.18" id="nemeton-20261218-2026-12-15">nemeton 2026.12.18 (2026-12-15)<a class="anchor" aria-label="anchor" href="#nemeton-20261218-2026-12-15"></a></h2>
