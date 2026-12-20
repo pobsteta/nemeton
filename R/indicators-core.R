@@ -183,6 +183,10 @@ nemeton_compute <- function(units,
         if (!is.null(st_col) && st_col %in% names(res)) {
           results[[st_col]] <- as.character(res[[st_col]])
         }
+        # N5 : dire si la référence est relative au massif
+        if (identical(code, "N5") && "n5_reference" %in% names(res)) {
+          results[["n5_reference"]] <- as.character(res[["n5_reference"]])
+        }
 
         computed_indicators <- c(computed_indicators, ind)
       },

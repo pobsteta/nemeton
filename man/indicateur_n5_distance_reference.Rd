@@ -16,7 +16,8 @@ indicateur_n5_distance_reference(
   couverture_min = 0.5,
   score = c("reference", "projet"),
   min_pixels = 10,
-  source = NULL
+  source = NULL,
+  repli = TRUE
 )
 }
 \arguments{
@@ -57,6 +58,10 @@ reference. Default 0.5.}
 \item{source}{Label stored in \code{n5_source} (\code{"aef"}; \code{"forpt"} and
 \code{"fused"} are reserved for spec 064 chantier C). Default: the
 \code{embedding_source} attribute of the raster, else \code{"aef"}.}
+
+\item{repli}{Logical. If \code{TRUE} (default) and the default reference has
+fewer than \code{min_reference} units, N5 falls back on a reference relative
+to the project (see Details) instead of being \code{NA}. \code{FALSE}: no fallback.}
 }
 \value{
 \code{units} with
@@ -67,7 +72,8 @@ reference. Default 0.5.}
 \code{skipped_no_coverage} (fewer than \code{min_pixels} valid pixels in the
 unit).}
 \item{n5_source}{embedding source.}
-\item{n5_reference}{\code{"defaut"} or \code{"utilisateur"}.}
+\item{n5_reference}{reference used: \code{"utilisateur"}, \code{"defaut"},
+\code{"relative_foret_ancienne"} or \code{"relative_massif"} (see Details).}
 \item{n5_annee}{year of the embedding used (\code{NA} if unknown).}
 \item{n5_distance}{raw distance (Mahalanobis, Ledoit-Wolf).}
 }
@@ -85,6 +91,19 @@ N5 is \code{NA} with its status and the N family is unchanged.
 top tier of \code{foret_ancienne} (its \code{anciennete} column when present, else
 every polygon) \strong{and} with \code{N1 >= n1_min}. It therefore needs the \code{N1}
 column, which is why N5 is computed after N1 by \code{\link[=nemeton_compute]{nemeton_compute()}}.
+
+\strong{Reference cascade} (the first step with at least \code{min_reference} covered
+units wins): (a) \code{reference} given by the user; (b) the absolute default
+above; (c) \code{repli = TRUE}, relative to ancient forest: among the units
+covered by the top tier (share >= \code{couverture_min}), the \code{min_reference}
+with the highest N1; (d) \code{repli = TRUE}, relative to the project: among
+all units with an embedding, the \code{min_reference} with the highest N1. Ties
+at the threshold are all kept. A relative score reads "close to what the
+project has of the least disturbed", \strong{not} "close to a low-disturbance
+forest": it is not comparable between projects. N5 stays \code{NA} when there is
+no embedding, when fewer than \code{min_reference} units are covered at all
+(\code{skipped_reference_too_small}), or when N1 is missing (no ranking
+possible, nothing is fabricated). The floor stays at 15 (see below).
 
 \strong{Distance}: \code{\link[=distance_reference]{distance_reference()}} on the mean embeddings of
 \code{\link[=embedding_summary]{embedding_summary()}}.
