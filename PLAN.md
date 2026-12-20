@@ -25,6 +25,18 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — cache durable de l'archive IFN (mission 308)
+
+**État (2026-12-20)** : cœur livré en PR (temps 1), pas de release (l'orchestrateur la fait) ; suite = 308b côté `nemetonshiny`.
+
+- Archive dans `tools::R_user_dir("nemeton", "cache")/ifn` (option `nemeton.ifn_cache`), plus `tempdir()`.
+- Hors ligne : repli sur la plus récente archive saine en cache (message) ; sans archive, erreur inchangée.
+- Mémoïsation faite (une lecture par session pour mortalité + accroissement ; clé = chemin + mtime + taille ; pas de sonde réseau tant que l'archive est inchangée).
+- Attributs `ifn_campagne`, `ifn_millesime`, `ifn_date` sur les résultats de `ifn_mortalite()` / `ifn_accroissement_diametre()` pour 308b.
+- Choix tranchés (délégation du 2026-12-18) : pas de nouvelle fonction exportée (attributs suffisent, rien à ajouter au NAMESPACE) ; la sonde de la dernière campagne reste faite à chaque première lecture de session en ligne (c'est elle qui détecte une nouvelle campagne) ; `dest_dir` de `ifn_telecharger()` reçoit un défaut.
+
+---
+
 # Chantier — un dossier par méthode dans `cache/layers` (mission 188)
 
 **État (2026-12-06)** : cœur livré, en attente de relecture ; câblage de l'application = mission 189 (ordre : 188 → release de nemeton → 189).

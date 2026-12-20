@@ -16,6 +16,31 @@
   sprintf("%s/export_dataifn_2005_%d.zip", .IFN_BASE_URL, as.integer(campagne))
 }
 
+# Dossier de cache durable de l'archive : option `nemeton.ifn_cache`, sinon
+# `tools::R_user_dir("nemeton", "cache")/ifn` (et non plus `tempdir()`).
+.ifn_cache_dir <- function() {
+  opt <- getOption("nemeton.ifn_cache")
+  if (is.character(opt) && length(opt) == 1L && !is.na(opt) && nzchar(opt)) {
+    return(path.expand(opt))
+  }
+  file.path(tools::R_user_dir("nemeton", "cache"), "ifn")
+}
+
+# Hors ligne : la plus récente archive saine déjà en cache, ou NULL.
+.ifn_archive_en_cache <- function(dest_dir) {
+  f <- list.files(dest_dir, pattern = "^export_dataifn_2005_[0-9]{4}\\.zip$",
+                  full.names = TRUE)
+  if (!length(f)) return(NULL)
+  an <- as.integer(sub("^.*_([0-9]{4})\\.zip$", "\\1", f))
+  for (i in order(an, decreasing = TRUE)) {
+    if (.zip_lisible(f[i])) {
+      return(list(campagne = an[i], millesime = paste0("2005-", an[i]),
+                  url = .ifn_url(an[i])))
+    }
+  }
+  NULL
+}
+
 # Point d'appel unique du téléchargement (substituable dans les tests).
 .ifn_download <- function(url, dest) {
   utils::download.file(url, dest, mode = "wb", quiet = TRUE)
@@ -83,6 +108,7 @@ ifn_campagne_disponible <- function(depuis = NULL, back = 5L) {
 #' argument: `force = FALSE` reuses, `force = TRUE` re-downloads.
 #'
 #' @param dest_dir Directory holding the cached archive. Created if needed.
+#'   See the cache section below for the default.
 #' @param campagne Campaign year to fetch: a single year, 2005 or later.
 #'   `NULL` (default) resolves the most recent one via
 #'   [ifn_campagne_disponible()].
@@ -91,8 +117,22 @@ ifn_campagne_disponible <- function(depuis = NULL, back = 5L) {
 #'   downloaded again; a download is written to a temporary file and moved
 #'   into place only once its zip directory reads back.
 #'
+#' @section Durable cache:
+#' The archive (about 65 MB) is kept across R sessions. By default it lives in
+#' `file.path(tools::R_user_dir("nemeton", "cache"), "ifn")`; set
+#' `options(nemeton.ifn_cache = "<dir>")` to use another folder. To free the
+#' space, delete that folder (or the `.zip` inside it): the next call
+#' downloads again. A given campaign is downloaded once; a newer published
+#' campaign is a new file.
+#'
+#' When the IGN server cannot be reached (offline, server down) and a valid
+#' archive is already cached, the most recent cached campaign is used, with a
+#' message saying so; without any cached archive the error is unchanged.
+#'
 #' @return The path to the cached `.zip`, invisibly, with attributes
-#'   `campagne` and `millesime`.
+#'   `campagne`, `millesime`, `date` (modification time of the archive,
+#'   `POSIXct`) and `hors_ligne` (`TRUE` when the server was unreachable and
+#'   the cached archive was used).
 #'
 #' @section Lifecycle:
 #' Stable: covered by the 1.0 API contract (spec 057).
@@ -100,10 +140,10 @@ ifn_campagne_disponible <- function(depuis = NULL, back = 5L) {
 #' @export
 #' @examples
 #' \dontrun{
-#' zip <- ifn_telecharger(tempdir())
+#' zip <- ifn_telecharger(file.path(tempdir(), "ifn"))
 #' }
-ifn_telecharger <- function(dest_dir, campagne = NULL, force = FALSE) {
-  if (missing(dest_dir) || !is.character(dest_dir) || length(dest_dir) != 1L) {
+ifn_telecharger <- function(dest_dir = .ifn_cache_dir(), campagne = NULL, force = FALSE) {
+  if (!is.character(dest_dir) || length(dest_dir) != 1L) {
     cli::cli_abort("{.arg dest_dir} must be a single directory path.")
   }
   if (!is.null(campagne)) {
@@ -117,8 +157,17 @@ ifn_telecharger <- function(dest_dir, campagne = NULL, force = FALSE) {
       )
     }
   }
+  hors_ligne <- FALSE
   info <- if (is.null(campagne)) {
-    ifn_campagne_disponible()
+    tryCatch(ifn_campagne_disponible(), error = function(e) {
+      repli <- if (isTRUE(force)) NULL else .ifn_archive_en_cache(dest_dir)
+      if (is.null(repli)) stop(e)
+      cli::cli_alert_warning(
+        "IGN server unreachable: using the cached IFN export {repli$millesime}."
+      )
+      hors_ligne <<- TRUE
+      repli
+    })
   } else {
     list(campagne = as.integer(campagne),
          millesime = paste0("2005-", as.integer(campagne)),
@@ -148,6 +197,8 @@ ifn_telecharger <- function(dest_dir, campagne = NULL, force = FALSE) {
   }
   attr(path, "campagne")  <- info$campagne
   attr(path, "millesime") <- info$millesime
+  attr(path, "date")      <- file.mtime(path)
+  attr(path, "hors_ligne") <- hors_ligne
   invisible(path)
 }
 
@@ -186,13 +237,16 @@ ifn_telecharger <- function(dest_dir, campagne = NULL, force = FALSE) {
 #'   `espar-cdref13`.
 #' @param campagne Campaign year, or `NULL` for the most recent.
 #' @param dest_dir Directory holding (or receiving) the cached archive.
-#'   Defaults to a session temporary directory.
+#'   Defaults to a durable per-user cache (see the cache section of
+#'   [ifn_telecharger()]: `tools::R_user_dir("nemeton", "cache")/ifn`, or
+#'   `options(nemeton.ifn_cache = )`), no longer a session temporary directory.
 #' @param visite Optional visit filter applied to `PLACETTE` only: `1` (first
 #'   measurement), `2` (the five-year revisit) or `c(1, 2)`. `NULL` keeps all.
 #' @param force Passed to [ifn_telecharger()].
 #'
-#' @return A named list of data.frames, one per requested table, carrying a
-#'   `millesime` attribute.
+#' @return A named list of data.frames, one per requested table, carrying
+#'   the attributes `millesime`, `campagne`, `date` (modification time of the
+#'   archive read) and `archive` (its path).
 #'
 #' @section Lifecycle:
 #' Stable: covered by the 1.0 API contract (spec 057).
@@ -210,7 +264,7 @@ ifn_telecharger <- function(dest_dir, campagne = NULL, force = FALSE) {
 #' nrow(d$ARBRE)
 #' }
 ifn_charger <- function(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
-                        dest_dir = file.path(tempdir(), "ifn"),
+                        dest_dir = .ifn_cache_dir(),
                         visite = NULL, force = FALSE) {
   if (!is.character(tables) || length(tables) == 0L) {
     cli::cli_abort("{.arg tables} must be a non-empty character vector.")
@@ -258,5 +312,8 @@ ifn_charger <- function(tables = c("ARBRE", "PLACETTE"), campagne = NULL,
     out$PLACETTE <- p[p$VISITE %in% as.character(visite), , drop = FALSE]
   }
   attr(out, "millesime") <- millesime
+  attr(out, "campagne") <- attr(zip, "campagne")
+  attr(out, "date") <- attr(zip, "date")
+  attr(out, "archive") <- as.character(zip)
   out
 }
