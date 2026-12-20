@@ -1,4 +1,6 @@
-# nemeton 2026.12.21.9000 (development)
+# nemeton 2026.12.22 (2026-12-20)
+
+Resume : « Effet de la gestion » dit « sans variation » au lieu d'un intervalle d'un point (mission 303) ; l'inventaire garde le diamètre mesuré (`dg_mesure_cm`, mission 304) ; P4 a sa fiche explicative (mission 307) ; l'archive IFN est gardée dans un cache durable et lisible hors ligne (mission 308).
 
 - **feat: cache durable de l'archive IFN** (mission 308, temps 1). `ifn_charger()` / `ifn_telecharger()` rangent l'archive (~65 Mo) dans `tools::R_user_dir("nemeton", "cache")/ifn` au lieu de `tempdir()` ; option `nemeton.ifn_cache` pour changer de dossier (documenté dans `ifn_telecharger()`). Une campagne publiée n'est téléchargée qu'une fois, d'une session R à l'autre. Serveur IGN injoignable : la plus récente archive saine en cache est utilisée, avec un message ; sans archive, l'erreur est inchangée. Mortalité et accroissement (`ifn_mortalite()`, `ifn_accroissement_diametre()`) ne lisent l'archive qu'une fois par session (mémo clé = chemin + date de modification + taille, sans sonde réseau). Ces deux fonctions posent les attributs `ifn_campagne`, `ifn_millesime`, `ifn_date` sur leur résultat quand les arbres viennent de l'export ; `ifn_telecharger()` ajoute `date` et `hors_ligne`, `ifn_charger()` `campagne`, `date`, `archive`. `dest_dir` de `ifn_telecharger()` a maintenant un défaut (ajout seul). Suite `nemetonshiny` : fiche 308b.
 
