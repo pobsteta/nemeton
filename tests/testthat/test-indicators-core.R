@@ -407,7 +407,7 @@ test_that("nemeton_compute expands 'all' to full indicator list", {
   )
 
   expect_s3_class(result, "sf")
-  # All 45 indicator columns should exist (even if NA from failures)
+  # All 47 indicator columns should exist (even if NA from failures)
   all_indicator_names <- list_indicators()
   for (ind in all_indicator_names) {
     expect_true(ind %in% names(result), info = paste("Missing indicator column:", ind))
