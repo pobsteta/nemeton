@@ -18,8 +18,8 @@ list_indicators(
 \item{return_type}{Character. Return \code{"names"} (default) or \code{"details"}
 (data.frame with descriptions).}
 
-\item{conditionnels}{Logical. Include the fourteen source-conditional
-indicators? Default \code{TRUE} (all 45).}
+\item{conditionnels}{Logical. Include the sixteen source-conditional
+indicators? Default \code{TRUE} (all 47).}
 }
 \value{
 Character vector of indicator names, or a data.frame with columns
@@ -28,32 +28,32 @@ Character vector of indicator names, or a data.frame with columns
 the indicator \code{NA}, \code{NA} for the base indicators).
 }
 \description{
-Returns the indicators of the 12-family framework: the \strong{45 indicators}
+Returns the indicators of the 12-family framework: the \strong{47 indicators}
 of \code{\link[=indicator_families]{indicator_families()}}, in the same order, including the
 source-conditional ones.
 }
 \details{
-Fourteen indicators are \strong{conditional}: they need a source that the public
+Sixteen indicators are \strong{conditional}: they need a source that the public
 NDP 0 layers do not provide, and return \code{NA} (with a \verb{<code>_status}
 column such as \code{"skipped_no_micro"}) when it is absent, never an error.
 They are B4 and L3 (Sentinel-2 spectral diversity), B5 (LiDAR point
 cloud, spec 067), W4, A3, A4 and R6
 (precomputed microclimate), A5 (land-surface temperature), R5 (FORDEAD or
 RECONFORT dieback), R7 (daily minimum temperature), T3 (SUFOSAT
-clear-cuts), T4 (FORMS-T dynamic vitality, spec 068), N5 (foundation-model embedding, spec 064) and P4 (net yield after hazards, spec 072: needs a declared vocation and prices). \code{conditionnels = FALSE} keeps only the 31 indicators that the
+clear-cuts), T4 (FORMS-T dynamic vitality, spec 068), N5 (foundation-model embedding, spec 064) and P4 (net yield after hazards, spec 072: needs a declared vocation and prices), and A6 and B6 (microclimate slope raster of \code{\link[=microclimat_pente]{microclimat_pente()}}, mission 144). \code{conditionnels = FALSE} keeps only the 31 indicators that the
 base layers can compute.
 }
 \section{Lifecycle}{
 
 Stable: covered by the 1.0 API contract (spec 057).
 Since 1.0.0 the list holds all the indicators (31 before; 41 in 1.0.0,
-42 since N5, spec 064; 43 since B5, spec 067; 44 since T4, spec 068; 45 since P4, spec 072) and
+42 since N5, spec 064; 43 since B5, spec 067; 44 since T4, spec 068; 45 since P4, spec 072; 47 since A6 and B6, mission 144) and
 the details
 carry \code{code}, \code{conditionnel} and \code{source_conditionnelle}.
 }
 
 \examples{
-# All 45 indicator names
+# All 47 indicator names
 list_indicators()
 
 # Only those computable from the base layers

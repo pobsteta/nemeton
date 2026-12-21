@@ -67,7 +67,7 @@ test_that("P4 is declared as a conditional indicator of family P, high = good", 
   d <- list_indicators(return_type = "details")
   expect_true(d$conditionnel[d$code == "P4"])
   expect_equal(d$family[d$code == "P4"], "P")
-  expect_length(list_indicators(), 45)
+  expect_length(list_indicators(), 47)
   expect_length(list_indicators(conditionnels = FALSE), 31)
   expect_false("indicateur_p4_rendement_net" %in% list_indicators(conditionnels = FALSE))
 })

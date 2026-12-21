@@ -586,6 +586,7 @@ invert_indicator <- function(data,
   "indicateur_l1_effet_lisiere", "indicateur_l2_fragmentation",
   "indicateur_t1_anciennete",
   "indicateur_b4_div_spectrale", "indicateur_l3_het_spectrale",
+  "indicateur_a6_pouvoir_tampon", "indicateur_b6_refuge_microclimatique",
   "sensibilite_score"
 )
 
@@ -669,6 +670,9 @@ normalize_indicator <- function(indicator, values, statut = NULL) {
     # courant (30-150 ans -> 15-75) au lieu de l'ecraser. Sens conserve : plus
     # vieux = mieux, pas d'inversion.
     "indicateur_t1_anciennete" = 200,
+    # B6 : part (0-1) de la surface de l'unite en refuges. Plus grand = mieux,
+    # score = part x 100 (decision de Pascal, 2026-12-02).
+    "indicateur_b6_refuge_microclimatique" = 1,
     "indicateur_p1_volume" = 800,
     # P2 en m3/ha/an (modes historique et IFN) : 15 est le maximum de
     # productivity_tables.csv (3,2 a 15). En mode CHM, P2 est un indice de
@@ -818,6 +822,15 @@ normalize_indicator <- function(indicator, values, statut = NULL) {
   # naive fallback (spec 038).
   if (indicator %in% c("indicateur_r7_gel", "R7")) {
     return(pmin(100, pmax(0, values)))
+  }
+
+  # A6 pouvoir tampon thermique : la valeur brute est un log(pente) moyen,
+  # PLUS BAS = MIEUX. Echelle affine decroissante sur la plage observee par
+  # les auteurs (microclimat_coefs()$plage$log_pente : -0,38 -> 100, +0,36 -> 0),
+  # ecretee a [0, 100]. Plage propre au jeu blois_2023 (provisoire).
+  if (indicator %in% c("indicateur_a6_pouvoir_tampon", "A6")) {
+    rg <- microclimat_coefs()$plage$log_pente
+    return(pmin(100, pmax(0, (rg[2] - values) / (rg[2] - rg[1]) * 100)))
   }
 
   # B4 spectral alpha diversity (Shannon of spectral species): high = good.
