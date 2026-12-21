@@ -34,7 +34,10 @@ If NULL, equal weights are used. Weights are automatically normalized to sum to 
 
 \item{na.rm}{Logical. Remove NA values in aggregation? Default TRUE.}
 
-\item{scale_to_100}{Logical. Scale result to 0-100? Default TRUE for weighted_mean, FALSE otherwise.}
+\item{scale_to_100}{Logical. Scale result to 0-100? Default TRUE for weighted_mean, FALSE otherwise.
+  With fewer than 3 units holding a value, the min-max rescaling is skipped
+  with a warning (class \code{nemeton_warning_reference_trop_petite}).
+}
 }
 \value{
 The input data with an added composite index column

@@ -63,7 +63,14 @@ Transforms indicator values to a common scale for comparison and aggregation.
     - Creates uniform distribution
     - 0 = lowest percentile, 100 = highest
 }
+
+\strong{Fewer than 3 units.} With fewer than 3 non-missing values in the
+reference there is no reference scale: the result is \code{NA} (not 50,
+0 or a rank) with a warning of class
+\code{nemeton_warning_reference_trop_petite}. From 3 values on, identical
+values still give 50 (min-max) or 0 (z-score), with a warning.
 }
+
 \section{Lifecycle}{
 
 Stable: covered by the 1.0 API contract (spec 057).

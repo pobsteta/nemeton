@@ -251,6 +251,10 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-12-21 — Mission 324 : jamais de score inventé sous 3 UGF
+
+`normalize_vector()` rend `NA` (avertissement de classe `nemeton_warning_reference_trop_petite`) sous 3 valeurs non NA ; `create_composite_index(scale_to_100 = TRUE)` n'est pas renormalisé sous 3 UGF ; N5 sans repli relatif ni `score = "projet"` sous 3 UGF couvertes. Choix tranchés : « valeurs identiques » à partir de 3 UGF inchangé (50 / 0) ; avertissement classé via `rlang::warn(class=)` ; N5 réutilise `skipped_reference_too_small`. Aucun appelant dans nemetonshiny / nemetonmcp (lecture seule).
+
 ### 2026-12-12 — Mission 236 : lot 2 « Production de valeur », grille c + 5 et tarif par essence (spec 076)
 
 **État** : livré, en attente de relecture. Annexe A mission 2 : `.vr_grille_prix(etendre)`, `R/vr_tarif.R` (rapport du tarif au diamètre de chaque arbre, lecture D51), `comptes_actifs$prelevements_m3` / `croissance_m3` ; corrections de rédaction de la spec (§ 4.1, § 11, annexe C.4 D51/D52) et reliquats de la mission 230 (contrat des flux : 22 postes, détection par l'enum ; `@return` de `lire_paquet_flux()`). **Décisions (délégation de Pascal du 2026-11-18)** : fonctions internes ; extension de la grille derrière un argument ; classe `c + 5` sans prix ≠ essence sans prix. **Prochaine étape** : mission 3 (δ de référence, `production_valeur()`), qui lèvera les sauts des tests `lot2-*`. Version `.9000` inchangée, pas de CHANGELOG (pas de release).

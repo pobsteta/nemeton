@@ -448,3 +448,37 @@ test_that("N5 relative score: reference units score on leave-one-out, far units 
   expect_equal(rel$N5[16:20], usr$N5[16:20])
   expect_true(all(rel$n5_reference == "relative_massif"))
 })
+
+# ── Mission 324 : pas de score N5 inventé sous 3 UGF ────────────────────
+
+test_that("N5 score = 'projet' sous 3 UGF couvertes : NA et skipped_reference_too_small", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  for (k in 1:2) {
+    res <- suppressMessages(
+      indicateur_n5_distance_reference(u[1:k, ], r, reference = u[1:15, ],
+                                       score = "projet")
+    )
+    expect_true(all(is.na(res$N5)), info = k)
+    expect_true(all(res$n5_status == "skipped_reference_too_small"), info = k)
+  }
+  # contre-épreuve : 3 UGF -> score rendu, de 100 à 0
+  res3 <- suppressMessages(
+    indicateur_n5_distance_reference(u[c(1, 10, 20), ], r, reference = u[1:15, ],
+                                     score = "projet")
+  )
+  expect_equal(range(res3$N5), c(0, 100))
+})
+
+test_that("N5 : pas de repli relatif au projet sous 3 UGF", {
+  skip_if_not_installed("exactextractr")
+  u <- .emb_units()
+  u$N1 <- 90
+  r <- .emb_raster(.emb_vecteurs(), bruit = 0.01)
+  res <- suppressMessages(
+    indicateur_n5_distance_reference(u[1:2, ], r, min_reference = 2L)
+  )
+  expect_true(all(is.na(res$N5)))
+  expect_true(all(res$n5_status == "skipped_reference_too_small"))
+})

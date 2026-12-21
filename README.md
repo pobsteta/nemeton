@@ -176,6 +176,7 @@ results <- nemeton_compute(units, layers, indicators = "all")
 
 # 4. Normaliser (echelle 0-100)
 normalized <- normalize_indicators(results, method = "minmax")
+# (sous 3 UGF avec une valeur : NA et avertissement, pas d'echelle inventee)
 
 # 5. Creer les indices par famille
 families <- create_family_index(normalized, method = "mean")
