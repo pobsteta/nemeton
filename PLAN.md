@@ -11589,3 +11589,5 @@ Contre-épreuves : seuil de couverture retiré → 2 échecs ; part hors emprise
 Contre-épreuve de l'origine : tolérance de xmin ouverte → 1 échec (origine décalée d'une cellule acceptée).
 
 **Journal** — *2026-12-21* (release 2026.12.23, orchestrateur de nemetonplateforme) : missions 303c (`effet_gestion()` ajusté, `sans_variation` et seuil dans le support, #857) et 310 (contrat `station-gradients-v1`, `valider_station_gradients()`, `moyenne_station_ugf()`, #861) ; tag posé par release.yml après R-CMD-check vert sur main.
+
+**Journal** — *2026-12-21* (release 2026.12.24, orchestrateur de nemetonplateforme) : missions 144bis (A6 et B6, indicateurs conditionnels, #864) et 324 (aucun score inventé sous 3 UGF, #866) ; tag posé par release.yml après le R-CMD-check vert sur main.
