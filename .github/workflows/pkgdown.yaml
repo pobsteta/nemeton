@@ -38,11 +38,11 @@ jobs:
       - name: Ne pas installer les paquets apt recommandes
         run: echo 'APT::Install-Recommends "false";' | sudo tee /etc/apt/apt.conf.d/99-no-recommends
 
-      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
 
       - name: Setup R
         id: setup-r
-        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           use-public-rspm: true
           # lasR / lidR are not on CRAN; resolve them from r-lidar's
@@ -122,7 +122,7 @@ jobs:
           restore-keys: ${{ runner.os }}-R${{ steps.setup-r.outputs.installed-r-version }}-sys${{ steps.syslibs.outputs.sig }}-deps
 
       - name: Install R dependencies
-        uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           cache: false   # cf. « Cache des paquets R » ci-dessus
           # rsconnect : requis par pkgdown::package_tutorials() pour découvrir
