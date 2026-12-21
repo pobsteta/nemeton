@@ -678,6 +678,7 @@ reference:
     - production_valeur
     - risque_valeur
     - temps_rotation_capital
+    - temps_rotation_blocs
     - coefficient_climatique
     - vr_groupe_pi
     - test_de_crise
