@@ -1,6 +1,14 @@
 # Changelog
 
-## nemeton 2026.12.24.9000 (development)
+## nemeton 2026.12.25 (2026-12-21)
+
+Resume : temps de rotation du capital par bloc d’UGF,
+[`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md)
+(essence principale × type de peuplement, classe CarHab quand le type
+manque ; mission 327) ; scénario « aléas enchaînés » de
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+(sécheresse sanitaire majorée après une tempête ou une sécheresse,
+défaut inchangé ; mission 325).
 
 - **feat:
   [`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md),

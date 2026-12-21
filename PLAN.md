@@ -19127,3 +19127,9 @@ ajusté, `sans_variation` et seuil dans le support, \#857) et 310
 nemetonplateforme) : missions 144bis (A6 et B6, indicateurs
 conditionnels, \#864) et 324 (aucun score inventé sous 3 UGF, \#866) ;
 tag posé par release.yml après le R-CMD-check vert sur main.
+
+**Journal** — *2026-12-21* (release 2026.12.25, orchestrateur de
+nemetonplateforme) : missions 325 (scénario « aléas enchaînés », \#869)
+et 327
+([`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md),
+\#870) ; tag posé par release.yml après le R-CMD-check vert sur main.
