@@ -195,7 +195,14 @@ Useful for normalizing new data using parameters from a reference dataset.</p></
     - Robust to outliers
     - Creates uniform distribution
     - 0 = lowest percentile, 100 = highest</p></li>
-</ul></div>
+</ul><p><strong>Fewer than 3 units.</strong> When the scale is drawn from the units
+themselves (no <code>reference_data</code>), fewer than 3 non-missing values give
+no reference scale: the result is <code>NA</code> (not 50, 0 or a rank) with a
+warning of class <code>nemeton_warning_reference_trop_petite</code> naming the
+indicator. From 3 values on, identical values still give 50 (min-max) or 0
+(z-score), with a warning. An explicit <code>reference_data</code> is a chosen
+scale and stays accepted from 2 values (e.g. two bounds).</p>
+    </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
 

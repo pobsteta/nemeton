@@ -2,6 +2,40 @@
 
 ## nemeton 2026.12.23.9000 (development)
 
+- **fix: jamais de score inventé avec moins de 3 UGF** (mission 324,
+  décision de Pascal du 2026-12-21, étude 323).
+  [`normalize_indicators()`](https://pobsteta.github.io/nemeton/reference/normalize_indicators.md)
+  (via `normalize_vector()`) rend `NA` sous 3 valeurs non NA **quand
+  l’échelle est tirée des UGF elles-mêmes** (avant : 50 en min-max, 0 en
+  z-score, rang en quantile), avec un avertissement de classe
+  `nemeton_warning_reference_trop_petite` qui nomme l’indicateur (« pas
+  d’échelle de référence pour moins de 3 UGF », FR/EN). Une
+  `reference_data` explicite (par exemple deux bornes `c(0, 100)`) est
+  une échelle choisie : acceptée dès 2 valeurs, comme avant. À partir de
+  3 UGF, le cas « valeurs identiques » est inchangé : **50** en min-max
+  et **0** en z-score, avec son avertissement.
+  `create_composite_index(scale_to_100 = TRUE)` avec une agrégation
+  autre que la moyenne pondérée avertit (même classe) et ne renormalise
+  pas sous 3 UGF avec une valeur. N5 : `score = "projet"` sous 3 UGF
+  couvertes rend `NA` (statut `skipped_reference_too_small`) avec un
+  message ; le repli relatif sous 3 UGF couvertes est aussi gardé, mais
+  c’est une protection redondante (`.n5_top_n1()` l’écartait déjà), le
+  test associé est une non-régression. Branche morte `k == 1L` du score
+  « projet » retirée. Inchangés :
+  [`normalize_indicator()`](https://pobsteta.github.io/nemeton/reference/normalize_indicator.md)
+  (bornes fixes) et
+  [`create_family_index()`](https://pobsteta.github.io/nemeton/reference/create_family_index.md),
+  mêmes scores à 1, 2 ou 20 UGF. `nemetonshiny` appelle N5
+  (`service_compute.R`, `service_aef.R`) mais jamais avec
+  `score = "projet"` ; aucun appel à
+  [`normalize_indicators()`](https://pobsteta.github.io/nemeton/reference/normalize_indicators.md)
+  ni
+  [`create_composite_index()`](https://pobsteta.github.io/nemeton/reference/create_composite_index.md)
+  dans `nemetonshiny` ni `nemetonmcp` (lecture seule). **Changement de
+  comportement** : sans `reference_data`, moins de 3 valeurs donne
+  désormais `NA`. `.Rd` édité à la main. Tests : `test-normalization.R`,
+  `test-embeddings.R`.
+
 - **Deux indicateurs conditionnels : A6 « pouvoir tampon thermique » et
   B6 « refuge microclimatique »** (mission 144bis, remplace la PR
   [\#748](https://github.com/pobsteta/nemeton/issues/748), brief

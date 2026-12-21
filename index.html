@@ -359,6 +359,7 @@ maestro_nemeton         -&gt; Classification MAESTRO ViT (ortho+MNT). NDP 1+. MI
 <span></span>
 <span><span class="co"># 4. Normaliser (echelle 0-100)</span></span>
 <span><span class="va">normalized</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/normalize_indicators.html">normalize_indicators</a></span><span class="op">(</span><span class="va">results</span>, method <span class="op">=</span> <span class="st">"minmax"</span><span class="op">)</span></span>
+<span><span class="co"># (sous 3 UGF avec une valeur : NA et avertissement, pas d'echelle inventee)</span></span>
 <span></span>
 <span><span class="co"># 5. Creer les indices par famille</span></span>
 <span><span class="va">families</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/create_family_index.html">create_family_index</a></span><span class="op">(</span><span class="va">normalized</span>, method <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span></span>

@@ -57,7 +57,9 @@ create_composite_index(
 - scale_to_100:
 
   Logical. Scale result to 0-100? Default TRUE for weighted_mean, FALSE
-  otherwise.
+  otherwise. With fewer than 3 units holding a value, the min-max
+  rescaling is skipped with a warning (class
+  `nemeton_warning_reference_trop_petite`).
 
 ## Value
 
