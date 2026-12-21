@@ -1,3 +1,5 @@
+# nemeton 2026.12.24.9000 (development)
+
 # nemeton 2026.12.24 (2026-12-21)
 
 Resume : plus de score inventé avec moins de 3 UGF (`normalize_indicators()`, composite renormalisé, N5 `score = "projet"` : `NA` avec avertissement ; mission 324) ; deux indicateurs conditionnels, A6 « pouvoir tampon thermique » et B6 « refuge microclimatique » (mission 144bis).
