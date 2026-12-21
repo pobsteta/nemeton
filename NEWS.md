@@ -1,3 +1,5 @@
+# nemeton 2026.12.25.9000 (development)
+
 # nemeton 2026.12.25 (2026-12-21)
 
 Resume : temps de rotation du capital par bloc d'UGF, `temps_rotation_blocs()` (essence principale × type de peuplement, classe CarHab quand le type manque ; mission 327) ; scénario « aléas enchaînés » de `simulation_rotation()` (sécheresse sanitaire majorée après une tempête ou une sécheresse, défaut inchangé ; mission 325).
