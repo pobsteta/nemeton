@@ -22,11 +22,11 @@ service dimensions.
 
 - **C - Carbon & Vitality**: C1-C2
 
-- **B - Biodiversity**: B1-B4
+- **B - Biodiversity**: B1-B6
 
 - **W - Water**: W1-W4
 
-- **A - Air & Microclimate**: A1-A5
+- **A - Air & Microclimate**: A1-A6
 
 - **F - Soil Fertility**: fertility (F1), erosion risk (F2)
 
@@ -46,7 +46,8 @@ service dimensions.
 - **N - Naturalness**: N1-N3, N5 (distance to reference, spec 064)
 
 - Some indicators are conditional on optional sources (R5 FORDEAD, T3
-  SUFOSAT, A5 LST, R7 SAFRAN, N5 embedding); see
+  SUFOSAT, A5 LST, R7 SAFRAN, N5 embedding, A6 and B6 microclimate slope
+  raster); see
   [`indicator_families()`](https://pobsteta.github.io/nemeton/reference/indicator_families.md).
 
 **Temporal Analysis:**

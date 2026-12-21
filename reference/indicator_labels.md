@@ -156,44 +156,44 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 5    B3
 #> 6    B4
 #> 7    B5
-#> 8    W1
-#> 9    W2
-#> 10   W3
-#> 11   W4
-#> 12   A1
-#> 13   A2
-#> 14   A3
-#> 15   A4
-#> 16   A5
-#> 17   F1
-#> 18   F2
-#> 19   L1
-#> 20   L2
-#> 21   L3
-#> 22   T1
-#> 23   T2
-#> 24   T3
-#> 25   T4
-#> 26   R1
-#> 27   R2
-#> 28   R3
-#> 29   R4
-#> 30   R5
-#> 31   R6
-#> 32   R7
-#> 33   S1
-#> 34   S2
-#> 35   S3
-#> 36   P1
-#> 37   P2
-#> 38   P3
-#> 39   P4
-#> 40   E1
-#> 41   E2
-#> 42   N1
-#> 43   N2
-#> 44   N3
-#> 45   N5
+#> 9    W1
+#> 10   W2
+#> 11   W3
+#> 12   W4
+#> 13   A1
+#> 14   A2
+#> 15   A3
+#> 16   A4
+#> 17   A5
+#> 19   F1
+#> 20   F2
+#> 21   L1
+#> 22   L2
+#> 23   L3
+#> 24   T1
+#> 25   T2
+#> 26   T3
+#> 27   T4
+#> 28   R1
+#> 29   R2
+#> 30   R3
+#> 31   R4
+#> 32   R5
+#> 33   R6
+#> 34   R7
+#> 35   S1
+#> 36   S2
+#> 37   S3
+#> 38   P1
+#> 39   P2
+#> 40   P3
+#> 41   P4
+#> 42   E1
+#> 43   E2
+#> 44   N1
+#> 45   N2
+#> 46   N3
+#> 47   N5
 #>                                                                                 doc_url
 #> 1                 https://pobsteta.github.io/nemeton/articles/fiche-c1-biomasse_fr.html
 #> 2                     https://pobsteta.github.io/nemeton/articles/fiche-c2-ndvi_fr.html
@@ -202,44 +202,44 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 5             https://pobsteta.github.io/nemeton/articles/fiche-b3-connectivite_fr.html
 #> 6      https://pobsteta.github.io/nemeton/articles/fiche-b4-diversite-spectrale_fr.html
 #> 7           https://pobsteta.github.io/nemeton/articles/fiche-b5-stratification_fr.html
-#> 8                   https://pobsteta.github.io/nemeton/articles/fiche-w1-reseau_fr.html
-#> 9            https://pobsteta.github.io/nemeton/articles/fiche-w2-zones-humides_fr.html
-#> 10                https://pobsteta.github.io/nemeton/articles/fiche-w3-humidite_fr.html
-#> 11                     https://pobsteta.github.io/nemeton/articles/fiche-w4-vpd_fr.html
-#> 12              https://pobsteta.github.io/nemeton/articles/fiche-a1-couverture_fr.html
-#> 13             https://pobsteta.github.io/nemeton/articles/fiche-a2-qualite-air_fr.html
-#> 14             https://pobsteta.github.io/nemeton/articles/fiche-a3-microclimat_fr.html
-#> 15            https://pobsteta.github.io/nemeton/articles/fiche-a4-tamponnement_fr.html
-#> 16        https://pobsteta.github.io/nemeton/articles/fiche-a5-rafraichissement_fr.html
-#> 17               https://pobsteta.github.io/nemeton/articles/fiche-f1-fertilite_fr.html
-#> 18                 https://pobsteta.github.io/nemeton/articles/fiche-f2-erosion_fr.html
-#> 19           https://pobsteta.github.io/nemeton/articles/fiche-l1-effet-lisiere_fr.html
-#> 20            https://pobsteta.github.io/nemeton/articles/fiche-l2-morcellement_fr.html
-#> 21 https://pobsteta.github.io/nemeton/articles/fiche-l3-heterogeneite-spectrale_fr.html
-#> 22              https://pobsteta.github.io/nemeton/articles/fiche-t1-anciennete_fr.html
-#> 23              https://pobsteta.github.io/nemeton/articles/fiche-t2-changement_fr.html
-#> 24            https://pobsteta.github.io/nemeton/articles/fiche-t3-coupes-rases_fr.html
-#> 25                https://pobsteta.github.io/nemeton/articles/fiche-t4-vitalite_fr.html
-#> 26                     https://pobsteta.github.io/nemeton/articles/fiche-r1-feu_fr.html
-#> 27                 https://pobsteta.github.io/nemeton/articles/fiche-r2-tempete_fr.html
-#> 28              https://pobsteta.github.io/nemeton/articles/fiche-r3-secheresse_fr.html
-#> 29          https://pobsteta.github.io/nemeton/articles/fiche-r4-abroutissement_fr.html
-#> 30           https://pobsteta.github.io/nemeton/articles/fiche-r5-deperissement_fr.html
-#> 31             https://pobsteta.github.io/nemeton/articles/fiche-r6-sensibilite_fr.html
-#> 32                     https://pobsteta.github.io/nemeton/articles/fiche-r7-gel_fr.html
-#> 33                  https://pobsteta.github.io/nemeton/articles/fiche-s1-routes_fr.html
-#> 34                    https://pobsteta.github.io/nemeton/articles/fiche-s2-bati_fr.html
-#> 35              https://pobsteta.github.io/nemeton/articles/fiche-s3-population_fr.html
-#> 36                  https://pobsteta.github.io/nemeton/articles/fiche-p1-volume_fr.html
-#> 37                 https://pobsteta.github.io/nemeton/articles/fiche-p2-station_fr.html
-#> 38            https://pobsteta.github.io/nemeton/articles/fiche-p3-qualite-bois_fr.html
-#> 39           https://pobsteta.github.io/nemeton/articles/fiche-p4-rendement-net_fr.html
-#> 40            https://pobsteta.github.io/nemeton/articles/fiche-e1-bois-energie_fr.html
-#> 41               https://pobsteta.github.io/nemeton/articles/fiche-e2-evitement_fr.html
-#> 42                https://pobsteta.github.io/nemeton/articles/fiche-n1-distance_fr.html
-#> 43              https://pobsteta.github.io/nemeton/articles/fiche-n2-continuite_fr.html
-#> 44              https://pobsteta.github.io/nemeton/articles/fiche-n3-naturalite_fr.html
-#> 45      https://pobsteta.github.io/nemeton/articles/fiche-n5-distance-reference_fr.html
+#> 9                   https://pobsteta.github.io/nemeton/articles/fiche-w1-reseau_fr.html
+#> 10           https://pobsteta.github.io/nemeton/articles/fiche-w2-zones-humides_fr.html
+#> 11                https://pobsteta.github.io/nemeton/articles/fiche-w3-humidite_fr.html
+#> 12                     https://pobsteta.github.io/nemeton/articles/fiche-w4-vpd_fr.html
+#> 13              https://pobsteta.github.io/nemeton/articles/fiche-a1-couverture_fr.html
+#> 14             https://pobsteta.github.io/nemeton/articles/fiche-a2-qualite-air_fr.html
+#> 15             https://pobsteta.github.io/nemeton/articles/fiche-a3-microclimat_fr.html
+#> 16            https://pobsteta.github.io/nemeton/articles/fiche-a4-tamponnement_fr.html
+#> 17        https://pobsteta.github.io/nemeton/articles/fiche-a5-rafraichissement_fr.html
+#> 19               https://pobsteta.github.io/nemeton/articles/fiche-f1-fertilite_fr.html
+#> 20                 https://pobsteta.github.io/nemeton/articles/fiche-f2-erosion_fr.html
+#> 21           https://pobsteta.github.io/nemeton/articles/fiche-l1-effet-lisiere_fr.html
+#> 22            https://pobsteta.github.io/nemeton/articles/fiche-l2-morcellement_fr.html
+#> 23 https://pobsteta.github.io/nemeton/articles/fiche-l3-heterogeneite-spectrale_fr.html
+#> 24              https://pobsteta.github.io/nemeton/articles/fiche-t1-anciennete_fr.html
+#> 25              https://pobsteta.github.io/nemeton/articles/fiche-t2-changement_fr.html
+#> 26            https://pobsteta.github.io/nemeton/articles/fiche-t3-coupes-rases_fr.html
+#> 27                https://pobsteta.github.io/nemeton/articles/fiche-t4-vitalite_fr.html
+#> 28                     https://pobsteta.github.io/nemeton/articles/fiche-r1-feu_fr.html
+#> 29                 https://pobsteta.github.io/nemeton/articles/fiche-r2-tempete_fr.html
+#> 30              https://pobsteta.github.io/nemeton/articles/fiche-r3-secheresse_fr.html
+#> 31          https://pobsteta.github.io/nemeton/articles/fiche-r4-abroutissement_fr.html
+#> 32           https://pobsteta.github.io/nemeton/articles/fiche-r5-deperissement_fr.html
+#> 33             https://pobsteta.github.io/nemeton/articles/fiche-r6-sensibilite_fr.html
+#> 34                     https://pobsteta.github.io/nemeton/articles/fiche-r7-gel_fr.html
+#> 35                  https://pobsteta.github.io/nemeton/articles/fiche-s1-routes_fr.html
+#> 36                    https://pobsteta.github.io/nemeton/articles/fiche-s2-bati_fr.html
+#> 37              https://pobsteta.github.io/nemeton/articles/fiche-s3-population_fr.html
+#> 38                  https://pobsteta.github.io/nemeton/articles/fiche-p1-volume_fr.html
+#> 39                 https://pobsteta.github.io/nemeton/articles/fiche-p2-station_fr.html
+#> 40            https://pobsteta.github.io/nemeton/articles/fiche-p3-qualite-bois_fr.html
+#> 41           https://pobsteta.github.io/nemeton/articles/fiche-p4-rendement-net_fr.html
+#> 42            https://pobsteta.github.io/nemeton/articles/fiche-e1-bois-energie_fr.html
+#> 43               https://pobsteta.github.io/nemeton/articles/fiche-e2-evitement_fr.html
+#> 44                https://pobsteta.github.io/nemeton/articles/fiche-n1-distance_fr.html
+#> 45              https://pobsteta.github.io/nemeton/articles/fiche-n2-continuite_fr.html
+#> 46              https://pobsteta.github.io/nemeton/articles/fiche-n3-naturalite_fr.html
+#> 47      https://pobsteta.github.io/nemeton/articles/fiche-n5-distance-reference_fr.html
 #>    doc_lang
 #> 1        fr
 #> 2        fr
@@ -248,7 +248,6 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 5        fr
 #> 6        fr
 #> 7        fr
-#> 8        fr
 #> 9        fr
 #> 10       fr
 #> 11       fr
@@ -258,7 +257,6 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 15       fr
 #> 16       fr
 #> 17       fr
-#> 18       fr
 #> 19       fr
 #> 20       fr
 #> 21       fr
@@ -286,6 +284,8 @@ ind[!is.na(ind$doc_url), c("code", "doc_url", "doc_lang")]
 #> 43       fr
 #> 44       fr
 #> 45       fr
+#> 46       fr
+#> 47       fr
 
 # A fact sheet served in a language other than the one requested
 en <- indicator_labels(lang = "en")
@@ -298,42 +298,42 @@ en[!is.na(en$doc_lang) & en$doc_lang != "en", c("code", "doc_lang")]
 #> 5    B3       fr
 #> 6    B4       fr
 #> 7    B5       fr
-#> 8    W1       fr
-#> 9    W2       fr
-#> 10   W3       fr
-#> 11   W4       fr
-#> 12   A1       fr
-#> 13   A2       fr
-#> 14   A3       fr
-#> 15   A4       fr
-#> 16   A5       fr
-#> 17   F1       fr
-#> 18   F2       fr
-#> 19   L1       fr
-#> 20   L2       fr
-#> 21   L3       fr
-#> 22   T1       fr
-#> 23   T2       fr
-#> 24   T3       fr
-#> 25   T4       fr
-#> 26   R1       fr
-#> 27   R2       fr
-#> 28   R3       fr
-#> 29   R4       fr
-#> 30   R5       fr
-#> 31   R6       fr
-#> 32   R7       fr
-#> 33   S1       fr
-#> 34   S2       fr
-#> 35   S3       fr
-#> 36   P1       fr
-#> 37   P2       fr
-#> 38   P3       fr
-#> 39   P4       fr
-#> 40   E1       fr
-#> 41   E2       fr
-#> 42   N1       fr
-#> 43   N2       fr
-#> 44   N3       fr
-#> 45   N5       fr
+#> 9    W1       fr
+#> 10   W2       fr
+#> 11   W3       fr
+#> 12   W4       fr
+#> 13   A1       fr
+#> 14   A2       fr
+#> 15   A3       fr
+#> 16   A4       fr
+#> 17   A5       fr
+#> 19   F1       fr
+#> 20   F2       fr
+#> 21   L1       fr
+#> 22   L2       fr
+#> 23   L3       fr
+#> 24   T1       fr
+#> 25   T2       fr
+#> 26   T3       fr
+#> 27   T4       fr
+#> 28   R1       fr
+#> 29   R2       fr
+#> 30   R3       fr
+#> 31   R4       fr
+#> 32   R5       fr
+#> 33   R6       fr
+#> 34   R7       fr
+#> 35   S1       fr
+#> 36   S2       fr
+#> 37   S3       fr
+#> 38   P1       fr
+#> 39   P2       fr
+#> 40   P3       fr
+#> 41   P4       fr
+#> 42   E1       fr
+#> 43   E2       fr
+#> 44   N1       fr
+#> 45   N2       fr
+#> 46   N3       fr
+#> 47   N5       fr
 ```

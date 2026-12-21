@@ -1,6 +1,6 @@
 # List available indicators
 
-Returns the indicators of the 12-family framework: the **45 indicators**
+Returns the indicators of the 12-family framework: the **47 indicators**
 of
 [`indicator_families()`](https://pobsteta.github.io/nemeton/reference/indicator_families.md),
 in the same order, including the source-conditional ones.
@@ -30,8 +30,8 @@ list_indicators(
 
 - conditionnels:
 
-  Logical. Include the fourteen source-conditional indicators? Default
-  `TRUE` (all 45).
+  Logical. Include the sixteen source-conditional indicators? Default
+  `TRUE` (all 47).
 
 ## Value
 
@@ -42,7 +42,7 @@ the indicator `NA`, `NA` for the base indicators).
 
 ## Details
 
-Fourteen indicators are **conditional**: they need a source that the
+Sixteen indicators are **conditional**: they need a source that the
 public NDP 0 layers do not provide, and return `NA` (with a
 `<code>_status` column such as `"skipped_no_micro"`) when it is absent,
 never an error. They are B4 and L3 (Sentinel-2 spectral diversity), B5
@@ -51,44 +51,71 @@ microclimate), A5 (land-surface temperature), R5 (FORDEAD or RECONFORT
 dieback), R7 (daily minimum temperature), T3 (SUFOSAT clear-cuts), T4
 (FORMS-T dynamic vitality, spec 068), N5 (foundation-model embedding,
 spec 064) and P4 (net yield after hazards, spec 072: needs a declared
-vocation and prices). `conditionnels = FALSE` keeps only the 31
-indicators that the base layers can compute.
+vocation and prices), and A6 and B6 (microclimate slope raster of
+[`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md),
+mission 144). `conditionnels = FALSE` keeps only the 31 indicators that
+the base layers can compute.
 
 ## Lifecycle
 
 Stable: covered by the 1.0 API contract (spec 057). Since 1.0.0 the list
 holds all the indicators (31 before; 41 in 1.0.0, 42 since N5, spec 064;
-43 since B5, spec 067; 44 since T4, spec 068; 45 since P4, spec 072) and
-the details carry `code`, `conditionnel` and `source_conditionnelle`.
+43 since B5, spec 067; 44 since T4, spec 068; 45 since P4, spec 072; 47
+since A6 and B6, mission 144) and the details carry `code`,
+`conditionnel` and `source_conditionnelle`.
 
 ## Examples
 
 ``` r
-# All 45 indicator names
+# All 47 indicator names
 list_indicators()
-#>  [1] "indicateur_c1_biomasse"           "indicateur_c2_ndvi"              
-#>  [3] "indicateur_b1_protection"         "indicateur_b2_structure"         
-#>  [5] "indicateur_b3_connectivite"       "indicateur_b4_div_spectrale"     
-#>  [7] "indicateur_b5_stratification"     "indicateur_w1_reseau"            
-#>  [9] "indicateur_w2_zones_humides"      "indicateur_w3_humidite"          
-#> [11] "indicateur_w4_vpd"                "indicateur_a1_couverture"        
-#> [13] "indicateur_a2_qualite_air"        "indicateur_a3_microclimat"       
-#> [15] "indicateur_a4_tamponnement"       "indicateur_a5_rafraichissement"  
-#> [17] "indicateur_f1_fertilite"          "indicateur_f2_erosion"           
-#> [19] "indicateur_l1_effet_lisiere"      "indicateur_l2_morcellement"      
-#> [21] "indicateur_l3_het_spectrale"      "indicateur_t1_anciennete"        
-#> [23] "indicateur_t2_changement"         "indicateur_t3_coupes_rases"      
-#> [25] "indicateur_t4_vitalite"           "indicateur_r1_feu"               
-#> [27] "indicateur_r2_tempete"            "indicateur_r3_secheresse"        
-#> [29] "indicateur_r4_abroutissement"     "indicateur_r5_deperissement"     
-#> [31] "indicateur_r6_sensibilite"        "indicateur_r7_gel"               
-#> [33] "indicateur_s1_routes"             "indicateur_s2_bati"              
-#> [35] "indicateur_s3_population"         "indicateur_p1_volume"            
-#> [37] "indicateur_p2_station"            "indicateur_p3_qualite_bois"      
-#> [39] "indicateur_p4_rendement_net"      "indicateur_e1_bois_energie"      
-#> [41] "indicateur_e2_evitement"          "indicateur_n1_distance"          
-#> [43] "indicateur_n2_continuite"         "indicateur_n3_naturalite"        
-#> [45] "indicateur_n5_distance_reference"
+#>  [1] "indicateur_c1_biomasse"              
+#>  [2] "indicateur_c2_ndvi"                  
+#>  [3] "indicateur_b1_protection"            
+#>  [4] "indicateur_b2_structure"             
+#>  [5] "indicateur_b3_connectivite"          
+#>  [6] "indicateur_b4_div_spectrale"         
+#>  [7] "indicateur_b5_stratification"        
+#>  [8] "indicateur_b6_refuge_microclimatique"
+#>  [9] "indicateur_w1_reseau"                
+#> [10] "indicateur_w2_zones_humides"         
+#> [11] "indicateur_w3_humidite"              
+#> [12] "indicateur_w4_vpd"                   
+#> [13] "indicateur_a1_couverture"            
+#> [14] "indicateur_a2_qualite_air"           
+#> [15] "indicateur_a3_microclimat"           
+#> [16] "indicateur_a4_tamponnement"          
+#> [17] "indicateur_a5_rafraichissement"      
+#> [18] "indicateur_a6_pouvoir_tampon"        
+#> [19] "indicateur_f1_fertilite"             
+#> [20] "indicateur_f2_erosion"               
+#> [21] "indicateur_l1_effet_lisiere"         
+#> [22] "indicateur_l2_morcellement"          
+#> [23] "indicateur_l3_het_spectrale"         
+#> [24] "indicateur_t1_anciennete"            
+#> [25] "indicateur_t2_changement"            
+#> [26] "indicateur_t3_coupes_rases"          
+#> [27] "indicateur_t4_vitalite"              
+#> [28] "indicateur_r1_feu"                   
+#> [29] "indicateur_r2_tempete"               
+#> [30] "indicateur_r3_secheresse"            
+#> [31] "indicateur_r4_abroutissement"        
+#> [32] "indicateur_r5_deperissement"         
+#> [33] "indicateur_r6_sensibilite"           
+#> [34] "indicateur_r7_gel"                   
+#> [35] "indicateur_s1_routes"                
+#> [36] "indicateur_s2_bati"                  
+#> [37] "indicateur_s3_population"            
+#> [38] "indicateur_p1_volume"                
+#> [39] "indicateur_p2_station"               
+#> [40] "indicateur_p3_qualite_bois"          
+#> [41] "indicateur_p4_rendement_net"         
+#> [42] "indicateur_e1_bois_energie"          
+#> [43] "indicateur_e2_evitement"             
+#> [44] "indicateur_n1_distance"              
+#> [45] "indicateur_n2_continuite"            
+#> [46] "indicateur_n3_naturalite"            
+#> [47] "indicateur_n5_distance_reference"    
 
 # Only those computable from the base layers
 list_indicators(conditionnels = FALSE)

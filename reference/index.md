@@ -518,6 +518,10 @@ conditionnes a leur source (LST, Tmin)
   : A4 — canopy thermal buffering (regeneration microclimate)
 - [`indicateur_a5_rafraichissement()`](https://pobsteta.github.io/nemeton/reference/indicateur_a5_rafraichissement.md)
   : Calculate Urban Cooling Index (A5)
+- [`indicateur_a6_pouvoir_tampon()`](https://pobsteta.github.io/nemeton/reference/indicateur_a6_pouvoir_tampon.md)
+  : A6: Thermal buffering power from the microclimate slope raster
+- [`indicateur_b6_refuge_microclimatique()`](https://pobsteta.github.io/nemeton/reference/indicateur_b6_refuge_microclimatique.md)
+  : B6: Microclimatic refuge, area of cool patches of a minimal size
 - [`indicateur_r6_sensibilite()`](https://pobsteta.github.io/nemeton/reference/indicateur_r6_sensibilite.md)
   : R6 — microsite climate sensitivity (heatwave vs average year)
 - [`indicateur_r7_gel()`](https://pobsteta.github.io/nemeton/reference/indicateur_r7_gel.md)

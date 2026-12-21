@@ -561,6 +561,22 @@ L’étiquette `source_s2`/`source_s2_repli` dit la source lue. Manifeste
 RECONFORT inchangé. Brief rangé dans `briefs/traites/`. Version laissée
 en `.9000`.
 
+### 2026-12-02 — A6 et B6 : pouvoir tampon thermique et refuge microclimatique (mission 144)
+
+Deux indicateurs conditionnels de plus (47 au catalogue, 31 de base
+inchanges), lus dans le raster de
+[`microclimat_pente()`](https://pobsteta.github.io/nemeton/reference/microclimat_pente.md)
+: A6 (log(pente) moyen, plus bas = mieux, parts des trois classes) et B6
+(part de la surface en taches « plus frais » d’au moins
+`surface_min_ha`, plus grand = mieux). Codes verifies libres dans
+`indicator-config.R`,
+[`list_indicators()`](https://pobsteta.github.io/nemeton/reference/list_indicators.md),
+specs, README, PLAN. Jeu de coefficients trace dans `a6_jeu` / `b6_jeu`.
+Provisoires : taille minimale 0,5 ha (analogie FAO, aucune convention de
+refuge trouvee), 8 directions. Reste : R8, S4, NDP, calibration ;
+comptes de CLAUDE.md du coeur (« 45 indicateurs ») a passer a 47 par
+Pascal.
+
 ### 2026-12-02 — Release `2026.12.3` : plan de calibration du LiDAR, inventaire video 1.8.0, cas DEPERIS recopies
 
 - Contient les missions 138 et 139 (PR \#743) et 140 (PR \#744) :
