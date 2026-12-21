@@ -897,6 +897,9 @@ Frictionless Data Package)
   : Capital rotation time, in volume and in value, gross and net of risk
   (spec 076, lot 3)
 
+- [`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md)
+  : Capital rotation time by block of UGF (spec 076, lot 3)
+
 - [`coefficient_climatique()`](https://pobsteta.github.io/nemeton/reference/coefficient_climatique.md)
   :
 

@@ -2,6 +2,44 @@
 
 ## nemeton 2026.12.24.9000 (development)
 
+- **feat:
+  [`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md),
+  temps de rotation par bloc d’UGF** (mission 327, décisions de Pascal
+  des 2026-12-12 et 2026-12-20). Un bloc = même essence principale
+  **et** même type de peuplement (croisement). Type absent : la classe
+  CarHab, fournie en colonne `carhab` de la table d’UGF (le cœur ne lit
+  pas CarHab), le remplace et la sortie le dit
+  (`type_source = "carhab"`, remarque FR/EN par `msg()`) ; sans type ni
+  CarHab : bloc « essence \| type inconnu » (`type_source = "inconnu"`)
+  ; essence absente : bloc à part « Essence inconnue », dit. **Choix de
+  sens à signaler** : agrégation par **moyenne des temps pondérée par la
+  surface** (comme le regret, D113), pas rapport des sommes capital /
+  flux, car
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+  ne rend ni le capital ni le flux ; exact pour un bloc d’une UGF. Une
+  UGF en `NA`, en échec ou sans surface positive n’entre pas dans la
+  moyenne ; le bloc donne `n_comptees` / `n_ugf` et la surface couverte
+  ; statut `indicatif`. Colonnes attendues : `id_ugf`, `essence`,
+  `type_peuplement`, `carhab`, `surface_ha`. Six temps rendus
+  (`vol_brut`, `vol_net_fond`, `vol_net_risque`, `val_reference`,
+  `val_mesure`, `val_net`) avec `bas` / `central` / `haut`. Un CarHab
+  qui s’écrit comme un type réel reste dans son bloc (choix prudent).
+  **Reprise 1** : clé neutre unique `cle_bloc` (essence\|origine\|type,
+  sans langue) qui sépare les blocs et relie `rotation` à `blocs`,
+  libellé `bloc` unique avec l’origine « (CarHab) » par `msg()` ; le
+  bloc « essence inconnue » est croisé par type (ou CarHab) comme les
+  autres ; `rotations` nommée dont les noms ne correspondent pas
+  exactement aux `id_ugf` : erreur `nemeton_vr_rotation_blocs` (position
+  seulement sans nom) ; `raison` porte l’union des `indicatif_raisons`
+  des UGF comptées ; limite de la moyenne dite (20 et 80 ans donnent 50,
+  pas le temps du capital additionné) ; messages ASCII (`\\u`).
+  [`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+  et
+  [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+  inchangés (`R/vr_rotation.R` non touché). `.Rd` édité à la main. Tests
+  : `test-valeur-risque-rotation-blocs.R` (contre-épreuve : croisement
+  cassé → attente échoue). Aucun changement cassant. Suite : blocs à
+  l’écran dans `nemetonshiny` (mission à part).
 - **feat: scénario « aléas enchaînés » de
   [`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)**
   (mission 325, décisions de Pascal des 2026-12-20 et 2026-12-21, étude

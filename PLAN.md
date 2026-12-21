@@ -548,6 +548,21 @@ pins de Norvège seulement. Branche par défaut de `forptnemeton` et
 100 sites × 100 placettes × 50 ans en 21 s de CPU. Reste l’étape 3
 (calibration sur placettes IFN, D-7).
 
+### 2026-12-21 — Mission 327 : temps de rotation par bloc d’UGF
+
+[`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md)
+(R/vr_rotation_blocs.R) : bloc = essence × type de peuplement ; type
+absent → classe CarHab (colonne fournie par l’app, mission 326), dit ;
+essence absente → bloc à part, dit. Choix tranchés (délégation du
+2026-11-18) : moyenne des temps pondérée par la surface (rapport des
+sommes impossible : capital et flux absents des résultats) ; un CarHab
+homonyme d’un type réel reste dans son propre bloc ; une borne manquante
+invalide le temps entier.
+[`temps_rotation_capital()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_capital.md)
+/
+[`simulation_rotation()`](https://pobsteta.github.io/nemeton/reference/simulation_rotation.md)
+non touchés. Suite : blocs à l’écran côté `nemetonshiny`.
+
 ### 2026-12-21 — Mission 324 : jamais de score inventé sous 3 UGF
 
 `normalize_vector()` rend `NA` (avertissement de classe
