@@ -375,7 +375,7 @@ msg_error <- function(key, ...) {
     vr_blocs_type_inconnu = "type inconnu",
     vr_blocs_type_carhab = "Type de peuplement absent : la classe CarHab le remplace.",
     vr_blocs_type_sans_carhab = "Type de peuplement et classe CarHab absents : bloc par essence seule, type inconnu.",
-    vr_blocs_essence_remarque = "Essence principale absente : bloc à part, rattaché à aucune essence.",
+    vr_blocs_essence_remarque = "Essence principale absente : bloc \u00e0 part, rattach\u00e9 \u00e0 aucune essence.",
     vr_enchaines_limite_1 = "Les ann\u00e9es sont ind\u00e9pendantes, sauf un encha\u00eenement provisoire : une temp\u00eate ou une s\u00e9cheresse sanitaire accro\u00eet la fr\u00e9quence de la s\u00e9cheresse sanitaire les ann\u00e9es suivantes (encha\u00eenement provisoire, cal\u00e9 sur trois \u00e9v\u00e9nements, \u00e9pic\u00e9a) ; les al\u00e9as sont par ailleurs ind\u00e9pendants entre eux, et une s\u00e9cheresse favorise aussi l'incendie et les scolytes, ce qui n'est pas mod\u00e9lis\u00e9.",
     vr_enchaines_limite_2 = "Dur\u00e9e de 4 ans cal\u00e9e sur l'\u00e9pic\u00e9a apr\u00e8s la canicule 2003 (DSF Nord-Est) ; plus courte pour le sapin et le pin (1 \u00e0 2 ans) ; le sc\u00e9nario s'applique \u00e0 tout le peuplement.",
 
