@@ -125,6 +125,7 @@ msg_error <- function(key, ...) {
     # General
     language_set = "Language set to: %s",
     vr_blocs_essence_inconnue = "Unknown species",
+    vr_blocs_suffixe_carhab = "(CarHab)",
     vr_blocs_type_inconnu = "unknown type",
     vr_blocs_type_carhab = "Stand type missing: the CarHab class stands in for it.",
     vr_blocs_type_sans_carhab = "Stand type and CarHab class missing: block by species only, type unknown.",
@@ -372,6 +373,7 @@ msg_error <- function(key, ...) {
     # G\u00e9n\u00e9ral
     language_set = "Langue d\u00e9finie : %s",
     vr_blocs_essence_inconnue = "Essence inconnue",
+    vr_blocs_suffixe_carhab = "(CarHab)",
     vr_blocs_type_inconnu = "type inconnu",
     vr_blocs_type_carhab = "Type de peuplement absent : la classe CarHab le remplace.",
     vr_blocs_type_sans_carhab = "Type de peuplement et classe CarHab absents : bloc par essence seule, type inconnu.",

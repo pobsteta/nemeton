@@ -108,3 +108,44 @@ test_that("entrees invalides : erreur de classe dediee", {
   expect_error(temps_rotation_blocs(list(), list()), class = "nemeton_vr_rotation_blocs")
   expect_error(temps_rotation_blocs(ugf3(), list(res(1, 2, 3))), class = "nemeton_vr_rotation_blocs")
 })
+
+test_that("CarHab futaie et type futaie : deux blocs, cles et libelles distincts, liaison par cle_bloc", {
+  u <- data.frame(essence = "chene", type_peuplement = c("futaie", NA), carhab = c(NA, "futaie"), surface_ha = 1)
+  x <- temps_rotation_blocs(u, list(res(1, 10, 20), res(1, 30, 40)))
+  expect_equal(nrow(x$blocs), 2L)
+  expect_false(anyDuplicated(x$blocs$cle_bloc) > 0)
+  expect_false(anyDuplicated(x$blocs$bloc) > 0)
+  expect_true(any(grepl("CarHab", x$blocs$bloc)))
+  expect_setequal(x$rotation$cle_bloc, x$blocs$cle_bloc)
+  vol <- x$rotation[x$rotation$temps == "vol_brut", ]
+  expect_equal(vol$central[match(x$blocs$cle_bloc, vol$cle_bloc)], c(10, 30))
+})
+
+test_that("essence inconnue croisee par type : futaie et taillis = deux blocs, chacun son type", {
+  u <- data.frame(essence = NA, type_peuplement = c("futaie", "taillis"), surface_ha = 1)
+  x <- temps_rotation_blocs(u, rep(list(res(1, 2, 3)), 2))
+  expect_equal(nrow(x$blocs), 2L)
+  expect_setequal(x$blocs$type, c("futaie", "taillis"))
+  expect_false(anyDuplicated(x$blocs$bloc) > 0)
+  # sans type : CarHab, jamais le type de la premiere UGF
+  u2 <- data.frame(essence = NA, type_peuplement = c("futaie", NA), carhab = c(NA, "G1"), surface_ha = 1)
+  x2 <- temps_rotation_blocs(u2, rep(list(res(1, 2, 3)), 2))
+  expect_setequal(paste(x2$blocs$type, x2$blocs$type_source), c("futaie type", "G1 carhab"))
+})
+
+test_that("rotations nommee : noms partiels -> erreur ; sans nom -> position ; noms complets -> par id", {
+  u <- ugf3(); r <- list(res(10, 20, 40), res(20, 30, 50), res(30, 50, 70))
+  expect_error(temps_rotation_blocs(u, setNames(r, c("a", "b", "zz"))), class = "nemeton_vr_rotation_blocs")
+  expect_error(temps_rotation_blocs(u, setNames(r, c("a", "a", "b"))), class = "nemeton_vr_rotation_blocs")
+  expect_no_error(temps_rotation_blocs(u, r))
+  a <- temps(temps_rotation_blocs(u, setNames(rev(r), c("c", "b", "a"))))
+  b <- temps(temps_rotation_blocs(u, r))
+  expect_equal(a$central, b$central)
+})
+
+test_that("les indicatif_raisons des UGF comptees sont propagees (union)", {
+  r1 <- res(10, 20, 40); r1$indicatif_raisons <- c("lambda_provisoire", "production_synthetique")
+  r2 <- res(20, 30, 50); r2$indicatif_raisons <- "lambda_provisoire"
+  x <- temps(temps_rotation_blocs(ugf3()[1:2, ], list(r1, r2)))
+  expect_setequal(strsplit(x$raison, "; ")[[1]], c("lambda_provisoire", "production_synthetique"))
+})
