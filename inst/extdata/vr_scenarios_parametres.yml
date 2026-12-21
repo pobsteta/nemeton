@@ -37,16 +37,19 @@ plage_pi_1999_prix_moyen: [0.25, 0.40]                       # prix moyens (chab
 # ONF 19/07/2024 (sain 90-100 EUR/m3 contre scolyte 40 EUR/m3 a la scierie)
 # https://www.onf.fr/vivre-la-foret/+/21dc::le-bois-scolyte-une-nouvelle-ressource-en-construction-exemple-avec-une-scierie-dans-la-drome.html
 duree_pi_ans: {valeur: 4, sensibilite: [2, 6], statut: provisoire}
-# Scenario « aleas enchaines » (mission 325, decision de Pascal du 2026-12-20, etude 320 de nemetonplateforme, DSF Nord-Est
-# 1991-2008, trois evenements, epicea). mult_p = risque relatif de FREQUENCE de secheresse_sanitaire (la perte part_perdue ne
-# change pas) ; fenetre : de e + decalage_ans a e + decalage_ans + duree_ans - 1 apres un sinistre tire en e. Plage de
-# sensibilite [2 ; 10] (argument mult_p de simulation_rotation()). Applique a tout le peuplement : l'essence n'est pas connue
-# au niveau du simulateur (aleas systemiques, un tirage par foret).
+# Scenario « aleas enchaines » (mission 325, decisions de Pascal du 2026-12-20 et du 2026-12-21, etude 320 de
+# nemetonplateforme, DSF Nord-Est 1991-2008, trois evenements, epicea ; duree de 4 ans calee sur l'epicea apres la canicule
+# 2003, plus courte pour le sapin et le pin : 1 a 2 ans). mult_p = risque relatif de FREQUENCE de secheresse_sanitaire (la
+# perte part_perdue ne change pas). Fenetre apres un sinistre tire l'annee t : de t + decalage_ans a
+# t + decalage_ans + duree_ans - 1, l'annee t elle-meme n'etant jamais majoree :
+#   apres tempete              : t+1, t+2, t+3        (decalage 1, duree 3)
+#   apres secheresse_sanitaire : t+1, t+2, t+3, t+4   (decalage 1, duree 4)
+# Plage de sensibilite de mult_p [2 ; 10] (argument mult_p de simulation_rotation()). Applique a tout le peuplement : les
+# aleas sont systemiques (un tirage par foret) et l'essence n'est pas connue au niveau du simulateur. La cible
+# (secheresse_sanitaire) est une constante du code, pas un parametre.
 aleas_enchaines:
-  cible: secheresse_sanitaire
-  essence: epicea
   tempete:              {mult_p: {valeur: 5, plage: [2, 10], statut: provisoire}, duree_ans: {valeur: 3, statut: provisoire}, decalage_ans: {valeur: 1, statut: provisoire}}
-  secheresse_sanitaire: {mult_p: {valeur: 5, plage: [2, 10], statut: provisoire}, duree_ans: {valeur: 4, statut: provisoire}, decalage_ans: {valeur: 0, statut: provisoire}}
+  secheresse_sanitaire: {mult_p: {valeur: 5, plage: [2, 10], statut: provisoire}, duree_ans: {valeur: 4, statut: provisoire}, decalage_ans: {valeur: 1, statut: provisoire}}
 annee_crise: 1
 crise_avant_vente: true
 part_recoltee_mixte: 0.5

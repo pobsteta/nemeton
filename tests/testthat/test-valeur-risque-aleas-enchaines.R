@@ -14,7 +14,9 @@ test_that("sans scenario, resultat identique au bit pres (defaut inchange)", {
   a <- sim_e(rk)
   b <- sim_e(rk, scenario = NULL)
   expect_identical(a, b)
-  expect_null(a$controle$scenario)
+  expect_false("scenario" %in% names(a$controle))
+  expect_identical(names(a$controle), names(sim_e(rk, scenario = "aleas_enchaines", mult_p = 1)$controle)[
+    names(sim_e(rk, scenario = "aleas_enchaines", mult_p = 1)$controle) != "scenario"])
   expect_false("scenario_aleas_enchaines" %in% a$indicatif_raisons)
 })
 
@@ -40,41 +42,63 @@ test_that("avec le scenario, plus de sinistres systemiques ; la perte par sinist
   expect_true("scenario_aleas_enchaines" %in% b$indicatif_raisons)
 })
 
-test_that("fenetre : P x mult_p apres une tempete forcee (decalage 1, duree 3), retour a P apres ; min(1, ...)", {
-  set.seed(1)
-  B <- 20000L; H <- 8L
-  U <- matrix(stats::runif(B * H), B, H)
-  h_t <- matrix(FALSE, B, H); h_t[, 2] <- TRUE            # tempete forcee en annee 2 pour toutes les histoires
-  enc <- list(cible = "secheresse_sanitaire",
-              sources = list(tempete = list(mult_p = 5, duree_ans = 3L, decalage_ans = 1L),
-                             secheresse_sanitaire = list(mult_p = 5, duree_ans = 4L, decalage_ans = 0L)))
-  pa <- 0.03
-  # contre-epreuve : sans tempete, meme U, la cible reste a P (la fenetre ne s'ouvre que par un sinistre)
-  h0 <- .vr_sim_cible_enchainee(U, pa, list(tempete = matrix(FALSE, B, H)), enc)
-  expect_equal(mean(h0[, 1]), mean(U[, 1] < pa))          # annee 1 : pas encore de sinistre, donc P
-  prem <- rowSums(h0[, 1:2]) == 0                          # sans sinistre de cible avant l'annee 3
-  expect_equal(mean(h0[prem, 3]), mean(U[prem, 3] < pa))
-  # tempete en annee 2 : annees 3 a 5 a 5 x P (a l'effet de la cible elle-meme pres, annee 3 seule exacte)
-  h1 <- .vr_sim_cible_enchainee(U, pa, list(tempete = h_t), enc)
-  s2 <- rowSums(h1[, 1:2]) == 0                            # sans cible avant : fenetre de la seule tempete, 5 x 0,03 = 0,15
-  expect_equal(mean(h1[s2, 3]), mean(U[s2, 3] < 0.15))
-  expect_equal(mean(h1[, 1]), mean(U[, 1] < pa))          # avant la fenetre
-  s1 <- !h1[, 1]
-  expect_equal(mean(h1[s1, 2]), mean(U[s1, 2] < pa))      # l'annee de la tempete (decalage 1), sans cible en annee 1 : P
-  expect_equal(mean(h1[, 1]), mean(U[, 1] < pa))
-  expect_gt(mean(h1[, 4]), mean(h0[, 4]) * 3)             # encore en fenetre
-  # retour a P apres la fenetre pour les histoires sans sinistre de cible dans l'intervalle
-  sans <- rowSums(h1[, 3:5]) == 0 & rowSums(h1[, 1:2]) == 0
-  expect_equal(mean(h1[sans, 6]), mean(U[sans, 6] < pa))
-  # min(1, ...) : P x mult_p plafonnee a 1
-  h2 <- .vr_sim_cible_enchainee(U, 0.5, list(tempete = h_t), list(cible = enc$cible,
-          sources = list(tempete = list(mult_p = 10, duree_ans = 3L, decalage_ans = 1L),
-                         secheresse_sanitaire = list(mult_p = 10, duree_ans = 4L, decalage_ans = 0L))))
-  expect_true(all(h2[, 3]))
-  # une cible ne s'auto-declenche pas dans sa propre annee (decalage 0 force a 1)
-  hz <- matrix(FALSE, B, H)
-  hz1 <- .vr_sim_cible_enchainee(matrix(0.1, B, H), 0.05, list(tempete = hz), enc)
-  expect_false(any(hz1))                                  # 0,1 > 0,05 : jamais de sinistre, donc jamais de fenetre
+# Sonde de fenetre : un sinistre force en annee `t0`, puis, pour chaque annee `k`, une histoire dont seule l'uniforme de
+# l'annee k vaut 0,10 (entre P = 0,03 et 5 x P = 0,15) et toutes les autres 0,99 : la cible frappe en k si et seulement si
+# k est majoree. Aucune chaine possible : aucun autre sinistre. Rend le vecteur des annees majorees (k - t0).
+enc_def <- function(duree_s = 4L, dec_s = 1L, duree_t = 3L) {
+  list(cible = "secheresse_sanitaire",
+       sources = list(tempete = list(mult_p = 5, duree_ans = duree_t, decalage_ans = 1L),
+                      secheresse_sanitaire = list(mult_p = 5, duree_ans = duree_s, decalage_ans = dec_s)))
+}
+fenetre <- function(source, enc, t0 = 3L, H = 12L, pa = 0.03) {
+  ks <- seq_len(H)
+  U <- matrix(0.99, length(ks), H)
+  for (r in ks) U[r, r] <- 0.10
+  h_t <- matrix(FALSE, length(ks), H)
+  if (source == "tempete") {
+    h_t[, t0] <- TRUE
+  } else {
+    U[, t0] <- 0                                          # secheresse forcee en t0 : U = 0 < P ; (la ligne k = t0 reste 0)
+  }
+  h <- .vr_sim_cible_enchainee(U, pa, list(tempete = h_t), enc)
+  # annee k majoree <=> hit en k pour la ligne k (hors t0 pour la secheresse, forcee a la main)
+  maj <- vapply(ks, function(k) h[k, k], logical(1))
+  setdiff(ks[maj], if (source == "secheresse_sanitaire") t0 else integer(0)) - t0
+}
+
+test_that("fenetre apres secheresse en t : majoree exactement t+1..t+4, ni t ni t+5", {
+  expect_equal(fenetre("secheresse_sanitaire", enc_def()), 1:4)
+  # l'annee t n'est pas majoree : un sinistre en t avec U = 0,10 (> P) n'a pas lieu
+  U <- matrix(0.99, 1, 8); U[1, 3] <- 0.10
+  expect_false(.vr_sim_cible_enchainee(U, 0.03, list(tempete = matrix(FALSE, 1, 8)), enc_def())[1, 3])
+  # contre-epreuve chiffree : fenetre ramenee a t+1..t+3 -> t+4 n'est plus majoree, l'attente 1:4 echoue
+  court <- fenetre("secheresse_sanitaire", enc_def(duree_s = 3L))
+  expect_equal(court, 1:3)
+  expect_false(identical(court, 1:4))
+  # le yml dit la meme chose que le code
+  p <- .vr_scenarios_parametres()$aleas_enchaines$secheresse_sanitaire
+  expect_equal(c(p$decalage_ans$valeur, p$duree_ans$valeur), c(1, 4))
+})
+
+test_that("fenetre apres tempete en t : majoree exactement t+1..t+3", {
+  expect_equal(fenetre("tempete", enc_def()), 1:3)
+  p <- .vr_scenarios_parametres()$aleas_enchaines$tempete
+  expect_equal(c(p$decalage_ans$valeur, p$duree_ans$valeur), c(1, 3))
+})
+
+test_that("une cible ne s'auto-declenche pas dans sa propre annee, et le decalage 0 du yml est force a 1", {
+  H <- 6L; pa <- 0.5
+  for (dec in c(0L, 1L)) {
+    enc <- enc_def(dec_s = dec)
+    # U = 0,6 partout (> P = 0,5, < 1 = min(1, 5 P)) : aucun premier sinistre, donc aucune fenetre : rien ne frappe
+    h0 <- .vr_sim_cible_enchainee(matrix(0.6, 3, H), pa, list(tempete = matrix(FALSE, 3, H)), enc)
+    expect_false(any(h0))
+    # premier sinistre reel (U = 0,4 < P) en annee 1, puis U = 0,6 : frappe en 2 (majoree), jamais en 1 par majoration
+    U <- matrix(0.6, 2, H); U[1, 1] <- 0.4
+    h1 <- .vr_sim_cible_enchainee(U, pa, list(tempete = matrix(FALSE, 2, H)), enc)
+    expect_true(h1[1, 1]); expect_true(h1[1, 2]); expect_true(any(h1))     # de vrais sinistres
+    expect_false(any(h1[2, ]))                                             # l'autre ligne : aucun
+  }
 })
 
 test_that("contre-epreuve chiffree : frequence de la secheresse ~ 1 - (1 - P) sur 100 ans, plus elevee avec le scenario", {
@@ -95,7 +119,7 @@ test_that("mult_p invalide : erreur de classe dediee ; sans secheresse tiree, le
   expect_true("scenario_sans_cible" %in% b$indicatif_raisons)
 })
 
-test_that("limites : lignes ajustees dans le scenario, FR et EN ; defaut inchange", {
+test_that("limites : lignes du scenario par msg(), FR et EN, avec la limite de duree voulue ; defaut inchange", {
   rk <- rk_enc()
   ancien <- .nemeton_env$language
   on.exit(.nemeton_env$language <- ancien, add = TRUE)
@@ -103,11 +127,19 @@ test_that("limites : lignes ajustees dans le scenario, FR et EN ; defaut inchang
   d <- sim_e(rk, n = 200L)$hypotheses
   e <- sim_e(rk, n = 200L, scenario = "aleas_enchaines")$hypotheses
   expect_length(e, length(d))
-  expect_match(e[1], "cal\u00e9 sur trois \u00e9v\u00e9nements, \u00e9pic\u00e9a")
-  expect_match(e[1], "provisoire")
+  expect_identical(e[3:length(e)], d[3:length(d)])
+  expect_match(e[1], "enchaînement provisoire, calé sur trois événements, épicéa")
+  expect_identical(e[2], "Durée de 4 ans calée sur l'épicéa après la canicule 2003 (DSF Nord-Est) ; plus courte pour le sapin et le pin (1 à 2 ans) ; le scénario s'applique à tout le peuplement.")
   .nemeton_env$language <- "en"
   en <- sim_e(rk, n = 200L, scenario = "aleas_enchaines")$hypotheses
   expect_match(en[1], "three events, spruce")
+  expect_identical(en[2], "Four-year duration calibrated on spruce after the 2003 heat wave (DSF Nord-Est); shorter for fir and pine (1 to 2 years); the scenario applies to the whole stand.")
+})
+
+test_that("mult_p sans scenario : avertissement classe, resultat inchange", {
+  rk <- rk_enc()
+  expect_warning(a <- sim_e(rk, mult_p = 3), class = "nemeton_warning_vr_mult_p_sans_scenario")
+  expect_identical(a$valeurs$T, sim_e(rk)$valeurs$T)
 })
 
 test_that("parametres du yml : tous provisoires, plage [2 ; 10]", {
@@ -116,7 +148,8 @@ test_that("parametres du yml : tous provisoires, plage [2 ; 10]", {
     for (k in c("mult_p", "duree_ans", "decalage_ans")) expect_equal(p[[a]][[k]]$statut, "provisoire")
     expect_equal(unlist(p[[a]]$mult_p$plage), c(2, 10))
   }
+  expect_null(p$essence); expect_null(p$cible)            # cles retirees : rien ne les lit
   expect_equal(c(p$tempete$mult_p$valeur, p$tempete$duree_ans$valeur, p$tempete$decalage_ans$valeur), c(5, 3, 1))
   expect_equal(c(p$secheresse_sanitaire$mult_p$valeur, p$secheresse_sanitaire$duree_ans$valeur,
-                 p$secheresse_sanitaire$decalage_ans$valeur), c(5, 4, 0))
+                 p$secheresse_sanitaire$decalage_ans$valeur), c(5, 4, 1))
 })

@@ -68,9 +68,12 @@
        par_nombre_sinistres = par_n, part_censuree = mean(!fin), histogramme = histo)
 }
 
-# Aleas enchaines (mission 325) : tirage de la cible annee par annee. P(cible, t) = min(1, P x mult_p) quand, dans la
-# fenetre d'une source (annees e + decalage a e + decalage + duree - 1 apres un sinistre en e), la source a frappe ;
-# sinon P. Une source qui est la cible elle-meme ne peut agir qu'apres l'annee du sinistre (decalage au moins 1).
+# Aleas enchaines (mission 325) : tirage de la cible annee par annee. P(cible, t) = min(1, P x mult_p) quand, pour
+# une source qui a frappe l'annee e, t est dans la fenetre de cette source : annees e + decalage a e + decalage + duree - 1.
+# Valeurs retenues (decision de Pascal du 2026-12-21) : apres une tempete en e, majoration en e+1, e+2, e+3 (decalage 1,
+# duree 3) ; apres une secheresse_sanitaire en e, majoration en e+1, e+2, e+3, e+4 (decalage 1, duree 4) ; l'annee e
+# elle-meme n'est jamais majoree. Une source qui est la cible elle-meme ne peut agir qu'apres l'annee du sinistre
+# (decalage force a 1 au moins, quel que soit le yml).
 # `U` : uniformes deja tirees (B x H) ; `h` : sinistres des autres aleas systemiques ; `enc$sources` : liste nommee
 # de (mult_p, duree_ans, decalage_ans). Avec mult_p = 1 partout, le resultat est celui de `U < pa`.
 .vr_sim_cible_enchainee <- function(U, pa, h, enc) {
@@ -158,16 +161,8 @@
        perte_max = mx)
 }
 
-# Lignes de limites du scenario « aleas enchaines » (remplacent les deux premieres du defaut), FR ou EN.
-.vr_hyp_enchaines <- function() {
-  if (identical(get_language(), "en")) {
-    c("Years are independent, except for a provisional chaining: a storm or a sanitary drought multiplies the frequency of the sanitary drought for a few years (calibrated on three events, spruce, applied to the whole stand).",
-      "Hazards are independent of each other, except for that chaining; a drought also favours fire and bark beetles, which is not modelled.")
-  } else {
-    c("Les ann\u00e9es sont ind\u00e9pendantes, sauf un encha\u00eenement provisoire : une temp\u00eate ou une s\u00e9cheresse sanitaire multiplie la fr\u00e9quence de la s\u00e9cheresse sanitaire pendant quelques ann\u00e9es (enchainement provisoire, cal\u00e9 sur trois \u00e9v\u00e9nements, \u00e9pic\u00e9a, appliqu\u00e9 \u00e0 tout le peuplement).",
-      "Les al\u00e9as sont ind\u00e9pendants entre eux, hors cet encha\u00eenement ; une s\u00e9cheresse favorise aussi l'incendie et les scolytes, ce qui n'est pas mod\u00e9lis\u00e9.")
-  }
-}
+# Lignes de limites du scenario « aleas enchaines » (remplacent les deux premieres du defaut), FR ou EN par msg().
+.vr_hyp_enchaines <- function() c(msg("vr_enchaines_limite_1"), msg("vr_enchaines_limite_2"))
 
 #' Simulation of the rotation time of the capital under hazards (spec 076, lot 4)
 #'
@@ -237,13 +232,14 @@
 #' @param scenario `NULL` (default: independent years, results identical to
 #'   earlier versions) or `"aleas_enchaines"` (chained hazards, provisional): after a
 #'   drawn `tempete` or `secheresse_sanitaire`, the yearly probability of
-#'   `secheresse_sanitaire` becomes `min(1, P * mult_p)` during a window
-#'   (`duree_ans` years starting `decalage_ans` years after the event; a
-#'   `secheresse_sanitaire` cannot act on its own year). `mult_p` is a relative
+#'   `secheresse_sanitaire` becomes `min(1, P * mult_p)` during a window. After a
+#'   `tempete` in year `t`, the years `t+1`, `t+2`, `t+3` are raised; after a
+#'   `secheresse_sanitaire` in year `t`, the years `t+1` to `t+4` (the year `t`
+#'   itself is never raised). `mult_p` is a relative
 #'   risk of **frequency**: the loss (`part_perdue`) is unchanged. The parameters
 #'   (all `statut: provisoire`, DSF Nord-Est 1991-2008, three events, spruce) are read from
 #'   `aleas_enchaines` in `vr_scenarios_parametres.yml`: `tempete` `mult_p` 5,
-#'   3 years, offset 1; `secheresse_sanitaire` `mult_p` 5, 4 years, offset 0.
+#'   3 years, offset 1; `secheresse_sanitaire` `mult_p` 5, 4 years, offset 1.
 #'   The scenario is applied to the **whole stand** (both hazards are systemic, one
 #'   draw per forest; the species is not known at the simulator level), which the
 #'   limits state. With `mult_p = 1` the flow is exactly the default one.
@@ -267,6 +263,9 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   }
   borne <- match.arg(borne, c("bas", "central", "haut"))
   if (!is.null(scenario)) scenario <- match.arg(scenario, "aleas_enchaines")
+  if (!is.null(mult_p) && is.null(scenario)) {
+    cli::cli_warn("{.arg mult_p} is ignored without {.arg scenario}.", class = "nemeton_warning_vr_mult_p_sans_scenario")
+  }
   if (!is.null(mult_p) && (!is.numeric(mult_p) || length(mult_p) != 1L || is.na(mult_p) || mult_p < 1)) {
     cli::cli_abort("{.arg mult_p} must be a number >= 1.", class = "nemeton_vr_simulation_mult_p")
   }
@@ -364,7 +363,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   enc <- NULL
   if (identical(scenario, "aleas_enchaines")) {
     pe <- pm$aleas_enchaines
-    enc <- list(cible = "secheresse_sanitaire",
+    enc <- list(cible = "secheresse_sanitaire",       # constante : la cible n'est pas un parametre
                 sources = lapply(stats::setNames(c("tempete", "secheresse_sanitaire"), c("tempete", "secheresse_sanitaire")), function(a) {
                   x <- pe[[a]]
                   list(mult_p = if (is.null(mult_p)) as.numeric(.vr_sv(x$mult_p)) else as.numeric(mult_p),
@@ -443,8 +442,9 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
               perte_annuelle_max = r$perte_max, gain_net_moyen = Gnet - r$perte_moyenne,
               ecart_p4 = r$perte_moyenne - p4_add, mode = mode_f, graine = graine, rng = RNGkind(),
               P_annuelle = lapply(stats::setNames(need, need), Pann), n_tirages = n, horizon_ans = H,
-              rotation_fournie = !is.null(rotation), scenario = if (is.null(enc)) NULL else list(nom = scenario, parametres = enc$sources),
+              rotation_fournie = !is.null(rotation),
               N_systemique_horizon = r$Nh, N_systemique_horizon_volume = nh_vol)
+  if (!is.null(enc)) ctl$scenario <- list(nom = scenario, parametres = enc$sources)
   statut <- if (!identical(risque$statut, "complet") || length(raisons)) "indicatif" else "complet"
   sortie(valeurs, statut, raisons, ctl)
 }

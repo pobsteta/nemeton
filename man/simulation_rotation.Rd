@@ -39,13 +39,14 @@ minimum 100, else error \code{nemeton_vr_n_tirages_trop_petit}).}
 \item{scenario}{\code{NULL} (default: independent years, results identical to
 earlier versions) or \code{"aleas_enchaines"} (chained hazards, provisional): after a
 drawn \code{tempete} or \code{secheresse_sanitaire}, the yearly probability of
-\code{secheresse_sanitaire} becomes \code{min(1, P * mult_p)} during a window
-(\code{duree_ans} years starting \code{decalage_ans} years after the event; a
-\code{secheresse_sanitaire} cannot act on its own year). \code{mult_p} is a relative
+\code{secheresse_sanitaire} becomes \code{min(1, P * mult_p)} during a window. After a
+\code{tempete} in year \code{t}, the years \code{t+1}, \code{t+2}, \code{t+3} are raised; after a
+\code{secheresse_sanitaire} in year \code{t}, the years \code{t+1} to \code{t+4} (the year \code{t}
+itself is never raised). \code{mult_p} is a relative
 risk of \strong{frequency}: the loss (\code{part_perdue}) is unchanged. The parameters
 (all \code{statut: provisoire}, DSF Nord-Est 1991-2008, three events, spruce) are read from
 \code{aleas_enchaines} in \code{vr_scenarios_parametres.yml}: \code{tempete} \code{mult_p} 5,
-3 years, offset 1; \code{secheresse_sanitaire} \code{mult_p} 5, 4 years, offset 0.
+3 years, offset 1; \code{secheresse_sanitaire} \code{mult_p} 5, 4 years, offset 1.
 The scenario is applied to the \strong{whole stand} (both hazards are systemic, one
 draw per forest; the species is not known at the simulator level), which the
 limits state. With \code{mult_p = 1} the flow is exactly the default one.}
