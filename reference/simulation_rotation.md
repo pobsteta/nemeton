@@ -20,7 +20,9 @@ simulation_rotation(
   borne = "central",
   fourchette = FALSE,
   horizon_ans = NULL,
-  parametres = NULL
+  parametres = NULL,
+  scenario = NULL,
+  mult_p = NULL
 )
 ```
 
@@ -66,6 +68,31 @@ simulation_rotation(
   Named list merged over `vr_scenarios_parametres.yml` (`n_tirages`,
   `graine`, `horizon_rotation_ans`, `seuil_prudence`, ...).
 
+- scenario:
+
+  `NULL` (default: independent years, results identical to earlier
+  versions) or `"aleas_enchaines"` (chained hazards, provisional): after
+  a drawn `tempete` or `secheresse_sanitaire`, the yearly probability of
+  `secheresse_sanitaire` becomes `min(1, P * mult_p)` during a window.
+  After a `tempete` in year `t`, the years `t+1`, `t+2`, `t+3` are
+  raised; after a `secheresse_sanitaire` in year `t`, the years `t+1` to
+  `t+4` (the year `t` itself is never raised). `mult_p` is a relative
+  risk of **frequency**: the loss (`part_perdue`) is unchanged. The
+  parameters (all `statut: provisoire`, DSF Nord-Est 1991-2008, three
+  events, spruce) are read from `aleas_enchaines` in
+  `vr_scenarios_parametres.yml`: `tempete` `mult_p` 5, 3 years, offset
+  1; `secheresse_sanitaire` `mult_p` 5, 4 years, offset 1. The scenario
+  is applied to the **whole stand** (both hazards are systemic, one draw
+  per forest; the species is not known at the simulator level), which
+  the limits state. With `mult_p = 1` the flow is exactly the default
+  one.
+
+- mult_p:
+
+  Optional, with `scenario`: one multiplier replacing both `mult_p` of
+  the yml, for a sensitivity (the documented range is 2 to 10; a number
+  `>= 1`, else error `nemeton_vr_simulation_mult_p`).
+
 ## Value
 
 A list: `valeurs` (`T`, `T_sans_sinistre`, `mediane`, `moyenne`,
@@ -76,7 +103,7 @@ A list: `valeurs` (`T`, `T_sans_sinistre`, `mediane`, `moyenne`,
 `controle` (kept apart from the result: `ecart_p4`,
 `perte_annuelle_moyenne`, `perte_annuelle_ecart_type`,
 `perte_annuelle_max`, `gain_net_moyen`, `mode`, `graine`, `rng`,
-`P_annuelle`).
+`P_annuelle`, `scenario`).
 
 ## Details
 

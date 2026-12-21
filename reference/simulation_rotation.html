@@ -149,7 +149,9 @@ the simulation never fails on censoring.</p>
 <span>  borne <span class="op">=</span> <span class="st">"central"</span>,</span>
 <span>  fourchette <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  horizon_ans <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  parametres <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  parametres <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  scenario <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  mult_p <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -191,6 +193,29 @@ minimum 100, else error <code>nemeton_vr_n_tirages_trop_petit</code>).</p></dd>
 <dd><p>Named list merged over <code>vr_scenarios_parametres.yml</code>
 (<code>n_tirages</code>, <code>graine</code>, <code>horizon_rotation_ans</code>, <code>seuil_prudence</code>, ...).</p></dd>
 
+<dt id="arg-scenario">scenario<a class="anchor" aria-label="anchor" href="#arg-scenario"></a></dt>
+<dd><p><code>NULL</code> (default: independent years, results identical to
+earlier versions) or <code>"aleas_enchaines"</code> (chained hazards, provisional): after a
+drawn <code>tempete</code> or <code>secheresse_sanitaire</code>, the yearly probability of
+<code>secheresse_sanitaire</code> becomes <code>min(1, P * mult_p)</code> during a window. After a
+<code>tempete</code> in year <code>t</code>, the years <code>t+1</code>, <code>t+2</code>, <code>t+3</code> are raised; after a
+<code>secheresse_sanitaire</code> in year <code>t</code>, the years <code>t+1</code> to <code>t+4</code> (the year <code>t</code>
+itself is never raised). <code>mult_p</code> is a relative
+risk of <strong>frequency</strong>: the loss (<code>part_perdue</code>) is unchanged. The parameters
+(all <code>statut: provisoire</code>, DSF Nord-Est 1991-2008, three events, spruce) are read from
+<code>aleas_enchaines</code> in <code>vr_scenarios_parametres.yml</code>: <code>tempete</code> <code>mult_p</code> 5,
+3 years, offset 1; <code>secheresse_sanitaire</code> <code>mult_p</code> 5, 4 years, offset 1.
+The scenario is applied to the <strong>whole stand</strong> (both hazards are systemic, one
+draw per forest; the species is not known at the simulator level), which the
+limits state. With <code>mult_p = 1</code> the flow is exactly the default one.</p></dd>
+
+
+<dt id="arg-mult-p">mult_p<a class="anchor" aria-label="anchor" href="#arg-mult-p"></a></dt>
+<dd><p>Optional, with <code>scenario</code>: one multiplier replacing both <code>mult_p</code>
+of the yml, for a sensitivity (the documented range is 2 to 10; a number
+<code>&gt;= 1</code>, else error <code>nemeton_vr_simulation_mult_p</code>).</p></dd>
+
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -200,7 +225,7 @@ minimum 100, else error <code>nemeton_vr_n_tirages_trop_petit</code>).</p></dd>
 <code>fourchette</code>, <code>borne_favorable</code>, <code>N_systemique</code>), <code>statut</code>, <code>indicatif_raisons</code>,
 <code>hypotheses</code>, <code>ugf_ecartees</code>, <code>graine</code>, and <code>controle</code> (kept apart from the
 result: <code>ecart_p4</code>, <code>perte_annuelle_moyenne</code>, <code>perte_annuelle_ecart_type</code>,
-<code>perte_annuelle_max</code>, <code>gain_net_moyen</code>, <code>mode</code>, <code>graine</code>, <code>rng</code>, <code>P_annuelle</code>).</p>
+<code>perte_annuelle_max</code>, <code>gain_net_moyen</code>, <code>mode</code>, <code>graine</code>, <code>rng</code>, <code>P_annuelle</code>, <code>scenario</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
