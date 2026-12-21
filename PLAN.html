@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">nemeton</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -4468,6 +4468,7 @@ Sep 03 16:49:26 run-r459be71b….scope: Consumed 32min 52s CPU time,
 <p><strong>Journal</strong> — <em>2026-12-20</em> (mission 310, branche <code>mission/310</code>) : contrat <code>station-gradients-v1</code> (schéma, <code><a href="reference/valider_station_gradients.html">valider_station_gradients()</a></code>) et <code><a href="reference/moyenne_station_ugf.html">moyenne_station_ugf()</a></code> dans <code>R/station_gradients.R</code>. Choix tranchés : la couverture compte comme non couverte la part d’UGF hors emprise du raster (rapport d’aires, UGF reprojetée) ; moyenne pondérée par la fraction de cellule ; <code>unite</code> doit être nulle pour <code>bioclim</code> ; clés sans accent (NMT) ; <code>part_extrapolee</code> et <code>accord_cle</code> bornés à [0, 1] ; commit producteur en hexadécimal 7 à 40 car. ; pas de release (orchestrateur) ; suites : 311 (sylvostation), 313 (nemetonshiny). Contre-épreuves : seuil de couverture retiré → 2 échecs ; part hors emprise ignorée → 3 échecs.</p>
 <p><strong>Journal</strong> — <em>2026-12-20</em> (mission 310, reprise 1) : origine de grille obligatoire (<code>xmin</code>, <code>ymax</code>) et concordance avec le GeoTIFF ; noms français gardés (décision de l’orchestrateur) ; version inconnue toujours refusée ; <code>.Rd</code> avec en-tête roxygen ; <code>utilisable_covariable = FALSE</code> pour une bande hors contrat ; tolérance 1e-9 sur le seuil ; messages avec chemin. Contre-épreuve de l’origine : voir les tests (origine décalée d’une cellule → refus). Contre-épreuve de l’origine : tolérance de xmin ouverte → 1 échec (origine décalée d’une cellule acceptée).</p>
 <p><strong>Journal</strong> — <em>2026-12-21</em> (release 2026.12.23, orchestrateur de nemetonplateforme) : missions 303c (<code><a href="reference/effet_gestion.html">effet_gestion()</a></code> ajusté, <code>sans_variation</code> et seuil dans le support, #857) et 310 (contrat <code>station-gradients-v1</code>, <code><a href="reference/valider_station_gradients.html">valider_station_gradients()</a></code>, <code><a href="reference/moyenne_station_ugf.html">moyenne_station_ugf()</a></code>, #861) ; tag posé par release.yml après R-CMD-check vert sur main.</p>
+<p><strong>Journal</strong> — <em>2026-12-21</em> (release 2026.12.24, orchestrateur de nemetonplateforme) : missions 144bis (A6 et B6, indicateurs conditionnels, #864) et 324 (aucun score inventé sous 3 UGF, #866) ; tag posé par release.yml après le R-CMD-check vert sur main.</p>
 </div>
 </div>
 </div>
