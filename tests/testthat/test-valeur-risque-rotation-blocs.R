@@ -2,6 +2,13 @@
 testthat::local_edition(3)
 source(testthat::test_path("fixtures", "valeur_risque", "outils-lot3.R"), local = TRUE)
 
+# Langue fixee par test (restauree en sortie, pas de fuite vers les autres fichiers)
+local_langue <- function(lang, env = parent.frame()) {
+  lang0 <- get_language()
+  withr::defer(.nemeton_env$language <- lang0, envir = env)
+  .nemeton_env$language <- lang
+}
+
 # Resultat factice au format de temps_rotation_capital() : un seul temps utile (vol$brut), les autres NA.
 res <- function(bas, central, haut, statut = "indicatif") {
   b <- function(x) list(bas = x[[1]], central = x[[2]], haut = x[[3]], raison = NA_character_)
@@ -62,6 +69,7 @@ test_that("croisement essence x type : quatre blocs, pas deux", {
 })
 
 test_that("type manquant : la classe CarHab le remplace, et la sortie le dit", {
+  local_langue("fr")
   u <- data.frame(essence = c("chene", "chene", "chene"), type_peuplement = c("futaie", NA, ""),
                   carhab = c("G1.A", "G1.A", "G1.A"), surface_ha = 1, stringsAsFactors = FALSE)
   x <- temps_rotation_blocs(u, rep(list(res(1, 2, 3)), 3))
@@ -70,13 +78,12 @@ test_that("type manquant : la classe CarHab le remplace, et la sortie le dit", {
   expect_equal(c1$n_ugf, 2L); expect_identical(c1$type, "G1.A")
   expect_match(c1$remarque, "CarHab")
   expect_true(is.na(x$blocs$remarque[x$blocs$type_source == "type"]))
-  withr::with_options(list(), {
-    nemeton_set_language("en"); on.exit(nemeton_set_language("fr"), add = TRUE)
-    expect_match(temps_rotation_blocs(u, rep(list(res(1, 2, 3)), 3))$blocs$remarque[2], "CarHab class stands in")
-  })
+  local_langue("en")
+  expect_match(temps_rotation_blocs(u, rep(list(res(1, 2, 3)), 3))$blocs$remarque[2], "CarHab class stands in")
 })
 
 test_that("ni type ni CarHab : bloc « type inconnu », dit", {
+  local_langue("fr")
   u <- data.frame(essence = "chene", type_peuplement = NA, surface_ha = 1)
   x <- temps_rotation_blocs(u, list(res(1, 2, 3)))
   expect_identical(x$blocs$type_source, "inconnu")
@@ -85,6 +92,7 @@ test_that("ni type ni CarHab : bloc « type inconnu », dit", {
 })
 
 test_that("essence manquante : bloc a part, dit, jamais rattache", {
+  local_langue("fr")
   u <- data.frame(essence = c("chene", NA, ""), type_peuplement = "futaie", surface_ha = 1)
   x <- temps_rotation_blocs(u, rep(list(res(1, 2, 3)), 3))
   expect_equal(nrow(x$blocs), 2L)
@@ -122,6 +130,7 @@ test_that("CarHab futaie et type futaie : deux blocs, cles et libelles distincts
 })
 
 test_that("essence inconnue croisee par type : futaie et taillis = deux blocs, chacun son type", {
+  local_langue("fr")
   u <- data.frame(essence = NA, type_peuplement = c("futaie", "taillis"), surface_ha = 1)
   x <- temps_rotation_blocs(u, rep(list(res(1, 2, 3)), 2))
   expect_equal(nrow(x$blocs), 2L)
