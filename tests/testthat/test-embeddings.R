@@ -460,8 +460,9 @@ test_that("N5 score = 'projet' sous 3 UGF couvertes : NA et skipped_reference_to
       indicateur_n5_distance_reference(u[1:k, ], r, reference = u[1:15, ],
                                        score = "projet")
     )
-    expect_true(all(is.na(res$N5)), info = k)
-    expect_true(all(res$n5_status == "skipped_reference_too_small"), info = k)
+    expect_true(all(is.na(res$N5)), info = paste("k =", k))
+    expect_true(all(res$n5_status == "skipped_reference_too_small"),
+                info = paste("k =", k))
   }
   # contre-épreuve : 3 UGF -> score rendu, de 100 à 0
   res3 <- suppressMessages(
@@ -471,7 +472,7 @@ test_that("N5 score = 'projet' sous 3 UGF couvertes : NA et skipped_reference_to
   expect_equal(range(res3$N5), c(0, 100))
 })
 
-test_that("N5 : pas de repli relatif au projet sous 3 UGF", {
+test_that("N5 : pas de repli relatif sous 3 UGF (non-régression ; .n5_top_n1() l'écartait déjà)", {
   skip_if_not_installed("exactextractr")
   u <- .emb_units()
   u$N1 <- 90

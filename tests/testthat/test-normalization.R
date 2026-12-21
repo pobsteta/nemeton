@@ -1115,7 +1115,7 @@ test_that("normalize_indicators() with reference_data uses external parameters",
   units <- create_test_units(n_features = 5)
   units$indicateur_c1_biomasse <- c(20, 30, 40, 50, 60)
 
-  ref <- data.frame(indicateur_c1_biomasse = c(0, 50, 100))
+  ref <- data.frame(indicateur_c1_biomasse = c(0, 100))
 
   result <- nemeton::normalize_indicators(
     units,
@@ -1368,7 +1368,7 @@ test_that("normalize_indicators() on plain data.frame (not sf)", {
 
 test_that("normalize_vector() minmax with separate reference range", {
   x <- c(20, 40, 60)
-  ref <- c(0, 50, 100)
+  ref <- c(0, 100)
 
   result <- nemeton:::normalize_vector(x, method = "minmax", reference = ref)
 
@@ -1452,7 +1452,7 @@ test_that("normalize_vector quantile with empty clean ref", {
 
 test_that("normalize_vector with separate reference", {
   x <- c(25, 50, 75)
-  ref <- c(0, 50, 100)
+  ref <- c(0, 100)
   result <- nemeton:::normalize_vector(x, method = "minmax", reference = ref)
   expect_equal(result[1], 25)
   expect_equal(result[2], 50)
@@ -1499,7 +1499,7 @@ test_that("normalize_indicators with quantile method", {
 test_that("normalize_indicators with reference_data", {
   units <- create_test_units(n_features = 3)
   units$C1 <- c(25, 50, 75)
-  ref_data <- data.frame(C1 = c(0, 50, 100))
+  ref_data <- data.frame(C1 = c(0, 100))
   result <- normalize_indicators(units, indicators = "C1", method = "minmax",
                                  reference_data = ref_data)
   expect_equal(result$C1_norm[1], 25)
@@ -2043,7 +2043,7 @@ test_that("normalize_vector : sous 3 valeurs, NA + avertissement classé (3 mét
   }
   # compte les valeurs non NA de la référence, pas sa longueur
   expect_warning(
-    r <- nemeton:::normalize_vector(c(1, 2, 3), "minmax", reference = c(1, NA, 3)),
+    r <- nemeton:::normalize_vector(c(1, 2, 3), "minmax", reference = c(1, NA, NA)),
     class = "nemeton_warning_reference_trop_petite"
   )
   expect_true(all(is.na(r)))
@@ -2115,4 +2115,22 @@ test_that("create_composite_index : scale_to_100 sous 3 UGF avertit et ne renorm
   expect_no_warning(
     create_composite_index(mk(1), c("a_norm", "b_norm"))
   )
+})
+
+test_that("reference_data explicite (c(0, 100)) : échelle choisie, acceptée avec 1 UGF", {
+  u1 <- create_test_units(n_features = 1)
+  u1$C1 <- 40
+  r <- normalize_indicators(u1, indicators = "C1", method = "minmax",
+                            reference_data = data.frame(C1 = c(0, 100)))
+  expect_equal(r$C1_norm, 40)
+  # sans reference_data : 1 et 2 UGF -> NA + avertissement nommant l'indicateur
+  for (n in 1:2) {
+    u <- create_test_units(n_features = n)
+    u$C1 <- seq(10, by = 10, length.out = n)
+    expect_warning(
+      r <- normalize_indicators(u, indicators = "C1", method = "minmax"),
+      "C1"
+    )
+    expect_true(all(is.na(r$C1_norm)))
+  }
 })
