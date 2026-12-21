@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.25.9000 (development)
+
 ## nemeton 2026.12.25 (2026-12-21)
 
 Resume : temps de rotation du capital par bloc d’UGF,
