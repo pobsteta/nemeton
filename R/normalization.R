@@ -41,6 +41,14 @@
 #'     - 0 = lowest percentile, 100 = highest
 #' }
 #'
+#' \strong{Fewer than 3 units.} When the scale is drawn from the units
+#' themselves (no \code{reference_data}), fewer than 3 non-missing values give
+#' no reference scale: the result is \code{NA} (not 50, 0 or a rank) with a
+#' warning of class \code{nemeton_warning_reference_trop_petite} naming the
+#' indicator. From 3 values on, identical values still give 50 (min-max) or 0
+#' (z-score), with a warning. An explicit \code{reference_data} is a chosen
+#' scale and stays accepted from 2 values (e.g. two bounds).
+#'
 #' @section Lifecycle:
 #' Stable: covered by the 1.0 API contract (spec 057).
 #'
@@ -138,6 +146,7 @@ normalize_indicators <- function(data,
   for (ind in indicators) {
     values <- data[[ind]]
 
+    explicite <- FALSE
     # Use reference data if provided
     if (!is.null(reference_data)) {
       if (!ind %in% names(reference_data)) {
@@ -145,6 +154,7 @@ normalize_indicators <- function(data,
         ref_values <- values
       } else {
         ref_values <- reference_data[[ind]]
+        explicite <- TRUE
       }
     } else {
       ref_values <- values
@@ -155,7 +165,9 @@ normalize_indicators <- function(data,
       values,
       method = method,
       reference = ref_values,
-      na.rm = na.rm
+      na.rm = na.rm,
+      echelle_explicite = explicite,
+      nom = ind
     )
 
     # Add to result
@@ -188,6 +200,9 @@ normalize_indicators <- function(data,
   result
 }
 
+# Nombre minimal de UGF avec une valeur pour tirer une échelle des UGF elles-mêmes.
+NORMALIZE_MIN_REFERENCE <- 3L
+
 #' Normalize a numeric vector
 #'
 #' Internal function to normalize a single vector of values.
@@ -196,11 +211,16 @@ normalize_indicators <- function(data,
 #' @param method Normalization method
 #' @param reference Reference vector for normalization parameters
 #' @param na.rm Remove NA values?
+#' @param echelle_explicite TRUE quand `reference` est une échelle choisie
+#'   (`reference_data` ; par défaut, dès que `reference` est passée) : la garde « moins de 3 valeurs » ne joue alors pas
+#'   (2 valeurs suffisent, comme avant la mission 324).
+#' @param nom Nom de l'indicateur, pour l'avertissement.
 #'
 #' @return Normalized numeric vector
 #' @keywords internal
 #' @noRd
-normalize_vector <- function(x, method, reference = x, na.rm = TRUE) {
+normalize_vector <- function(x, method, reference = x, na.rm = TRUE,
+                             echelle_explicite = !missing(reference), nom = NULL) {
   # Check if all values are NA
   if (all(is.na(reference))) {
     return(rep(NA_real_, length(x)))
@@ -209,6 +229,18 @@ normalize_vector <- function(x, method, reference = x, na.rm = TRUE) {
   # renvoie NA plutôt que le 50 (min-max) ou le 0 (z-score) de la branche
   # « valeurs identiques », qui inventait un score (audit 1.0).
   if (!isTRUE(na.rm) && anyNA(reference)) {
+    return(rep(NA_real_, length(x)))
+  }
+
+  # Mission 324 : quand l'échelle est tirée des UGF elles-mêmes, sous 3 valeurs
+  # non NA il n'y a pas d'échelle de référence. Le 50 (min-max), le 0 (z-score)
+  # ou le rang (quantile) seraient des scores inventés : NA, avec un
+  # avertissement classé. Une `reference_data` explicite est une échelle
+  # choisie : acceptée dès 2 valeurs.
+  n_min <- if (isTRUE(echelle_explicite)) 2L else NORMALIZE_MIN_REFERENCE
+  if (sum(!is.na(reference)) < n_min) {
+    rlang::warn(msg("normalize_reference_too_small", nom %||% "?"),
+                class = "nemeton_warning_reference_trop_petite")
     return(rep(NA_real_, length(x)))
   }
 
@@ -275,6 +307,8 @@ normalize_vector <- function(x, method, reference = x, na.rm = TRUE) {
 #'   }
 #' @param na.rm Logical. Remove NA values in aggregation? Default TRUE.
 #' @param scale_to_100 Logical. Scale result to 0-100? Default TRUE for weighted_mean, FALSE otherwise.
+#'   With fewer than 3 units holding a value, the min-max rescaling is skipped
+#'   with a warning (class \code{nemeton_warning_reference_trop_petite}).
 #'
 #' @return The input data with an added composite index column
 #'
@@ -431,6 +465,15 @@ create_composite_index <- function(data,
   }
 
   # Scale to 0-100 if requested
+  if (scale_to_100 && aggregation != "weighted_mean") {
+    # Sous 3 UGF avec une valeur, le min-max du composite est une échelle
+    # inventée : on avertit et on ne renormalise pas (mission 324).
+    if (sum(!is.na(composite) & is.finite(composite)) < NORMALIZE_MIN_REFERENCE) {
+      rlang::warn(msg("composite_scale_too_small"),
+                  class = "nemeton_warning_reference_trop_petite")
+      scale_to_100 <- FALSE
+    }
+  }
   if (scale_to_100 && aggregation != "weighted_mean") {
     # For methods other than weighted_mean, scale the result
     min_val <- min(composite, na.rm = TRUE)

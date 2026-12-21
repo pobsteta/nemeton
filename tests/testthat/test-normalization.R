@@ -1989,7 +1989,7 @@ test_that("indicateur_n3_naturalite lit le L1 BRUT, pas le normalisé", {
 test_that("normalize_vector : avec na.rm = FALSE, un NA rend NA (pas 50 ni 0)", {
   # Avant : min(..., na.rm = FALSE) valait NA et la branche « valeurs
   # identiques » renvoyait 50 pour TOUT le vecteur (0 en z-score).
-  x <- c(10, NA, 30)
+  x <- c(10, NA, 30, 50)
   expect_true(all(is.na(
     suppressWarnings(nemeton:::normalize_vector(x, "minmax", na.rm = FALSE))
   )))
@@ -2000,7 +2000,7 @@ test_that("normalize_vector : avec na.rm = FALSE, un NA rend NA (pas 50 ni 0)", 
     nemeton:::normalize_vector(x, "quantile", na.rm = FALSE)
   )))
   # na.rm = TRUE inchangé
-  expect_equal(nemeton:::normalize_vector(x, "minmax"), c(0, NA, 100))
+  expect_equal(nemeton:::normalize_vector(x, "minmax"), c(0, NA, 50, 100))
 })
 
 test_that("normalize_indicators : l'auto-détection ignore les colonnes déjà normalisées", {
@@ -2026,4 +2026,111 @@ test_that("normalize_indicator valide `indicator` (une chaîne non NA)", {
   expect_error(normalize_indicator(NA_character_, 1:3), "indicator")
   expect_error(normalize_indicator(c("a", "b"), 1:3), "indicator")
   expect_error(normalize_indicator(NULL, 1:3), "indicator")
+})
+
+# --- Mission 324 : jamais de score inventé sous 3 UGF ------------------------
+
+test_that("normalize_vector : sous 3 valeurs, NA + avertissement classé (3 méthodes)", {
+  for (m in c("minmax", "zscore", "quantile")) {
+    for (x in list(5, c(5, 9), c(5, 5))) {
+      expect_warning(
+        r <- nemeton:::normalize_vector(x, method = m),
+        class = "nemeton_warning_reference_trop_petite"
+      )
+      expect_true(all(is.na(r)), info = paste(m, length(x)))
+      expect_length(r, length(x))
+    }
+  }
+  # compte les valeurs non NA de la référence, pas sa longueur
+  expect_warning(
+    r <- nemeton:::normalize_vector(c(1, 2, 3), "minmax", reference = c(1, NA, NA)),
+    class = "nemeton_warning_reference_trop_petite"
+  )
+  expect_true(all(is.na(r)))
+})
+
+test_that("normalize_vector : à 3 UGF, chiffres inchangés (contre-épreuve)", {
+  expect_equal(nemeton:::normalize_vector(c(0, 50, 100), "minmax"), c(0, 50, 100))
+  expect_equal(nemeton:::normalize_vector(c(1, 2, 3), "zscore"), c(-1, 0, 1))
+  expect_equal(nemeton:::normalize_vector(c(1, 2, 3), "quantile"),
+               c(100 / 3, 200 / 3, 100))
+  # valeurs identiques à partir de 3 : comportement antérieur (50 / 0)
+  expect_warning(r <- nemeton:::normalize_vector(c(4, 4, 4), "minmax"),
+                 "All values are identical")
+  expect_equal(r, c(50, 50, 50))
+  expect_warning(r <- nemeton:::normalize_vector(c(4, 4, 4), "zscore"),
+                 "Standard deviation is 0")
+  expect_equal(r, c(0, 0, 0))
+})
+
+test_that("normalize_indicators : 1 et 2 UGF -> NA, 3 UGF -> échelle", {
+  mk <- function(n) {
+    u <- create_test_units(n_features = n)
+    u$C1 <- seq(10, by = 10, length.out = n)
+    u
+  }
+  for (n in 1:2) {
+    expect_warning(
+      r <- normalize_indicators(mk(n), indicators = "C1", method = "minmax"),
+      class = "nemeton_warning_reference_trop_petite"
+    )
+    expect_true(all(is.na(r$C1_norm)))
+  }
+  r <- normalize_indicators(mk(3), indicators = "C1", method = "minmax")
+  expect_equal(r$C1_norm, c(0, 50, 100))
+})
+
+test_that("chemin normal inchangé avec 1 UGF : normalize_indicator() même score qu'à 2 et 20 UGF", {
+  # le score d'une valeur ne dépend pas du nombre d'UGF (bornes fixes de config)
+  s <- vapply(c(1, 2, 20), function(n) {
+    x <- c(60, rep(40, n - 1))
+    suppressWarnings(suppressMessages(
+      as.numeric(normalize_indicator("C1", x))[1]
+    ))
+  }, numeric(1))
+  expect_equal(s[1], s[2])
+  expect_equal(s[1], s[3])
+  expect_false(is.na(s[1]))
+})
+
+test_that("create_composite_index : scale_to_100 sous 3 UGF avertit et ne renormalise pas", {
+  mk <- function(n) {
+    u <- create_test_units(n_features = n)
+    u$a_norm <- seq(20, by = 10, length.out = n)
+    u$b_norm <- seq(30, by = 10, length.out = n)
+    u
+  }
+  for (n in 1:2) {
+    expect_warning(
+      r <- create_composite_index(mk(n), c("a_norm", "b_norm"),
+                                  aggregation = "min", scale_to_100 = TRUE),
+      class = "nemeton_warning_reference_trop_petite"
+    )
+    expect_equal(r$composite_index, seq(20, by = 10, length.out = n))
+  }
+  r <- create_composite_index(mk(3), c("a_norm", "b_norm"),
+                              aggregation = "min", scale_to_100 = TRUE)
+  expect_equal(r$composite_index, c(0, 50, 100))
+  # moyenne pondérée : jamais renormalisée, pas d'avertissement
+  expect_no_warning(
+    create_composite_index(mk(1), c("a_norm", "b_norm"))
+  )
+})
+
+test_that("reference_data explicite (c(0, 100)) : échelle choisie, acceptée avec 1 UGF", {
+  u1 <- create_test_units(n_features = 1)
+  u1$C1 <- 40
+  r <- normalize_indicators(u1, indicators = "C1", method = "minmax",
+                            reference_data = data.frame(C1 = c(0, 100)))
+  expect_equal(r$C1_norm, 40)
+  # sans reference_data : 1 et 2 UGF -> NA + avertissement nommant l'indicateur
+  for (n in 1:2) {
+    u <- create_test_units(n_features = n)
+    u$C1 <- seq(10, by = 10, length.out = n)
+    expect_warning(
+      r <- normalize_indicators(u, indicators = "C1", method = "minmax"),
+      "C1"
+    )
+    expect_true(all(is.na(r$C1_norm)))
+  }
 })

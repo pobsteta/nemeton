@@ -219,7 +219,9 @@ indicateur_n5_distance_reference <- function(units,
     if (!suffisant(dans_ref)) {
       dans_ref <- rep(FALSE, n)
       # c-d. repli relatif : les unites au plus fort N1 du projet
-      if (isTRUE(repli) && a_n1) {
+      # mission 324 : garde de protection, redondante aujourd'hui (.n5_top_n1()
+      # renvoie déjà NULL sous k >= 3 unités couvertes) ; jamais de repli sous 3 UGF couvertes
+      if (isTRUE(repli) && a_n1 && sum(couvert) >= 3L) {
         choix <- .n5_reference_relative(units$N1, couvert, part,
                                         couverture_min, max(3L, min_reference))
         if (!is.null(choix)) {
@@ -266,17 +268,21 @@ indicateur_n5_distance_reference <- function(units,
 
   # 4. Score
   valeur <- rep(NA_real_, n)
+  if (score == "projet" && sum(couvert) < 3L) {
+    cli::cli_alert_warning(
+      "N5: {.code score = \"projet\"} needs at least 3 covered units ({sum(couvert)} found), returning NA"
+    )
+    return(sortie(NA_real_, "skipped_reference_too_small", source_lbl = source_lbl,
+                  ref_lbl = ref_lbl, an = an))
+  }
   if (score == "reference") {
     f <- stats::ecdf(dr$distance_loo)
     valeur[couvert] <- 100 * (1 - f(d[couvert]))
   } else {
     k <- sum(couvert)
-    if (k == 1L) {
-      valeur[couvert] <- 100
-    } else if (k > 1L) {
-      rg <- rank(d[couvert], ties.method = "average")
-      valeur[couvert] <- 100 * (k - rg) / (k - 1)
-    }
+    # k >= 3 ici : la garde plus haut a déjà écarté k < 3
+    rg <- rank(d[couvert], ties.method = "average")
+    valeur[couvert] <- 100 * (k - rg) / (k - 1)
   }
   statut <- ifelse(couvert, "calculated", "skipped_no_coverage")
 
