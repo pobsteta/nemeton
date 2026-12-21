@@ -68,6 +68,31 @@
        par_nombre_sinistres = par_n, part_censuree = mean(!fin), histogramme = histo)
 }
 
+# Aleas enchaines (mission 325) : tirage de la cible annee par annee. P(cible, t) = min(1, P x mult_p) quand, dans la
+# fenetre d'une source (annees e + decalage a e + decalage + duree - 1 apres un sinistre en e), la source a frappe ;
+# sinon P. Une source qui est la cible elle-meme ne peut agir qu'apres l'annee du sinistre (decalage au moins 1).
+# `U` : uniformes deja tirees (B x H) ; `h` : sinistres des autres aleas systemiques ; `enc$sources` : liste nommee
+# de (mult_p, duree_ans, decalage_ans). Avec mult_p = 1 partout, le resultat est celui de `U < pa`.
+.vr_sim_cible_enchainee <- function(U, pa, h, enc) {
+  B <- nrow(U); H <- ncol(U)
+  hit <- matrix(FALSE, B, H)
+  for (t in seq_len(H)) {
+    m <- rep(1, B)
+    for (s in names(enc$sources)) {
+      cs <- enc$sources[[s]]
+      dec <- if (identical(s, enc$cible)) max(1L, cs$decalage_ans) else cs$decalage_ans
+      lo <- max(1L, t - dec - cs$duree_ans + 1L); hi <- t - dec
+      if (hi < lo) next
+      src <- if (identical(s, enc$cible)) hit else h[[s]]
+      if (is.null(src)) next
+      act <- rowSums(src[, lo:hi, drop = FALSE]) > 0
+      m[act] <- pmax(m[act], cs$mult_p)
+    }
+    hit[, t] <- U[, t] < pmin(1, pa * m)
+  }
+  hit
+}
+
 # Une simulation : graine fixee, blocs de 1 000 histoires, tous les tirages par runif() compares a P (donc le
 # flux est le meme quelles que soient P et d : fourchette a graine commune, volume et valeur memes sinistres).
 # ent : Ku, Gnet, d, port, draw (aleas tires), wP (poids de la P systemique, par defaut Ku : pour la passe en volume,
@@ -81,10 +106,22 @@
   syst <- ent$draw[ent$port[ent$draw] == "systemique"]
   for (debut in seq.int(1L, n, by = bloc)) {
     B <- min(bloc, n - debut + 1L)
-    hs <- lapply(stats::setNames(syst, syst), function(a) {
-      pa <- sum(P[, a] * wP) / sum(wP)                           # une seule P : systemique (ponderee par le capital en valeur)
-      matrix(stats::runif(B * H) < pa, B, H)
-    })
+    hs <- if (is.null(ent$enchainement) || !(ent$enchainement$cible %in% syst)) {
+      lapply(stats::setNames(syst, syst), function(a) {
+        pa <- sum(P[, a] * wP) / sum(wP)                         # une seule P : systemique (ponderee par le capital en valeur)
+        matrix(stats::runif(B * H) < pa, B, H)
+      })
+    } else {
+      # scenario « aleas enchaines » : memes runif, dans le meme ordre ; seul le seuil de la cible varie avec l'annee
+      Us <- lapply(stats::setNames(syst, syst), function(a) matrix(stats::runif(B * H), B, H))
+      pas <- vapply(syst, function(a) sum(P[, a] * wP) / sum(wP), numeric(1))
+      names(pas) <- syst
+      h <- lapply(stats::setNames(setdiff(syst, ent$enchainement$cible), setdiff(syst, ent$enchainement$cible)),
+                  function(a) Us[[a]] < pas[[a]])
+      h[[ent$enchainement$cible]] <- .vr_sim_cible_enchainee(Us[[ent$enchainement$cible]], pas[[ent$enchainement$cible]], h,
+                                                              ent$enchainement)
+      h[syst]
+    }
     nsys <- if (length(hs)) Reduce(`+`, hs) else matrix(0L, B, H)
     L <- matrix(0, B, H)
     for (u in seq_len(nu)) {
@@ -119,6 +156,17 @@
   m1 <- s1 / np
   list(T = Tv, N = Ns, Nh = Nh, perte_moyenne = m1, perte_sd = sqrt(max(0, (s2 - np * m1^2) / (np - 1))),
        perte_max = mx)
+}
+
+# Lignes de limites du scenario « aleas enchaines » (remplacent les deux premieres du defaut), FR ou EN.
+.vr_hyp_enchaines <- function() {
+  if (identical(get_language(), "en")) {
+    c("Years are independent, except for a provisional chaining: a storm or a sanitary drought multiplies the frequency of the sanitary drought for a few years (calibrated on three events, spruce, applied to the whole stand).",
+      "Hazards are independent of each other, except for that chaining; a drought also favours fire and bark beetles, which is not modelled.")
+  } else {
+    c("Les ann\u00e9es sont ind\u00e9pendantes, sauf un encha\u00eenement provisoire : une temp\u00eate ou une s\u00e9cheresse sanitaire multiplie la fr\u00e9quence de la s\u00e9cheresse sanitaire pendant quelques ann\u00e9es (enchainement provisoire, cal\u00e9 sur trois \u00e9v\u00e9nements, \u00e9pic\u00e9a, appliqu\u00e9 \u00e0 tout le peuplement).",
+      "Les al\u00e9as sont ind\u00e9pendants entre eux, hors cet encha\u00eenement ; une s\u00e9cheresse favorise aussi l'incendie et les scolytes, ce qui n'est pas mod\u00e9lis\u00e9.")
+  }
 }
 
 #' Simulation of the rotation time of the capital under hazards (spec 076, lot 4)
@@ -186,20 +234,42 @@
 #'   `horizon_rotation_ans`); otherwise error `nemeton_vr_simulation_horizon`.
 #' @param parametres Named list merged over `vr_scenarios_parametres.yml`
 #'   (`n_tirages`, `graine`, `horizon_rotation_ans`, `seuil_prudence`, ...).
+#' @param scenario `NULL` (default: independent years, results identical to
+#'   earlier versions) or `"aleas_enchaines"` (chained hazards, provisional): after a
+#'   drawn `tempete` or `secheresse_sanitaire`, the yearly probability of
+#'   `secheresse_sanitaire` becomes `min(1, P * mult_p)` during a window
+#'   (`duree_ans` years starting `decalage_ans` years after the event; a
+#'   `secheresse_sanitaire` cannot act on its own year). `mult_p` is a relative
+#'   risk of **frequency**: the loss (`part_perdue`) is unchanged. The parameters
+#'   (all `statut: provisoire`, DSF Nord-Est 1991-2008, three events, spruce) are read from
+#'   `aleas_enchaines` in `vr_scenarios_parametres.yml`: `tempete` `mult_p` 5,
+#'   3 years, offset 1; `secheresse_sanitaire` `mult_p` 5, 4 years, offset 0.
+#'   The scenario is applied to the **whole stand** (both hazards are systemic, one
+#'   draw per forest; the species is not known at the simulator level), which the
+#'   limits state. With `mult_p = 1` the flow is exactly the default one.
+#' @param mult_p Optional, with `scenario`: one multiplier replacing both `mult_p`
+#'   of the yml, for a sensitivity (the documented range is 2 to 10; a number
+#'   `>= 1`, else error `nemeton_vr_simulation_mult_p`).
 #' @return A list: `valeurs` (`T`, `T_sans_sinistre`, `mediane`, `moyenne`,
 #'   `quantiles`, `T_prudence`, `part_sans_sinistre_systemique`,
 #'   `par_nombre_sinistres`, `part_censuree`, `histogramme`, `volume`, `valeur`,
 #'   `fourchette`, `borne_favorable`, `N_systemique`), `statut`, `indicatif_raisons`,
 #'   `hypotheses`, `ugf_ecartees`, `graine`, and `controle` (kept apart from the
 #'   result: `ecart_p4`, `perte_annuelle_moyenne`, `perte_annuelle_ecart_type`,
-#'   `perte_annuelle_max`, `gain_net_moyen`, `mode`, `graine`, `rng`, `P_annuelle`).
+#'   `perte_annuelle_max`, `gain_net_moyen`, `mode`, `graine`, `rng`, `P_annuelle`,
+#'   `scenario`).
 #' @export
 simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, graine = NULL, borne = "central",
-                                fourchette = FALSE, horizon_ans = NULL, parametres = NULL) {
+                                fourchette = FALSE, horizon_ans = NULL, parametres = NULL,
+                                scenario = NULL, mult_p = NULL) {
   if (!is.list(risque) || !is.data.frame(risque$ugf) || is.null(risque$lambda)) {
     cli::cli_abort("{.arg risque} must be the output of {.fn risque_valeur}.", class = "nemeton_vr_simulation_entree")
   }
   borne <- match.arg(borne, c("bas", "central", "haut"))
+  if (!is.null(scenario)) scenario <- match.arg(scenario, "aleas_enchaines")
+  if (!is.null(mult_p) && (!is.numeric(mult_p) || length(mult_p) != 1L || is.na(mult_p) || mult_p < 1)) {
+    cli::cli_abort("{.arg mult_p} must be a number >= 1.", class = "nemeton_vr_simulation_mult_p")
+  }
   pm <- .vr_scenarios_parametres(surcharge = if (is.list(parametres)) parametres else NULL)
   n <- if (is.null(n_tirages)) .vr_sv(pm$n_tirages) else n_tirages
   if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 100) {
@@ -291,6 +361,23 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   Pmat <- function(b) 1 - (1 - matrix(lam, nu, length(aleas), byrow = TRUE))^mult(b)
   dd <- d; dd[is.na(dd)] <- 0; dd[!actif] <- 0
   draw <- aleas[tire & colSums(actif) > 0]
+  enc <- NULL
+  if (identical(scenario, "aleas_enchaines")) {
+    pe <- pm$aleas_enchaines
+    enc <- list(cible = "secheresse_sanitaire",
+                sources = lapply(stats::setNames(c("tempete", "secheresse_sanitaire"), c("tempete", "secheresse_sanitaire")), function(a) {
+                  x <- pe[[a]]
+                  list(mult_p = if (is.null(mult_p)) as.numeric(.vr_sv(x$mult_p)) else as.numeric(mult_p),
+                       duree_ans = as.integer(.vr_sv(x$duree_ans)), decalage_ans = as.integer(.vr_sv(x$decalage_ans)))
+                }))
+    if (!(enc$cible %in% draw[port[draw] == "systemique"])) {
+      raisons <- c(raisons, "scenario_sans_cible")         # pas de secheresse_sanitaire tiree : le scenario ne change rien
+      enc <- NULL
+    } else {
+      raisons <- c(raisons, "scenario_aleas_enchaines")
+      hyp[1:2] <- .vr_hyp_enchaines()
+    }
+  }
   # volume (decision de Pascal du 2026-12-15, remplace D108) : toujours rendu avec la valeur. Part perdue en volume =
   # celle mesuree (risque$volume$part_perdue_volume ou risque$d_volume) ; NA : d en borne haute (lot 3 section 4.8)
   vol <- risque$volume
@@ -301,7 +388,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   dv <- matrix(dvn, nu, length(aleas), byrow = TRUE, dimnames = list(NULL, aleas))
   dv <- ifelse(is.na(dv), dd, dv * actif)
   dv[!actif] <- 0
-  ent <- list(Ku = Ku[ok], Gnet = Gnet, d = dd[ok, , drop = FALSE], port = port, draw = draw)
+  ent <- list(Ku = Ku[ok], Gnet = Gnet, d = dd[ok, , drop = FALSE], port = port, draw = draw, enchainement = enc)
   Pb <- lapply(stats::setNames(c("bas", "central", "haut"), c("bas", "central", "haut")), function(b) Pmat(b)[ok, , drop = FALSE])
   runs <- list()
   need <- if (fourchette) c("bas", "central", "haut") else borne
@@ -336,7 +423,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
   } else {
     Sh <- ug$surface_ha
     Kv <- Vu * Sh; Gv <- sum((Pu * Sh)[ok])
-    entv <- list(Ku = Kv[ok], Gnet = Gv, d = dv[ok, , drop = FALSE], port = port, draw = draw, wP = Ku[ok])
+    entv <- list(Ku = Kv[ok], Gnet = Gv, d = dv[ok, , drop = FALSE], port = port, draw = draw, wP = Ku[ok], enchainement = enc)
     rv <- .vr_sim_run(entv, Pb[[borne]], n, H, graine)
     nh_vol <- rv$Nh
     sv <- .vr_sim_resume(rv$T, rv$N, H, seuil, quant, tranche, queue)
@@ -356,7 +443,7 @@ simulation_rotation <- function(risque, rotation = NULL, n_tirages = NULL, grain
               perte_annuelle_max = r$perte_max, gain_net_moyen = Gnet - r$perte_moyenne,
               ecart_p4 = r$perte_moyenne - p4_add, mode = mode_f, graine = graine, rng = RNGkind(),
               P_annuelle = lapply(stats::setNames(need, need), Pann), n_tirages = n, horizon_ans = H,
-              rotation_fournie = !is.null(rotation),
+              rotation_fournie = !is.null(rotation), scenario = if (is.null(enc)) NULL else list(nom = scenario, parametres = enc$sources),
               N_systemique_horizon = r$Nh, N_systemique_horizon_volume = nh_vol)
   statut <- if (!identical(risque$statut, "complet") || length(raisons)) "indicatif" else "complet"
   sortie(valeurs, statut, raisons, ctl)

@@ -12,7 +12,9 @@ simulation_rotation(
   borne = "central",
   fourchette = FALSE,
   horizon_ans = NULL,
-  parametres = NULL
+  parametres = NULL,
+  scenario = NULL,
+  mult_p = NULL
 )
 }
 \arguments{
@@ -34,6 +36,24 @@ minimum 100, else error \code{nemeton_vr_n_tirages_trop_petit}).}
 
 \item{parametres}{Named list merged over \code{vr_scenarios_parametres.yml}
 (\code{n_tirages}, \code{graine}, \code{horizon_rotation_ans}, \code{seuil_prudence}, ...).}
+\item{scenario}{\code{NULL} (default: independent years, results identical to
+earlier versions) or \code{"aleas_enchaines"} (chained hazards, provisional): after a
+drawn \code{tempete} or \code{secheresse_sanitaire}, the yearly probability of
+\code{secheresse_sanitaire} becomes \code{min(1, P * mult_p)} during a window
+(\code{duree_ans} years starting \code{decalage_ans} years after the event; a
+\code{secheresse_sanitaire} cannot act on its own year). \code{mult_p} is a relative
+risk of \strong{frequency}: the loss (\code{part_perdue}) is unchanged. The parameters
+(all \code{statut: provisoire}, DSF Nord-Est 1991-2008, three events, spruce) are read from
+\code{aleas_enchaines} in \code{vr_scenarios_parametres.yml}: \code{tempete} \code{mult_p} 5,
+3 years, offset 1; \code{secheresse_sanitaire} \code{mult_p} 5, 4 years, offset 0.
+The scenario is applied to the \strong{whole stand} (both hazards are systemic, one
+draw per forest; the species is not known at the simulator level), which the
+limits state. With \code{mult_p = 1} the flow is exactly the default one.}
+
+\item{mult_p}{Optional, with \code{scenario}: one multiplier replacing both \code{mult_p}
+of the yml, for a sensitivity (the documented range is 2 to 10; a number
+\code{>= 1}, else error \code{nemeton_vr_simulation_mult_p}).}
+
 }
 \value{
 A list: \code{valeurs} (\code{T}, \code{T_sans_sinistre}, \code{mediane}, \code{moyenne},
@@ -42,7 +62,7 @@ A list: \code{valeurs} (\code{T}, \code{T_sans_sinistre}, \code{mediane}, \code{
 \code{fourchette}, \code{borne_favorable}, \code{N_systemique}), \code{statut}, \code{indicatif_raisons},
 \code{hypotheses}, \code{ugf_ecartees}, \code{graine}, and \code{controle} (kept apart from the
 result: \code{ecart_p4}, \code{perte_annuelle_moyenne}, \code{perte_annuelle_ecart_type},
-\code{perte_annuelle_max}, \code{gain_net_moyen}, \code{mode}, \code{graine}, \code{rng}, \code{P_annuelle}).
+\code{perte_annuelle_max}, \code{gain_net_moyen}, \code{mode}, \code{graine}, \code{rng}, \code{P_annuelle}, \code{scenario}).
 }
 \description{
 Draws, for each of \code{n_tirages} histories and each year up to the horizon, the

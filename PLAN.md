@@ -25,6 +25,12 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — scénario « aléas enchaînés » (mission 325, 2026-12-21)
+
+- Fait : `simulation_rotation(scenario = "aleas_enchaines", mult_p = )` ; paramètres provisoires dans `vr_scenarios_parametres.yml` ; tests `test-valeur-risque-aleas-enchaines.R` ; NEWS sous `2026.12.24.9000`.
+- Choix tranchés : appliqué à tout le peuplement (aléas systémiques, essence inconnue du simulateur) ; une sécheresse n'agit pas sur sa propre année ; sensibilité par l'argument `mult_p` (bornes 2 et 10 à passer à la main).
+- Suite : choix du scénario à l'écran = mission nemetonshiny à part ; DESCRIPTION passée en `2026.12.24.9000` (cycle dev).
+
 # Chantier — cache durable de l'archive IFN (mission 308)
 
 **État (2026-12-20)** : cœur livré en PR (temps 1), pas de release (l'orchestrateur la fait) ; suite = 308b côté `nemetonshiny`.
