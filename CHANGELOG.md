@@ -12,6 +12,7 @@ For a narrative, per-feature description of each release, see
 
 ### Added
 - `segment_houppiers()` gains `moteur_lsms = c("auto", "rust", "r", "otb")` (trailing): the LSMS route segments an orthophoto with no LiDAR and no Orfeo ToolBox, by a Rust core or its pure-R fallback (spec 051 section 9). The image is processed by tiles, with the labels of the whole image (`lsms = list(tuile = )`). Option `nemeton.lsms_fils` sets the number of Rust threads.
+- Script `inst/scripts/points_sous_houppiers.R`: draws crowns segmented on a predicted CHM, pairs each with the LiDAR HD crown it overlaps most, and extracts the LiDAR points under both outlines (CSV, LAZ, 3D HTML view, figure).
 
 ### Changed
 - `algorithme = "lsms"` uses the Rust core by default when it is compiled, even where OTB is installed; `moteur_lsms = "otb"` keeps the former route.
