@@ -1,3 +1,5 @@
+# nemeton 2026.12.26.9000 (development)
+
 # nemeton 2026.12.26 (2026-12-22)
 
 Resume : `ecart_croissance_libre()`, une parcelle comparée à elle-même en croissance libre entre deux inventaires (référence brute : production biologique IFN de la SER ; mission 330).
