@@ -153,8 +153,7 @@
 #'   the CHM is already coarser.
 #' @param max_cells Backstop cell cap for the working raster (default `2e7`).
 #'   A CHM that is still too large after `resolution` is aggregated further.
-#'   With a native LSMS engine, a larger image is refused instead: count about
-#'   160 bytes of memory per pixel for 3 bands, so 3.2 GB at the default cap.
+#'   Not used by `algorithme = "lsms"`.
 #' @param h_range Admissible apex heights, in metres (default `c(1, 70)`).
 #'   Crowns outside are dropped rather than shipped — the phone rejects them.
 #' @param image Orthophoto (IRC or RGB) as a `SpatRaster` or a path.
@@ -166,8 +165,10 @@
 #'   -- silently. `"couvert"` owns up to producing no height at all: crown
 #'   area, stem density, canopy closure, and **no `h_max` column** (absent,
 #'   not `NA`, so no consumer reads it as a missing measurement).
-#' @param lsms LSMS only. Named list overriding `spatialr`, `ranger` and
-#'   `minsize`. The defaults (`15 / 20 / 700`) are calibrated against the CHM
+#' @param lsms LSMS only. Named list overriding `spatialr`, `ranger`,
+#'   `minsize` and `tuile`, the tile side in pixels of the native engines
+#'   (default 2000; it bounds memory and never changes the result). All are
+#'   counted in **pixels**: rescale them with `resolution_image`. The defaults (`15 / 20 / 700`) are calibrated against the CHM
 #'   route on the same window -- 7.88 m median equivalent diameter against
 #'   8.04 m, a 2 percent gap (spec 051 section 3.3). They are *not* the OTB
 #'   CookBook values, which over-segment by a factor of 15: at 2.4 m median
@@ -185,8 +186,8 @@
 #'   fallback (same labels, slow), `"otb"` an external Orfeo ToolBox found
 #'   through `OTB_DIR`. `"auto"` (default) takes Rust when it is compiled (see
 #'   [nemeton_rust_disponible()]), else OTB when installed, else R. The native
-#'   engines take 1 to 8 bands and hold the image in memory. The number of Rust
-#'   threads is the option `nemeton.lsms_fils` (default: all cores).
+#'   engines take 1 to 8 bands, work by tiles, and skip the pixels outside the
+#'   (grown) `aoi`. The number of Rust threads is the option `nemeton.lsms_fils` (default: all cores).
 #'
 #' @return An `sf` of POLYGON, one row per crown, with:
 #'   \describe{
@@ -211,13 +212,14 @@
 #' merging of regions under `minsize`.
 #'
 #' **Mean-shift returns regions of homogeneous colour, not trees.** Shadows
-#' come out as regions of their own and a crown may be split. On 4 ha of closed
-#' forest, with default settings, 4 to 7 percent of the crowns drawn from the
-#' LiDAR HD CHM were matched (IoU above 0.5), against 3 to 4 percent for the
-#' same segments shifted at random (spec 051 section 9). A plausible median
-#' diameter does not validate the outlines: check them before relying on stem
-#' density. An orthophoto and a LiDAR CHM can also be metres apart (4.5 m
-#' there), which `usage = "martelage"` does not correct.
+#' come out as regions of their own and a crown may be split. Over a whole
+#' forest (517 ha, 50 stands), with default settings, 3.2 percent of the crowns
+#' drawn from the LiDAR HD CHM were matched (IoU above 0.5), against 2.0 percent
+#' for the same regions shifted at random. The number of regions per hectare is
+#' set by `minsize`, not by the stand: do **not** read it as a stem density, nor
+#' the total area as a canopy cover (open ground is segmented too). See spec 051
+#' section 11. An orthophoto and a LiDAR CHM can also be metres apart, which
+#' `usage = "martelage"` does not correct.
 #'
 #' @section Lifecycle:
 #' Stable: covered by the 1.0 API contract (spec 057).
@@ -371,7 +373,7 @@ segment_houppiers <- function(chm        = NULL,
     }
     return(.houppier_lsms(chm, image, aoi_sel, aoi_v, usage, lsms,
                           resolution_image, budget_s, h_range,
-                          .lsms_moteur(moteur_lsms), max_cells))
+                          .lsms_moteur(moteur_lsms)))
   }
 
   # 1. Clip FIRST. Everything below is sized by what survives here.

@@ -64,7 +64,7 @@
 # Portée : UNE fenêtre, UN peuplement (futaie mature fermée à 89 %). Un taillis
 # dense n'appelle pas le même `spatialr`, comme `ws` côté `lmf`. Point de départ
 # documenté, pas valeur validée.
-.LSMS_DEFAUTS <- list(spatialr = 15L, ranger = 20, minsize = 700L)
+.LSMS_DEFAUTS <- list(spatialr = 15L, ranger = 20, minsize = 700L, tuile = 2000L)
 
 
 #' Estimate the LSMS compute time for a pixel count
@@ -217,7 +217,7 @@ lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr,
 # arguments validés ; reçoit l'AOI déjà interprétée.
 .houppier_lsms <- function(chm, image, aoi_sel, aoi_v, usage, lsms,
                            resolution_image, budget_s, h_range,
-                           moteur = "otb", max_cells = 2e7) {
+                           moteur = "otb") {
   if (is.character(image)) {
     if (!file.exists(image)) cli::cli_abort("Image not found: {.path {image}}.")
     image <- terra::rast(image)
@@ -257,7 +257,13 @@ lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr,
 
   # Garde-fou de budget (D4). Il refuse AVANT de segmenter, et il dit combien
   # tient dans le budget plutôt que « trop grand ».
+  # Moteurs natifs : les pixels hors AOI sont masques et ne coutent rien.
   n_px <- terra::ncell(image)
+  if (!is.null(aoi_v) && !identical(moteur, "otb")) {
+    n_px <- min(n_px, round(sum(terra::expanse(terra::aggregate(aoi_v),
+                                               transform = FALSE)) /
+                              prod(terra::res(image))))
+  }
   est  <- lsms_duree_estimee(n_px, lsms$spatialr, moteur)
   if (is.finite(budget_s) && budget_s > 0 && est > budget_s) {
     tenable <- lsms_budget_pixels(budget_s, lsms$spatialr, moteur)
@@ -271,15 +277,9 @@ lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr,
     ))
   }
 
-  # Les moteurs natifs tiennent l'image en memoire (OTB travaille par tuiles).
-  if (!identical(moteur, "otb") && is.finite(max_cells) && max_cells > 0 &&
-      n_px > max_cells) {
-    cli::cli_abort(c(
-      "The image holds {n_px} pixels, over {.arg max_cells} ({max_cells}): the native LSMS engines keep it in memory.",
-      i = "Shrink the {.arg aoi}, raise {.arg resolution_image}, or raise {.arg max_cells} if memory allows."
-    ))
+  if (!is.null(aoi_v) && !identical(moteur, "otb")) {
+    image <- terra::mask(image, aoi_v)
   }
-
   segs <- if (identical(moteur, "otb")) {
     .lsms_otb_polygones(image, lsms)
   } else {

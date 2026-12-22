@@ -68,6 +68,56 @@ test_that("no region stays under minsize", {
   expect_gt(max(.lsms_etiquettes(w, 40, 30, 3, 25, 0, "r")), max(l))
 })
 
+# --- Tuilage (spec 051 section 10) ------------------------------------------
+
+test_that("tiles give the labels of the whole image, whatever their size", {
+  v <- .image_couronnes()
+  v[c(1, 50, 611), ] <- NA
+  moteurs <- c("r", if (.lsms_rust_disponible()) "rust")
+  for (p in list(c(3, 40, 20), c(4, 18, 6), c(5, 30, 1))) {
+    entier <- .lsms_etiquettes(v, 40, 30, p[1], p[2], p[3], "r", cote = 40)
+    expect_gt(max(entier), 3)
+    for (m in moteurs) for (d in list(c(15, 40), c(11, 2), c(7, 0))) {
+      # Marges de 2 et 0 : les tuiles se relisent avec une marge plus large.
+      t <- .lsms_etiquettes(v, 40, 30, p[1], p[2], p[3], m, cote = d[1], marge = d[2])
+      expect_identical(t, entier, info = paste(m, paste(c(p, d), collapse = "/")))
+    }
+  }
+})
+
+test_that("a margin too short is reported, not silently truncated", {
+  v <- .image_couronnes()
+  geo <- c(0, 0, 21, 21, 0, 0, 21, 21, 20, 20, 40, 30)
+  fen <- v[rep(0:20, each = 21) * 40 + rep(1:21, 21), ]
+  for (m in c("r", if (.lsms_rust_disponible()) "rust")) {
+    expect_true(.lsms_tuile(fen, geo, 4, 30, m)$sortie)
+  }
+})
+
+test_that("the tile side does not change the polygons", {
+  r <- .raster_couronnes()
+  f <- function(tuile) {
+    segment_houppiers(image = r, algorithme = "lsms", usage = "couvert",
+                      moteur_lsms = "r",
+                      lsms = list(spatialr = 3, ranger = 40, minsize = 20, tuile = tuile))
+  }
+  a <- f(2000)
+  b <- f(13)
+  expect_equal(a$surface_m2, b$surface_m2)
+  expect_true(all(sf::st_equals(a, b, sparse = FALSE)[cbind(1:4, 1:4)]))
+})
+
+test_that("pixels outside the grown AOI are neither segmented nor budgeted", {
+  r <- .raster_couronnes()
+  aoi <- sf::st_as_sfc(sf::st_bbox(c(xmin = 700001, ymin = 6600003.5,
+                                     xmax = 700002.4, ymax = 6600004.9),
+                                   crs = sf::st_crs(2154)))
+  out <- segment_houppiers(image = r, aoi = aoi, algorithme = "lsms",
+                           usage = "couvert", moteur_lsms = "r", marge_m = 0.6,
+                           lsms = list(spatialr = 3, ranger = 40, minsize = 5))
+  expect_lt(sum(out$surface_m2), 8)
+})
+
 test_that("an all-missing image yields no label, and no polygon", {
   v <- matrix(NA_real_, 1200, 3)
   expect_equal(.lsms_etiquettes(v, 40, 30, 3, 20, 5, "r"), integer(1200))
@@ -125,7 +175,7 @@ test_that("options(nemeton.rust = FALSE) forces the R fallback", {
   expect_equal(.lsms_moteur("auto"), "r")
 })
 
-test_that("budget and memory guards apply to the native engines", {
+test_that("the budget guard applies to the native engines", {
   withr::local_options(nemeton.lsms_fils = 2)
   # 1 Mpx : mesure 21 s (Rust, 2 fils) ; l'estimation est un majorant.
   expect_gt(lsms_duree_estimee(1e6, moteur = "rust"), 21)
@@ -139,8 +189,6 @@ test_that("budget and memory guards apply to the native engines", {
   r <- .raster_couronnes()
   expect_error(segment_houppiers(image = r, algorithme = "lsms", budget_s = 0.1,
                                  usage = "couvert", moteur_lsms = "r"), "affords")
-  expect_error(segment_houppiers(image = r, algorithme = "lsms", max_cells = 100,
-                                 usage = "couvert", moteur_lsms = "r"), "max_cells")
 })
 
 test_that("more than 8 bands is refused by name", {

@@ -59,8 +59,7 @@ the CHM is already coarser.}
 
 \item{max_cells}{Backstop cell cap for the working raster (default \code{2e7}).
 A CHM that is still too large after \code{resolution} is aggregated further.
-With a native LSMS engine, a larger image is refused instead: count about
-160 bytes of memory per pixel for 3 bands, so 3.2 GB at the default cap.}
+Not used by \code{algorithme = "lsms"}.}
 
 \item{h_range}{Admissible apex heights, in metres (default \code{c(1, 70)}).
 Crowns outside are dropped rather than shipped — the phone rejects them.}
@@ -76,8 +75,10 @@ refuses, because Marculus ignores any feature lacking a readable height
 area, stem density, canopy closure, and \strong{no \code{h_max} column} (absent,
 not \code{NA}, so no consumer reads it as a missing measurement).}
 
-\item{lsms}{LSMS only. Named list overriding \code{spatialr}, \code{ranger} and
-\code{minsize}. The defaults (\code{15 / 20 / 700}) are calibrated against the CHM
+\item{lsms}{LSMS only. Named list overriding \code{spatialr}, \code{ranger},
+\code{minsize} and \code{tuile}, the tile side in pixels of the native engines
+(default 2000; it bounds memory and never changes the result). All are
+counted in \strong{pixels}: rescale them with \code{resolution_image}. The defaults (\code{15 / 20 / 700}) are calibrated against the CHM
 route on the same window -- 7.88 m median equivalent diameter against
 8.04 m, a 2 percent gap (spec 051 section 3.3). They are \emph{not} the OTB
 CookBook values, which over-segment by a factor of 15: at 2.4 m median
@@ -98,8 +99,8 @@ Rust core is far faster than OTB, the pure-R fallback far slower.}
 fallback (same labels, slow), \code{"otb"} an external Orfeo ToolBox found
 through \code{OTB_DIR}. \code{"auto"} (default) takes Rust when it is compiled (see
 \code{\link[=nemeton_rust_disponible]{nemeton_rust_disponible()}}), else OTB when installed, else R. The native
-engines take 1 to 8 bands and hold the image in memory. The number of Rust
-threads is the option \code{nemeton.lsms_fils} (default: all cores).}
+engines take 1 to 8 bands, work by tiles, and skip the pixels outside the
+(grown) \code{aoi}. The number of Rust threads is the option \code{nemeton.lsms_fils} (default: all cores).}
 }
 \value{
 An \code{sf} of POLYGON, one row per crown, with:
@@ -154,13 +155,14 @@ ToolBox 9.1.1 (CNES, Apache-2.0; Michel et al. 2015,
 merging of regions under \code{minsize}.
 
 \strong{Mean-shift returns regions of homogeneous colour, not trees.} Shadows
-come out as regions of their own and a crown may be split. On 4 ha of closed
-forest, with default settings, 4 to 7 percent of the crowns drawn from the
-LiDAR HD CHM were matched (IoU above 0.5), against 3 to 4 percent for the
-same segments shifted at random (spec 051 section 9). A plausible median
-diameter does not validate the outlines: check them before relying on stem
-density. An orthophoto and a LiDAR CHM can also be metres apart (4.5 m
-there), which \code{usage = "martelage"} does not correct.
+come out as regions of their own and a crown may be split. Over a whole
+forest (517 ha, 50 stands), with default settings, 3.2 percent of the crowns
+drawn from the LiDAR HD CHM were matched (IoU above 0.5), against 2.0 percent
+for the same regions shifted at random. The number of regions per hectare is
+set by \code{minsize}, not by the stand: do \strong{not} read it as a stem density, nor
+the total area as a canopy cover (open ground is segmented too). See spec 051
+section 11. An orthophoto and a LiDAR CHM can also be metres apart, which
+\code{usage = "martelage"} does not correct.
 }
 
 \section{Lifecycle}{

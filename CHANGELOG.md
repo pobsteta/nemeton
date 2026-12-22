@@ -11,7 +11,7 @@ For a narrative, per-feature description of each release, see
 ## [Unreleased]
 
 ### Added
-- `segment_houppiers()` gains `moteur_lsms = c("auto", "rust", "r", "otb")` (trailing): the LSMS route segments an orthophoto with no LiDAR and no Orfeo ToolBox, by a Rust core or its pure-R fallback (spec 051 section 9). Option `nemeton.lsms_fils` sets the number of Rust threads.
+- `segment_houppiers()` gains `moteur_lsms = c("auto", "rust", "r", "otb")` (trailing): the LSMS route segments an orthophoto with no LiDAR and no Orfeo ToolBox, by a Rust core or its pure-R fallback (spec 051 section 9). The image is processed by tiles, with the labels of the whole image (`lsms = list(tuile = )`). Option `nemeton.lsms_fils` sets the number of Rust threads.
 
 ### Changed
 - `algorithme = "lsms"` uses the Rust core by default when it is compiled, even where OTB is installed; `moteur_lsms = "otb"` keeps the former route.

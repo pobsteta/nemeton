@@ -162,36 +162,86 @@ fn rust_fordead_suivi(
     ))
 }
 
-/// Segmentation LSMS d'une image (spec 051 section 9). `image` : une colonne par bande, pixels
-/// ligne par ligne. Rend une etiquette entiere par pixel, 0 pour un pixel manquant.
-/// `fils` <= 0 : autant de fils que de coeurs. Meme resultat que le repli R.
+/// Etapes 1 et 2 de LSMS sur une tuile (spec 051 sections 9 et 10). `image` : la fenetre lue,
+/// une colonne par bande, pixels ligne par ligne. `geo` : fenetre (x0, y0, larg, haut), coeur
+/// avec debord (x0, y0, larg, haut), coeur sans debord (larg, haut), image entiere (larg, haut),
+/// en pixels comptes depuis 0. `fils` <= 0 : autant de fils que de coeurs. Meme resultat que R.
 /// @noRd
 #[extendr]
-fn rust_lsms(
+fn rust_lsms_tuile(
     image: &[f64],
-    larg: i32,
-    haut: i32,
+    geo: &[i32],
     spatialr: f64,
     ranger: f64,
-    minsize: i32,
     fils: i32,
-) -> extendr_api::Result<Vec<i32>> {
-    if larg < 1 || haut < 1 || image.is_empty() || image.len() % (larg as usize * haut as usize) != 0 {
+) -> extendr_api::Result<List> {
+    if geo.len() != 12 || geo.iter().any(|&v| v < 0) {
+        return Err(Error::Other("geometrie de tuile incoherente".into()));
+    }
+    let g: Vec<usize> = geo.iter().map(|&v| v as usize).collect();
+    let rect = |i: usize| meanshift::Rect { x0: g[i], y0: g[i + 1], larg: g[i + 2], haut: g[i + 3] };
+    let (fen, coeur) = (rect(0), rect(4));
+    let n = fen.larg * fen.haut;
+    let dedans = coeur.x0 >= fen.x0
+        && coeur.y0 >= fen.y0
+        && coeur.x0 + coeur.larg <= fen.x0 + fen.larg
+        && coeur.y0 + coeur.haut <= fen.y0 + fen.haut
+        && fen.x0 + fen.larg <= g[10]
+        && fen.y0 + fen.haut <= g[11];
+    if n == 0 || image.is_empty() || image.len() % n != 0 || !dedans {
         return Err(Error::Other("dimensions incoherentes".into()));
     }
     // Ecrit ainsi pour refuser aussi NaN.
-    if !(spatialr > 0.0 && ranger > 0.0) || minsize < 0 {
-        return Err(Error::Other("spatialr et ranger doivent etre > 0, minsize >= 0".into()));
+    if !(spatialr > 0.0 && ranger > 0.0) {
+        return Err(Error::Other("spatialr et ranger doivent etre > 0".into()));
     }
-    let (larg, haut) = (larg as usize, haut as usize);
     let fils = if fils > 0 {
         fils as usize
     } else {
         std::thread::available_parallelism().map_or(1, |v| v.get())
     };
-    let nb = image.len() / (larg * haut);
-    meanshift::segmenter(image, larg, haut, nb, spatialr, ranger, minsize as usize, fils)
-        .map_err(|e| Error::Other(e.into()))
+    let t = meanshift::tuile(
+        image,
+        fen,
+        coeur,
+        (g[8], g[9]),
+        (g[10], g[11]),
+        image.len() / n,
+        spatialr,
+        ranger,
+        fils,
+    )
+    .map_err(|e| Error::Other(e.into()))?;
+    Ok(list!(
+        etiquettes = t.etiquettes,
+        taille = t.taille,
+        somme = t.somme,
+        premier = t.premier,
+        paires = t.paires,
+        sortie = t.sortie
+    ))
+}
+
+/// Etape 3 de LSMS : raccord des tuiles et fusion des petites regions, sur la table des regions.
+/// @noRd
+#[extendr]
+fn rust_lsms_assembler(
+    taille: &[f64],
+    somme: &[f64],
+    premier: &[f64],
+    paires: &[i32],
+    raccords: &[i32],
+    minsize: i32,
+) -> extendr_api::Result<Vec<i32>> {
+    let n = taille.len();
+    let hors = |v: &[i32]| v.len() % 2 != 0 || v.iter().any(|&a| a < 1 || a as usize > n);
+    if n == 0 || somme.is_empty() || somme.len() % n != 0 || premier.len() != n {
+        return Err(Error::Other("dimensions incoherentes".into()));
+    }
+    if hors(paires) || hors(raccords) || minsize < 0 {
+        return Err(Error::Other("region hors limites ou minsize negatif".into()));
+    }
+    Ok(meanshift::assembler(taille, somme, premier, paires, raccords, minsize as usize))
 }
 
 extendr_module! {
@@ -201,6 +251,7 @@ extendr_module! {
     fn rust_cr_re;
     fn rust_sharkrf_votes;
     fn rust_fordead_suivi;
-    fn rust_lsms;
+    fn rust_lsms_tuile;
+    fn rust_lsms_assembler;
     fn rust_version;
 }
