@@ -39,6 +39,10 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 - Fait : moteurs natifs LSMS (Rust et repli R) dans
   `segment_houppiers(algorithme = "lsms")`, argument `moteur_lsms` ;
   NEWS sous `2026.12.26.9000`.
+- 2026-12-22 : PR \#875 fusionnée. Script
+  `inst/scripts/points_sous_houppiers.R` (points LiDAR HD sous des
+  houppiers Open-Canopy et LiDAR appariés, vue 3D) ; repris sur les 30
+  paires de Marsannay, mêmes médianes que l’étude d’origine.
 - Choix tranchés : `"auto"` = Rust, puis OTB, puis R ; calcul en double
   précision pour que Rust et R rendent les mêmes étiquettes ;
   vectorisation par terra ; tuilage exact (§ 10), pas d’approximation

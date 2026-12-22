@@ -189,6 +189,7 @@
 <div class="section level1">
 <h1 id="chantier--houppiers-sans-lidar-ni-otb-spec-051--9-et-10-2026-12-22">Chantier — houppiers sans LiDAR ni OTB (spec 051 § 9 et 10, 2026-12-22)<a class="anchor" aria-label="anchor" href="#chantier--houppiers-sans-lidar-ni-otb-spec-051--9-et-10-2026-12-22"></a></h1>
 <ul><li>Fait : moteurs natifs LSMS (Rust et repli R) dans <code>segment_houppiers(algorithme = "lsms")</code>, argument <code>moteur_lsms</code> ; NEWS sous <code>2026.12.26.9000</code>.</li>
+<li>2026-12-22 : PR #875 fusionnée. Script <code>inst/scripts/points_sous_houppiers.R</code> (points LiDAR HD sous des houppiers Open-Canopy et LiDAR appariés, vue 3D) ; repris sur les 30 paires de Marsannay, mêmes médianes que l’étude d’origine.</li>
 <li>Choix tranchés : <code>"auto"</code> = Rust, puis OTB, puis R ; calcul en double précision pour que Rust et R rendent les mêmes étiquettes ; vectorisation par terra ; tuilage exact (§ 10), pas d’approximation aux raccords.</li>
 <li>Mesuré sur Marsannay-la-Côte (517 ha, 50 parcelles ONF) : 62 min sur 2 cœurs ; 3,2 % des houppiers LiDAR retrouvés contre 2,0 % au hasard ; densité fixée par <code>minsize</code>. Un watershed sur PIR lissé fait mieux (15,9 %) : piste à étudier pour les cas sans MNH.</li>
 <li>Reste : comparer à OTB 9.1.1 sur la fenêtre de Fordead (parité non vérifiée) ; juger les contours contre des houppiers détourés à la main ou relevés au GNSS ; décalage ortho / MNH LiDAR à traiter avant <code>usage = "martelage"</code>.</li>

@@ -30,6 +30,17 @@
   peuplement : ne pas en tirer une densité de tiges. **Pas encore
   comparé à une exécution réelle d’OTB.** Tests :
   `test-houppiers-lsms-natif.R`.
+- **feat: script `inst/scripts/points_sous_houppiers.R`** (demande de
+  Pascal du 2026-12-22) : que voit le LiDAR sous les houppiers ? Tire au
+  hasard des houppiers découpés sur un MNH prédit (Open-Canopy), associe
+  chacun au houppier LiDAR HD qui le recoupe le plus après recalage par
+  UGF, et extrait les points LiDAR des deux emprises. Sorties : un
+  tableau par paire, deux fichiers LAZ, une vue 3D HTML et une figure.
+  Les dalles IGN sont téléchargées et gardées (environ 250 Mo chacune) ;
+  `--hors-ligne` lit un nuage local, `--dalles-max` limite le nombre de
+  dalles, `--paires` reprend un tirage précédent. À lancer par `Rscript`
+  ; aucune fonction exportée, aucune dépendance nouvelle. Test sans
+  réseau : `test-script-points-sous-houppiers.R`.
 
 ## nemeton 2026.12.26 (2026-12-22)
 

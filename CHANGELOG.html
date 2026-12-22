@@ -130,6 +130,7 @@
 <h3 id="added">Added<a class="anchor" aria-label="anchor" href="#added"></a></h3>
 <ul><li>
 <code><a href="reference/segment_houppiers.html">segment_houppiers()</a></code> gains <code>moteur_lsms = c("auto", "rust", "r", "otb")</code> (trailing): the LSMS route segments an orthophoto with no LiDAR and no Orfeo ToolBox, by a Rust core or its pure-R fallback (spec 051 section 9). The image is processed by tiles, with the labels of the whole image (<code>lsms = list(tuile = )</code>). Option <code>nemeton.lsms_fils</code> sets the number of Rust threads.</li>
+<li>Script <code>inst/scripts/points_sous_houppiers.R</code>: draws crowns segmented on a predicted CHM, pairs each with the LiDAR HD crown it overlaps most, and extracts the LiDAR points under both outlines (CSV, LAZ, 3D HTML view, figure).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="changed">Changed<a class="anchor" aria-label="anchor" href="#changed"></a></h3>
