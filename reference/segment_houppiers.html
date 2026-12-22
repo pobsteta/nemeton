@@ -150,7 +150,8 @@ point-in-polygon on the GNSS position.</p>
 <span>  usage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"martelage"</span>, <span class="st">"couvert"</span><span class="op">)</span>,</span>
 <span>  lsms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  resolution_image <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  budget_s <span class="op">=</span> <span class="fl">600</span></span>
+<span>  budget_s <span class="op">=</span> <span class="fl">600</span>,</span>
+<span>  moteur_lsms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"rust"</span>, <span class="st">"r"</span>, <span class="st">"otb"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -160,7 +161,7 @@ point-in-polygon on the GNSS position.</p>
 
 <dl><dt id="arg-chm">chm<a class="anchor" aria-label="anchor" href="#arg-chm"></a></dt>
 <dd><p>Canopy Height Model: a <code>SpatRaster</code> or a path readable by
-<code><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></code>. Heights in <strong>metres</strong>, in a projected CRS.</p></dd>
+<code><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">terra::rast()</a></code>. Heights in <strong>metres</strong>, in a projected CRS.</p></dd>
 
 
 <dt id="arg-aoi">aoi<a class="anchor" aria-label="anchor" href="#arg-aoi"></a></dt>
@@ -183,7 +184,8 @@ merges neighbours.</p></dd>
 <dd><p><code>"dalponte"</code> (default), <code>"silva"</code>, <code>"watershed"</code> or
 <code>"lsms"</code>. The first two grow regions from located apexes; <code>"watershed"</code>
 ignores them and floods the inverted surface; <code>"lsms"</code> segments the
-orthophoto <code>image</code> with the OTB Large-Scale Mean-Shift.</p></dd>
+orthophoto <code>image</code> by Large-Scale Mean-Shift, with no LiDAR and no
+external tool needed (see <code>moteur_lsms</code> and the LSMS section).</p></dd>
 
 
 <dt id="arg-emprise">emprise<a class="anchor" aria-label="anchor" href="#arg-emprise"></a></dt>
@@ -208,7 +210,8 @@ the CHM is already coarser.</p></dd>
 
 <dt id="arg-max-cells">max_cells<a class="anchor" aria-label="anchor" href="#arg-max-cells"></a></dt>
 <dd><p>Backstop cell cap for the working raster (default <code>2e7</code>).
-A CHM that is still too large after <code>resolution</code> is aggregated further.</p></dd>
+A CHM that is still too large after <code>resolution</code> is aggregated further.
+Not used by <code>algorithme = "lsms"</code>.</p></dd>
 
 
 <dt id="arg-h-range">h_range<a class="anchor" aria-label="anchor" href="#arg-h-range"></a></dt>
@@ -218,41 +221,52 @@ Crowns outside are dropped rather than shipped — the phone rejects them.</p></
 
 <dt id="arg-image">image<a class="anchor" aria-label="anchor" href="#arg-image"></a></dt>
 <dd><p>Orthophoto (IRC or RGB) as a <code>SpatRaster</code> or a path.
-<strong>Required</strong> by <code>algorithme = "lsms"</code>, which segments an image and
-not the CHM. Ignored by the other algorithms.</p></dd>
+<strong>Required</strong> by <code>algorithme = "lsms"</code>, which segments an image and not
+the CHM. Ignored by the other algorithms.</p></dd>
 
 
 <dt id="arg-usage">usage<a class="anchor" aria-label="anchor" href="#arg-usage"></a></dt>
-<dd><p>LSMS only. <code>"martelage"</code> (default) <strong>requires</strong> a CHM
-and fills <code>h_max</code> by a zonal max, as the CHM route does; without a CHM it
-refuses, because Marculus ignores any feature lacking a readable height –
-silently. <code>"couvert"</code> owns up to producing no height at all: crown area,
-stem density, canopy closure, and <strong>no <code>h_max</code> column</strong> (absent,
+<dd><p>LSMS only. <code>"martelage"</code> (default) <strong>requires</strong> a CHM and
+fills <code>h_max</code> by a zonal max, as the CHM route does; without a CHM it
+refuses, because Marculus ignores any feature lacking a readable height
+– silently. <code>"couvert"</code> owns up to producing no height at all: crown
+area, stem density, canopy closure, and <strong>no <code>h_max</code> column</strong> (absent,
 not <code>NA</code>, so no consumer reads it as a missing measurement).</p></dd>
 
 
 <dt id="arg-lsms">lsms<a class="anchor" aria-label="anchor" href="#arg-lsms"></a></dt>
-<dd><p>LSMS only. Named list overriding <code>spatialr</code>, <code>ranger</code>
-and <code>minsize</code>. The defaults (<code>15 / 20 / 700</code>) are calibrated
-against the CHM route on the same window – 7.88 m median equivalent diameter
-against 8.04 m, a 2 percent gap (spec 051 section 3.3). They are <em>not</em>
-the OTB CookBook values, which over-segment by a factor of 15: at 2.4 m median
-diameter one segments crown facets, not trees. Calibration covers one stand
-type; a dense coppice will not want the same <code>spatialr</code>.</p></dd>
+<dd><p>LSMS only. Named list overriding <code>spatialr</code>, <code>ranger</code>,
+<code>minsize</code> and <code>tuile</code>, the tile side in pixels of the native engines
+(default 2000; it bounds memory and never changes the result). All are
+counted in <strong>pixels</strong>: rescale them with <code>resolution_image</code>. The defaults (<code>15 / 20 / 700</code>) are calibrated against the CHM
+route on the same window – 7.88 m median equivalent diameter against
+8.04 m, a 2 percent gap (spec 051 section 3.3). They are <em>not</em> the OTB
+CookBook values, which over-segment by a factor of 15: at 2.4 m median
+diameter one segments crown facets, not trees. Calibration covers one
+stand type; a dense coppice will not want the same <code>spatialr</code>.</p></dd>
 
 
 <dt id="arg-resolution-image">resolution_image<a class="anchor" aria-label="anchor" href="#arg-resolution-image"></a></dt>
 <dd><p>LSMS only. Working resolution, in metres, for the
-image before segmentation. The single lever with an order-of-magnitude effect
-on cost: coarsening 0.20 m to 0.50 m multiplies the affordable area by about
-6, at the cost of the spectral detail that justifies LSMS.</p></dd>
+image before segmentation. The single lever with an order-of-magnitude
+effect on cost: coarsening 0.20 m to 0.50 m multiplies the affordable
+area by about 6, at the cost of the spectral detail that justifies LSMS.</p></dd>
 
 
 <dt id="arg-budget-s">budget_s<a class="anchor" aria-label="anchor" href="#arg-budget-s"></a></dt>
-<dd><p>LSMS only. Compute budget in seconds (default 600). The job is
-estimated <strong>before</strong> OTB is called and refused above the budget, with the
-pixel count that would fit. LSMS costs about 70 times the CHM route at equal
-area, so the full extent of a massif is out of reach by design.</p></dd>
+<dd><p>LSMS only. Compute budget in seconds (default 600). The job
+is estimated <strong>before</strong> segmenting and refused above the budget, with
+the pixel count that would fit. The estimate depends on the engine: the
+Rust core is far faster than OTB, the pure-R fallback far slower.</p></dd>
+
+
+<dt id="arg-moteur-lsms">moteur_lsms<a class="anchor" aria-label="anchor" href="#arg-moteur-lsms"></a></dt>
+<dd><p>LSMS only. <code>"rust"</code> is the native core, <code>"r"</code> its pure-R
+fallback (same labels, slow), <code>"otb"</code> an external Orfeo ToolBox found
+through <code>OTB_DIR</code>. <code>"auto"</code> (default) takes Rust when it is compiled (see
+<code><a href="nemeton_rust_disponible.html">nemeton_rust_disponible()</a></code>), else OTB when installed, else R. The native
+engines take 1 to 8 bands, work by tiles, and skip the pixels outside the
+(grown) <code>aoi</code>. The number of Rust threads is the option <code>nemeton.lsms_fils</code> (default: all cores).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -291,12 +305,32 @@ local-maximum detection looks for, and a smoothing statistic would flatten
 them away. This costs a slight upward bias on <code>h_max</code> (the tallest cell of
 each aggregate wins) — deliberate, and preferable to losing a tree.</p>
 <p>Heights are read back with a zonal statistic on the raster
-(<code><a href="https://rspatial.github.io/terra/reference/zonal.html" class="external-link">zonal</a></code>), never with a global <code><a href="https://rspatial.github.io/terra/reference/values.html" class="external-link">values()</a></code> or <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract()</a></code>: the
-same innocent-looking call cost a 3 h 20 pipeline run on 2026-08-22.</p>
+(<code><a href="https://rspatial.github.io/terra/reference/zonal.html" class="external-link">terra::zonal()</a></code>), never with a global <code><a href="https://rspatial.github.io/terra/reference/values.html" class="external-link">values()</a></code> or <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract()</a></code>: the same
+innocent-looking call cost a 3 h 20 pipeline run on 2026-08-22.</p>
 <p>Crowns may overlap, and that is not a defect: the marking application keeps
 the tallest, the one whose apex physically dominates the operator. No
 gap-filling is attempted either — a position inside no crown writes nothing
 rather than guessing the neighbouring tree.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="crowns-without-lidar-lsms-">Crowns without LiDAR (LSMS)<a class="anchor" aria-label="anchor" href="#crowns-without-lidar-lsms-"></a></h2>
+
+
+<p><code>algorithme = "lsms", usage = "couvert"</code> needs only an orthophoto, typically
+the 0.20 m IGN IRC. The native engines port <code>LargeScaleMeanShift</code> of Orfeo
+ToolBox 9.1.1 (CNES, Apache-2.0; Michel et al. 2015,
+<a href="https://doi.org/10.1109/TGRS.2014.2330857" class="external-link">doi:10.1109/TGRS.2014.2330857</a>
+): smoothing, segmentation at half the radii,
+merging of regions under <code>minsize</code>.</p>
+<p><strong>Mean-shift returns regions of homogeneous colour, not trees.</strong> Shadows
+come out as regions of their own and a crown may be split. Over a whole
+forest (517 ha, 50 stands), with default settings, 3.2 percent of the crowns
+drawn from the LiDAR HD CHM were matched (IoU above 0.5), against 2.0 percent
+for the same regions shifted at random. The number of regions per hectare is
+set by <code>minsize</code>, not by the stand: do <strong>not</strong> read it as a stem density, nor
+the total area as a canopy cover (open ground is segmented too). See spec 051
+section 11. An orthophoto and a LiDAR CHM can also be metres apart, which
+<code>usage = "martelage"</code> does not correct.</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
@@ -306,13 +340,18 @@ rather than guessing the neighbouring tree.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="extract_h_dom.html">extract_h_dom</a></code> for the stand-level dominant height, which
+    <div class="dont-index"><p><code><a href="extract_h_dom.html">extract_h_dom()</a></code> for the stand-level dominant height, which
 answers a different question on the same raster.</p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># Without LiDAR: outlines from the IRC orthophoto alone, no height</span></span></span>
+<span class="r-in"><span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu">segment_houppiers</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  image <span class="op">=</span> <span class="st">"irc_0_2m.tif"</span>, aoi <span class="op">=</span> <span class="va">ugf</span>, algorithme <span class="op">=</span> <span class="st">"lsms"</span>, usage <span class="op">=</span> <span class="st">"couvert"</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">crowns</span> <span class="op">&lt;-</span> <span class="fu">segment_houppiers</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="st">"cache/layers/opencanopy/chm_predicted_0_2m.tif"</span>,</span></span>
 <span class="r-in"><span>  aoi <span class="op">=</span> <span class="va">ugf</span>, ws <span class="op">=</span> <span class="fl">5</span>, hmin <span class="op">=</span> <span class="fl">5</span></span></span>
