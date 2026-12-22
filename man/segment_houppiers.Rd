@@ -19,12 +19,13 @@ segment_houppiers(
   usage = c("martelage", "couvert"),
   lsms = list(),
   resolution_image = NULL,
-  budget_s = 600
+  budget_s = 600,
+  moteur_lsms = c("auto", "rust", "r", "otb")
 )
 }
 \arguments{
 \item{chm}{Canopy Height Model: a \code{SpatRaster} or a path readable by
-\code{\link[terra]{rast}}. Heights in \strong{metres}, in a projected CRS.}
+\code{\link[terra:rast]{terra::rast()}}. Heights in \strong{metres}, in a projected CRS.}
 
 \item{aoi}{Optional \code{sf}/\code{sfc} clipping extent (typically the stand being
 marked). Reprojected to the CHM's CRS, then used to crop \strong{and} mask.
@@ -39,7 +40,8 @@ merges neighbours.}
 \item{algorithme}{\code{"dalponte"} (default), \code{"silva"}, \code{"watershed"} or
 \code{"lsms"}. The first two grow regions from located apexes; \code{"watershed"}
 ignores them and floods the inverted surface; \code{"lsms"} segments the
-orthophoto \code{image} with the OTB Large-Scale Mean-Shift.}
+orthophoto \code{image} by Large-Scale Mean-Shift, with no LiDAR and no
+external tool needed (see \code{moteur_lsms} and the LSMS section).}
 
 \item{emprise}{How \code{aoi} is honoured. \code{"intersecte"} (default) segments on
 the AOI grown by \code{marge_m}, then keeps \strong{whole} every crown that meets the
@@ -56,39 +58,48 @@ crown standing on the boundary is complete. \code{NULL} (default) means
 the CHM is already coarser.}
 
 \item{max_cells}{Backstop cell cap for the working raster (default \code{2e7}).
-A CHM that is still too large after \code{resolution} is aggregated further.}
+A CHM that is still too large after \code{resolution} is aggregated further.
+With a native LSMS engine, a larger image is refused instead: count about
+160 bytes of memory per pixel for 3 bands, so 3.2 GB at the default cap.}
 
 \item{h_range}{Admissible apex heights, in metres (default \code{c(1, 70)}).
 Crowns outside are dropped rather than shipped — the phone rejects them.}
 
 \item{image}{Orthophoto (IRC or RGB) as a \code{SpatRaster} or a path.
-\strong{Required} by \code{algorithme = "lsms"}, which segments an image and
-not the CHM. Ignored by the other algorithms.}
+\strong{Required} by \code{algorithme = "lsms"}, which segments an image and not
+the CHM. Ignored by the other algorithms.}
 
-\item{usage}{LSMS only. \code{"martelage"} (default) \strong{requires} a CHM
-and fills \code{h_max} by a zonal max, as the CHM route does; without a CHM it
-refuses, because Marculus ignores any feature lacking a readable height --
-silently. \code{"couvert"} owns up to producing no height at all: crown area,
-stem density, canopy closure, and \strong{no \code{h_max} column} (absent,
+\item{usage}{LSMS only. \code{"martelage"} (default) \strong{requires} a CHM and
+fills \code{h_max} by a zonal max, as the CHM route does; without a CHM it
+refuses, because Marculus ignores any feature lacking a readable height
+-- silently. \code{"couvert"} owns up to producing no height at all: crown
+area, stem density, canopy closure, and \strong{no \code{h_max} column} (absent,
 not \code{NA}, so no consumer reads it as a missing measurement).}
 
-\item{lsms}{LSMS only. Named list overriding \code{spatialr}, \code{ranger}
-and \code{minsize}. The defaults (\code{15 / 20 / 700}) are calibrated
-against the CHM route on the same window -- 7.88 m median equivalent diameter
-against 8.04 m, a 2 percent gap (spec 051 section 3.3). They are \emph{not}
-the OTB CookBook values, which over-segment by a factor of 15: at 2.4 m median
-diameter one segments crown facets, not trees. Calibration covers one stand
-type; a dense coppice will not want the same \code{spatialr}.}
+\item{lsms}{LSMS only. Named list overriding \code{spatialr}, \code{ranger} and
+\code{minsize}. The defaults (\code{15 / 20 / 700}) are calibrated against the CHM
+route on the same window -- 7.88 m median equivalent diameter against
+8.04 m, a 2 percent gap (spec 051 section 3.3). They are \emph{not} the OTB
+CookBook values, which over-segment by a factor of 15: at 2.4 m median
+diameter one segments crown facets, not trees. Calibration covers one
+stand type; a dense coppice will not want the same \code{spatialr}.}
 
 \item{resolution_image}{LSMS only. Working resolution, in metres, for the
-image before segmentation. The single lever with an order-of-magnitude effect
-on cost: coarsening 0.20 m to 0.50 m multiplies the affordable area by about
-6, at the cost of the spectral detail that justifies LSMS.}
+image before segmentation. The single lever with an order-of-magnitude
+effect on cost: coarsening 0.20 m to 0.50 m multiplies the affordable
+area by about 6, at the cost of the spectral detail that justifies LSMS.}
 
-\item{budget_s}{LSMS only. Compute budget in seconds (default 600). The job is
-estimated \strong{before} OTB is called and refused above the budget, with the
-pixel count that would fit. LSMS costs about 70 times the CHM route at equal
-area, so the full extent of a massif is out of reach by design.}
+\item{budget_s}{LSMS only. Compute budget in seconds (default 600). The job
+is estimated \strong{before} segmenting and refused above the budget, with
+the pixel count that would fit. The estimate depends on the engine: the
+Rust core is far faster than OTB, the pure-R fallback far slower.}
+
+\item{moteur_lsms}{LSMS only. \code{"rust"} is the native core, \code{"r"} its pure-R
+fallback (same labels, slow), \code{"otb"} an external Orfeo ToolBox found
+through \code{OTB_DIR}. \code{"auto"} (default) takes Rust when it is compiled (see
+\code{\link[=nemeton_rust_disponible]{nemeton_rust_disponible()}}), else OTB when installed, else R. The native
+engines take 1 to 8 bands and hold the image in memory. The number of Rust
+threads is the option \code{nemeton.lsms_fils} (default: all cores).}
 }
 \value{
 An \code{sf} of POLYGON, one row per crown, with:
@@ -126,14 +137,32 @@ them away. This costs a slight upward bias on \code{h_max} (the tallest cell of
 each aggregate wins) — deliberate, and preferable to losing a tree.
 
 Heights are read back with a zonal statistic on the raster
-(\code{\link[terra]{zonal}}), never with a global \code{values()} or \code{extract()}: the
-same innocent-looking call cost a 3 h 20 pipeline run on 2026-08-22.
+(\code{\link[terra:zonal]{terra::zonal()}}), never with a global \code{values()} or \code{extract()}: the same
+innocent-looking call cost a 3 h 20 pipeline run on 2026-08-22.
 
 Crowns may overlap, and that is not a defect: the marking application keeps
 the tallest, the one whose apex physically dominates the operator. No
 gap-filling is attempted either — a position inside no crown writes nothing
 rather than guessing the neighbouring tree.
 }
+\section{Crowns without LiDAR (LSMS)}{
+
+\verb{algorithme = "lsms", usage = "couvert"} needs only an orthophoto, typically
+the 0.20 m IGN IRC. The native engines port \code{LargeScaleMeanShift} of Orfeo
+ToolBox 9.1.1 (CNES, Apache-2.0; Michel et al. 2015,
+\doi{10.1109/TGRS.2014.2330857}): smoothing, segmentation at half the radii,
+merging of regions under \code{minsize}.
+
+\strong{Mean-shift returns regions of homogeneous colour, not trees.} Shadows
+come out as regions of their own and a crown may be split. On 4 ha of closed
+forest, with default settings, 4 to 7 percent of the crowns drawn from the
+LiDAR HD CHM were matched (IoU above 0.5), against 3 to 4 percent for the
+same segments shifted at random (spec 051 section 9). A plausible median
+diameter does not validate the outlines: check them before relying on stem
+density. An orthophoto and a LiDAR CHM can also be metres apart (4.5 m
+there), which \code{usage = "martelage"} does not correct.
+}
+
 \section{Lifecycle}{
 
 Stable: covered by the 1.0 API contract (spec 057).
@@ -141,6 +170,11 @@ Stable: covered by the 1.0 API contract (spec 057).
 
 \examples{
 \dontrun{
+# Without LiDAR: outlines from the IRC orthophoto alone, no height
+regions <- segment_houppiers(
+  image = "irc_0_2m.tif", aoi = ugf, algorithme = "lsms", usage = "couvert"
+)
+
 crowns <- segment_houppiers(
   "cache/layers/opencanopy/chm_predicted_0_2m.tif",
   aoi = ugf, ws = 5, hmin = 5
@@ -150,6 +184,6 @@ sf::st_write(crowns, "marculus.gpkg", layer = "houppier", append = FALSE)
 
 }
 \seealso{
-\code{\link{extract_h_dom}} for the stand-level dominant height, which
+\code{\link[=extract_h_dom]{extract_h_dom()}} for the stand-level dominant height, which
 answers a different question on the same raster.
 }

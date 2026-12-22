@@ -13,6 +13,7 @@ use extendr_api::prelude::*;
 mod fordead;
 mod gapfill;
 mod indices;
+mod meanshift;
 mod sharkrf;
 
 pub use indices::{cr_re_pixel, cr_swir_pixel};
@@ -161,6 +162,38 @@ fn rust_fordead_suivi(
     ))
 }
 
+/// Segmentation LSMS d'une image (spec 051 section 9). `image` : une colonne par bande, pixels
+/// ligne par ligne. Rend une etiquette entiere par pixel, 0 pour un pixel manquant.
+/// `fils` <= 0 : autant de fils que de coeurs. Meme resultat que le repli R.
+/// @noRd
+#[extendr]
+fn rust_lsms(
+    image: &[f64],
+    larg: i32,
+    haut: i32,
+    spatialr: f64,
+    ranger: f64,
+    minsize: i32,
+    fils: i32,
+) -> extendr_api::Result<Vec<i32>> {
+    if larg < 1 || haut < 1 || image.is_empty() || image.len() % (larg as usize * haut as usize) != 0 {
+        return Err(Error::Other("dimensions incoherentes".into()));
+    }
+    // Ecrit ainsi pour refuser aussi NaN.
+    if !(spatialr > 0.0 && ranger > 0.0) || minsize < 0 {
+        return Err(Error::Other("spatialr et ranger doivent etre > 0, minsize >= 0".into()));
+    }
+    let (larg, haut) = (larg as usize, haut as usize);
+    let fils = if fils > 0 {
+        fils as usize
+    } else {
+        std::thread::available_parallelism().map_or(1, |v| v.get())
+    };
+    let nb = image.len() / (larg * haut);
+    meanshift::segmenter(image, larg, haut, nb, spatialr, ranger, minsize as usize, fils)
+        .map_err(|e| Error::Other(e.into()))
+}
+
 extendr_module! {
     mod nemeton;
     fn rust_gapfill_lineaire;
@@ -168,5 +201,6 @@ extendr_module! {
     fn rust_cr_re;
     fn rust_sharkrf_votes;
     fn rust_fordead_suivi;
+    fn rust_lsms;
     fn rust_version;
 }

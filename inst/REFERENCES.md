@@ -282,3 +282,12 @@ composante CV(CHM) d'`indicateur_b2_structure()`. Voir aussi Cordonnier et al.
 
 Les chiffres sont annuels et provisoires. Ni le mélèze, ni les « autres » essences, ni les prix
 bord de route ne sont repris : aucune source libre ne les donne en prix sur pied par essence.
+
+### Segmentation LSMS d'une orthophoto (spec 051)
+- Michel J., Youssefi D., Grizonnet M. (2015). Stable Mean-Shift Algorithm and Its
+  Application to the Segmentation of Arbitrarily Large Remote Sensing Images. *IEEE
+  Transactions on Geoscience and Remote Sensing* 53(2), p. 952-964.
+  doi:10.1109/TGRS.2014.2330857.
+- Orfeo ToolBox 9.1.1 (CNES, Apache-2.0), application `LargeScaleMeanShift`, dont
+  `src/rust/src/meanshift.rs` et `R/houppiers_lsms_natif.R` sont un portage.
+  <https://github.com/orfeotoolbox/OTB>.

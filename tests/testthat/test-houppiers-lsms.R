@@ -1,5 +1,7 @@
 # test-houppiers-lsms.R — spec 051, délimitation par LSMS (OTB).
 #
+# Moteurs natifs (Rust et repli R) : test-houppiers-lsms-natif.R.
+#
 # Le pipeline OTB lui-même demande un binaire externe et ~3 min pour la plus
 # petite fenêtre utile : il est couvert par un smoke manuel. Ces cas verrouillent
 # ce qui décide sans lui — le garde-fou de budget, les deux usages, et la
@@ -90,16 +92,16 @@ test_that("OTB absence is reported as a missing tool, not as a crash", {
   terra::values(r) <- seq_len(16)
   err <- tryCatch(
     segment_houppiers(chm = NULL, algorithme = "lsms", image = r,
-                      usage = "couvert"),
+                      usage = "couvert", moteur_lsms = "otb"),
     error = function(e) conditionMessage(e))
   expect_match(err, "Orfeo ToolBox")
   expect_match(err, "OTB_DIR")          # dit COMMENT reparer
-  expect_match(err, "dalponte")         # et par quoi se rabattre
+  expect_match(err, "auto")             # et par quoi se rabattre
 })
 
 test_that("the budget guard refuses before calling OTB, and says what fits", {
-  skip_if_not(nzchar(nemeton:::.lsms_otb_dir()), "needs an OTB installation")
-  skip_if_not_installed("terra")
+  # Le garde-fou est en amont du moteur : un OTB factice suffit.
+  local_mocked_bindings(.lsms_otb_dir = function() "/otb/factice")
   # 2000 x 2000 px à 0,20 m = 16 ha : ~716 s estimées, au-dessus d'un budget
   # de 60 s. Le refus doit être INSTANTANÉ — s'il appelait OTB on attendrait
   # douze minutes pour se faire dire non.
@@ -109,7 +111,7 @@ test_that("the budget guard refuses before calling OTB, and says what fits", {
   t0 <- Sys.time()
   err <- tryCatch(
     segment_houppiers(chm = NULL, algorithme = "lsms", image = r,
-                      usage = "couvert", budget_s = 60),
+                      usage = "couvert", budget_s = 60, moteur_lsms = "otb"),
     error = function(e) conditionMessage(e))
   expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 30)
   expect_match(err, "over the")
@@ -118,7 +120,6 @@ test_that("the budget guard refuses before calling OTB, and says what fits", {
 })
 
 test_that("a generous budget lets the same image through the guard", {
-  skip_if_not(nzchar(nemeton:::.lsms_otb_dir()), "needs an OTB installation")
   # Même image, budget large : le garde-fou ne doit plus être la cause de
   # l'échec. On n'attend PAS le run OTB — on vérifie seulement que le message
   # n'est plus celui du budget.

@@ -1,5 +1,5 @@
 # ============================================================
-# houppiers_lsms.R — crown delineation by Large-Scale Mean-Shift (OTB)
+# houppiers_lsms.R — crown delineation by Large-Scale Mean-Shift
 # ------------------------------------------------------------
 # Spec 051. An ALTERNATIVE delineation for `segment_houppiers()`, driven by the
 # spectral signal of an orthophoto rather than by the shape of the CHM.
@@ -7,7 +7,7 @@
 # The measurements that shape this file (spec 051 §2, on a 200 x 200 m window of
 # the Fordead massif, mature high forest closed at 89 %):
 #
-#   * LSMS costs 160,5 s where the CHM route costs 2,3 s -- about 70x. At
+#   * With OTB, LSMS costs 160,5 s where the CHM route costs 2,3 s -- about 70x. At
 #     4 Mpx, 716 s. On the full 292 Mpx extent that extrapolates to 13-20 h.
 #     LSMS IS NOT AN EXTENT ALGORITHM: it is bounded by a compute budget, and
 #     refuses beyond it rather than running for hours (D1, D4).
@@ -16,6 +16,9 @@
 #     1-70 m band Marculus requires. Hence two explicit uses and no silent
 #     middle ground (D2): "martelage" REQUIRES the CHM and refuses without it,
 #     "couvert" owns up to producing no height at all.
+#
+# Three engines (spec 051 §9): the Rust core and its pure-R fallback, both in
+# `houppiers_lsms_natif.R`, or an external OTB. Only the cost differs here.
 # ============================================================
 
 
@@ -37,6 +40,18 @@
 .LSMS_COUT_B <- 1.0787
 .LSMS_COUT_C <- 2.04
 .LSMS_SPATIALR_REF <- 15
+
+# Cout par moteur. Natifs, mesures sur 1 Mpx de foret fermee (IRC IGN 0,20 m) :
+# Rust 42 s x coeur (21 s sur 2 fils), lineaire en pixels (62,5 s pour 3 Mpx) ;
+# repli R 244 s pour 0,16 Mpx. Arrondis au-dessus : ce sont des majorants.
+.lsms_cout <- function(moteur) {
+  switch(moteur,
+    otb  = list(a = .LSMS_COUT_A, b = .LSMS_COUT_B),
+    rust = list(a = 50 / .lsms_fils(), b = 1),
+    r    = list(a = 1700, b = 1),
+    cli::cli_abort("Unknown LSMS engine {.val {moteur}}.")
+  )
+}
 
 # Défauts calibrés (spec 051 §3.3) contre la voie CHM sur la même fenêtre
 # (596 houppiers, 149/ha, diamètre équivalent médian 8,04 m) : ce réglage rend
@@ -62,11 +77,13 @@
 #' @param n_pixels Number of pixels of the image LSMS would segment.
 #' @param spatialr Spatial radius passed to LSMS (cost grows roughly with its
 #'   square).
+#' @param moteur Engine: `"otb"`, `"rust"` or `"r"`.
 #'
 #' @return Estimated wall-clock seconds.
 #' @keywords internal
 #' @noRd
-lsms_duree_estimee <- function(n_pixels, spatialr = .LSMS_DEFAUTS$spatialr) {
+lsms_duree_estimee <- function(n_pixels, spatialr = .LSMS_DEFAUTS$spatialr,
+                               moteur = "otb") {
   if (!is.numeric(n_pixels) || length(n_pixels) != 1L || !is.finite(n_pixels) ||
       n_pixels < 0) {
     cli::cli_abort("{.arg n_pixels} must be a single non-negative number.")
@@ -75,8 +92,8 @@ lsms_duree_estimee <- function(n_pixels, spatialr = .LSMS_DEFAUTS$spatialr) {
       spatialr <= 0) {
     cli::cli_abort("{.arg spatialr} must be a single positive number.")
   }
-  .LSMS_COUT_A * (n_pixels / 1e6)^.LSMS_COUT_B *
-    (spatialr / .LSMS_SPATIALR_REF)^.LSMS_COUT_C
+  k <- .lsms_cout(moteur)
+  k$a * (n_pixels / 1e6)^k$b * (spatialr / .LSMS_SPATIALR_REF)^.LSMS_COUT_C
 }
 
 
@@ -87,17 +104,44 @@ lsms_duree_estimee <- function(n_pixels, spatialr = .LSMS_DEFAUTS$spatialr) {
 #'
 #' @param budget_s Compute budget, in seconds.
 #' @param spatialr Spatial radius passed to LSMS.
+#' @param moteur Engine: `"otb"`, `"rust"` or `"r"`.
 #'
 #' @return Number of pixels affordable within `budget_s`.
 #' @keywords internal
 #' @noRd
-lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr) {
+lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr,
+                               moteur = "otb") {
   if (!is.numeric(budget_s) || length(budget_s) != 1L || !is.finite(budget_s) ||
       budget_s <= 0) {
     cli::cli_abort("{.arg budget_s} must be a single positive number of seconds.")
   }
-  ratio <- budget_s / (.LSMS_COUT_A * (spatialr / .LSMS_SPATIALR_REF)^.LSMS_COUT_C)
-  1e6 * ratio^(1 / .LSMS_COUT_B)
+  k <- .lsms_cout(moteur)
+  ratio <- budget_s / (k$a * (spatialr / .LSMS_SPATIALR_REF)^.LSMS_COUT_C)
+  1e6 * ratio^(1 / k$b)
+}
+
+
+# Moteur effectif. `"auto"` : le noyau Rust s'il est compile, sinon un OTB
+# installe, sinon le repli R (lent, mais toujours la : c'est la voie Windows).
+.lsms_moteur <- function(moteur) {
+  rust <- .lsms_rust_disponible()
+  if (identical(moteur, "auto")) {
+    return(if (rust) "rust" else if (nzchar(.lsms_otb_dir())) "otb" else "r")
+  }
+  if (identical(moteur, "rust") && !rust) {
+    cli::cli_abort(c(
+      "The Rust LSMS engine is not available (see {.fn nemeton_rust_disponible}).",
+      i = "Use {.code moteur_lsms = \"r\"} for the same result, slower."
+    ))
+  }
+  if (identical(moteur, "otb") && !nzchar(.lsms_otb_dir())) {
+    cli::cli_abort(c(
+      "Orfeo ToolBox is required for {.code moteur_lsms = \"otb\"} and was not found.",
+      i = "Set {.envvar OTB_DIR} to an OTB installation (the directory holding {.file otbenv.profile}),",
+      i = "or use {.code moteur_lsms = \"auto\"}, which needs no external tool."
+    ))
+  }
+  moteur
 }
 
 
@@ -155,19 +199,25 @@ lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr) {
 }
 
 
+# Segments par OTB : aller-retour sur disque, image en GeoTIFF, sortie en `.shp`.
+.lsms_otb_polygones <- function(image, lsms) {
+  # Repertoire temporaire en base R : withr n'est qu'en Suggests (audit 1.0).
+  tmp <- tempfile("lsms_")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  img_path <- file.path(tmp, "lsms_in.tif")
+  terra::writeRaster(image, img_path, overwrite = TRUE)
+  shp <- file.path(tmp, "lsms_out.shp")
+  .lsms_executer(img_path, shp, lsms$spatialr, lsms$ranger, lsms$minsize)
+  sf::st_read(shp, quiet = TRUE)
+}
+
+
 # Le corps de l'algorithme "lsms". Appelé par segment_houppiers() une fois les
 # arguments validés ; reçoit l'AOI déjà interprétée.
 .houppier_lsms <- function(chm, image, aoi_sel, aoi_v, usage, lsms,
-                           resolution_image, budget_s, h_range) {
-  otb_dir <- .lsms_otb_dir()
-  if (!nzchar(otb_dir)) {
-    cli::cli_abort(c(
-      "Orfeo ToolBox is required for {.code algorithme = \"lsms\"} and was not found.",
-      i = "Set {.envvar OTB_DIR} to an OTB installation (the directory holding {.file otbenv.profile}),",
-      i = "or use {.code algorithme = \"dalponte\"}, which needs no external tool."
-    ))
-  }
-
+                           resolution_image, budget_s, h_range,
+                           moteur = "otb", max_cells = 2e7) {
   if (is.character(image)) {
     if (!file.exists(image)) cli::cli_abort("Image not found: {.path {image}}.")
     image <- terra::rast(image)
@@ -205,12 +255,12 @@ lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr) {
     }
   }
 
-  # Garde-fou de budget (D4). Il refuse AVANT d'appeler OTB, et il dit combien
+  # Garde-fou de budget (D4). Il refuse AVANT de segmenter, et il dit combien
   # tient dans le budget plutôt que « trop grand ».
   n_px <- terra::ncell(image)
-  est  <- lsms_duree_estimee(n_px, lsms$spatialr)
+  est  <- lsms_duree_estimee(n_px, lsms$spatialr, moteur)
   if (is.finite(budget_s) && budget_s > 0 && est > budget_s) {
-    tenable <- lsms_budget_pixels(budget_s, lsms$spatialr)
+    tenable <- lsms_budget_pixels(budget_s, lsms$spatialr, moteur)
     res_m   <- mean(terra::res(image))
     cli::cli_abort(c(
       "The LSMS job is estimated at {round(est)} s, over the {round(budget_s)} s budget.",
@@ -221,16 +271,20 @@ lsms_budget_pixels <- function(budget_s, spatialr = .LSMS_DEFAUTS$spatialr) {
     ))
   }
 
-  # Repertoire temporaire en base R : withr n'est qu'en Suggests (audit 1.0).
-  tmp <- tempfile("lsms_")
-  dir.create(tmp)
-  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
-  img_path <- file.path(tmp, "lsms_in.tif")
-  terra::writeRaster(image, img_path, overwrite = TRUE)
-  shp <- file.path(tmp, "lsms_out.shp")
-  .lsms_executer(img_path, shp, lsms$spatialr, lsms$ranger, lsms$minsize, otb_dir)
+  # Les moteurs natifs tiennent l'image en memoire (OTB travaille par tuiles).
+  if (!identical(moteur, "otb") && is.finite(max_cells) && max_cells > 0 &&
+      n_px > max_cells) {
+    cli::cli_abort(c(
+      "The image holds {n_px} pixels, over {.arg max_cells} ({max_cells}): the native LSMS engines keep it in memory.",
+      i = "Shrink the {.arg aoi}, raise {.arg resolution_image}, or raise {.arg max_cells} if memory allows."
+    ))
+  }
 
-  segs <- sf::st_read(shp, quiet = TRUE)
+  segs <- if (identical(moteur, "otb")) {
+    .lsms_otb_polygones(image, lsms)
+  } else {
+    .lsms_natif_polygones(image, lsms, moteur)
+  }
   if (nrow(segs) == 0L) return(.houppier_empty_lsms(image, usage))
   # OTB écrit un `.prj` depuis le raster, mais un CRS dégénéré à l'entrée en
   # ressort dégénéré : on ré-estampille depuis l'image, qui est passée par

@@ -25,6 +25,13 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — houppiers sans LiDAR ni OTB (spec 051 § 9, 2026-12-22)
+
+- Fait : moteurs natifs LSMS (Rust et repli R) dans `segment_houppiers(algorithme = "lsms")`, argument `moteur_lsms` ; NEWS sous `2026.12.25.9000`.
+- Choix tranchés : `"auto"` = Rust, puis OTB, puis R ; calcul en double précision pour que Rust et R rendent les mêmes étiquettes ; vectorisation par terra ; image en mémoire, bornée par `max_cells`.
+- Reste : comparer à OTB 9.1.1 sur la fenêtre de Fordead (parité non vérifiée) ; juger les contours contre des houppiers détourés à la main ou relevés au GNSS ; décalage ortho / MNH LiDAR à traiter avant `usage = "martelage"`.
+- Suite : aucun appel côté `nemetonshiny` à ce jour (mission à part).
+
 # Chantier — écart à la croissance libre (mission 330, 2026-12-22)
 
 - Fait : `ecart_croissance_libre()` (comparaison d'une UGF à la même UGF sans coupe, production IFN `pv` de sa SER) ; NEWS sous `2026.12.25.9000`.
