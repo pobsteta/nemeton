@@ -324,6 +324,7 @@ reference:
     - ifn_production_domaines
     - ifn_covariables_domaines
     - ifn_taux_prelevement_production
+    - ecart_croissance_libre
     - ifn_accroissement_diametre
     - ifn_mortalite
     - localiser_ser
