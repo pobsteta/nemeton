@@ -1,7 +1,9 @@
 # Spec 051 — Houppiers par LSMS (OTB), cadré sur AOI
 
 **Statut :** cadrée puis **implémentée le 2026-08-27** (v0.191.0). Décisions
-D1-D5 tranchées par Pascal sur mesures réelles (§4). Deux points du cadrage se
+D1-D5 tranchées par Pascal sur mesures réelles (§4). **Amendée le 2026-12-22 (§9) :
+LSMS sans OTB, moteurs natifs Rust et R ; §10 : tuilage ; §11 : mesure sur la
+forêt de Marsannay-la-Côte.** Deux points du cadrage se
 sont révélés faux à l'implémentation — corrigés en §8.
 
 **Origine :** brief `2026-08-24-houppiers-sans-lidar-otb-lsms.md` (session
@@ -307,3 +309,125 @@ que `martelage` sont exactement ceux que le filtre de hauteur écarte.
 
 L'estimation de coût annonçait 160 s pour 143 s réelles : le modèle
 sur-estime, ce qui est le bon sens d'erreur pour un garde-fou.
+
+---
+
+## 9. LSMS sans OTB : moteurs natifs (2026-12-22)
+
+Décision de Pascal du 2026-12-22 : ajouter au cœur une segmentation des houppiers
+qui n'utilise pas le LiDAR HD. La voie LSMS le permettait déjà avec
+`usage = "couvert"`, mais exigeait OTB ; or OTB 10.0.0 a sorti la segmentation de
+son dépôt principal (« Move segmentation code in a remote module », notes de
+version), ce qui prolonge le constat du cadrage (§3) sur le build conda.
+
+### 9.1 Ce qui est porté
+
+Source lue : OTB **9.1.1**, Apache-2.0.
+
+| Étape OTB | Port | Détail qui compte |
+|---|---|---|
+| MeanShiftSmoothing | Rust + R | norme jointe, noyau uniforme, seuil 0,1, 100 itérations, sans mode search |
+| LSMSSegmentation | Rust + R | reçoit la **moitié** de `spatialr` et de `ranger` ; compare les déplacements, pas les positions |
+| SmallRegionsMerging | Rust + R | moyennes de l'image **d'origine** ; choix sur les statistiques de début de passe |
+| LSMSVectorization | terra | contours des pixels ; moyennes et variances par bande non reprises |
+
+L'image est traitée par tuiles (§10). Les pixels manquants, qu'OTB ignore,
+sont exclus du voisinage et de la sortie.
+
+### 9.2 Moteurs et coût
+
+Fenêtre de 4 ha, IRC IGN 0,20 m, EPSG:2154 846000-846200 / 6684000-6684200,
+réglage 15/20/700, machine à 2 cœurs :
+
+| Moteur | Mesure | Modèle du garde-fou (majorant) |
+|---|---|---|
+| `rust` | 21 s pour 1 Mpx ; 62,5 s pour 3 Mpx (2 fils) | 50 s / Mpx / fil |
+| `r` | 244 s pour 0,16 Mpx | 1 700 s / Mpx |
+| `otb` | 160,5 s pour 1 Mpx (§2.1, autre image, autre machine) | inchangé |
+
+Le repli R rend les mêmes étiquettes que Rust (160 000 pixels réels et cas
+synthétiques des tests). C'est la voie Windows : 10 min y valent 0,35 Mpx, soit
+1,4 ha à 0,20 m ou 8,8 ha à 0,50 m.
+
+### 9.3 Qualité : la mise en garde tient
+
+Même fenêtre, houppiers de référence tirés du MNH LiDAR HD par watershed, après
+recalage de 4,5 m. Part retrouvée avec un IoU > 0,5, selon la taille de fenêtre
+des apex :
+
+| Méthode | Retrouvés | Segments décalés au hasard |
+|---|---|---|
+| LSMS 15/20/700 | 4 à 7 % | 3 à 4 % |
+| LSMS, meilleur de 36 autres réglages | 7 à 10 % | 5 % |
+| Watershed sur PIR lissé (0,8 m) | 33 à 35 % | 6 à 7 % |
+
+- LSMS rend 692 régions et un diamètre équivalent médian de **8,02 m**, presque la
+  cible de calage (8,04 m, §3.3), alors que les contours ne correspondent pas :
+  **le diamètre médian ne valide pas une segmentation.**
+- Biais en défaveur de LSMS : la référence est elle-même un watershed, le recalage
+  s'appuie sur le PIR, et LSMS met les ombres à part. Une seule fenêtre, sans
+  vérité terrain.
+- L'argument central du §6 point 3 (séparer deux voisins d'essences différentes)
+  reste non vérifié.
+
+### 9.4 Reste à faire
+
+1. **Parité avec OTB** : exécuter `otbcli_LargeScaleMeanShift` 9.1.1 en 15/20/700
+   sur la fenêtre de Fordead et comparer polygone par polygone. Non fait.
+2. **Vérité terrain** : houppiers détourés à la main ou relevés au GNSS.
+3. **Décalage ortho / MNH LiDAR** (4,5 m ici) : `usage = "martelage"` lit `h_max`
+   sous des contours d'ortho sans recaler, et peut prendre la hauteur du voisin.
+   Un MNH prédit depuis la même ortho (Open-Canopy) ne devrait pas avoir ce défaut.
+
+## 10. Tuilage exact (2026-12-22)
+
+Décision de Pascal du 2026-12-22 : tuiler tout de suite. Le résultat ne dépend ni
+du côté des tuiles (`lsms$tuile`, 2 000 pixels par défaut) ni de la marge lue.
+
+| Étape | Par tuile | Ce qui garantit l'identité |
+|---|---|---|
+| Lissage | fenêtre = tuile + marge (10 × `spatialr`) | positions en coordonnées de l'image ; un mode qui sort de la fenêtre fait relire la tuile avec une marge plus que doublée |
+| Segmentation | tuile + 1 pixel à droite et en bas | le pixel de débord, vu par deux tuiles, réunit leurs régions |
+| Fusion | aucune image, la table des régions seulement | régions renumérotées dans l'ordre de lecture de l'image avant la fusion |
+| Vectorisation | raster d'étiquettes sur disque, puis terra | — |
+
+Vérifié : mêmes étiquettes au pixel près sur 1 Mpx d'ortho réelle, en tuiles de
+1 000, 400 et 150 pixels ; et, dans les tests, avec des marges de 0 et 2 pixels qui
+forcent les relectures, en Rust et en R. Avec des valeurs non entières, les sommes
+par région s'ajoutent dans un autre ordre : l'égalité ne tient alors qu'aux
+arrondis près.
+
+Les pixels hors de l'AOI agrandie de `marge_m` sont masqués (moteurs natifs
+seulement) : ni calculés, ni comptés dans le budget. `max_cells` ne s'applique pas
+à LSMS.
+
+## 11. Mesure sur une forêt entière : Marsannay-la-Côte (2026-12-22)
+
+50 parcelles ONF (517 ha) prises comme UGF ; IRC IGN 0,20 m de septembre 2023 ;
+MNH LiDAR HD 0,5 m, vol de janvier 2025. Mean-shift 15/20/700 ; référence :
+`segment_houppiers()` sur le MNH, réglages par défaut (`dalponte`, `ws = 5`).
+MNH recalé par UGF sur l'ortho (0,5 à 3,5 m sur 46 UGF ; peu fiable sur 43 à 46).
+
+**Coût** : 62 min sur 2 cœurs partagés avec d'autres calculs, pic mémoire 4,6 Go.
+
+| | Mean-shift | LiDAR HD |
+|---|---|---|
+| Houppiers ou régions dans les UGF | 87 352 | 90 957 |
+| Densité par UGF | 112 à 183 / ha | 39 à 231 / ha |
+| Houppiers LiDAR retrouvés (IoU > 0,5) | 3,2 % (hasard 2,0 %) | — |
+| Watershed sur PIR lissé, même mesure | 15,9 % (hasard 4,2 %) | — |
+
+- **Le total est proche (−4 %), mais par construction** : `minsize` fixe la densité.
+  Sur l'UGF 26, 293, 175 et 93 régions/ha pour 350, 700 et 1 400 pixels. Sur les
+  46 UGF boisées, l'erreur moyenne de densité est celle d'une valeur constante
+  (16,5 contre 16,6 / ha).
+- **UGF 43 à 46** : pelouses et friches ouvertes. LSMS y rend 112 à 137
+  régions/ha contre 39 à 53 houppiers : il découpe l'herbe.
+- 40 % des régions ne contiennent aucune cime LiDAR, 33 % une seule, 27 % plusieurs.
+- Biais en défaveur de LSMS : la référence est une segmentation, pas un relevé ;
+  LiDAR hors feuillaison, 16 mois après l'ortho ; recalage calculé sur le PIR ;
+  22 % des houppiers LiDAR font moins de 28 m², la taille minimale des régions.
+
+**Conclusion** : avec ce réglage, `usage = "couvert"` ne donne ni une densité de
+tiges ni un taux de couvert utilisables. À réserver à la cartographie de zones de
+teinte homogène, ou à des houppiers isolés vérifiés à l'œil.
