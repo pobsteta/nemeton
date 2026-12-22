@@ -122,6 +122,16 @@ msg_error <- function(key, ...) {
 #' @noRd
 .messages <- list(
   en = list(
+    # ecart_croissance_libre()
+    ecl_ok = "Stand compared with free growth in its sylvoecoregion.",
+    ecl_indicatif = "Indicative reference only (model value or fallback level).",
+    ecl_periode_trop_courte = "Less than one year between the two inventories: no annual rate.",
+    ecl_donnees_manquantes = "Missing volume, date or area: comparison incomplete.",
+    ecl_ser_inconnue = "Unknown sylvoecoregion.",
+    ecl_repli_greco = "Reference of the GRECO, not of the sylvoecoregion.",
+    ecl_repli_national = "National reference, not of the sylvoecoregion.",
+    ecl_brute = "Gross reference (mortality not removed): upper bound of free growth.",
+    ecl_comparaison = "A comparison, not a proof.",
     # General
     language_set = "Language set to: %s",
     vr_blocs_essence_inconnue = "Unknown species",
@@ -370,6 +380,16 @@ msg_error <- function(key, ...) {
     warning_ggrepel_not_installed = "Package 'ggrepel' not installed. Labels may overlap. Install with: install.packages('ggrepel')"
   ),
   fr = list(
+    # ecart_croissance_libre()
+    ecl_ok = "Parcelle compar\u00e9e \u00e0 la croissance libre de sa sylvo\u00e9cor\u00e9gion.",
+    ecl_indicatif = "Rep\u00e8re indicatif seulement (valeur mod\u00e9lis\u00e9e ou niveau de repli).",
+    ecl_periode_trop_courte = "Moins d'un an entre les deux inventaires : pas de rythme annuel.",
+    ecl_donnees_manquantes = "Volume, date ou surface manquant : comparaison incompl\u00e8te.",
+    ecl_ser_inconnue = "Sylvo\u00e9cor\u00e9gion inconnue.",
+    ecl_repli_greco = "R\u00e9f\u00e9rence de la GRECO, pas de la sylvo\u00e9cor\u00e9gion.",
+    ecl_repli_national = "R\u00e9f\u00e9rence nationale, pas de la sylvo\u00e9cor\u00e9gion.",
+    ecl_brute = "R\u00e9f\u00e9rence brute (mortalit\u00e9 non retir\u00e9e) : borne haute de la croissance libre.",
+    ecl_comparaison = "Comparaison, pas preuve.",
     # G\u00e9n\u00e9ral
     language_set = "Langue d\u00e9finie : %s",
     vr_blocs_essence_inconnue = "Essence inconnue",

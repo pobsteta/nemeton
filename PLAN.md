@@ -25,6 +25,13 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — écart à la croissance libre (mission 330, 2026-12-22)
+
+- Fait : `ecart_croissance_libre()` (comparaison d'une UGF à la même UGF sans coupe, production IFN `pv` de sa SER) ; NEWS sous `2026.12.25.9000`.
+- Choix tranchés : référence **brute** (borne haute), la mortalité de `ifn_mortalite()` étant un taux par essence calculé depuis l'IFN brut ; période < 1 an = avant le premier anniversaire calendaire de t0 ; code SER absent de la table = `ser_inconnue` avec repli GRECO / national dit ; précédence des statuts `donnees_manquantes` > `periode_trop_courte` > `ser_inconnue` > `indicatif` > `ok` ; `ecart_bas` / `ecart_haut` portent la seule incertitude de la référence.
+- Pas de passerelle depuis `bilan_valeur_risque()` : ses sorties donnent les volumes par UGF (`capital$par_classe`) et les prélèvements de la forêt entière (`comptes_actifs$prelevements_m3`), mais ni les prélèvements ni la surface **par UGF**. δ non touché.
+- Suite : encart nemetonshiny (mission à part, après la release).
+
 # Chantier — scénario « aléas enchaînés » (mission 325, 2026-12-21)
 
 - Fait : `simulation_rotation(scenario = "aleas_enchaines", mult_p = )` ; paramètres provisoires dans `vr_scenarios_parametres.yml` ; tests `test-valeur-risque-aleas-enchaines.R` ; NEWS sous `2026.12.24.9000`.
