@@ -28,6 +28,7 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 # Chantier — houppiers sans LiDAR ni OTB (spec 051 § 9 et 10, 2026-12-22)
 
 - Fait : moteurs natifs LSMS (Rust et repli R) dans `segment_houppiers(algorithme = "lsms")`, argument `moteur_lsms` ; NEWS sous `2026.12.26.9000`.
+- 2026-12-22 : PR #875 fusionnée. Script `inst/scripts/points_sous_houppiers.R` (points LiDAR HD sous des houppiers Open-Canopy et LiDAR appariés, vue 3D) ; repris sur les 30 paires de Marsannay, mêmes médianes que l'étude d'origine.
 - Choix tranchés : `"auto"` = Rust, puis OTB, puis R ; calcul en double précision pour que Rust et R rendent les mêmes étiquettes ; vectorisation par terra ; tuilage exact (§ 10), pas d'approximation aux raccords.
 - Mesuré sur Marsannay-la-Côte (517 ha, 50 parcelles ONF) : 62 min sur 2 cœurs ; 3,2 % des houppiers LiDAR retrouvés contre 2,0 % au hasard ; densité fixée par `minsize`. Un watershed sur PIR lissé fait mieux (15,9 %) : piste à étudier pour les cas sans MNH.
 - Reste : comparer à OTB 9.1.1 sur la fenêtre de Fordead (parité non vérifiée) ; juger les contours contre des houppiers détourés à la main ou relevés au GNSS ; décalage ortho / MNH LiDAR à traiter avant `usage = "martelage"`.
