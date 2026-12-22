@@ -187,6 +187,13 @@
 <hr></div>
 </div>
 <div class="section level1">
+<h1 id="chantier--écart-à-la-croissance-libre-mission-330-2026-12-22">Chantier — écart à la croissance libre (mission 330, 2026-12-22)<a class="anchor" aria-label="anchor" href="#chantier--%C3%A9cart-%C3%A0-la-croissance-libre-mission-330-2026-12-22"></a></h1>
+<ul><li>Fait : <code><a href="reference/ecart_croissance_libre.html">ecart_croissance_libre()</a></code> (comparaison d’une UGF à la même UGF sans coupe, production IFN <code>pv</code> de sa SER) ; NEWS sous <code>2026.12.25.9000</code>.</li>
+<li>Choix tranchés : référence <strong>brute</strong> (borne haute), la mortalité de <code><a href="reference/ifn_mortalite.html">ifn_mortalite()</a></code> étant un taux par essence calculé depuis l’IFN brut ; période &lt; 1 an = avant le premier anniversaire calendaire de t0 ; code SER absent de la table = <code>ser_inconnue</code> avec repli GRECO / national dit ; précédence des statuts <code>donnees_manquantes</code> &gt; <code>periode_trop_courte</code> &gt; <code>ser_inconnue</code> &gt; <code>indicatif</code> &gt; <code>ok</code> ; <code>ecart_bas</code> / <code>ecart_haut</code> portent la seule incertitude de la référence.</li>
+<li>Pas de passerelle depuis <code><a href="reference/bilan_valeur_risque.html">bilan_valeur_risque()</a></code> : ses sorties donnent les volumes par UGF (<code>capital$par_classe</code>) et les prélèvements de la forêt entière (<code>comptes_actifs$prelevements_m3</code>), mais ni les prélèvements ni la surface <strong>par UGF</strong>. δ non touché.</li>
+<li>Suite : encart nemetonshiny (mission à part, après la release).</li>
+</ul></div>
+<div class="section level1">
 <h1 id="chantier--scénario--aléas-enchaînés--mission-325-2026-12-21">Chantier — scénario « aléas enchaînés » (mission 325, 2026-12-21)<a class="anchor" aria-label="anchor" href="#chantier--sc%C3%A9nario--al%C3%A9as-encha%C3%AEn%C3%A9s--mission-325-2026-12-21"></a></h1>
 <ul><li>Fait : <code>simulation_rotation(scenario = "aleas_enchaines", mult_p = )</code> ; paramètres provisoires dans <code>vr_scenarios_parametres.yml</code> ; tests <code>test-valeur-risque-aleas-enchaines.R</code> ; NEWS sous <code>2026.12.24.9000</code>.</li>
 <li>Choix tranchés : appliqué à tout le peuplement (aléas systémiques, essence inconnue du simulateur) ; fenêtres t+1..t+3 (tempête) et t+1..t+4 (sécheresse), l’année t jamais majorée (décision du 2026-12-21) ; sensibilité par l’argument <code>mult_p</code> (bornes 2 et 10 à passer à la main).</li>

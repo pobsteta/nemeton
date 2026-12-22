@@ -281,6 +281,8 @@ incertitude (spec 054, ADR-016)
   : Covariates of user-defined domains for the IFN production model
 - [`ifn_taux_prelevement_production()`](https://pobsteta.github.io/nemeton/reference/ifn_taux_prelevement_production.md)
   : Harvest to production ratio by sylvoecoregion
+- [`ecart_croissance_libre()`](https://pobsteta.github.io/nemeton/reference/ecart_croissance_libre.md)
+  : Compare a stand with the same stand left to grow freely
 - [`ifn_accroissement_diametre()`](https://pobsteta.github.io/nemeton/reference/ifn_accroissement_diametre.md)
   : IFN diameter increment by species and diameter class (healthy trees)
 - [`ifn_mortalite()`](https://pobsteta.github.io/nemeton/reference/ifn_mortalite.md)
