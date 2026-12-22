@@ -1,6 +1,12 @@
 # Changelog
 
-## nemeton 2026.12.25.9000 (development)
+## nemeton 2026.12.26 (2026-12-22)
+
+Resume :
+[`ecart_croissance_libre()`](https://pobsteta.github.io/nemeton/reference/ecart_croissance_libre.md),
+une parcelle comparée à elle-même en croissance libre entre deux
+inventaires (référence brute : production biologique IFN de la SER ;
+mission 330).
 
 - **feat:
   [`ecart_croissance_libre()`](https://pobsteta.github.io/nemeton/reference/ecart_croissance_libre.md),

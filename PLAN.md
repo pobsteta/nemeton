@@ -19155,3 +19155,8 @@ nemetonplateforme) : missions 325 (scénario « aléas enchaînés », \#869)
 et 327
 ([`temps_rotation_blocs()`](https://pobsteta.github.io/nemeton/reference/temps_rotation_blocs.md),
 \#870) ; tag posé par release.yml après le R-CMD-check vert sur main.
+
+**Journal** — *2026-12-22* (release 2026.12.26, orchestrateur de
+nemetonplateforme) : mission 330
+([`ecart_croissance_libre()`](https://pobsteta.github.io/nemeton/reference/ecart_croissance_libre.md),
+\#873) ; tag posé par release.yml après le R-CMD-check vert sur main.
