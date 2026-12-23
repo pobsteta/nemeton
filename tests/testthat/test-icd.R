@@ -816,3 +816,217 @@ test_that("ICD : THEIA en panne en cours de serie -> interrupteur eteint : dispo
   expect_true(meta$repli_sen2cor)
   expect_match(meta$cause_repli, "timed out")
 })
+
+# --- Normale de repli par les voisins (portee de la PR #695) -----------------
+
+# Une grille carree de cote `n`, 6 annees : effet annuel + effet propre du pixel.
+repli_fixture <- function(n) {
+  rc <- as.matrix(expand.grid(1:n, 1:n))
+  an <- 2017:2022
+  a <- c(0.80, 0.83, 0.78, 0.81, 0.79, 0.82)
+  propre <- seq(-0.05, 0.05, length.out = nrow(rc))
+  list(rc = rc, annees = an, a = a, X = outer(propre, a, `+`))
+}
+repli_un <- function(X, f, coupe = NULL, plancher = 0.01, ...) {
+  if (!is.null(coupe)) X[coupe] <- NA
+  r <- .icd_z_repli(list(NDVI = X), f$annees, c(NDVI = plancher), f$rc, coupe, ...)
+  list(z = r$z$NDVI, origine = r$origine$NDVI, decalage_nul = r$decalage_nul)
+}
+
+test_that("repli par les voisins : valeur calculee a la main, normales propres inchangees", {
+  f <- repli_fixture(30)
+  p <- which(f$rc[, 1] == 15 & f$rc[, 2] == 15)
+  coupe <- matrix(FALSE, nrow(f$X), 6); coupe[p, 3:6] <- TRUE     # coupe en 2019
+  r <- repli_un(f$X, f, coupe)
+  X <- f$X; X[coupe] <- NA
+  propre <- .icd_z(X, f$annees, 0.01)
+  expect_true(all(is.na(propre[p, ])))
+  # tous les autres pixels ont exactement leur anomalie propre
+  expect_equal(r$z[-p, ], propre[-p, ])
+  expect_true(all(r$origine[-p, ] == 1L))
+  # le decalage propre retire l'effet du pixel : reste l'ecart de l'annee
+  autres <- f$a[-2]
+  expect_equal(r$z[p, 2], (f$a[2] - median(autres)) / max(mad(autres), 0.01),
+               tolerance = 1e-8)
+  expect_equal(r$origine[p, 1:2], c(2L, 2L))
+  expect_true(all(is.na(r$z[p, 3:6])))
+  expect_true(all(is.na(r$origine[p, 3:6])))
+  expect_false(any(r$decalage_nul))
+})
+
+test_that("repli : une secheresse commune aux voisins n'est pas effacee", {
+  f <- repli_fixture(30)
+  f$X[, 2] <- f$X[, 2] - 0.2
+  p <- 435L
+  coupe <- matrix(FALSE, nrow(f$X), 6); coupe[p, 3:6] <- TRUE
+  r <- repli_un(f$X, f, coupe)
+  expect_equal(r$origine[p, 2], 2L)
+  expect_lt(r$z[p, 2], -5)
+})
+
+test_that("repli : trop peu de voisins, voisins trop loin ou coupes -> NA, origine 0", {
+  f <- repli_fixture(4)                                          # 15 voisins < 20
+  coupe <- matrix(FALSE, 16, 6); coupe[6, 3:6] <- TRUE
+  r <- repli_un(f$X, f, coupe)
+  expect_true(is.na(r$z[6, 2])); expect_equal(r$origine[6, 2], 0L)
+  # rayon : 1 pixel = 4 voisins ; avec 4 demandes le repli sert, avec 5 non
+  g <- repli_fixture(9); q <- 41L
+  cg <- matrix(FALSE, 81, 6); cg[q, 3:6] <- TRUE
+  expect_equal(repli_un(g$X, g, cg, rayon_px = 1, n_voisins_min = 4L)$origine[q, 2], 2L)
+  expect_equal(repli_un(g$X, g, cg, rayon_px = 1, n_voisins_min = 5L)$origine[q, 2], 0L)
+  # un voisin coupe a la date evaluee ne sert pas, meme s'il a une normale
+  h <- cg; h[q - 1L, 6] <- TRUE; h[q, ] <- c(FALSE, TRUE, TRUE, TRUE, TRUE, FALSE)
+  expect_equal(repli_un(g$X, g, h, rayon_px = 1, n_voisins_min = 4L)$origine[q, 6], 0L)
+  expect_equal(repli_un(g$X, g, h, rayon_px = 1, n_voisins_min = 4L)$origine[q, 1], 2L)
+})
+
+test_that("repli : decalage ramene a 0 quand les autres annees sont ecartees, signale", {
+  f <- repli_fixture(30); p <- 435L
+  coupe <- matrix(FALSE, nrow(f$X), 6); coupe[p, 3:6] <- TRUE
+  f$X[-p, 1] <- NA                                    # 2017 : voisins sans valeur
+  r <- repli_un(f$X, f, coupe)
+  expect_equal(r$origine[p, 2], 2L)
+  expect_identical(which(r$decalage_nul), p)
+})
+
+test_that("origine d'un mois et d'une annee", {
+  w <- c(GRVI = 0.5, CRre = 0, NDVI = 0.5)
+  o <- .icd_origine_mois(list(GRVI = c(1L, 2L, 0L, NA, 1L), CRre = c(0L, 0L, NA, 0L, NA),
+                              NDVI = c(1L, 1L, 2L, 0L, 1L)), w)
+  expect_equal(o, c(1L, 2L, 0L, NA, 1L))              # CRre, poids nul, ne compte pas
+  M <- rbind(c(1, 2, NA), c(1, 0, NA), c(0, NA, NA), c(NA, NA, NA))
+  expect_equal(.icd_origine_annuelle(M), c(2L, 1L, 0L, NA))
+})
+
+test_that("run_icd_decoloration : repli_voisins, coupes sf, sorties par defaut inchangees", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache)
+  zf <- zone_et_foret(g)
+  # pixel 45 coupe en juillet 2021 : 2019 et 2020 restent, moins de 4 references
+  coupes <- sf::st_sf(date_coupe = as.Date("2021-07-02"), geometry = sf::st_buffer(
+    sf::st_sfc(sf::st_point(terra::xyFromCell(g, 45)), crs = 2154), 5))
+  lancer <- function(d, ...) {
+    run_icd_decoloration(NULL, 1L, cache, file.path(tmp, d), bdforet = zf$bdforet,
+                         aoi = zf$zone, ingest = FALSE, write_alerts = FALSE,
+                         start_year = 2019L, end_year = 2023L,
+                         today = as.Date("2023-11-15"), ...)
+  }
+  lire <- function(d, a, l) {
+    r <- read_icd_raster(1L, a, file.path(tmp, d), l)
+    if (is.null(r)) NULL else terra::values(r, mat = FALSE)
+  }
+  sans <- lancer("sans", coupes = coupes)
+  avec <- lancer("avec", coupes = coupes, repli_voisins = TRUE)
+  expect_true(sans$coupes_retirees)
+  expect_null(sans$repli_voisins)
+  expect_null(lire("sans", 2020L, "origine"))
+  expect_false(dir.exists(file.path(sans$zone_dir, "origine")))
+  # sans repli : pas de normale en 2020 ; avec : niveau 0, origine voisins
+  expect_true(is.na(lire("sans", 2020L, "niveau")[45]))
+  expect_equal(lire("avec", 2020L, "niveau")[45], 0)
+  expect_equal(lire("avec", 2020L, "origine")[c(1, 45)], c(1, 2))
+  # apres la coupe : aucune valeur, avec ou sans repli
+  expect_true(is.na(lire("avec", 2023L, "niveau")[45]))
+  expect_true(is.na(lire("avec", 2023L, "origine")[45]))
+  # les 99 autres pixels ne changent pas
+  for (a in 2019:2023) for (l in c("niveau", "icd_min")) {
+    expect_equal(lire("avec", a, l)[-45], lire("sans", a, l)[-45])
+  }
+  expect_equal(avec$repli_voisins$n_pixels_sans_normale, 0)
+  expect_equal(jsonlite::read_json(file.path(avec$zone_dir, "meta.json"))$repli_voisins$rayon_m, 300)
+  s <- read_icd_pixel_series(1L, terra::xyFromCell(g, 45), crs = 2154,
+                             result_dir = file.path(tmp, "avec"))
+  expect_equal(s$annuel$origine[s$annuel$annee == 2020], 2)
+  # relance sans repli : l'origine disparait
+  lancer("avec", coupes = coupes)
+  expect_null(lire("avec", 2020L, "origine"))
+  expect_error(lancer("x", repli_voisins = NA), "TRUE or FALSE")
+  expect_match(lancer("y", coupes = zf$zone)$message, "date_coupe")
+})
+
+test_that("coupes : la date la plus ancienne entre SUFOSAT et sf l'emporte", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  g <- terra::rast(xmin = 0, xmax = 60, ymin = 0, ymax = 20, resolution = 20, crs = "EPSG:2154")
+  carre <- function(x) sf::st_polygon(list(cbind(c(x, x + 20, x + 20, x, x), c(0, 0, 20, 20, 0))))
+  cp <- sf::st_sf(date_coupe = as.Date(c("2021-05-01", "2020-03-01", NA)),
+                  geometry = sf::st_sfc(carre(0), carre(0), carre(20), crs = 2154))
+  expect_equal(terra::values(.icd_date_coupe_sf(cp, g), mat = FALSE),
+               c(as.numeric(as.Date("2020-03-01")), NA, NA))
+})
+
+test_that("composite incomplet : garde mais provisoire, refait au lancement suivant", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache)
+  zf <- zone_et_foret(g)
+  sid <- grep("_20210705T", list.files(cache), value = TRUE)
+  sid <- sid[1]
+  bon <- file.path(cache, sid, "B11.tif"); copie <- file.path(tmp, "B11.tif")
+  file.copy(bon, copie)
+  writeLines("pas un tiff", bon)                       # 1 scene illisible sur 2
+  evts <- list()
+  lancer <- function() suppressWarnings(run_icd_decoloration(
+    NULL, 1L, cache, file.path(tmp, "icd"), bdforet = zf$bdforet, aoi = zf$zone,
+    ingest = FALSE, write_alerts = FALSE, start_year = 2019L, end_year = 2023L,
+    today = as.Date("2023-11-15"),
+    progress_callback = function(p) if (p$current == "icd:composite_incomplet") evts[[length(evts) + 1L]] <<- p))
+  r <- lancer()
+  expect_equal(r$status, "success")
+  j <- function(x) jsonlite::read_json(file.path(r$zone_dir, "composites", x))$final
+  expect_length(evts, 1L)
+  expect_equal(c(evts[[1]]$annee, evts[[1]]$mois, evts[[1]]$n_echecs, evts[[1]]$n_scenes),
+               c(2021, 7, 1, 2))
+  expect_false(j("2021-07.json")); expect_true(j("2021-08.json"))
+  file.copy(copie, bon, overwrite = TRUE)
+  lancer()
+  expect_length(evts, 1L)
+  expect_true(j("2021-07.json"))
+})
+
+test_that("scenes du catalogue non telechargees : composite provisoire", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache)
+  zf <- zone_et_foret(g)
+  manquante <- "S2B_MSIL2A_20220712T103031_N0400_R108_T31TFM_20220712T133000"
+  testthat::local_mocked_bindings(ingest_s2_raw_bands_to_cache = function(..., start) {
+    list(cancelled = FALSE, scenes_df = data.frame(
+      scene_id = if (startsWith(start, "2022")) manquante else character(0)))
+  })
+  r <- run_icd_decoloration(structure(list(), class = "fausse"), 1L, cache,
+    file.path(tmp, "icd"), bdforet = zf$bdforet, aoi = zf$zone, ingest = TRUE,
+    write_alerts = FALSE, start_year = 2019L, end_year = 2023L, today = as.Date("2023-11-15"))
+  expect_equal(r$status, "success")
+  j <- function(x) jsonlite::read_json(file.path(r$zone_dir, "composites", x))$final
+  expect_false(j("2022-07.json")); expect_true(j("2022-08.json"))
+})
+
+test_that("sans masque de zone : une autre emprise refait les composites", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache)
+  zf <- zone_et_foret(g)
+  lancer <- function(zone, d) run_icd_decoloration(
+    NULL, 1L, cache, file.path(tmp, d), bdforet = zf$bdforet, aoi = zone, ingest = FALSE,
+    write_alerts = FALSE, start_year = 2019L, end_year = 2023L,
+    today = as.Date("2023-11-15"), apply_zone_mask = FALSE)
+  # meme nombre de pixels, decalee de 60 m : sans controle, aucune erreur visible
+  autre <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(
+    c(xmin = 850060, ymin = 6700000, xmax = 850260, ymax = 6700200), crs = sf::st_crs(2154))))
+  lancer(zf$zone, "commun")
+  lancer(autre, "commun"); lancer(autre, "neuf")
+  lire <- function(d) terra::values(read_icd_raster(1L, 2023L, file.path(tmp, d), "icd_min"), mat = FALSE)
+  expect_equal(lire("commun"), lire("neuf"))
+})
+
+test_that("essences : code TFV en tete de libelle, colonne ess_id", {
+  expect_equal(.icd_code_essence(c("FF1G01-01", "FF1-09-09 - Foret fermee de hetre pur",
+                                   "FF2G61-61 : sapin", "FF2-64-649", "autre", NA)),
+               c(1L, 2L, 3L, NA, NA, NA))
+  expect_equal(.icd_code_essence(c("4", 1, 7, NA), deja_code = TRUE), c(4L, 1L, NA, NA))
+})

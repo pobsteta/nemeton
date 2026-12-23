@@ -32,13 +32,16 @@
 # colonne ; `date_coupe` : Date par cellule (NA = jamais coupe).
 .icd_retirer_coupes <- function(X, annees, mois, date_coupe) {
   if (is.null(date_coupe)) return(X)
+  X[.icd_est_coupe(annees, mois, date_coupe)] <- NA_real_
+  X
+}
+
+# Matrice cellules x annees : TRUE des le mois de la coupe.
+.icd_est_coupe <- function(annees, mois, date_coupe) {
   dm <- as.integer(format(date_coupe, "%Y")) * 12L +
     as.integer(format(date_coupe, "%m"))
-  for (j in seq_along(annees)) {
-    coupe <- !is.na(dm) & (annees[j] * 12L + mois) >= dm
-    X[coupe, j] <- NA_real_
-  }
-  X
+  outer(dm, as.integer(annees) * 12L + as.integer(mois),
+        function(d, t) !is.na(d) & t >= d)
 }
 
 # Anomalie standardisee (note, section 6), un indice, un mois.
@@ -49,22 +52,125 @@
 .icd_z <- function(X, annees, plancher, annees_reference = NULL,
                    min_ref = .ICD_MIN_REF) {
   if (!is.matrix(X)) X <- matrix(X, ncol = 1L)
+  N <- .icd_normale(X, annees, annees_reference, min_ref)
+  (X - N$med) / pmax(N$mad, plancher)
+}
+
+# Normale propre de chaque pixel et de chaque annee : mediane et MAD x 1,4826
+# des autres annees ; NA sous `min_ref` annees de reference valides.
+.icd_normale <- function(X, annees, annees_reference = NULL,
+                         min_ref = .ICD_MIN_REF) {
   stopifnot(ncol(X) == length(annees))
   ref_ok <- if (is.null(annees_reference)) rep(TRUE, length(annees))
             else annees %in% annees_reference
-  Z <- matrix(NA_real_, nrow(X), ncol(X))
+  med <- mad <- matrix(NA_real_, nrow(X), ncol(X))
   for (j in seq_along(annees)) {
     cols <- which(ref_ok & seq_along(annees) != j)
     if (length(cols) < min_ref) next
     R <- X[, cols, drop = FALSE]
-    n_val <- rowSums(!is.na(R))
-    med <- .icd_med_lignes(R)
-    mad <- .icd_med_lignes(abs(R - med)) * .ICD_MAD_ECHELLE
-    z <- (X[, j] - med) / pmax(mad, plancher)
-    z[n_val < min_ref] <- NA_real_
-    Z[, j] <- z
+    m <- .icd_med_lignes(R)
+    d <- .icd_med_lignes(abs(R - m)) * .ICD_MAD_ECHELLE
+    peu <- rowSums(!is.na(R)) < min_ref
+    m[peu] <- NA_real_
+    d[peu] <- NA_real_
+    med[, j] <- m
+    mad[, j] <- d
   }
-  Z
+  list(med = med, mad = mad, ref_ok = ref_ok)
+}
+
+# Anomalies avec normale de repli par les voisins, pour les pixels d'UNE
+# essence et un mois. Un pixel sans normale propre prend
+#   normale = mediane des normales des voisins + son decalage propre
+#   echelle = max(mediane des MAD des voisins ; plancher)
+# ou le decalage est la mediane, sur ses autres annees, de son ecart a la
+# mediane des voisins la meme annee. La reference reste temporelle : une
+# secheresse qui touche aussi les voisins n'est pas effacee.
+#   Xl    : liste nommee (un element par indice) de matrices pixels x annees,
+#           coupes deja retirees ; `planchers` : un par indice.
+#   rc    : matrice pixels x 2 (ligne, colonne) sur la grille.
+#   coupe : matrice logique pixels x annees, ou NULL. Un voisin coupe a la date
+#           evaluee ne sert pas.
+# Rend `z` et `origine` (listes de matrices ; 1 propre, 2 voisins, 0 aucune
+# normale, NA pas de valeur) et `decalage_nul` (pixels dont toutes les autres
+# annees ont ete ecartees faute de voisins valides : decalage ramene a 0).
+.icd_z_repli <- function(Xl, annees, planchers, rc, coupe = NULL,
+                         annees_reference = NULL, min_ref = .ICD_MIN_REF,
+                         rayon_px = .ICD_REPLI_RAYON / 20,
+                         n_voisins_min = .ICD_REPLI_VOISINS,
+                         cancelled = function() FALSE) {
+  n <- nrow(rc)
+  Nl <- lapply(Xl, .icd_normale, annees = annees,
+               annees_reference = annees_reference, min_ref = min_ref)
+  Z <- O <- Al <- list()
+  for (ix in names(Xl)) {
+    X <- Xl[[ix]]; N <- Nl[[ix]]
+    Z[[ix]] <- (X - N$med) / pmax(N$mad, planchers[[ix]])
+    avec <- !is.na(X)
+    o <- matrix(NA_integer_, n, ncol(X))
+    o[avec] <- ifelse(is.na(N$med[avec]), 0L, 1L)
+    O[[ix]] <- o
+    Al[[ix]] <- avec & is.na(N$med)
+  }
+  decalage_nul <- rep(FALSE, n)
+  a_faire <- which(rowSums(Reduce(`|`, Al)) > 0)
+  if (length(a_faire)) {
+    nr <- max(rc[, 1L]); nc <- max(rc[, 2L])
+    place <- matrix(NA_integer_, nr, nc)
+    place[rc] <- seq_len(n)
+    lim <- floor(rayon_px)
+    disque <- as.matrix(expand.grid(dl = -lim:lim, dc = -lim:lim))
+    d2 <- rowSums(disque^2)
+    disque <- disque[d2 > 0 & d2 <= rayon_px^2, , drop = FALSE]
+    n_min_annee <- max(1L, ceiling(n_voisins_min / 2))
+    for (t in seq_along(a_faire)) {
+      if (t %% 500L == 0L && cancelled()) .icd_signal_cancel("anomalies")
+      p <- a_faire[t]
+      l <- rc[p, 1L] + disque[, 1L]; k <- rc[p, 2L] + disque[, 2L]
+      dans <- l >= 1L & l <= nr & k >= 1L & k <= nc
+      q <- place[cbind(l[dans], k[dans])]
+      q <- q[!is.na(q)]
+      if (length(q) < n_voisins_min) next        # reste 0 : aucune normale
+      for (ix in names(Xl)) {
+        X <- Xl[[ix]]; N <- Nl[[ix]]
+        for (i in which(Al[[ix]][p, ])) {
+          pool <- q[!is.na(N$med[q, i]) & !(if (is.null(coupe)) FALSE else coupe[q, i])]
+          if (length(pool) < n_voisins_min) next
+          autres <- which(!is.na(X[p, ]) & N$ref_ok & seq_along(annees) != i)
+          dec <- numeric(0)
+          if (length(autres)) {
+            V <- t(X[pool, autres, drop = FALSE])
+            assez <- rowSums(!is.na(V)) >= n_min_annee
+            dec <- (X[p, autres] - .icd_med_lignes(V))[assez]
+            if (!length(dec)) decalage_nul[p] <- TRUE
+          }
+          normale <- stats::median(N$med[pool, i]) +
+            (if (length(dec)) stats::median(dec) else 0)
+          echelle <- max(stats::median(N$mad[pool, i]), planchers[[ix]])
+          Z[[ix]][p, i] <- (X[p, i] - normale) / echelle
+          O[[ix]][p, i] <- 2L
+        }
+      }
+    }
+  }
+  list(z = Z, origine = O, decalage_nul = decalage_nul)
+}
+
+# Origine de la normale de l'ICD d'un mois : `ol` = liste nommee de vecteurs
+# (un par indice), `w` = poids de l'essence ; un indice de poids nul ne compte
+# pas. NA (pas de valeur) l'emporte, puis 0 (pas de normale), 2, 1.
+.icd_origine_mois <- function(ol, w) {
+  M <- do.call(cbind, ol[names(w)[w > 0]])
+  ifelse(rowSums(is.na(M)) > 0, NA_integer_,
+         ifelse(rowSums(M == 0L, na.rm = TRUE) > 0, 0L,
+                ifelse(rowSums(M == 2L, na.rm = TRUE) > 0, 2L, 1L)))
+}
+
+# Origine annuelle : 2 si un mois valide a pris la normale des voisins, 1 si
+# tous ont la leur, 0 si aucun mois n'a d'ICD faute de normale, NA sans donnee.
+.icd_origine_annuelle <- function(O) {
+  a <- function(v) rowSums(O == v, na.rm = TRUE) > 0
+  ifelse(a(2L), 2L, ifelse(a(1L), 1L, ifelse(a(0L), 0L, NA_integer_)))
 }
 
 # ICD (note, section 7) : somme signee ponderee des z. `zlist` : liste nommee

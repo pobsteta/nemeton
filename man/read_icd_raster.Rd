@@ -8,7 +8,7 @@ read_icd_raster(
   zone_id,
   annee,
   result_dir,
-  layer = c("niveau", "classe", "icd_min", "mois_alerte", "n_mois_valides"),
+  layer = c("niveau", "classe", "icd_min", "mois_alerte", "n_mois_valides", "origine"),
   a_date = FALSE,
   source_s2 = NULL
 )
@@ -23,7 +23,8 @@ read_icd_raster(
 
 \item{layer}{One of `"niveau"` (0 normal to 4 repeated alert), `"classe"`
 (0 normal, 1 watch, 2 alert), `"icd_min"`, `"mois_alerte"`,
-`"n_mois_valides"`.}
+`"n_mois_valides"`, `"origine"` (origin of the normal: 1 own, 2
+neighbours, 0 none; `NULL` unless the run used `repli_voisins = TRUE`).}
 
 \item{a_date}{Logical. Read the "to date" set (every year on the months
 already available this year) instead of the full season.}

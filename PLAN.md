@@ -471,6 +471,13 @@ plus stricts listes en tete de NEWS. Aucun chantier clos par cette release.
 - Les caracteristiques sont celles de `reconfort_predire()` / `.reconfort_caracteristiques()`, reutilisees telles quelles (table longue pixel x date par bloc), pas une reecriture vectorisee : exact, mais lent a grande echelle.
 - Non prouve : run sur scenes MUSCATE reelles, duree reelle, accord avec une vraie carte IOTA2. L'accord mesure une ressemblance, pas une justesse (spec 070).
 
+### 2026-12-23 — ICD : ce que la PR #695 avait en plus (demande de Pascal), cycle dev `2026.12.26.9000`
+
+- PR #695 fermée sans fusion (remplacée par la #706). Porté dans `run_icd_decoloration()` : normale de repli par les voisins (`repli_voisins`, éteinte par défaut car hors de la note), coupes en sf (`coupes`), code TFV en tête de libellé et `ess_id`, composite provisoire quand plus de 20 % des scènes échouent, contrôle de l'emprise sans masque.
+- Non porté : bornes des indices du script régional (absentes de la note), lecture des bandes 10 m dans l'aperçu à 20 m (cache commun avec FAST), seuils en arguments (décision de Pascal du 2026-11-26 : seuls les poids sont modifiables), `decoloration_detecter()` et `decoloration_carte_essences()` (doublons).
+- Écart voulu avec la #695 : elle n'enregistrait pas un mois incomplet ; ici il sert et reste provisoire, sinon une scène introuvable supprimerait le mois pour toujours.
+- Vérifié : anomalies de repli identiques à celles de la #695 (grilles aléatoires) ; sans l'option, sorties identiques à `main`. Non vérifié : effet sur Sentinel-2 réel.
+
 ### 2026-11-26 — Mission 074 : indicateur composite de décoloration (ICD), spec 071 (mission 074 de nemetonplateforme), cycle dev `2026.11.45.9002`
 
 - `specs/071-icd-decoloration/` (spec, note de méthode en PDF, brief côté app) ; `R/icd_constantes.R`, `icd_indices.R`, `icd_poids.R`, `icd_calcul.R`, `icd_pipeline.R`, `icd_lecture.R` ; 7 fonctions exportées (`run_icd_decoloration()`, `icd_indices()`, `icd_poids_defaut()`, `icd_poids_valider()`, `read_icd_raster()`, `read_icd_pixel_series()`, `comparer_fast_icd()`), `tests/testthat/test-icd.R`.

@@ -53,3 +53,15 @@ i18n partout, clés NMT ≤ 30 caractères, accents en `\uXXXX` ; aucun caractè
 ## Décisions de Pascal (2026-11-26)
 
 Somme des poids renormalisée à 1 ; seuls les poids modifiables ; pas d'ICD hors des 4 peuplements purs (pixels transparents, nombre et motif dits) ; ICD dans « Tout calculer ».
+
+## Complément du 2026-12-23 : normale de repli par les voisins (facultatif)
+
+`run_icd_decoloration()` gagne `repli_voisins` (défaut `FALSE` : rien ne change sans action de
+l'app) et `coupes` (sf, colonne `date_coupe`). Si l'app propose l'option :
+
+- une case à cocher dans l'onglet ICD, éteinte par défaut, qui dit que la règle n'est pas dans la
+  note de méthode ; garde `"repli_voisins" %in% names(formals(nemeton::run_icd_decoloration))` ;
+- sur la carte, distinguer les pixels d'origine 2 (`read_icd_raster(layer = "origine")`, `NULL`
+  si l'option était éteinte) ; au clic, dire « normale tirée des voisins » (`annuel$origine`) ;
+- nouvel événement de progression `icd:composite_incomplet` (`annee`, `mois`, `n_echecs`,
+  `n_scenes`) : le mois sera refait au prochain lancement.

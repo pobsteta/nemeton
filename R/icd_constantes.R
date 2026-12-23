@@ -37,6 +37,18 @@
 .ICD_MIN_REF <- 4L
 .ICD_MAD_ECHELLE <- 1.4826
 
+# Normale de repli par les voisins (`repli_voisins = TRUE`, absente de la note ;
+# regle validee pour la PR #695) : pixels de meme essence a 300 m au plus, au
+# moins 20 voisins ayant leur propre normale ; la mediane des voisins d'une
+# annee demande au moins la moitie de ce nombre.
+.ICD_REPLI_RAYON   <- 300
+.ICD_REPLI_VOISINS <- 20L
+# Origine de la normale d'un pixel.
+.ICD_ORIGINES <- c(aucune = 0L, propre = 1L, voisins = 2L)
+
+# Part de scenes en echec au-dela de laquelle un composite reste provisoire.
+.ICD_ECHECS_MAX <- 0.2
+
 # Alertes (note, section 8).
 .ICD_SEUIL_SURVEILLANCE <- -1.5
 .ICD_SEUIL_ALERTE       <- -2
