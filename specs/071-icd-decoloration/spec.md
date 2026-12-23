@@ -66,10 +66,14 @@ série d'un pixel pour le clic de l'app, comparaison avec FAST. Aucune logique d
   après sa fin ; son composite existant n'est pas refait. Un composite écrit avant la fin du
   mois est refait **une dernière fois** une fois le mois terminé depuis 5 jours (le fichier
   `AAAA-MM.json` porte `final`). `"refaire"` le recalcule à chaque lancement.
+- Plus de 20 % des scènes du mois en échec (trouvées au catalogue mais absentes du cache après
+  l'ingestion, ou illisibles) : le composite sert mais reste provisoire (`final = false`, événement
+  `icd:composite_incomplet`) et il est refait au lancement suivant.
 - Écriture atomique (fichier temporaire du même dossier, puis renommage) ; un composite
   illisible est détecté (réouverture, 5 couches, valeurs lisibles), supprimé et refait.
 - Les composites sont masqués à l'UGF de la zone ; si la zone change, tous les résultats sont
-  refaits (empreinte de la géométrie dans `meta.json`).
+  refaits (empreinte de la géométrie dans `meta.json`). Sans masque (`apply_zone_mask = FALSE`),
+  c'est l'emprise de la grille qui est contrôlée.
 
 ## Anomalie standardisée (§ 6)
 
@@ -81,6 +85,28 @@ est retiré **du mois de sa coupe inclus** : sa valeur n'est ni évaluée ni uti
 référence. Un pixel de 20 m est coupé si au moins 2 de ses 4 sous-pixels de 10 m le sont, à la
 date la plus précoce. Sans couche SUFOSAT, les coupes ne sont pas retirées et le calcul le dit
 (`coupes_retirees = FALSE`, message) ; il ne bloque pas.
+
+### Normale de repli par les voisins (option, absente de la note)
+
+`repli_voisins = FALSE` par défaut : la note (§ 6) ne calcule pas d'anomalie sous 4 années de
+référence. `TRUE` (porté de la PR #695, demande de Pascal du 2026-12-23) donne une normale aux
+pixels qui n'en ont pas (coupés tôt, séries à trous) :
+
+- voisins : même essence, 300 m au plus, normale propre, non coupés à la date évaluée ; au moins 20 ;
+- normale = médiane des normales des voisins + décalage propre du pixel (médiane, sur ses autres
+  années, de son écart à la médiane des voisins la même année, qui demande au moins 10 voisins
+  valides) ; échelle = médiane des MAD des voisins, avec le même plancher ;
+- trop peu de voisins : NA, jamais niveau 0. Toutes les autres années écartées : décalage 0, pixel compté ;
+- la référence reste temporelle : une sécheresse commune aux voisins n'est pas effacée ;
+- avec `apply_zone_mask = TRUE`, seuls les pixels de l'UGF servent de voisins.
+
+Les pixels qui ont leur normale gardent exactement la même anomalie. Sorties en plus :
+`origine/AAAA-MM.tif`, couche `origine` des rasters annuels (1 propre, 2 voisins, 0 aucune),
+colonne `origine` de `read_icd_pixel_series()$annuel`, comptes dans le retour et `meta.json`.
+Rayon et nombre de voisins sont des constantes (`.ICD_REPLI_*`), non exposées.
+
+**Coupes connues par ailleurs** : argument `coupes` (sf, colonne Date `date_coupe`), en plus de
+SUFOSAT ; la date la plus ancienne l'emporte.
 
 ## ICD (§ 7)
 

@@ -37,7 +37,8 @@ With the option on, pass the source of the run.}
   `motif`), `serie` (long `data.frame`: `annee`, `mois`, `indice`, `brut`,
   `z`), `icd` (`annee`, `mois`, `icd`, `sensible`), `annuel` (`annee`,
   `classe`, `niveau`, `icd_min`, `mois_alerte`, `date_alerte`,
-  `provisoire`), `poids` (weights used for the species group, rescaled to
+  `provisoire`, and `origine` when the run used `repli_voisins = TRUE`),
+  `poids` (weights used for the species group, rescaled to
   1), `indices_actifs`, `mois_sensibles`, `seuils` and `annee_provisoire`.
 }
 \description{

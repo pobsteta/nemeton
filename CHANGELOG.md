@@ -13,11 +13,13 @@ For a narrative, per-feature description of each release, see
 ### Added
 - `segment_houppiers()` gains `moteur_lsms = c("auto", "rust", "r", "otb")` (trailing): the LSMS route segments an orthophoto with no LiDAR and no Orfeo ToolBox, by a Rust core or its pure-R fallback (spec 051 section 9). The image is processed by tiles, with the labels of the whole image (`lsms = list(tuile = )`). Option `nemeton.lsms_fils` sets the number of Rust threads.
 - Script `inst/scripts/points_sous_houppiers.R`: draws crowns segmented on a predicted CHM, pairs each with the LiDAR HD crown it overlaps most, and extracts the LiDAR points under both outlines (CSV, LAZ, 3D HTML view, figure).
+- `run_icd_decoloration()` gains `repli_voisins` (default `FALSE`: unchanged results), a fallback normal drawn from same-species neighbours for pixels with fewer than 4 reference years, and `coupes`, known clear-cuts as an sf. `read_icd_raster(layer = "origine")` gives the origin of the normal.
 
 ### Changed
 - `algorithme = "lsms"` uses the Rust core by default when it is compiled, even where OTB is installed; `moteur_lsms = "otb"` keeps the former route.
 
 ### Fixed
+- ICD monthly composites: a month with more than 20% of its scenes missing or unreadable stays provisional and is rebuilt at the next run; without the zone mask, composites of another extent are no longer reused.
 - `FR.json`: the four LiDAR HD entries declare the IGN layer in service, `IGNF_LIDAR-HD_METADONNEE:metadata`, with the URL column of each product (`url_field`); the withdrawn per-product layers (`happign_layer`) are gone, and the grid size of the three models is 0.5 m.
 - Orfeo ToolBox (Apache-2.0, CNES): licence text, NOTICE and statement of changes shipped with the ported mean-shift code (`inst/licenses/`, `inst/NOTICE`).
 

@@ -13,7 +13,8 @@
 #'   [run_icd_decoloration()].
 #' @param layer One of `"niveau"` (0 normal to 4 repeated alert), `"classe"`
 #'   (0 normal, 1 watch, 2 alert), `"icd_min"`, `"mois_alerte"`,
-#'   `"n_mois_valides"`.
+#'   `"n_mois_valides"`, `"origine"` (origin of the normal: 1 own, 2
+#'   neighbours, 0 none; `NULL` unless the run used `repli_voisins = TRUE`).
 #' @param a_date Logical. Read the "to date" set (every year on the months
 #'   already available this year) instead of the full season.
 #' @param source_s2 Used only when the option `nemeton.dossiers_par_source` is
@@ -30,7 +31,8 @@
 #' @export
 read_icd_raster <- function(zone_id, annee, result_dir,
                             layer = c("niveau", "classe", "icd_min",
-                                      "mois_alerte", "n_mois_valides"),
+                                      "mois_alerte", "n_mois_valides",
+                                      "origine"),
                             a_date = FALSE, source_s2 = NULL) {
   layer <- match.arg(layer)
   result_dir <- .s2_dossier_lecture(result_dir, .s2_source_valider(source_s2), "icd")
@@ -38,7 +40,9 @@ read_icd_raster <- function(zone_id, annee, result_dir,
   f <- file.path(zdir, if (isTRUE(a_date)) "annuel_a_date" else "annuel",
                  sprintf("%04d.tif", as.integer(annee)))
   if (!file.exists(f)) return(NULL)
-  r <- terra::rast(f)[[layer]]
+  r <- terra::rast(f)
+  if (!layer %in% names(r)) return(NULL)
+  r <- r[[layer]]
   meta <- .icd_lire_meta(zdir)
   attr(r, "annee") <- as.integer(annee)
   attr(r, "a_date") <- isTRUE(a_date)
@@ -73,7 +77,8 @@ read_icd_raster <- function(zone_id, annee, result_dir,
 #'   `motif`), `serie` (long `data.frame`: `annee`, `mois`, `indice`, `brut`,
 #'   `z`), `icd` (`annee`, `mois`, `icd`, `sensible`), `annuel` (`annee`,
 #'   `classe`, `niveau`, `icd_min`, `mois_alerte`, `date_alerte`,
-#'   `provisoire`), `poids` (weights used for the species group, rescaled to
+#'   `provisoire`, and `origine` when the run used `repli_voisins = TRUE`),
+#'   `poids` (weights used for the species group, rescaled to
 #'   1), `indices_actifs`, `mois_sensibles`, `seuils` and `annee_provisoire`.
 #' @seealso [run_icd_decoloration()], [read_icd_raster()].
 #' @export
@@ -128,12 +133,14 @@ read_icd_pixel_series <- function(zone_id, xy, crs = 4326, result_dir,
     if (!file.exists(f)) return(NULL)
     v <- terra::values(terra::rast(f), mat = TRUE)[cell, ]
     mo <- unname(v["mois_alerte"])
-    data.frame(annee = a, classe = unname(v["classe"]), niveau = unname(v["niveau"]),
+    d <- data.frame(annee = a, classe = unname(v["classe"]), niveau = unname(v["niveau"]),
                icd_min = unname(v["icd_min"]), mois_alerte = mo,
                date_alerte = if (is.na(mo)) as.Date(NA)
                              else as.Date(sprintf("%04d-%02d-01", a, as.integer(mo))),
                provisoire = identical(a, as.integer(meta$annee_provisoire)),
                stringsAsFactors = FALSE)
+    if ("origine" %in% names(v)) d$origine <- unname(v["origine"])
+    d
   })
   annuel <- bind(Filter(Negate(is.null), annuel), NULL)
 
