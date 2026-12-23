@@ -82,7 +82,7 @@ jobs:
 
       - name: Setup R
         id: setup-r
-        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -171,7 +171,7 @@ jobs:
           restore-keys: ${{ runner.os }}-R${{ steps.setup-r.outputs.installed-r-version }}-sys${{ steps.syslibs.outputs.sig }}-deps
 
       - name: Install R dependencies
-        uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           cache: false   # cf. « Cache des paquets R » ci-dessus
           # biodivMapR (GPL-3, B4/L3) Imports dissUtils + spinR. dissUtils is
@@ -189,7 +189,7 @@ jobs:
           needs: check
 
       - name: Check package
-        uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           # `--no-tests` : la suite testthat tourne dans le job `tests` dédié
           #   (via devtools::test). Le sandbox `R CMD check` exhibe une anomalie
@@ -236,7 +236,7 @@ jobs:
 
       - name: Setup R
         id: setup-r
-        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -315,7 +315,7 @@ jobs:
           restore-keys: ${{ runner.os }}-R${{ steps.setup-r.outputs.installed-r-version }}-sys${{ steps.syslibs.outputs.sig }}-deps
 
       - name: Install R dependencies
-        uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           cache: false   # cf. « Cache des paquets R » ci-dessus
           # See R-CMD-check job: dissUtils/spinR are biodivMapR Imports
@@ -362,7 +362,7 @@ jobs:
 
       - name: Setup R
         id: setup-r
-        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -441,7 +441,7 @@ jobs:
           restore-keys: ${{ runner.os }}-R${{ steps.setup-r.outputs.installed-r-version }}-sys${{ steps.syslibs.outputs.sig }}-deps
 
       - name: Install R dependencies
-        uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           cache: false   # cf. « Cache des paquets R » ci-dessus
           # See R-CMD-check job: dissUtils/spinR for biodivMapR.
