@@ -478,6 +478,23 @@ plus stricts listes en tete de NEWS. Aucun chantier clos par cette release.
 - Écart voulu avec la #695 : elle n'enregistrait pas un mois incomplet ; ici il sert et reste provisoire, sinon une scène introuvable supprimerait le mois pour toujours.
 - Vérifié : anomalies de repli identiques à celles de la #695 (grilles aléatoires) ; sans l'option, sorties identiques à `main`. Non vérifié : effet sur Sentinel-2 réel.
 
+
+### 2026-12-23 — Mission 346 : inventaire de la PR #695 (`origin/mission/046`) contre `run_icd_decoloration()`
+
+Constat : la mission était déjà faite pour l'essentiel par la PR #880 (entrée ci-dessus). Inventaire, élément par élément :
+
+| Élément de la #695 | État | Pourquoi |
+|---|---|---|
+| Normale de repli par les voisins (300 m, ≥ 20 voisins, décalage propre) | Porté (#880) | `repli_voisins = TRUE`, constantes `.ICD_REPLI_RAYON` / `.ICD_REPLI_VOISINS` ; origine propre / voisins / aucune écrite en sortie (`origine`, `n_pixels_voisins`) ; éteint par défaut, donc aucun changement de résultat |
+| Coupes en sf, code TFV en tête de libellé, `ess_id` | Porté (#880) | `coupes`, `.icd_code_essence()` |
+| Composite provisoire (> 20 % de scènes en échec) | Porté (#880), écart voulu | le mois sert et reste provisoire |
+| `decoloration_carte_essences()` | Non porté | doublon de `.icd_raster_essence()` (même rasterisation 20 m, retrait 10 m, mêmes codes) ; un export de plus élargirait l'API publique sans appelant |
+| `decoloration_detecter()` | Non porté | doublon de `run_icd_decoloration()`, qui est la version appelée par nemetonshiny |
+| Bornes des indices du script régional ; seuils en arguments | Non porté | contredit la spec 071 / décision de Pascal du 2026-11-26 |
+| `tests/manual/decoloration-couchey.R` | Non porté | appelle `decoloration_detecter()` / `.decol_*` (absents de main), dépend de données hors dépôt et du réseau ; non vérifiable ici. À réécrire sur `run_icd_decoloration()` si Pascal veut la comparaison au script régional |
+
+Vérifié : `test-icd.R` vert sur main (392 s, `nice -n 15`), dont les tests du repli (assez / trop peu / aucun voisin, traçabilité de l'origine, non-régression sans l'option). Aucun code ajouté par la mission 346 ; pas de NEWS ni de bump (doc seule).
+
 ### 2026-11-26 — Mission 074 : indicateur composite de décoloration (ICD), spec 071 (mission 074 de nemetonplateforme), cycle dev `2026.11.45.9002`
 
 - `specs/071-icd-decoloration/` (spec, note de méthode en PDF, brief côté app) ; `R/icd_constantes.R`, `icd_indices.R`, `icd_poids.R`, `icd_calcul.R`, `icd_pipeline.R`, `icd_lecture.R` ; 7 fonctions exportées (`run_icd_decoloration()`, `icd_indices()`, `icd_poids_defaut()`, `icd_poids_valider()`, `read_icd_raster()`, `read_icd_pixel_series()`, `comparer_fast_icd()`), `tests/testthat/test-icd.R`.
