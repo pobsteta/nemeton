@@ -14,9 +14,11 @@ as FAST, FORDEAD and RECONFORT do (spec 071):
 3.  \*\*Monthly composite\*\*, April to October, since 2017: the median
     of the valid images of the month; a month without valid image stays
     empty. A composite is written atomically; an unreadable one is
-    deleted and rebuilt at the next run. With \`mois_en_cours =
-    "garder"\` the month under way is left as it is until it has ended
-    for 5 days.
+    deleted and rebuilt at the next run. A month with more than 20
+    missing after download, or unreadable, is used but kept provisional
+    (event \`icd:composite_incomplet\`) and rebuilt at the next run.
+    With \`mois_en_cours = "garder"\` the month under way is left as it
+    is until it has ended for 5 days.
 
 4.  \*\*Standardised anomaly\*\* \`z = (x - median of the other years) /
     max(1.4826 MAD, floor)\`, same pixel, same month; at least 4
@@ -65,7 +67,9 @@ run_icd_decoloration(
   cancel_path = NULL,
   today = Sys.Date(),
   aoi = NULL,
-  source_s2 = NULL
+  source_s2 = NULL,
+  coupes = NULL,
+  repli_voisins = FALSE
 )
 ```
 
@@ -96,8 +100,9 @@ run_icd_decoloration(
 
 - bdforet:
 
-  BD Foret V2 polygons (\`sf\` with a \`code_tfv\` column) or a
-  \`SpatRaster\` already coded 1..4 (\`chene\`, \`hetre\`,
+  BD Foret V2 polygons (\`sf\` with a \`code_tfv\` column, the code
+  alone or at the start of its label, or \`ess_id\` already coded 1..4)
+  or a \`SpatRaster\` already coded 1..4 (\`chene\`, \`hetre\`,
   \`sapin_epicea\`, \`douglas\`). Required: without species there is no
   ICD.
 
@@ -177,13 +182,39 @@ run_icd_decoloration(
   (\[s2_dossier_source()\]) and \`source_s2\` must be given in every
   call. See \[s2_source_resoudre()\].
 
+- coupes:
+
+  Optional \`sf\` of known clear-cuts (e.g. from management records)
+  with a Date column \`date_coupe\`. Added to SUFOSAT; the earliest date
+  wins.
+
+- repli_voisins:
+
+  Logical, default \`FALSE\` (the method note: fewer than 4 reference
+  years, no anomaly). \`TRUE\` gives such a pixel a normal drawn from
+  its neighbours: pixels of the same species within 300 m that have
+  their own normal and are not cut at that date, at least 20 of them.
+  Normal = median of the neighbours' normals plus the pixel's own offset
+  (median over its other years of its gap to the neighbours' median of
+  the same year); scale = median of the neighbours' MAD, floored. The
+  reference stays temporal, so a drought shared by the neighbours is not
+  cancelled. With too few neighbours the pixel stays \`NA\`, never
+  level 0. Only pixels of the zone serve as neighbours when
+  \`apply_zone_mask = TRUE\`. This rule is \*\*not\*\* in the method
+  note; pixels with their own normal are unchanged.
+
 ## Value
 
 A list with \`status\` (\`"success"\`, \`"cancelled"\`, \`"error"\`),
 \`zone_dir\`, \`annees\`, \`poids\` (the weights actually used, with the
 attributes of \[icd_poids_valider()\]), \`coupes_retirees\` (logical),
 \`n_pixels_zone\`, \`n_pixels_icd\`, \`n_pixels_sans_icd\`, \`alertes\`
-(rows inserted) and \`message\`.
+(rows inserted) and \`message\`. With \`repli_voisins = TRUE\`, also
+\`repli_voisins\`: \`n_pixels_voisins\` and \`n_pixels_sans_normale\`
+(last year, full season) and \`n_pixels_decalage_nul\` (pixels whose
+offset fell back to 0, all their other years lacking valid neighbours);
+the yearly rasters then carry a layer \`origine\` (1 own normal, 2
+neighbours, 0 none).
 
 ## Details
 

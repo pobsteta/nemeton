@@ -139,7 +139,7 @@ attached so the app can say how many and why.</p>
 <span>  <span class="va">zone_id</span>,</span>
 <span>  <span class="va">annee</span>,</span>
 <span>  <span class="va">result_dir</span>,</span>
-<span>  layer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"niveau"</span>, <span class="st">"classe"</span>, <span class="st">"icd_min"</span>, <span class="st">"mois_alerte"</span>, <span class="st">"n_mois_valides"</span><span class="op">)</span>,</span>
+<span>  layer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"niveau"</span>, <span class="st">"classe"</span>, <span class="st">"icd_min"</span>, <span class="st">"mois_alerte"</span>, <span class="st">"n_mois_valides"</span>, <span class="st">"origine"</span><span class="op">)</span>,</span>
 <span>  a_date <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -165,7 +165,8 @@ attached so the app can say how many and why.</p>
 <dt id="arg-layer">layer<a class="anchor" aria-label="anchor" href="#arg-layer"></a></dt>
 <dd><p>One of `"niveau"` (0 normal to 4 repeated alert), `"classe"`
 (0 normal, 1 watch, 2 alert), `"icd_min"`, `"mois_alerte"`,
-`"n_mois_valides"`.</p></dd>
+`"n_mois_valides"`, `"origine"` (origin of the normal: 1 own, 2
+neighbours, 0 none; `NULL` unless the run used `repli_voisins = TRUE`).</p></dd>
 
 
 <dt id="arg-a-date">a_date<a class="anchor" aria-label="anchor" href="#arg-a-date"></a></dt>

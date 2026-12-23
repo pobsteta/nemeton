@@ -10,7 +10,9 @@ FAST, FORDEAD and RECONFORT do (spec 071):
 **Monthly composite**, April to October, since 2017: the median of
     the valid images of the month; a month without valid image stays
     empty. A composite is written atomically; an unreadable one is deleted
-    and rebuilt at the next run. With `mois_en_cours = &quot;garder&quot;` the month
+    and rebuilt at the next run. A month with more than 20
+    missing after download, or unreadable, is used but kept provisional
+    (event `icd:composite_incomplet`) and rebuilt at the next run. With `mois_en_cours = &quot;garder&quot;` the month
     under way is left as it is until it has ended for 5 days.
 **Standardised anomaly** `z = (x - median of the other years) /
     max(1.4826 MAD, floor)`, same pixel, same month; at least 4 reference
@@ -40,7 +42,9 @@ FAST, FORDEAD and RECONFORT do (spec 071):
 **Monthly composite**, April to October, since 2017: the median of
     the valid images of the month; a month without valid image stays
     empty. A composite is written atomically; an unreadable one is deleted
-    and rebuilt at the next run. With `mois_en_cours = &quot;garder&quot;` the month
+    and rebuilt at the next run. A month with more than 20
+    missing after download, or unreadable, is used but kept provisional
+    (event `icd:composite_incomplet`) and rebuilt at the next run. With `mois_en_cours = &quot;garder&quot;` the month
     under way is left as it is until it has ended for 5 days.
 **Standardised anomaly** `z = (x - median of the other years) /
     max(1.4826 MAD, floor)`, same pixel, same month; at least 4 reference
@@ -191,7 +195,9 @@ FAST, FORDEAD and RECONFORT do (spec 071):</p><ol><li><p>**Ingest** (`ingest = T
 <li><p>**Monthly composite**, April to October, since 2017: the median of
     the valid images of the month; a month without valid image stays
     empty. A composite is written atomically; an unreadable one is deleted
-    and rebuilt at the next run. With `mois_en_cours = "garder"` the month
+    and rebuilt at the next run. A month with more than 20<!-- % of its scenes -->
+    missing after download, or unreadable, is used but kept provisional
+    (event `icd:composite_incomplet`) and rebuilt at the next run. With `mois_en_cours = "garder"` the month
     under way is left as it is until it has ended for 5 days.</p></li>
 <li><p>**Standardised anomaly** `z = (x - median of the other years) /
     max(1.4826 MAD, floor)`, same pixel, same month; at least 4 reference
@@ -237,7 +243,9 @@ persistence and months are those of the note.</p>
 <span>  cancel_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  today <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.Date</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  aoi <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  coupes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  repli_voisins <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -270,7 +278,8 @@ run says so.</p></dd>
 
 
 <dt id="arg-bdforet">bdforet<a class="anchor" aria-label="anchor" href="#arg-bdforet"></a></dt>
-<dd><p>BD Foret V2 polygons (`sf` with a `code_tfv` column) or a
+<dd><p>BD Foret V2 polygons (`sf` with a `code_tfv` column, the code
+alone or at the start of its label, or `ess_id` already coded 1..4) or a
 `SpatRaster` already coded 1..4 (`chene`, `hetre`, `sapin_epicea`,
 `douglas`). Required: without species there is no ICD.</p></dd>
 
@@ -345,6 +354,26 @@ THEIA unavailable switches the WHOLE series to Sen2Cor (class
 effective source is written in the outputs as `source_s2` only when this
 argument is given. THEIA results go to `&lt;result_dir&gt;_theia`. When the option `nemeton.dossiers_par_source` is on ([s2_dossiers_par_source()]), caches and results go to `_sen2cor` / `_theia` folders ([s2_dossier_source()]) and `source_s2` must be given in every call. See [s2_source_resoudre()].</p></dd>
 
+
+<dt id="arg-coupes">coupes<a class="anchor" aria-label="anchor" href="#arg-coupes"></a></dt>
+<dd><p>Optional `sf` of known clear-cuts (e.g. from management
+records) with a Date column `date_coupe`. Added to SUFOSAT; the earliest
+date wins.</p></dd>
+
+
+<dt id="arg-repli-voisins">repli_voisins<a class="anchor" aria-label="anchor" href="#arg-repli-voisins"></a></dt>
+<dd><p>Logical, default `FALSE` (the method note: fewer than 4
+reference years, no anomaly). `TRUE` gives such a pixel a normal drawn from
+its neighbours: pixels of the same species within 300 m that have their
+own normal and are not cut at that date, at least 20 of them. Normal =
+median of the neighbours' normals plus the pixel's own offset (median over
+its other years of its gap to the neighbours' median of the same year);
+scale = median of the neighbours' MAD, floored. The reference stays
+temporal, so a drought shared by the neighbours is not cancelled. With too
+few neighbours the pixel stays `NA`, never level 0. Only pixels of the zone
+serve as neighbours when `apply_zone_mask = TRUE`. This rule is **not** in
+the method note; pixels with their own normal are unchanged.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -352,7 +381,11 @@ argument is given. THEIA results go to `&lt;result_dir&gt;_theia`. When the opti
   `zone_dir`, `annees`, `poids` (the weights actually used, with the
   attributes of [icd_poids_valider()]), `coupes_retirees` (logical),
   `n_pixels_zone`, `n_pixels_icd`, `n_pixels_sans_icd`, `alertes` (rows
-  inserted) and `message`.</p>
+  inserted) and `message`. With `repli_voisins = TRUE`, also
+  `repli_voisins`: `n_pixels_voisins` and `n_pixels_sans_normale` (last year,
+  full season) and `n_pixels_decalage_nul` (pixels whose offset fell back to
+  0, all their other years lacking valid neighbours); the yearly rasters then
+  carry a layer `origine` (1 own normal, 2 neighbours, 0 none).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

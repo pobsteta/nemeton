@@ -26,6 +26,11 @@ concise, categorised trail.
   on a predicted CHM, pairs each with the LiDAR HD crown it overlaps
   most, and extracts the LiDAR points under both outlines (CSV, LAZ, 3D
   HTML view, figure).
+- [`run_icd_decoloration()`](https://pobsteta.github.io/nemeton/reference/run_icd_decoloration.md)
+  gains `repli_voisins` (default `FALSE`: unchanged results), a fallback
+  normal drawn from same-species neighbours for pixels with fewer than 4
+  reference years, and `coupes`, known clear-cuts as an sf.
+  `read_icd_raster(layer = "origine")` gives the origin of the normal.
 
 ### Changed
 
@@ -35,6 +40,10 @@ concise, categorised trail.
 
 ### Fixed
 
+- ICD monthly composites: a month with more than 20% of its scenes
+  missing or unreadable stays provisional and is rebuilt at the next
+  run; without the zone mask, composites of another extent are no longer
+  reused.
 - `FR.json`: the four LiDAR HD entries declare the IGN layer in service,
   `IGNF_LIDAR-HD_METADONNEE:metadata`, with the URL column of each
   product (`url_field`); the withdrawn per-product layers

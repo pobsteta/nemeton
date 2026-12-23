@@ -54,6 +54,25 @@
   9.1.1 (Apache-2.0, © CNES), le texte de la licence et le `NOTICE`
   d’OTB sont joints (`inst/licenses/`), l’origine et les modifications
   sont dites dans `inst/NOTICE` et en tête des deux fichiers portés.
+- **feat: `run_icd_decoloration(repli_voisins = TRUE)`**, une normale
+  pour les pixels qui n’ont pas 4 années de référence (coupés tôt,
+  séries à trous), tirée d’au moins 20 voisins de même essence à 300 m
+  au plus (portage de la PR
+  [\#695](https://github.com/pobsteta/nemeton/issues/695), demande de
+  Pascal du 2026-12-23). Option éteinte par défaut, car la note de
+  méthode ne la prévoit pas : sans elle, les résultats sont identiques.
+  L’origine de la normale est rendue
+  (`read_icd_raster(layer = "origine")`,
+  [`read_icd_pixel_series()`](https://pobsteta.github.io/nemeton/reference/read_icd_pixel_series.md)).
+- **feat: `run_icd_decoloration(coupes = )`** : coupes connues par
+  ailleurs (sf, colonne `date_coupe`), en plus de SUFOSAT. La BD Forêt
+  accepte aussi le code TFV en tête d’un libellé et la colonne `ess_id`.
+- **fix: composites mensuels de l’ICD** : un mois dont plus de 20 % des
+  scènes ont échoué était gardé pour toujours ; il reste maintenant
+  provisoire et il est refait au lancement suivant (événement
+  `icd:composite_incomplet`). Sans masque de zone, une autre emprise ne
+  relit plus les composites de la précédente ; les composites faits sans
+  masque sont donc refaits une fois.
 
 ## nemeton 2026.12.26 (2026-12-22)
 

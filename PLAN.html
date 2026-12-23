@@ -640,6 +640,14 @@
 <li>Non prouve : run sur scenes MUSCATE reelles, duree reelle, accord avec une vraie carte IOTA2. L’accord mesure une ressemblance, pas une justesse (spec 070).</li>
 </ul></div>
 <div class="section level3">
+<h3 id="id_2026-12-23--icd--ce-que-la-pr-695-avait-en-plus-demande-de-pascal-cycle-dev-202612269000">2026-12-23 — ICD : ce que la PR #695 avait en plus (demande de Pascal), cycle dev <code>2026.12.26.9000</code>
+<a class="anchor" aria-label="anchor" href="#id_2026-12-23--icd--ce-que-la-pr-695-avait-en-plus-demande-de-pascal-cycle-dev-202612269000"></a></h3>
+<ul><li>PR #695 fermée sans fusion (remplacée par la #706). Porté dans <code><a href="reference/run_icd_decoloration.html">run_icd_decoloration()</a></code> : normale de repli par les voisins (<code>repli_voisins</code>, éteinte par défaut car hors de la note), coupes en sf (<code>coupes</code>), code TFV en tête de libellé et <code>ess_id</code>, composite provisoire quand plus de 20 % des scènes échouent, contrôle de l’emprise sans masque.</li>
+<li>Non porté : bornes des indices du script régional (absentes de la note), lecture des bandes 10 m dans l’aperçu à 20 m (cache commun avec FAST), seuils en arguments (décision de Pascal du 2026-11-26 : seuls les poids sont modifiables), <code>decoloration_detecter()</code> et <code>decoloration_carte_essences()</code> (doublons).</li>
+<li>Écart voulu avec la #695 : elle n’enregistrait pas un mois incomplet ; ici il sert et reste provisoire, sinon une scène introuvable supprimerait le mois pour toujours.</li>
+<li>Vérifié : anomalies de repli identiques à celles de la #695 (grilles aléatoires) ; sans l’option, sorties identiques à <code>main</code>. Non vérifié : effet sur Sentinel-2 réel.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="id_2026-11-26--mission-074--indicateur-composite-de-décoloration-icd-spec-071-mission-074-de-nemetonplateforme-cycle-dev-202611459002">2026-11-26 — Mission 074 : indicateur composite de décoloration (ICD), spec 071 (mission 074 de nemetonplateforme), cycle dev <code>2026.11.45.9002</code>
 <a class="anchor" aria-label="anchor" href="#id_2026-11-26--mission-074--indicateur-composite-de-d%C3%A9coloration-icd-spec-071-mission-074-de-nemetonplateforme-cycle-dev-202611459002"></a></h3>
 <ul><li>

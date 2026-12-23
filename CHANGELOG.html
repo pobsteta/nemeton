@@ -131,6 +131,8 @@
 <ul><li>
 <code><a href="reference/segment_houppiers.html">segment_houppiers()</a></code> gains <code>moteur_lsms = c("auto", "rust", "r", "otb")</code> (trailing): the LSMS route segments an orthophoto with no LiDAR and no Orfeo ToolBox, by a Rust core or its pure-R fallback (spec 051 section 9). The image is processed by tiles, with the labels of the whole image (<code>lsms = list(tuile = )</code>). Option <code>nemeton.lsms_fils</code> sets the number of Rust threads.</li>
 <li>Script <code>inst/scripts/points_sous_houppiers.R</code>: draws crowns segmented on a predicted CHM, pairs each with the LiDAR HD crown it overlaps most, and extracts the LiDAR points under both outlines (CSV, LAZ, 3D HTML view, figure).</li>
+<li>
+<code><a href="reference/run_icd_decoloration.html">run_icd_decoloration()</a></code> gains <code>repli_voisins</code> (default <code>FALSE</code>: unchanged results), a fallback normal drawn from same-species neighbours for pixels with fewer than 4 reference years, and <code>coupes</code>, known clear-cuts as an sf. <code>read_icd_raster(layer = "origine")</code> gives the origin of the normal.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="changed">Changed<a class="anchor" aria-label="anchor" href="#changed"></a></h3>
@@ -139,7 +141,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="fixed">Fixed<a class="anchor" aria-label="anchor" href="#fixed"></a></h3>
-<ul><li>
+<ul><li>ICD monthly composites: a month with more than 20% of its scenes missing or unreadable stays provisional and is rebuilt at the next run; without the zone mask, composites of another extent are no longer reused.</li>
+<li>
 <code>FR.json</code>: the four LiDAR HD entries declare the IGN layer in service, <code>IGNF_LIDAR-HD_METADONNEE:metadata</code>, with the URL column of each product (<code>url_field</code>); the withdrawn per-product layers (<code>happign_layer</code>) are gone, and the grid size of the three models is 0.5 m.</li>
 <li>Orfeo ToolBox (Apache-2.0, CNES): licence text, NOTICE and statement of changes shipped with the ported mean-shift code (<code>inst/licenses/</code>, <code>inst/NOTICE</code>).</li>
 </ul></div>
