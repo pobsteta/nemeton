@@ -930,6 +930,8 @@ test_that("run_icd_decoloration : repli_voisins, coupes sf, sorties par defaut i
   # apres la coupe : aucune valeur, avec ou sans repli
   expect_true(is.na(lire("avec", 2023L, "niveau")[45]))
   expect_true(is.na(lire("avec", 2023L, "origine")[45]))
+  # l'ICD minimal reste un reel negatif a cote de la couche d'origine
+  expect_lt(lire("avec", 2023L, "icd_min")[1], -3)
   # les 99 autres pixels ne changent pas
   for (a in 2019:2023) for (l in c("niveau", "icd_min")) {
     expect_equal(lire("avec", a, l)[-45], lire("sans", a, l)[-45])

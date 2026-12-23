@@ -704,16 +704,15 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
       adate <- .icd_annuel(M, ess_v, prec_complet, mois_date)
       for (nm in c("annuel", "annuel_a_date")) {
         a <- if (nm == "annuel") comp else adate
-        r <- terra::rast(grille, nlyrs = 5L)
-        terra::values(r) <- cbind(a$classe, a$niveau, a$icd_min,
-                                  as.numeric(a$mois_alerte), as.numeric(a$n_mois_valides))
-        names(r) <- c("classe", "niveau", "icd_min", "mois_alerte", "n_mois_valides")
+        V <- cbind(classe = a$classe, niveau = a$niveau, icd_min = a$icd_min,
+                   mois_alerte = as.numeric(a$mois_alerte),
+                   n_mois_valides = as.numeric(a$n_mois_valides))
         if (repli_voisins) {
           lus <- if (nm == "annuel") TRUE else .ICD_MOIS_SAISON %in% mois_date
           oa <- .icd_origine_annuelle(O[, lus, drop = FALSE])
-          ro <- terra::setValues(terra::rast(grille, nlyrs = 1L), oa)
-          names(ro) <- "origine"
-          r <- c(r, ro)
+          # Une seule matrice de reels : une couche entiere ajoutee par c() fait
+          # ecrire tout le fichier en entiers par terra 1.9 (icd_min perdu).
+          V <- cbind(V, origine = as.numeric(oa))
           if (nm == "annuel" && y == max(annees)) {
             res$repli_voisins <- list(
               n_pixels_voisins = sum(oa == 2L, na.rm = TRUE),
@@ -721,6 +720,9 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
               n_pixels_decalage_nul = sum(decalage_nul))
           }
         }
+        r <- terra::rast(grille, nlyrs = ncol(V))
+        terra::values(r) <- V
+        names(r) <- colnames(V)
         .icd_ecrire_atomique(r, file.path(zdir, nm, sprintf("%04d.tif", y)))
       }
       prec_complet <- comp$classe
