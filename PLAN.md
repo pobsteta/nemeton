@@ -43,6 +43,9 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
   `inst/scripts/points_sous_houppiers.R` (points LiDAR HD sous des
   houppiers Open-Canopy et LiDAR appariés, vue 3D) ; repris sur les 30
   paires de Marsannay, mêmes médianes que l’étude d’origine.
+- 2026-12-23 : licence et mentions d’OTB jointes (`inst/licenses/`,
+  `inst/NOTICE`) ; couches LiDAR HD de `FR.json` remises sur la couche
+  IGN en service.
 - Choix tranchés : `"auto"` = Rust, puis OTB, puis R ; calcul en double
   précision pour que Rust et R rendent les mêmes étiquettes ;
   vectorisation par terra ; tuilage exact (§ 10), pas d’approximation

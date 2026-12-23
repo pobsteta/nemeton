@@ -33,6 +33,17 @@ concise, categorised trail.
   compiled, even where OTB is installed; `moteur_lsms = "otb"` keeps the
   former route.
 
+### Fixed
+
+- `FR.json`: the four LiDAR HD entries declare the IGN layer in service,
+  `IGNF_LIDAR-HD_METADONNEE:metadata`, with the URL column of each
+  product (`url_field`); the withdrawn per-product layers
+  (`happign_layer`) are gone, and the grid size of the three models is
+  0.5 m.
+- Orfeo ToolBox (Apache-2.0, CNES): licence text, NOTICE and statement
+  of changes shipped with the ported mean-shift code (`inst/licenses/`,
+  `inst/NOTICE`).
+
 ## \[2026.12.3\] - 2026-12-02
 
 ### Added

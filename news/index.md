@@ -41,6 +41,19 @@
   dalles, `--paires` reprend un tirage précédent. À lancer par `Rscript`
   ; aucune fonction exportée, aucune dépendance nouvelle. Test sans
   réseau : `test-script-points-sous-houppiers.R`.
+- **fix: couches LiDAR HD de `FR.json`** : l’IGN a retiré les quatre
+  couches `IGNF_MNH-LIDAR-HD:dalle`, `IGNF_MNT-…`, `IGNF_MNS-…` et
+  `IGNF_NUAGES-DE-POINTS-…`. Les entrées `lidar_mnh`, `lidar_mnt`,
+  `lidar_mns` et `lidar_copc` déclarent maintenant la couche unique
+  `IGNF_LIDAR-HD_METADONNEE:metadata` (`service`, `typename`) et la
+  colonne du lien de chaque produit (`url_field` : `url_mnh`, `url_mnt`,
+  `url_mns`, `url_npl`) ; la clé `happign_layer` est retirée. Maille des
+  trois modèles corrigée : 0,5 m, pas 1 m. Sans effet sur
+  `nemetonshiny`, qui interroge déjà la nouvelle couche.
+- **docs: licence d’Orfeo ToolBox** : le mean-shift étant porté d’OTB
+  9.1.1 (Apache-2.0, © CNES), le texte de la licence et le `NOTICE`
+  d’OTB sont joints (`inst/licenses/`), l’origine et les modifications
+  sont dites dans `inst/NOTICE` et en tête des deux fichiers portés.
 
 ## nemeton 2026.12.26 (2026-12-22)
 
