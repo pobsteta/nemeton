@@ -1,8 +1,12 @@
 //! Segmentation Large-Scale Mean-Shift (LSMS) d'une image, sans OTB (spec 051 section 9).
 //!
-//! Portage de l'application `LargeScaleMeanShift` d'Orfeo ToolBox 9.1.1 (CNES, Apache-2.0),
-//! repris ici sous GPL-3 avec citation de la source. Algorithme : Michel, Youssefi et
-//! Grizonnet (2015), IEEE TGRS 53(2), doi:10.1109/TGRS.2014.2330857.
+//! Portage de l'application `LargeScaleMeanShift` d'Orfeo ToolBox 9.1.1. Algorithme : Michel,
+//! Youssefi et Grizonnet (2015), IEEE TGRS 53(2), doi:10.1109/TGRS.2014.2330857.
+//!
+//! Code d'origine : Copyright (C) 2005-2024 Centre National d'Etudes Spatiales (CNES), licence
+//! Apache, version 2.0 (`inst/licenses/OTB-LICENSE`, `inst/licenses/OTB-NOTICE`).
+//! MODIFIE par nemeton : reecrit de C++ en Rust, tuilage et raccord propres a nemeton. Ces
+//! modifications sont sous GPL-3, comme le reste du paquet.
 //!
 //! 1. lissage mean-shift, noyau uniforme sur la norme jointe espace + spectre
 //!    (`otbMeanShiftSmoothingImageFilter.hxx`, seuil 0,1, 100 iterations, sans mode search) ;

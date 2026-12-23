@@ -290,4 +290,4 @@ bord de route ne sont repris : aucune source libre ne les donne en prix sur pied
   doi:10.1109/TGRS.2014.2330857.
 - Orfeo ToolBox 9.1.1 (CNES, Apache-2.0), application `LargeScaleMeanShift`, dont
   `src/rust/src/meanshift.rs` et `R/houppiers_lsms_natif.R` sont un portage.
-  <https://github.com/orfeotoolbox/OTB>.
+  <https://github.com/orfeotoolbox/OTB>. Licence et mentions : `inst/licenses/`.

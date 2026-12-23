@@ -148,6 +148,24 @@ test_that("FR hunting dataset has all species", {
   expect_true("sanglier" %in% species)
 })
 
+test_that("les produits LiDAR HD declarent la couche IGN en service", {
+  skip_if_not_installed("terra")
+  colonnes <- c(lidar_mnh = "url_mnh", lidar_mnt = "url_mnt",
+                lidar_mns = "url_mns", lidar_copc = "url_npl")
+  for (cle in names(colonnes)) {
+    s <- get_layer_service(cle, "FR")
+    expect_identical(s$typename, "IGNF_LIDAR-HD_METADONNEE:metadata", info = cle)
+    # Une seule couche pour les quatre produits : sans sa colonne, un appelant
+    # prendrait un MNH pour un MNT.
+    expect_identical(s$url_field, colonnes[[cle]], info = cle)
+    expect_match(s$url, "^https://data\\.geopf\\.fr/wfs", info = cle)
+    # Les anciennes couches par produit (IGNF_MNH-LIDAR-HD:dalle...) sont retirees.
+    # La cle ne doit pas revenir avec la nouvelle couche : nemetonshiny s'en sert
+    # comme repli et y prendrait la premiere colonne d'URL venue.
+    expect_null(s$happign_layer, info = cle)
+  }
+})
+
 # ---- chm_opencanopy (spec 005 phase 1) ----
 
 test_that("FR config exposes chm_opencanopy dataset", {
