@@ -122,28 +122,36 @@
     "lidar_mnh": {
       "provider": "happign",
       "product": "mnh",
-      "happign_layer": "IGNF_MNH-LIDAR-HD:dalle",
+      "service": "ign_wfs",
+      "typename": "IGNF_LIDAR-HD_METADONNEE:metadata",
+      "url_field": "url_mnh",
       "description": "LiDAR HD - Modèle Numérique de Hauteur",
-      "resolution_m": 1
+      "resolution_m": 0.5
     },
     "lidar_mnt": {
       "provider": "happign",
       "product": "mnt",
-      "happign_layer": "IGNF_MNT-LIDAR-HD:dalle",
+      "service": "ign_wfs",
+      "typename": "IGNF_LIDAR-HD_METADONNEE:metadata",
+      "url_field": "url_mnt",
       "description": "LiDAR HD - Modèle Numérique de Terrain",
-      "resolution_m": 1
+      "resolution_m": 0.5
     },
     "lidar_mns": {
       "provider": "happign",
       "product": "mns",
-      "happign_layer": "IGNF_MNS-LIDAR-HD:dalle",
+      "service": "ign_wfs",
+      "typename": "IGNF_LIDAR-HD_METADONNEE:metadata",
+      "url_field": "url_mns",
       "description": "LiDAR HD - Modèle Numérique de Surface",
-      "resolution_m": 1
+      "resolution_m": 0.5
     },
     "lidar_copc": {
       "provider": "happign",
       "product": "nuage",
-      "happign_layer": "IGNF_NUAGES-DE-POINTS-LIDAR-HD:dalle",
+      "service": "ign_wfs",
+      "typename": "IGNF_LIDAR-HD_METADONNEE:metadata",
+      "url_field": "url_npl",
       "description": "LiDAR HD - Nuages de points COPC"
     },
     "onf_parcelles": {

@@ -10,6 +10,11 @@
 #
 # Reference : Michel, Youssefi & Grizonnet (2015), IEEE TGRS 53(2), 952-964,
 # doi:10.1109/TGRS.2014.2330857.
+#
+# Code d'origine : Copyright (C) 2005-2024 Centre National d'Etudes Spatiales
+# (CNES), licence Apache, version 2.0 (`inst/licenses/OTB-LICENSE`,
+# `inst/licenses/OTB-NOTICE`). MODIFIE par nemeton : reecrit de C++ en R, tuilage
+# et raccord propres a nemeton. Ces modifications sont sous GPL-3.
 # ============================================================
 
 .LSMS_SEUIL <- 0.1

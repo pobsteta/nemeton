@@ -16,6 +16,13 @@ test_that("les arguments sont vérifiés avant tout calcul", {
   expect_error(s$lire_arguments(c("--n")), "Valeur manquante")
 })
 
+test_that("le script interroge la couche IGN declaree dans FR.json", {
+  s <- charger_script()
+  d <- get_layer_service("lidar_copc", "FR")
+  expect_identical(s$COUCHE_IGN, d$typename)
+  expect_identical(s$WFS_IGN, d$url)
+})
+
 test_that("le script extrait les points sous les paires et retrouve le décalage", {
   skip_if_not_installed("lidR")
   s <- charger_script()

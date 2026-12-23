@@ -174,6 +174,30 @@ Changes  : Apache-2.0 §4(b) notice — several vendored files are
            `utils/http_timeout.py`) are not RECONFORT
            code and are licensed GPL-3 with the rest of the package.
 
+Orfeo ToolBox (OTB) mean-shift segmentation
+-------------------------------------------
+Copyright: (C) 2005-2024 Centre National d'Etudes Spatiales (CNES)
+Reference: Michel, J., Youssefi, D., Grizonnet, M. (2015). "Stable
+           Mean-Shift Algorithm and Its Application to the
+           Segmentation of Arbitrarily Large Remote Sensing Images."
+           IEEE TGRS 53(2), 952-964. doi:10.1109/TGRS.2014.2330857
+Source   : https://github.com/orfeotoolbox/OTB (release 9.1.1)
+License  : Apache-2.0. Full text in `inst/licenses/OTB-LICENSE`; the
+           NOTICE file distributed with OTB 9.1.1 is reproduced
+           verbatim in `inst/licenses/OTB-NOTICE`. It covers the whole
+           of OTB, most of which nemeton does not contain.
+Usage    : `src/rust/src/meanshift.rs` and `R/houppiers_lsms_natif.R`
+           are ports of steps 1 to 3 of the `LargeScaleMeanShift`
+           application (`otbMeanShiftSmoothingImageFilter.hxx`,
+           `otbLSMSSegmentation.cxx`,
+           `otbLabelImageSmallRegionMergingFilter.hxx`,
+           `otbLargeScaleMeanShift.cxx`), used by
+           `segment_houppiers(algorithme = "lsms")` (spec 051).
+Changes  : Apache-2.0 §4(b) notice — the C++ code was rewritten in Rust
+           and in R by nemeton; tiling and stitching are nemeton's own.
+           Those modifications are licensed GPL-3 with the rest of the
+           package.
+
 Third-party attributions in source code
 ---------------------------------------
 All data-source metadata (URLs, providers, licenses) are declared in
