@@ -13,6 +13,8 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+## \[2026.12.27\] - 2026-12-24
+
 ### Added
 
 - [`segment_houppiers()`](https://pobsteta.github.io/nemeton/reference/segment_houppiers.md)
