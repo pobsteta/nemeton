@@ -11645,3 +11645,5 @@ Contre-épreuve de l'origine : tolérance de xmin ouverte → 1 échec (origine 
 **Journal** — *2026-12-21* (release 2026.12.25, orchestrateur de nemetonplateforme) : missions 325 (scénario « aléas enchaînés », #869) et 327 (`temps_rotation_blocs()`, #870) ; tag posé par release.yml après le R-CMD-check vert sur main.
 
 **Journal** — *2026-12-22* (release 2026.12.26, orchestrateur de nemetonplateforme) : mission 330 (`ecart_croissance_libre()`, #873) ; tag posé par release.yml après le R-CMD-check vert sur main.
+
+**Journal** — *2026-12-24* (release 2026.12.27, demande de Pascal) : houppiers LSMS sans OTB ni LiDAR (#875), script `points_sous_houppiers.R` (#877), licence OTB et couches LiDAR HD de `FR.json` (#878), ICD : `repli_voisins`, `coupes` et composites provisoires (#880, repris par l'app dans nemetonshiny#449). Essai réel de l'ICD à Marsannay (2017-2026) : 64,5 ha sur 219 en alerte ou plus en 2026, taches jugées justes par Pascal (sécheresse) ; `repli_voisins` y est sans effet, tous les pixels ayant leur propre normale. Tag posé par release.yml après le R-CMD-check vert sur main.
