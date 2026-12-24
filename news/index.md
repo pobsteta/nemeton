@@ -1,5 +1,7 @@
 # Changelog
 
+## nemeton 2026.12.27.9000 (development)
+
 ## nemeton 2026.12.27 (2026-12-24)
 
 - **feat: segmenter les houppiers sur une ortho IRC, sans LiDAR ni OTB**
