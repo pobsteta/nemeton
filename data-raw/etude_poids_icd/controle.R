@@ -19,7 +19,9 @@ for (d in c("038", "068")) {
                    error = function(e) FALSE)
     if (!ok) stop("téléchargement BD Forêt V3 D", d, " : échec", call. = FALSE)
     cat("D", d, ":", round(file.size(z) / 1e6), "Mo\n")
-    stopifnot(system2("7z", c("x", "-y", paste0("-o", dep_dir), z), stdout = FALSE) == 0)
+    # décompression par py7zr, dans un environnement Python propre à l'étude
+    py <- file.path(CACHE, "venv/bin/python")
+    stopifnot(file.exists(py), system2(py, c("-I", "-m", "py7zr", "x", z, dep_dir)) == 0)
     unlink(z)
   }
   g <- st_read(gp()[1], quiet = TRUE)
