@@ -40,10 +40,9 @@ radar date parfois en retard) ; avec un seuil de 0,2, mêmes conclusions. « Sé
 Poids (GRVI, CIre, CRSWIR, CRre, NDVI) : note 0,35 / 0,15 / 0,35 / 0 / 0,15 ; calés
 0 / 0,96 / 0 / 0 / 0,04. Deux et trois ans avant : `resultats.csv`.
 
-**Une forêt n'est pas l'autre.** Les coupes de secours viennent presque toutes d'un seul
-carré (11 coupes, 79 pixels : note 0,52), l'autre n'en ayant qu'une d'un pixel ; à
-l'apprentissage, 1 coupe (15 pixels) et 3 coupes (7 pixels) sur deux carrés. L'intervalle
-tire des coupes : **il ne couvre pas la variation d'une forêt à l'autre**.
+**Une forêt n'est pas l'autre** : en secours, 11 des 12 coupes viennent d'un seul carré
+(note 0,52) ; l'intervalle tire des coupes et **ne couvre pas la variation d'une forêt à
+l'autre** (`par_carre.csv`).
 
 ## Contrôles de la méthode
 
@@ -59,26 +58,23 @@ tire des coupes : **il ne couvre pas la variation d'une forêt à l'autre**.
 | −3 | 1,4 % / 0,2 % | 0,2 % / 0,2 % |
 
   Aucun seuil nouveau proposé.
-- **DISFOR** (scolytes contre forêts intactes, tuiles 33UVS et 32UNC, essence non donnée,
-  surtout en Allemagne ; 28 malades en 20 groupes, 18 intacts) : **pendant** le
-  dépérissement, note 0,67 [0,48 ; 0,85], calés 0,67 ; **un an avant**, 0,21 pour les deux.
-  Sous 0,50, ce n'est pas un signal utile : la « normale » comprend l'année malade, ce qui
-  fait paraître meilleures les années d'avant. Le même effet touche sans doute les
-  résultats à deux et trois ans ci-dessus.
-- **Peupliers** (un carré tiré en Champagne, BD Forêt V2) : 4 coupes confirmées, **1 coupe
-  et 2 pixels** utilisables (2022). Un an avant : 1,00 pour les trois jeux de poids ; deux
-  ans : 0,12 à 0,38 ; trois ans : 0 à 0,62. Aucune conclusion possible sur une seule coupe.
+- **DISFOR** (scolytes contre intactes, tuiles 33UVS et 32UNC, essence non donnée, surtout
+  en Allemagne ; 28 malades, 18 intacts) : **pendant** le dépérissement 0,67 [0,48 ; 0,85]
+  (note comme poids calés) ; **un an avant** 0,21. Ce n'est pas un signal utile : la
+  « normale » comprend l'année malade et embellit les années d'avant (même effet probable
+  à deux et trois ans).
+- **Peupliers** (un carré en Champagne, BD Forêt V2) : **1 coupe, 2 pixels** utilisables ;
+  1,00 un an avant avec les trois jeux de poids, 0 à 0,62 avant. Aucune conclusion.
 
 ## Ce qui n'était pas prévu
 
+- **Contrôle prévu vide** (BD Forêt V3, version de test de l'IGN) : 3 coupes confirmées sur
+  4 carrés, aucun pixel à plus de 20 m du bord ; une contre-épreuve optique sans radar,
+  faite à part sur deux carrés, n'a trouvé aucune coupe d'épicéa d'au moins 0,5 ha.
 - **Contrôle de secours** (carrés 3, 5, 6), règle écrite au journal du pilotage le
-  2026-12-29 à 2 h 15, avant tout résultat. Il reste dans les sylvoécorégions
-  d'apprentissage : il ne remplace pas un contrôle sur des régions à part.
-- **Contrôle prévu vide** : 3 coupes confirmées sur les 4 carrés (BD Forêt V3, version de
-  test de l'IGN), aucun pixel à plus de 20 m du bord. Une contre-épreuve optique sans
-  radar, faite à part sur deux de ces carrés, n'a trouvé aucune coupe d'épicéa d'au moins
-  0,5 ha.
-- **Apprentissage réduit** à 3 carrés (1, 4, 8) au lieu de 8.
+  2026-12-29 à 2 h 15, avant tout résultat. Ses carrés viennent des mêmes régions que
+  l'apprentissage : il ne remplace pas un contrôle sur des régions à part.
+- **Apprentissage réduit** aux carrés 1, 4, 8.
 
 ## Pourquoi si peu de coupes
 
