@@ -15,13 +15,14 @@ On a cherché le seuil qui mettrait en alerte à tort **5 % des pixels supposés
 
 Chaque essence repose sur 11 forêts de réglage et 11 de contrôle (au moins 10 exigées). Les
 quatre ont donc assez de forêts au sens du protocole, mais **les intervalles restent larges** :
-les forêts se ressemblent peu (la moitié ont très peu d'alertes, quelques-unes beaucoup).
+les forêts se ressemblent peu (à −2, certaines n'ont aucune alerte, d'autres 13 à 33 % ; 8 % au
+plus pour le hêtre).
 
 **Ce que l'étude permet de dire, essence par essence :**
 
 - **Hêtre** : le résultat le plus net. À −2, le hêtre sain n'est presque jamais en alerte (il
   n'est suivi que deux mois, qui doivent être bas tous les deux). Mais passer à −1,05 rend
-  l'alerte bien plus facile : **environ trois fois plus d'alertes hors années sèches, et 13 %
+  l'alerte bien plus facile : **trois à cinq fois plus d'alertes hors années sèches, et 13 %
   des pixels sains en alerte les années sèches** (contre 4 % à −2).
 - **Chêne** : la règle passe, **de justesse**. L'intervalle du seuil contient −2 et celui de la
   part à −2 contient 5 % : on ne distingue pas vraiment −2,45 de −2. D'une année à l'autre, la
