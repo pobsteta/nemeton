@@ -64,3 +64,9 @@ décision » ci-dessus, qui demande des malades, ne s'applique plus.
 - **Échantillon** : les 84 forêts de la 377 si le temps mesuré sur un carré le permet ; sinon, dans
   chaque essence et chaque moitié, les premières dans l'ordre du tirage de la 377, taille fixée après
   le carré (temps et volume seuls, aucune part d'alerte regardée).
+
+### Taille fixée (2026-12-29, après un carré, temps et volume seuls)
+2017, forêt 1 : A 130 s, B 292 s, soit environ 70 min par forêt ; les 84 forêts demanderaient une
+quinzaine d'heures à 6 lectures de front. On garde **les 5 premières forêts de chaque essence et de
+chaque moitié** (37 forêts). Les chutes d'un seul mois se comptent sur l'ICD d'avril à octobre (les
+mois de l'alerte sont trop courts pour le hêtre).

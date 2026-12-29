@@ -24,3 +24,24 @@ test_that("les chutes d'un seul mois sont comptées, et les mois illisibles reti
   r <- comparer_sources(list(a = M, b = b), mois = 6:10)
   expect_equal(r$chutes_un_mois[1], r$chutes_un_mois[2])
 })
+
+test_that("l'écart est apparié : un mois illisible d'un côté est retiré des deux", {
+  skip_if_not(file.exists(chemin))
+  source(chemin, local = TRUE)
+  A <- rbind(c(-3, -3, 0), c(0, 0, 0), c(0, 0, 0))
+  B <- rbind(c(-3, NA, 0), c(-3, -3, 0), c(NA, NA, NA))
+  r <- compter_apparie(A, B, mois = 6:8)
+  expect_equal(r, c(kA = 0, kB = 1, n = 2))
+})
+
+test_that("les mots du protocole", {
+  skip_if_not(file.exists(chemin))
+  source(chemin, local = TRUE)
+  expect_equal(verdict(0.04, 0.01, 0.07), "plus")
+  expect_equal(verdict(-0.04, -0.07, -0.01), "moins")
+  expect_equal(verdict(0.005, -0.01, 0.015), "autant")
+  expect_equal(verdict(0.01, 0.002, 0.018), "autant")
+  expect_equal(verdict(0.03, -0.01, 0.07), "on ne peut pas dire")
+  e <- ecart_apparie(cbind(kA = c(1, 1), kB = c(3, 3), n = c(10, 10)), tirages = 50)
+  expect_equal(c(e$ecart, e$bas, e$haut), c(0.2, 0.2, 0.2))
+})

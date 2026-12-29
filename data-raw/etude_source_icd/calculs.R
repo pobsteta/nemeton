@@ -35,3 +35,32 @@ comparer_sources <- function(sources, mois, cible = 0.05) {
                chutes_un_mois = chutes_un_mois(M, s), part_mois_perdus = perdu)
   }))
 }
+
+# Deux matrices des mêmes pixels-années : un mois illisible dans l'une est retiré des deux, puis seuls
+# restent les pixels-années évaluables par les deux. Rend les alertes au seuil s.
+compter_apparie <- function(Ma, Mb, mois, s = -2) {
+  Ma <- as.matrix(Ma); Mb <- as.matrix(Mb)
+  manque <- is.na(Ma) | is.na(Mb)
+  Ma[manque] <- NA; Mb[manque] <- NA
+  a <- en_alerte(Ma, mois, s); b <- en_alerte(Mb, mois, s)
+  ok <- !is.na(a) & !is.na(b)
+  c(kA = sum(a[ok]), kB = sum(b[ok]), n = sum(ok))
+}
+
+# `cpt` : une ligne par forêt (kA, kB, n). Parts, écart B - A et intervalle à 95 % (tirage des forêts).
+ecart_apparie <- function(cpt, tirages = 1000, graine = 379) {
+  ecart <- function(x) (sum(x[, "kB"]) - sum(x[, "kA"])) / sum(x[, "n"])
+  set.seed(graine)
+  r <- replicate(tirages, ecart(cpt[sample.int(nrow(cpt), replace = TRUE), , drop = FALSE]))
+  q <- stats::quantile(r, c(0.025, 0.975), na.rm = TRUE, names = FALSE)
+  data.frame(forets = nrow(cpt), n = sum(cpt[, "n"]), part_A = sum(cpt[, "kA"]) / sum(cpt[, "n"]),
+             part_B = sum(cpt[, "kB"]) / sum(cpt[, "n"]), ecart = ecart(cpt), bas = q[1], haut = q[2])
+}
+
+# Les mots du protocole.
+verdict <- function(ecart, bas, haut, marge = 0.02) {
+  if (bas > 0 && ecart >= marge) return("plus")
+  if (haut < 0 && ecart <= -marge) return("moins")
+  if (bas >= -marge && haut <= marge) return("autant")
+  "on ne peut pas dire"
+}

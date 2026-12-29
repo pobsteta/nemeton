@@ -25,7 +25,7 @@ cache_a <- function(it, dates, m, zv, brut) {
 cache_b <- function(an, zone, dossier) {
   assignInNamespace(".get_zone_aoi", function(con, zone_id) zone, ns = "nemeton")
   for (essai in 1:3) {
-    r <- tryCatch(nemeton::ingest_s2_raw_bands_to_cache(NULL, 1L, bands = .ICD_BANDES,
+    r <- tryCatch(ingest_s2_raw_bands_to_cache(NULL, 1L, bands = .ICD_BANDES,
       start = sprintf("%d-04-01", an), end = sprintf("%d-10-31", an), cache_dir = dossier,
       max_cloud = .ICD_NUAGES_MAX, source_effective = "theia"),
       error = function(e) simpleError(sans_adresse(conditionMessage(e))))
