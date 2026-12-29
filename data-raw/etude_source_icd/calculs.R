@@ -1,0 +1,37 @@
+# Calculs de la comparaison des sources Sentinel-2 pour l'ICD (mission 379).
+# M : une ligne par pixel-année, une colonne par mois de saison (ICD mensuel, une seule source).
+# Les fonctions `.icd_*` sont celles du paquet (charger avec devtools::load_all()).
+
+# Alerte annuelle du paquet, au seuil s (comme l'étude des seuils de la 377).
+en_alerte <- function(M, mois, s) {
+  .icd_classe_annuelle(M * (.ICD_SEUIL_ALERTE / s), mois)$classe == 2
+}
+
+# Seuil propre à une source : celui dont la part de pixels-années sains en alerte est la plus
+# proche de `cible` ; à égalité, le plus bas (le plus prudent).
+seuil_a_egalite <- function(M, mois, cible = 0.05, grille = seq(-8, -0.5, by = 0.05)) {
+  part <- vapply(grille, function(s) mean(en_alerte(M, mois, s), na.rm = TRUE), numeric(1))
+  grille[which.min(abs(part - cible))]
+}
+
+# Chutes d'un seul mois : un mois sous le seuil, entre deux mois lus et au-dessus.
+chutes_un_mois <- function(M, s) {
+  M <- as.matrix(M)
+  if (ncol(M) < 3L) return(0L)
+  i <- 2:(ncol(M) - 1L)
+  sum(M[, i] < s & M[, i - 1L] >= s & M[, i + 1L] >= s, na.rm = TRUE)
+}
+
+# Une ligne par source, chacune à son propre seuil. `sources` : liste nommée de matrices sur les
+# mêmes pixels-années et les mêmes mois ; un mois illisible dans une source est retiré de toutes.
+comparer_sources <- function(sources, mois, cible = 0.05) {
+  manque <- Reduce(`|`, lapply(sources, is.na))
+  do.call(rbind, lapply(names(sources), function(n) {
+    M <- as.matrix(sources[[n]])
+    perdu <- mean(is.na(M))
+    M[manque] <- NA
+    s <- seuil_a_egalite(M, mois, cible)
+    data.frame(source = n, seuil = s, part_alerte = mean(en_alerte(M, mois, s), na.rm = TRUE),
+               chutes_un_mois = chutes_un_mois(M, s), part_mois_perdus = perdu)
+  }))
+}

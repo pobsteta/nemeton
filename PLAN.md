@@ -11689,3 +11689,11 @@ versions figées, test de mise en forme contre la normalisation de Presto. « Si
 du mot anglais dans les textes (décision de Pascal) ; noms de fichiers et de code inchangés.
 
 **Journal** — *2026-12-29* (mission 383, branche `mission/383`) : contrat `station-gradients-v1`, `validation.accord_cle` accepte `null` avec `accord_cle_raison`. Choix : raison faite de blancs refusée ; raison non contrôlée avec un accord chiffré (compatibilité) ; messages en français seul, comme le reste du contrat ; pas de nouveau lecteur R. Reste côté `nemetonshiny` : afficher un accord `NULL`.
+
+### 2026-12-29 — mission 379 : source Sentinel-2 de l’ICD, accès et protocole
+
+Synthèses 3A non lisibles pour 2018-2024 (fichiers DLR en 404, GEODES injoignable depuis ce poste) ;
+THEIA 2A limité à la France, donc sans malades DISFOR. Choix prudents : C écartée ; détection « non
+jugée » sous 100 pixels de morts relus sur 10 sites français, et alors aucun changement de source.
+Aucun code de `R/` touché, pas de release. Reste : premier carré (non mesuré), comparaison, rapport.
+Voir `data-raw/etude_source_icd/`.
