@@ -191,6 +191,11 @@ ndp_table <- function() {
 # detect_ndp
 # ================================================================
 
+# Sources de CHM dont la hauteur est prédite par un modèle (drapeau "height_ml").
+# Liste unique : "opencanopy" (anciens projets), "spot" (opencanopy >= 1.1.0),
+# "theia_formspot" (FORMSpoT).
+.CHM_SOURCES_ML <- c("opencanopy", "spot", "theia_formspot")
+
 #' Detect NDP level and ML augmentation from data
 #'
 #' Determines the NDP level and ML-augmented flags from the data sources present
@@ -208,7 +213,7 @@ ndp_table <- function() {
 #'     \item{level}{Integer. Detected NDP level (0-4).}
 #'     \item{confidence}{Numeric. Fibonacci confidence phi for \code{level}.}
 #'     \item{augmented}{Character vector. ML-augmentation flags (e.g.
-#'       \code{"height_ml"} when \code{chm_source = "opencanopy"}).}
+#'       \code{"height_ml"} when \code{chm_source = "spot"}).}
 #'     \item{sources}{Character vector. Data sources detected as present.}
 #'   }
 #'   The object also carries \code{level} as an integer attribute so
@@ -226,7 +231,9 @@ ndp_table <- function() {
 #'
 #' ML-augmentation flags recognised:
 #' \itemize{
-#'   \item \code{"height_ml"} : \code{attr(data, "chm_source") == "opencanopy"}
+#'   \item \code{"height_ml"} : canopy height predicted by a model, i.e.
+#'     \code{attr(data, "chm_source") \%in\% c("opencanopy", "spot", "theia_formspot")}
+#'     (\code{"opencanopy"} is kept for older projects)
 #'   \item \code{"species_ml"} : \code{attr(data, "species_source") \%in\% c("tree_sat", "maestro")}
 #'   \item \code{"texture_ml"} : \code{attr(data, "texture_source") == "maestro"}
 #'   \item \code{"lai_ml"} : \code{attr(data, "lai_source") == "prosail_s2"} (spec 033)
@@ -342,14 +349,14 @@ detect_ndp <- function(data) {
   }
 
   # Flags d'augmentation ML (ADR-011 amende)
-  #   - "height_ml"    : CHM prédit par apprentissage (Open-Canopy,
+  #   - "height_ml"    : CHM prédit par apprentissage (.CHM_SOURCES_ML,
   #                      NDP de base inchangé — reste à 0)
   #   - "height_lidar" : CHM mesuré directement (LiDAR HD IGN,
   #                      déjà pris en compte dans le niveau via
   #                      has_lidar_hd -> NDP 1 "Observation").
   augmented <- character(0)
   chm_source <- attr(data, "chm_source")
-  if (!is.null(chm_source) && identical(as.character(chm_source), "opencanopy")) {
+  if (length(chm_source) == 1L && as.character(chm_source) %in% .CHM_SOURCES_ML) {
     augmented <- c(augmented, "height_ml")
   }
   if (!is.null(chm_source) && identical(as.character(chm_source), "lidar_hd")) {
@@ -403,7 +410,10 @@ detect_ndp <- function(data) {
 #'   \describe{
 #'     \item{`"prosail_s2"`}{Sentinel-2 LAI (PROSAIL inversion) — the NDP-0
 #'       satellite fallback used when LiDAR HD is absent (flag `lai_ml`).}
-#'     \item{`"opencanopy"`}{Open-Canopy ML canopy-height model (flag `height_ml`).}
+#'     \item{`"opencanopy"`}{Canopy height predicted by a model (flag
+#'       `height_ml`). Historical key name: it covers every ML height source of
+#'       [detect_ndp()] (`"opencanopy"`, `"spot"`, `"theia_formspot"`), not only
+#'       Open-Canopy.}
 #'     \item{`"lidar_hd"`}{Native LiDAR HD structure (PAI) — the default when no
 #'       satellite / ML canopy flag is present.}
 #'   }
