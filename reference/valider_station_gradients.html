@@ -160,8 +160,10 @@ written in French: missing field, unknown schema version, missing band,
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The contract, as a list of class <code>station_gradients</code>.
-Its <code>bandes</code> are kept as lists; use <code><a href="moyenne_station_ugf.html">moyenne_station_ugf()</a></code> with
+    <p>The contract, as a list of class <code>station_gradients</code>. With a <code>null</code>
+key agreement, <code>validation$accord_cle</code> is <code>NULL</code> (the element is kept in
+the list) and <code>validation$accord_cle_raison</code> holds the reason.</p>
+<p>Its <code>bandes</code> are kept as lists; use <code><a href="moyenne_station_ugf.html">moyenne_station_ugf()</a></code> with
 <code>contrat =</code> to carry <code>avant_traitement</code> into the result.</p>
     </div>
     <div class="section level2">
@@ -169,6 +171,14 @@ Its <code>bandes</code> are kept as lists; use <code><a href="moyenne_station_ug
     <p>The versioning regime is the one of <code>deperis-v1</code>: <code>version_schema</code> is an
 integer, an optional field may be added without changing the version, a
 breaking change creates v2, and an unknown version is refused.</p>
+<p><code>validation.accord_cle</code> is required but may be <code>null</code>, for a layer that has
+no type key. <code>validation.accord_cle_raison</code> (non-empty text) is then
+required. An absent field is refused: <code>null</code> must be written. When you
+rewrite a contract with jsonlite, use <code>null = "null"</code>, otherwise <code>null</code> is
+written as an empty object and refused.</p>
+<p>With a type key:</p><div class="sourceCode"><pre><code>"accord_cle": {"valeur": 0.432, "critere": 0.7}</code></pre></div><p>Without a type key:</p><div class="sourceCode"><pre><code>"accord_cle": null,
+"accord_cle_raison": "La hauteur potentielle n'a pas de cle de types."</code></pre></div>
+
 <p>The check of the grid (origin <code>xmin</code>/<code>ymax</code>, resolution, dimensions against
 the GeoTIFF) tolerates half a cell.</p>
 <p>Unlike <code>deperis-v1</code>, whose reader accepts higher versions and ignores what

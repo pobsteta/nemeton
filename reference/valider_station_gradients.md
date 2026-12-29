@@ -28,8 +28,11 @@ valider_station_gradients(chemin, tif = NULL)
 
 ## Value
 
-The contract, as a list of class `station_gradients`. Its `bandes` are
-kept as lists; use
+The contract, as a list of class `station_gradients`. With a `null` key
+agreement, `validation$accord_cle` is `NULL` (the element is kept in the
+list) and `validation$accord_cle_raison` holds the reason.
+
+Its `bandes` are kept as lists; use
 [`moyenne_station_ugf()`](https://pobsteta.github.io/nemeton/reference/moyenne_station_ugf.md)
 with `contrat =` to carry `avant_traitement` into the result.
 
@@ -38,6 +41,21 @@ with `contrat =` to carry `avant_traitement` into the result.
 The versioning regime is the one of `deperis-v1`: `version_schema` is an
 integer, an optional field may be added without changing the version, a
 breaking change creates v2, and an unknown version is refused.
+
+`validation.accord_cle` is required but may be `null`, for a layer that
+has no type key. `validation.accord_cle_raison` (non-empty text) is then
+required. An absent field is refused: `null` must be written. When you
+rewrite a contract with jsonlite, use `null = "null"`, otherwise `null`
+is written as an empty object and refused.
+
+With a type key:
+
+    "accord_cle": {"valeur": 0.432, "critere": 0.7}
+
+Without a type key:
+
+    "accord_cle": null,
+    "accord_cle_raison": "La hauteur potentielle n'a pas de cle de types."
 
 The check of the grid (origin `xmin`/`ymax`, resolution, dimensions
 against the GeoTIFF) tolerates half a cell.
