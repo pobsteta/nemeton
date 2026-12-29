@@ -12,6 +12,9 @@ qui seront coupés de leurs voisins restés debout.
   poids calés, 44 %.
 - Le calage repose sur **4 coupes** : les poids obtenus (presque tout sur CIre) n'ont
   aucune valeur et ne doivent pas être repris.
+- **Essai peupliers** (coupés à maturité) : la méthode y « voit des malades » un an avant
+  (paires classées à 100 %). Il n'y a qu'une coupe et 2 pixels, ce qui ne prouve rien,
+  mais n'écarte pas non plus qu'elle mesure la récolte.
 - L'avantage vu à l'apprentissage (note 77 %) baisse quand on écarte les pixels déjà
   abîmés avant la date radar (65 %, plus que 2 coupes) : une partie mesurait la coupe
   elle-même, pas la maladie.
@@ -62,7 +65,9 @@ tire des coupes : **il ne couvre pas la variation d'une forêt à l'autre**.
   Sous 0,50, ce n'est pas un signal utile : la « normale » comprend l'année malade, ce qui
   fait paraître meilleures les années d'avant. Le même effet touche sans doute les
   résultats à deux et trois ans ci-dessus.
-@@PEUPLIERS@@
+- **Peupliers** (un carré tiré en Champagne, BD Forêt V2) : 4 coupes confirmées, **1 coupe
+  et 2 pixels** utilisables (2022). Un an avant : 1,00 pour les trois jeux de poids ; deux
+  ans : 0,12 à 0,38 ; trois ans : 0 à 0,62. Aucune conclusion possible sur une seule coupe.
 
 ## Ce qui n'était pas prévu
 
@@ -99,11 +104,11 @@ et les années d'après coupe retirées, on n'a pas les quatre années de réfé
 **Non, pas sous cette forme.** L'épicéa était le cas le plus favorable, et le brief dit de
 s'arrêter s'il échoue. Le blocage vient des données, pas du calcul.
 
-- Mesuré : environ 30 minutes de calcul par carré (images puis coupes, 4 cœurs), 5 h
-  environ pour 12 carrés (au-delà des 4 h visées), 1,2 Go de disque. Coût d'agent de la
+- Mesuré : environ 32 minutes de calcul par carré (images 18, coupes 14, 4 cœurs), plus de
+  6 h pour 12 carrés (au-delà des 4 h visées), 1,3 Go de disque. Coût d'agent de la
   mission : moins de 4 $.
 - Pour atteindre 30 coupes de contrôle au rythme du secours (4 par carré) : au moins
-  8 carrés de contrôle, soit environ 8 h par essence avec l'apprentissage, pour un signal
+  8 carrés de contrôle, soit environ 9 h par essence avec l'apprentissage, pour un signal
   qui vaut aujourd'hui le hasard.
 - À faire plutôt : **demander les placettes du DSF** (des arbres notés malades, avec
   l'essence). Si l'on revient aux coupes : des images dès 2016 ou des coupes à partir
