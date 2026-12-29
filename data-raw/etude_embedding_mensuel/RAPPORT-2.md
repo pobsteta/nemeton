@@ -4,7 +4,8 @@
 
 **Non : selon la règle écrite d'avance au protocole, la signature mensuelle de Presto n'est retenue
 nulle part.** Elle ne fait mieux, de façon démontrée, ni que la signature annuelle d'AlphaEarth ni
-que de simples indices mensuels. Pour **dater les coupes**, elle fait moins bien que les indices.
+que de simples indices mensuels. Pour **dater les coupes**, elle fait moins bien que les indices comparés à l'année d'avant ; c'est cette
+comparaison, que Presto ne reçoit pas, qui fait leur avance (voir « Vérifié à la relecture »).
 
 | Question | Presto sans météo | Comparé à | Gain (intervalle à 95 %) | Lecture |
 |---|---|---|---|---|
@@ -38,8 +39,8 @@ seconde passe).
 
 Coupe : 0,47 à 0,54, proche du hasard. Dépérissement : 0,49 à **0,58**, au-dessus de 0,5. Avec 131
 points de contrôle groupés en 25 lieux et des entrées qui se ressemblent, c'est **compatible avec du
-bruit de petit échantillon**, mais un seul mélange a été tiré : ce n'est pas démontré. Les petits
-écarts du dépérissement sont donc à lire avec prudence.
+bruit de petit échantillon**. La relecture l'a confirmé avec vingt mélanges (voir plus bas). Les
+petits écarts du dépérissement restent à lire avec prudence.
 
 ## Limites
 
@@ -49,6 +50,36 @@ bruit de petit échantillon**, mais un seul mélange a été tiré : ce n'est pa
 - Pour le « quand », Presto ne reçoit pas l'écart à l'année d'avant que les indices reçoivent.
 - La question « quoi » voit des images postérieures à l'événement.
 - Presto tel quel, avec une lecture linéaire ; dates de DISFOR à 31 jours près pour le « quand ».
+
+- Au dépérissement, l'altitude et la position seules atteignent déjà **0,683** (0,552 à 0,817) : une
+  part des 0,86 à 0,88 peut venir du lieu, pas de l'arbre. À la coupe, ce témoin reste à 0,488.
+- « Quand » du dépérissement : 31 événements de contrôle sur 32 sont allemands ; indicatif seulement.
+  Rien n'est dit du chêne ni de la France.
+- Un intact est jugé couvert du 1er février au 30 novembre, pas « toute l'année » comme l'écrit le
+  protocole ; sans les deux intacts de contrôle touchés, −0,084 devient −0,089.
+
+Licences de Presto et d'AlphaEarth : `RAPPORT.md`, « Sources et licences ».
+
+## Vérifié à la relecture (2026-12-29)
+
+Calculs du relecteur, **après coup et hors protocole**, sur les mêmes données ; ils éclairent la
+réponse, ils ne la fondent pas.
+
+- Scores et gains refaits avec un autre code : identiques, bornes à 0,01 près.
+- Vingt mélanges d'étiquettes : moyenne 0,51 à 0,54 au dépérissement (étendue 0,18 à 0,79), 5 à 7 sur
+  vingt atteignent 0,58 ; c'est du bruit, pas une fuite.
+- Score « quand », selon que l'entrée reçoit ou non l'écart à l'année d'avant :
+
+| Entrée | Coupe | Dépérissement |
+|---|---|---|
+| Indices avec l'écart (protocole) | 0,796 | 0,645 |
+| Indices sans l'écart | 0,656 | 0,461 |
+| Presto sans météo (protocole) | 0,711 | 0,627 |
+| Presto avec l'écart | 0,735 | 0,685 |
+| Presto avec tous les indices | 0,782 | 0,648 |
+
+Ajouté à tous les indices, Presto n'apporte rien de démontré : −0,014 (−0,049 à +0,021) à la coupe,
++0,002 (−0,103 à +0,093) au dépérissement. **La recommandation tient.**
 
 ## Arbres morts debout : cible abandonnée
 
