@@ -31,7 +31,7 @@ An object of class `"ndp_result"` — a list with:
 - augmented:
 
   Character vector. ML-augmentation flags (e.g. `"height_ml"` when
-  `chm_source = "opencanopy"`).
+  `chm_source = "spot"`).
 
 - sources:
 
@@ -61,7 +61,9 @@ Source attributes checked (cumulative):
 
 ML-augmentation flags recognised:
 
-- `"height_ml"` : `attr(data, "chm_source") == "opencanopy"`
+- `"height_ml"` : canopy height predicted by a model, i.e.
+  `attr(data, "chm_source") %in% c("opencanopy", "spot", "theia_formspot")`
+  (`"opencanopy"` is kept for older projects)
 
 - `"species_ml"` :
   `attr(data, "species_source") %in% c("tree_sat", "maestro")`

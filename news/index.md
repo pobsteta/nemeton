@@ -2,6 +2,16 @@
 
 ## nemeton 2026.12.27.9000 (development)
 
+- **fix: une hauteur tirée de SPOT est une hauteur prédite** :
+  [`detect_ndp()`](https://pobsteta.github.io/nemeton/reference/detect_ndp.md)
+  lève `height_ml` pour `chm_source` = `"spot"` et `"theia_formspot"`,
+  comme pour `"opencanopy"` (gardée pour les anciens projets). Le niveau
+  NDP et la confiance φ ne changent pas.
+  [`canopy_provenance()`](https://pobsteta.github.io/nemeton/reference/canopy_provenance.md)
+  répond toujours `"opencanopy"` pour tout `height_ml` : la clé est
+  historique et désigne désormais toute hauteur prédite, pas seulement
+  Open-Canopy.
+
 ## nemeton 2026.12.27 (2026-12-24)
 
 - **feat: segmenter les houppiers sur une ortho IRC, sans LiDAR ni OTB**

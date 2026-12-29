@@ -153,7 +153,7 @@ on the dataset. Detection is based on attributes set on the data (e.g.
 
     <dt>augmented</dt>
 <dd><p>Character vector. ML-augmentation flags (e.g.
-      <code>"height_ml"</code> when <code>chm_source = "opencanopy"</code>).</p></dd>
+      <code>"height_ml"</code> when <code>chm_source = "spot"</code>).</p></dd>
 
     <dt>sources</dt>
 <dd><p>Character vector. Data sources detected as present.</p></dd>
@@ -173,7 +173,9 @@ they are reported separately via the <code>augmented</code> vector.</p>
 <li><p>NDP 2: NDP 1 + <code>has_drone_rgb = TRUE</code></p></li>
 <li><p>NDP 3: NDP 2 + <code>has_inventaire_terrain = TRUE</code></p></li>
 <li><p>NDP 4: NDP 3 + <code>has_scanner_terrestre = TRUE</code></p></li>
-</ul><p>ML-augmentation flags recognised:</p><ul><li><p><code>"height_ml"</code> : <code>attr(data, "chm_source") == "opencanopy"</code></p></li>
+</ul><p>ML-augmentation flags recognised:</p><ul><li><p><code>"height_ml"</code> : canopy height predicted by a model, i.e.
+    <code>attr(data, "chm_source") %in% c("opencanopy", "spot", "theia_formspot")</code>
+    (<code>"opencanopy"</code> is kept for older projects)</p></li>
 <li><p><code>"species_ml"</code> : <code>attr(data, "species_source") %in% c("tree_sat", "maestro")</code></p></li>
 <li><p><code>"texture_ml"</code> : <code>attr(data, "texture_source") == "maestro"</code></p></li>
 <li><p><code>"lai_ml"</code> : <code>attr(data, "lai_source") == "prosail_s2"</code> (spec 033)</p></li>

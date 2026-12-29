@@ -13,6 +13,12 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+### Fixed
+
+- [`detect_ndp()`](https://pobsteta.github.io/nemeton/reference/detect_ndp.md)
+  lève `height_ml` pour `chm_source` `spot` et `theia_formspot`, comme
+  `opencanopy`.
+
 ## \[2026.12.27\] - 2026-12-24
 
 ### Added

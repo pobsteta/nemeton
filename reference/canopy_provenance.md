@@ -33,7 +33,10 @@ A single character key:
 
 - `"opencanopy"`:
 
-  Open-Canopy ML canopy-height model (flag `height_ml`).
+  Canopy height predicted by a model (flag `height_ml`). Historical key
+  name: it covers every ML height source of
+  [`detect_ndp`](https://pobsteta.github.io/nemeton/reference/detect_ndp.md)
+  (`"opencanopy"`, `"spot"`, `"theia_formspot"`), not only Open-Canopy.
 
 - `"lidar_hd"`:
 
