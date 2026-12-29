@@ -11661,3 +11661,5 @@ de secours à 12 coupes (30 exigées), intervalle trop large pour dire si Sentin
 quelque chose un an avant ; calage sur 4 coupes. Biais de normale trouvé en relecture et
 corrigé. Ne pas étendre au hêtre et au chêne sous cette forme. Rien dans `R/`, pas de
 release : `data-raw/etude_poids_icd/RAPPORT.md` (PR #886).
+
+**Journal** — *2026-12-29* (mission 383, branche `mission/383`) : contrat `station-gradients-v1`, `validation.accord_cle` accepte `null` avec `accord_cle_raison`. Choix : raison faite de blancs refusée ; raison non contrôlée avec un accord chiffré (compatibilité) ; messages en français seul, comme le reste du contrat ; pas de nouveau lecteur R. Reste côté `nemetonshiny` : afficher un accord `NULL`.

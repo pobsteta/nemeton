@@ -55,6 +55,18 @@
 #' integer, an optional field may be added without changing the version, a
 #' breaking change creates v2, and an unknown version is refused.
 #'
+#' `validation.accord_cle` is required but may be `null`, for a layer that has
+#' no type key. `validation.accord_cle_raison` (non-empty text) is then
+#' required. An absent field is refused: `null` must be written. When you
+#' rewrite a contract with jsonlite, use `null = "null"`, otherwise `null` is
+#' written as an empty object and refused.
+#'
+#' With a type key:
+#' \preformatted{"accord_cle": {"valeur": 0.432, "critere": 0.7}}
+#' Without a type key:
+#' \preformatted{"accord_cle": null,
+#' "accord_cle_raison": "La hauteur potentielle n'a pas de cle de types."}
+#'
 #' @param chemin Path to `station-gradients.json`.
 #' @param tif Path to the GeoTIFF. `NULL` (default): the file named by the
 #'   `fichier` field of the contract, or `gradients.tif`, in the same folder.
@@ -66,7 +78,9 @@
 #' it does not know, an unknown `version_schema` is refused here: a v2 is a
 #' breaking change, and a v1 reader must not read it.
 #'
-#' @return The contract, as a list of class `station_gradients`.
+#' @return The contract, as a list of class `station_gradients`. With a `null`
+#'   key agreement, `validation$accord_cle` is `NULL` (the element is kept in
+#'   the list) and `validation$accord_cle_raison` holds the reason.
 #'   Its `bandes` are kept as lists; use [moyenne_station_ugf()] with
 #'   `contrat =` to carry `avant_traitement` into the result.
 #' @export
@@ -97,7 +111,10 @@ valider_station_gradients <- function(chemin, tif = NULL) {
     manque <- grepl("absente(s)", ecarts, fixed = TRUE)
     .sg_abort(c(
       paste0("Contrat station-gradients-v1 invalide (", length(ecarts), " \u00e9cart", if (length(ecarts) > 1L) "s", ") :"),
-      paste0("- ", ecarts)
+      paste0("- ", ecarts),
+      if (any(grepl("accord_cle_raison", ecarts, fixed = TRUE))) {
+        "Quand accord_cle est null, accord_cle_raison (texte non vide) doit dire pourquoi l'accord de cl\u00e9 manque."
+      }
     ), if (any(manque)) "nemeton_station_champ" else "nemeton_station_invalide")
   }
   if (!isTRUE(is.na(tif))) {

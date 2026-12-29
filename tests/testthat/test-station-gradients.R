@@ -254,3 +254,64 @@ test_that("UGF sans CRS : erreur claire", {
   sf::st_crs(u) <- NA
   expect_error(moyenne_station_ugf(u, sg_raster()), "syst\u00e8me de coordonn\u00e9es", class = "nemeton_station_crs")
 })
+
+# Mission 383 : couche sans cle de types
+sg_sans_cle <- function(raison = "La hauteur potentielle n'a pas de cl\u00e9 de types.") {
+  x <- sg_contrat()
+  x$validation["accord_cle"] <- list(NULL)
+  x$validation$accord_cle_raison <- raison
+  x
+}
+
+test_that("accord de cle chiffre : lu comme avant, raison superflue ignoree", {
+  withr::with_tempdir({
+    ct <- valider_station_gradients(sg_ecrire(sg_contrat(), "."), tif = NA)
+    expect_equal(ct$validation$accord_cle, list(valeur = 0.432, critere = 0.7))
+    x <- sg_contrat(); x$validation$accord_cle_raison <- ""
+    expect_s3_class(valider_station_gradients(sg_ecrire(x, "."), tif = NA), "station_gradients")
+  })
+})
+
+test_that("accord_cle null avec raison : accepte, null garde dans la liste", {
+  withr::with_tempdir({
+    sg_tif(".")
+    ct <- valider_station_gradients(sg_ecrire(sg_sans_cle(), "."))
+    expect_true("accord_cle" %in% names(ct$validation))
+    expect_null(ct$validation$accord_cle)
+    expect_match(ct$validation$accord_cle_raison, "cl\u00e9 de types")
+  })
+})
+
+test_that("accord_cle null sans raison, raison vide ou non textuelle : refuse", {
+  withr::with_tempdir({
+    f <- sg_ecrire(sg_sans_cle(NULL), ".")
+    expect_error(valider_station_gradients(f, tif = NA), "absente.*accord_cle_raison", class = "nemeton_station_champ")
+    expect_error(valider_station_gradients(f, tif = NA), "doit dire pourquoi")
+    for (r in list("", "   ", 3)) {
+      f <- sg_ecrire(sg_sans_cle(r), ".")
+      expect_error(valider_station_gradients(f, tif = NA), "accord_cle_raison", class = "nemeton_station_invalide")
+    }
+  })
+})
+
+test_that("accord_cle absent, incomplet ou hors de 0 a 1 : refuse", {
+  withr::with_tempdir({
+    x <- sg_sans_cle(); x$validation$accord_cle <- NULL # champ retire, raison presente
+    expect_error(valider_station_gradients(sg_ecrire(x, "."), tif = NA),
+                 "absente.*accord_cle", class = "nemeton_station_champ")
+    x <- sg_contrat(); x$validation$accord_cle$critere <- NULL
+    expect_error(valider_station_gradients(sg_ecrire(x, "."), tif = NA), "critere", class = "nemeton_station_champ")
+    x <- sg_contrat(); x$validation$accord_cle$valeur <- 1.2
+    expect_error(valider_station_gradients(sg_ecrire(x, "."), tif = NA), "1.2 > 1", class = "nemeton_station_invalide")
+  })
+})
+
+test_that("aller-retour ecriture puis lecture : null et raison conserves", {
+  withr::with_tempdir({
+    ct <- valider_station_gradients(sg_ecrire(sg_sans_cle(), "."), tif = NA)
+    # meme ecriture que la copie du projet faite par nemetonshiny
+    jsonlite::write_json(unclass(ct), "copie.json", auto_unbox = TRUE, null = "null",
+                         digits = NA, pretty = TRUE)
+    expect_identical(valider_station_gradients("copie.json", tif = NA), ct)
+  })
+})
