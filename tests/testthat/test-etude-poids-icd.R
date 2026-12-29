@@ -58,3 +58,16 @@ test_that("intervalle par coupes et regle de decision", {
   expect_equal(verdict(30, c(.01, .2), c(.01, .2)), "réussi")
   expect_equal(verdict(30, c(-.01, .2), c(.01, .2)), "on garde la note")
 })
+
+test_that("contamination : ete d'avant deja chute, fenetre arretee deux mois avant", {
+  skip_if_not(file.exists(chemin))
+  source(chemin, local = TRUE)
+  an <- 2017:2022
+  nbr <- rbind(sain = c(.6, .61, .6, .59, .6, .1), deja = c(.6, .6, .6, .6, .3, .1),
+               vide = c(NA, NA, NA, .6, .6, .1))
+  expect_equal(nbr_deja_chute(nbr, an, c(2022, 2022, 2022)), c(FALSE, TRUE, NA))
+  f <- fenetre_avant(2021:2022, 6:10, as.Date(c("2022-08-15", "2022-03-01")))
+  dates <- as.vector(outer(2021:2022, 6:10, function(a, m) sprintf("%d-%02d", a, m)))
+  expect_setequal(dates[f[1, ]], c("2021-07", "2021-08", "2021-09", "2021-10", "2022-06"))
+  expect_setequal(dates[f[2, ]], c("2021-06", "2021-07", "2021-08", "2021-09", "2021-10"))
+})

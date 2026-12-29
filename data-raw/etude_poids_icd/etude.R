@@ -5,7 +5,7 @@
 #   coupes   <n>          coupes radar (nemetonsar) du carré n
 #   images   <n>          composites mensuels Sentinel-2 du carré n
 #   extraire <n>          pixels coupés, témoins, écarts à la normale
-#   analyser              calage, mesure, essais à vide, CSV
+#   analyser              calage, mesure, essais à vide, CSV (analyse.R)
 # Les coordonnées restent dans le cache : rien de localisé ne sort.
 suppressPackageStartupMessages({library(sf); library(terra); pkgload::load_all(".", quiet = TRUE)})
 source("data-raw/etude_poids_icd/calculs.R")
@@ -62,13 +62,34 @@ carres <- function() {
   st_write(g, f, quiet = TRUE); g
 }
 
-# carrés 1 à 8 : apprentissage ; 9 à 12 : contrôle (controle.R)
-carre <- function(n) if (n <= 8) carres()[n, ] else
+# carrés 1 à 8 : apprentissage ; 9 à 12 : contrôle (controle.R) ; 13 : peupliers
+carre <- function(n) if (n <= 8) carres()[n, ] else if (n == 13) peupliers()$carre else
   st_read(file.path(CACHE, "carres_controle.gpkg"), quiet = TRUE)[n - 8, ]
+# essai à vide « peupliers » : BD Forêt V2 (code FP), Champagne, un carré tiré
+# parmi les 5 qui en portent le plus
+peupliers <- function() {
+  f <- file.path(CACHE, "peuplier.gpkg"); fc <- file.path(CACHE, "carre_peuplier.gpkg")
+  if (!file.exists(fc)) {
+    u <- paste0("https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature",
+      "&typenames=LANDCOVER.FORESTINVENTORY.V2:formation_vegetale&outputFormat=application/json",
+      "&srsName=EPSG:2154&sortBy=id&count=5000&cql_filter=", utils::URLencode(
+        "code_tfv='FP' AND BBOX(geom,750000,6800000,800000,6850000,'EPSG:2154')", reserved = TRUE))
+    x <- st_read(u, quiet = TRUE); st_crs(x) <- 2154; x <- st_make_valid(x[, "code_tfv"])
+    st_write(x, f, quiet = TRUE, delete_dsn = TRUE)
+    cen <- st_coordinates(st_centroid(st_geometry(x)))
+    a <- head(sort(tapply(as.numeric(st_area(x)), paste(cen[, 1] %/% 5000, cen[, 2] %/% 5000), sum),
+                   decreasing = TRUE), 5)
+    set.seed(375)
+    k <- as.numeric(strsplit(names(a)[sample.int(length(a), 1)], " ")[[1]]) * 5000
+    st_write(st_sf(geometry = st_sfc(st_polygon(list(rbind(k, k + c(5000, 0), k + 5000,
+      k + c(0, 5000), k))), crs = 2154)), fc, quiet = TRUE)
+  }
+  list(carre = st_read(fc, quiet = TRUE), polys = st_read(f, quiet = TRUE))
+}
 grille_carre <- function(n) .icd_grille(carre(n))
 masque_epicea <- function(n) {
   a <- carre(n)
-  e <- if (n <= 8) epicea() else st_read(file.path(CACHE, "epicea_v3.gpkg"), quiet = TRUE)
+  e <- if (n <= 8) epicea() else if (n == 13) peupliers()$polys else st_read(file.path(CACHE, "epicea_v3.gpkg"), quiet = TRUE)
   x <- st_intersection(e, st_geometry(a))
   x <- st_buffer(st_union(x), -10)             # lisière retirée
   rasterize(vect(st_sf(geometry = x)), grille_carre(n), 1)
@@ -259,84 +280,6 @@ en_groupes <- function(p, e) {
        coupe = c(p$coupe[prem], p$coupe))
 }
 
-assembler <- function(nums) {
-  f <- file.path(CACHE, sprintf("carre%02d", nums), "pixels.rds")
-  l <- Filter(Negate(is.null), lapply(f[file.exists(f)], readRDS))
-  if (!length(l)) return(NULL)
-  p <- do.call(rbind, lapply(l, `[[`, "paires"))
-  p$cas <- paste(p$coupe, p$cas)
-  list(p = p, e = lapply(1:3, function(k) list(
-    Xc = do.call(rbind, lapply(l, function(x) x$ecarts[[k]]$Xc)),
-    Xt = do.call(rbind, lapply(l, function(x) x$ecarts[[k]]$Xt)))))
-}
-
-analyser <- function() {
-  app <- assembler(1:8); ctl <- assembler(9:12)
-  if (is.null(app)) stop("aucun pixel d'apprentissage")
-  note <- icd_poids_defaut(); note <- unlist(note[note$essence == "sapin_epicea", .ICD_INDICES])
-  egaux <- setNames(rep(0.2, 5), .ICD_INDICES)
-  G <- en_groupes(app$p, app$e[[1]])
-  cale <- caler_poids(G$X, G$g, G$cas, G$coupe)
-  jeux <- list(note = note, egaux = egaux, cales = cale)
-  res <- list(); gains <- list()
-  for (nom in c("apprentissage", "controle")) {
-    s <- if (nom == "controle") ctl else app
-    if (is.null(s)) next
-    for (k in 1:3) {
-      ok <- complete.cases(s$e[[k]]$Xc) & complete.cases(s$e[[k]]$Xt)
-      if (!any(ok)) next
-      Xc <- s$e[[k]]$Xc[ok, , drop = FALSE]; Xt <- s$e[[k]]$Xt[ok, , drop = FALSE]; cp <- s$p$coupe[ok]
-      part <- function(w) function(i, g) part_bien_classee(Xc[i, , drop = FALSE], Xt[i, , drop = FALSE], g, w)
-      for (w in names(jeux)) {
-        if (anyNA(jeux[[w]])) next
-        set.seed(375); ic <- ic_par_coupes(cp, part(jeux[[w]]))
-        res[[length(res) + 1]] <- data.frame(jeu = nom, ans_avant = k, poids = w,
-          part = part_bien_classee(Xc, Xt, cp, jeux[[w]]), ic_bas = ic[1], ic_haut = ic[2],
-          coupes = length(unique(cp)), pixels = length(unique(s$p$cas[ok])))
-      }
-      if (nom == "controle" && !anyNA(cale)) for (ref in c("note", "egaux")) {
-        set.seed(375)
-        ic <- ic_par_coupes(cp, function(i, g) part(cale)(i, g) - part(jeux[[ref]])(i, g))
-        gains[[length(gains) + 1]] <- data.frame(ans_avant = k, contre = ref,
-          gain = part_bien_classee(Xc, Xt, cp, cale) - part_bien_classee(Xc, Xt, cp, jeux[[ref]]),
-          ic_bas = ic[1], ic_haut = ic[2], coupes = length(unique(cp)))
-      }
-    }
-  }
-  res <- do.call(rbind, res); gains <- do.call(rbind, gains)
-  sortie <- function(x, f) write.csv(x, file.path("data-raw/etude_poids_icd", f), row.names = FALSE)
-  print(res, row.names = FALSE); print(gains, row.names = FALSE); print(round(cale, 3))
-  sortie(res, "resultats.csv")
-  if (!is.null(gains)) sortie(gains, "gains_controle.csv")
-  sortie(data.frame(indice = .ICD_INDICES, note = note, egaux = egaux, cales = cale), "poids.csv")
-  g1 <- gains[gains$ans_avant == 1, ]
-  cat("verdict :", if (is.null(gains)) "on ne peut pas conclure" else
-    verdict(min(g1$coupes), g1$ic_bas[g1$contre == "note"], g1$ic_bas[g1$contre == "egaux"]), "\n")
-  # fausses alertes (part des témoins sous les seuils) et essai à vide
-  tous <- if (is.null(ctl)) app else ctl
-  t1 <- tous$e[[1]]$Xt; t1 <- t1[complete.cases(t1), , drop = FALSE]
-  fa <- sapply(list(note = note, cales = cale), function(w) sapply(c(-1.5, -2, -3), function(s) mean(drop(t1 %*% w) < s)))
-  sortie(data.frame(seuil = c(-1.5, -2, -3), fa), "fausses_alertes.csv")
-  # un témoin de chaque groupe joue le coupé, face aux autres témoins du groupe
-  p <- rbind(app$p, ctl$p); X <- rbind(app$e[[1]]$Xt, ctl$e[[1]]$Xt)
-  # le témoin qui joue le coupé est tiré au hasard (le premier est le plus proche en hauteur)
-  set.seed(375)
-  joueur <- unlist(lapply(split(seq_len(nrow(p)), p$cas), function(i) i[sample.int(length(i), 1)]))
-  reste <- setdiff(seq_len(nrow(p)), joueur)
-  Xf <- X[joueur[match(p$cas[reste], p$cas[joueur])], , drop = FALSE]; Xr <- X[reste, , drop = FALSE]
-  ok <- complete.cases(Xf) & complete.cases(Xr)
-  Xf <- Xf[ok, , drop = FALSE]; Xr <- Xr[ok, , drop = FALSE]; cp <- p$coupe[reste][ok]
-  vide <- do.call(rbind, lapply(names(jeux), function(w) {
-    if (anyNA(jeux[[w]])) return(NULL)
-    set.seed(375)
-    ic <- ic_par_coupes(cp, function(i, g) part_bien_classee(Xf[i, , drop = FALSE], Xr[i, , drop = FALSE], g, jeux[[w]]))
-    data.frame(essai = "temoins_contre_temoins", poids = w,
-               part = part_bien_classee(Xf, Xr, cp, jeux[[w]]), ic_bas = ic[1], ic_haut = ic[2])
-  }))
-  print(vide, row.names = FALSE)
-  sortie(vide, "essai_a_vide.csv")
-}
-
 a <- commandArgs(TRUE)
 if (length(a)) switch(a[1], carres = print(st_drop_geometry(carres())), coupes = coupes(as.integer(a[2])),
-                      images = images(as.integer(a[2])), extraire = extraire(as.integer(a[2])), analyser = analyser())
+                      images = images(as.integer(a[2])), extraire = extraire(as.integer(a[2])), analyser = source("data-raw/etude_poids_icd/analyse.R"))

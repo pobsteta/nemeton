@@ -11654,3 +11654,9 @@ Contre-épreuve de l'origine : tolérance de xmin ouverte → 1 échec (origine 
 écrite, calculs testés sur données simulées ; carrés tirés (8 apprentissage, 4 contrôle,
 BD Forêt V3 version de test de l'IGN). **Pas encore de verdict** : reprise et choix
 tranchés dans `data-raw/etude_poids_icd/REPRISE.md` (PR #886, brouillon).
+
+### 2026-12-29 — mission 375 : résultat
+
+**On ne peut pas conclure ; on garde les poids de la note.** Contrôle prévu vide ; contrôle
+de secours (12 coupes) au niveau du hasard ; calage sur 4 coupes seulement. Ne pas étendre
+au hêtre et au chêne sous cette forme. `data-raw/etude_poids_icd/RAPPORT.md` (PR #886).

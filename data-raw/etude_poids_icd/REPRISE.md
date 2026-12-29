@@ -1,17 +1,15 @@
-# Reprendre l'étude (mission 375)
+# Rejouer l'étude (mission 375)
 
-Tout est dans `~/.cache/nemetonplateforme/m375/` (600 Mo au départ, 5 Go au plus).
+Le rapport est `RAPPORT.md`. Caches : `~/.cache/nemetonplateforme/m375/`.
 
-1. `Rscript data-raw/etude_poids_icd/controle.R` : déjà fait (4 carrés de contrôle tirés).
-2. `sh ~/.cache/nemetonplateforme/m375/lancer.sh 8 9 11 10 12 2 3 5 6 7` :
-   environ 18 min par carré ; ce qui est fait n'est pas refait. Carrés 1 et 4 finis.
-   Ordre : les contrôles (9 à 12) d'abord, ils décident du verdict.
-3. `Rscript data-raw/etude_poids_icd/etude.R analyser` : écrit les CSV et le verdict.
-4. Rédiger `RAPPORT.md` (deux pages au plus), journal de `PLAN.md`, `.claude/test-command`,
-   PR. Le `relecteur` refait le verdict sans le script.
+1. `etude.R carres`, `controle.R`, puis `etude.R images|coupes|extraire <carré>` (environ
+   30 min par carré ; ne pas modifier `etude.R` pendant un calcul).
+2. `etude.R analyser` (`analyse.R`) : les CSV et le verdict.
+3. `disfor.R <dossier de labels.parquet et samples.parquet>`, avec `pixel_data.parquet`
+   dans le cache (`disfor/`).
 
-Prérequis : copie de `nemetonsar` dans le cache (faite), `venv/` avec py7zr,
-cache FORMS-T (`~/.cache/nemeton/forms_t`), lecture de `alphaearthnemeton`.
+Prérequis : copie de `nemetonsar` dans le cache, `venv/` avec py7zr, cache FORMS-T
+(`~/.cache/nemeton/forms_t`), lecture de `alphaearthnemeton`.
 
 ## Choix faits (délégation du 2026-11-18)
 
@@ -26,16 +24,10 @@ cache FORMS-T (`~/.cache/nemeton/forms_t`), lecture de `alphaearthnemeton`.
 - Hauteur des témoins : FORMS-T de l'année d'avant, écart de 3 m au plus.
 - Écart annuel : médiane des écarts mensuels de juin à octobre.
 - Au plus 600 pixels coupés par carré.
-- IRECI : pas calculé. DISFOR et peupliers : à faire.
-
-## État au 2026-12-29, 1 h 30
-
-- Carrés extraits : 1 (0 pixel), 4 (20 pixels, 12 coupes), 8 (158 pixels, 80 coupes).
-  Carré 9 (premier contrôle) en cours.
-- L'analyse tourne de bout en bout sur ces carrés (aucun résultat retenu : pas de
-  contrôle). L'essai à vide est à surveiller sur l'échantillon complet : il doit
-  rendre 0,5 dans son intervalle.
-- 1 h 36 : le carré 9 a ses images (45 mois attendus), ses coupes restent à faire. L'échec
-  noté au journal vient d'une modification de `etude.R` pendant l'exécution
-  (`Rscript` lit le fichier au fil de l'eau) : **ne pas le modifier pendant un calcul**.
-  Relancer : `sh ~/.cache/nemetonplateforme/m375/lancer.sh 9 11 10 12 2 3`.
+- IRECI : pas calculé.
+- Apprentissage limité aux carrés 1, 4, 8 ; contrôle de secours sur 3, 5, 6 (journal du
+  pilotage, 2026-12-29, 2 h 15, avant tout résultat).
+- « Déjà abîmé » : NBR de l'été précédent sous la médiane des étés d'avant d'au moins 0,1
+  (0,2 en variante). « Série arrêtée 2 mois avant » : douze mois finissant à la date − 2 mois.
+- DISFOR : saison de l'année du label 231 (« pendant ») et l'année d'avant ; données
+  retirées à partir du label suivant ; tirage par groupe de points (`cluster_id`).

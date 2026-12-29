@@ -77,3 +77,23 @@ verdict <- function(n_coupes, ic_gain_note, ic_gain_egaux, minimum = 30L) {
   if (isTRUE(ic_gain_note[1] > 0) && isTRUE(ic_gain_egaux[1] > 0)) "réussi" else
     "on garde la note"
 }
+
+#' L'été d'avant la coupe a-t-il déjà perdu du NBR ? `nbr` : pixels x années
+#' (médiane de l'été). Référence : médiane des étés au moins deux ans avant la
+#' coupe (deux au minimum). NA si l'on ne peut pas le savoir.
+nbr_deja_chute <- function(nbr, annees, an_coupe, seuil = 0.1) {
+  vapply(seq_len(nrow(nbr)), function(i) {
+    ref <- nbr[i, annees <= an_coupe[i] - 2]
+    avant <- nbr[i, annees == an_coupe[i] - 1]
+    if (sum(!is.na(ref)) < 2 || !length(avant) || is.na(avant)) return(NA)
+    stats::median(ref, na.rm = TRUE) - avant >= seuil
+  }, logical(1))
+}
+
+#' Mois des douze mois finissant deux mois avant la coupe. Rend une matrice
+#' logique pixels x (années en ligne, mois en colonnes, à plat).
+fenetre_avant <- function(annees, mois, date_coupe) {
+  t <- as.vector(outer(annees, mois, function(a, m) a * 12L + m))
+  d <- as.integer(format(date_coupe, "%Y")) * 12L + as.integer(format(date_coupe, "%m"))
+  outer(d, t, function(d, t) t <= d - 2L & t > d - 14L)
+}
