@@ -11655,3 +11655,18 @@ de secours à 12 coupes (30 exigées), intervalle trop large pour dire si Sentin
 quelque chose un an avant ; calage sur 4 coupes. Biais de normale trouvé en relecture et
 corrigé. Ne pas étendre au hêtre et au chêne sous cette forme. Rien dans `R/`, pas de
 release : `data-raw/etude_poids_icd/RAPPORT.md` (PR #886).
+
+### 2026-12-29 — mission 378 : un embedding mensuel de la forêt, essence et hauteur
+
+**Presto, tel quel, ne fait pas mieux qu'AlphaEarth** sur 12 massifs qu'il n'a pas vus (16
+autres pour apprendre). Essence : exactitude équilibrée 0,34 contre 0,37 (écart non
+distinguable de zéro). Hauteur : RMSE 6,6 m contre 4,7 m. Le témoin mensuel simple est
+derrière AlphaEarth dans les deux cas. Règle du brief : on s'arrête pour ces deux cibles ;
+arbres morts, coupes et dépérissement restent à juger (second temps). Rien dans `R/`, pas de
+release : `data-raw/etude_embedding_mensuel/RAPPORT.md`.
+
+Choix tranchés (délégation du 2026-11-18) : BD Forêt V2 partout plutôt que la V3 de test ;
+fenêtres de 2,56 km, régions partagées au sort (graine 378) ; année des images = année du vol
+LiDAR ; radar « RTC » et altitude Copernicus 30 m du Planetary Computer ; météo ERA5 par
+Open-Meteo ; au plus 5 dates Sentinel-2 et 6 passages radar par mois ; lecture linéaire ;
+étude en Python, tests `pytest` dans le dossier de l'étude, hors CI.
