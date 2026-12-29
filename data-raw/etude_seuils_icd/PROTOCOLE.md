@@ -39,3 +39,19 @@ Rien ne change dans `R/`.
   nouveau seuil entre 3 et 7 % ; part au contrôle à −2 hors de 3-7 %. Sinon on garde −2.
 - Sapin-épicéa : part des malades de DISFOR (label 231) encore en alerte au nouveau seuil ; si elle
   baisse de plus de 10 points, rien n'est proposé.
+
+## Ajouts datés
+
+**2026-12-29, après le tirage et avant tout résultat.**
+- Tirage : 84 forêts en 1 840 points, les 8 quotas de 11 remplis.
+- Temps mesuré sur une forêt : environ 23 min pour un processus (lecture réseau ; processeur
+  occupé à 24 %). En 4 processus : environ 8 h, au-delà des 6 h. Plutôt que de réduire les forêts,
+  12 processus confinés sur 4 cœurs : environ 3 h estimées. Disque : quelques dizaines de Mo.
+- EFFIS n'est finalement pas utilisé : le tri sur le NBR écarte déjà les coupes et les feux de
+  N à N+2 ; aucune couche externe de coupes ou de feux n'entre dans l'étude.
+
+**2026-12-29, avant tout résultat.** Lecture des images changée : découpe côté serveur de Planetary
+Computer (`/item/crop`, résolution native, plus proche voisin) au lieu de la lecture des COG.
+Raison : la lecture directe saturait la liaison (plus de 10 h estimées). Vérifié sur 2 scènes et
+10 bandes : écart maximal nul. Les premières années de 12 forêts, lues directement, sont gardées.
+6 processus sur 4 cœurs ; environ 3 h estimées, 11 forêts par moitié conservées.

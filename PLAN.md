@@ -280,6 +280,12 @@ tient** (reprise pas à pas par `return_cohorts` / `init_cohort`, éclaircie
 binomiale entre deux pas), 100 sites × 100 placettes × 50 ans en 21 s de CPU.
 Reste l'étape 3 (calibration sur placettes IFN, D-7).
 
+### 2026-12-29 — Mission 377 : seuil d'alerte ICD par essence (étude, calcul en cours)
+
+`data-raw/etude_seuils_icd/` : protocole écrit avant calcul, 84 forêts tirées (11 par essence et
+par moitié), calcul détaché. **Aucun résultat à ce jour**, rien ne change dans `R/`, pas de version.
+Suite : voir `data-raw/etude_seuils_icd/LISEZMOI.md`.
+
 ### 2026-12-21 — Mission 327 : temps de rotation par bloc d'UGF
 `temps_rotation_blocs()` (R/vr_rotation_blocs.R) : bloc = essence × type de peuplement ; type absent → classe CarHab (colonne fournie par l'app, mission 326), dit ; essence absente → bloc à part, dit. Choix tranchés (délégation du 2026-11-18) : moyenne des temps pondérée par la surface (rapport des sommes impossible : capital et flux absents des résultats) ; un CarHab homonyme d'un type réel reste dans son propre bloc ; une borne manquante invalide le temps entier. `temps_rotation_capital()` / `simulation_rotation()` non touchés. Suite : blocs à l'écran côté `nemetonshiny`.
 

@@ -77,6 +77,51 @@ scenes_an <- function(bb, an) {
   stop("STAC sans réponse ", an)
 }
 
+# Découpe côté serveur (Planetary Computer, /item/crop) : la fenêtre seule, à la résolution native
+# et au plus proche voisin, soit les mêmes pixels qu'une lecture du COG (écart 0 vérifié), pour
+# 50 fois moins d'octets. Les requêtes d'un mois partent ensemble ; reprise des échecs.
+lire_mois <- function(itm, zv, brut) {
+  dem <- do.call(rbind, lapply(itm, function(x) {
+    code <- x$properties$`proj:code`
+    if (is.null(code)) code <- paste0("EPSG:", x$properties$`proj:epsg`)
+    do.call(rbind, lapply(list(list(10, c("B03", "B04", "B08")),
+                               list(20, c("B05", "B06", "B07", "B8A", "B11", "B12", "SCL"))), function(g) {
+      e <- as.vector(ext(project(zv, code))) + c(-40, 40, -40, 40)
+      r <- g[[1]]
+      e <- c(floor(e[1] / r) * r, ceiling(e[2] / r) * r, floor(e[3] / r) * r, ceiling(e[4] / r) * r)
+      d <- data.frame(id = x$id, sortie = tempfile(tmpdir = brut, fileext = ".tif"))
+      d$bandes <- list(g[[2]])
+      d$url <- sprintf(paste0("https://planetarycomputer.microsoft.com/api/data/v1/item/crop/",
+        "%.0f,%.0f,%.0f,%.0f/%.0fx%.0f.tif?collection=sentinel-2-l2a&item=%s&%s&coord_crs=%s&dst_crs=%s",
+        "&resampling=nearest&return_mask=false"), e[1], e[3], e[2], e[4], (e[2] - e[1]) / r,
+        (e[4] - e[3]) / r, x$id, paste0("assets=", g[[2]], collapse = "&"), code, code)
+      d
+    }))
+  }))
+  fait <- rep(FALSE, nrow(dem))
+  for (essai in 1:5) {
+    k <- which(!fait)
+    if (!length(k)) break
+    if (essai > 1) Sys.sleep(5 * essai)
+    r <- curl::multi_download(dem$url[k], dem$sortie[k], progress = FALSE, timeout = 120)
+    fait[k] <- r$success %in% TRUE & r$status_code %in% 200
+  }
+  vapply(vapply(itm, function(x) x$id, ""), function(id) {
+    j <- which(dem$id == id)
+    if (!all(fait[j])) return(FALSE)
+    s <- file.path(brut, id); dir.create(s, showWarnings = FALSE)
+    tryCatch({
+      for (i in j) {
+        x <- rast(dem$sortie[i])
+        b <- dem$bandes[[i]]
+        for (n in seq_along(b)) writeRaster(x[[n]], file.path(s, paste0(b[n], ".tif")),
+                                             datatype = "INT2U", overwrite = TRUE)
+      }
+      TRUE
+    }, error = function(e) FALSE)
+  }, logical(1))
+}
+
 foret <- function(id) {
   f <- file.path(CACHE, "forets", sprintf("%03d.rds", id))
   if (file.exists(f)) return(invisible())
@@ -90,8 +135,11 @@ foret <- function(id) {
   }))
   vide <- matrix(NA_real_, length(px), length(ANNEES) * length(MOIS))
   V <- setNames(lapply(c(.ICD_INDICES, "NBR"), function(i) vide), c(.ICD_INDICES, "NBR"))
-  ratees <- 0L; lues <- 0L
-  for (an in ANNEES) {
+  ratees <- 0L; lues <- 0L; faites <- integer(0)
+  partiel <- file.path(CACHE, "partiel", sprintf("%03d.rds", id))
+  dir.create(dirname(partiel), showWarnings = FALSE)
+  if (file.exists(partiel)) list2env(readRDS(partiel), environment())
+  for (an in setdiff(ANNEES, faites)) {
     it <- scenes_an(bb, an)
     if (!length(it)) next
     ids <- vapply(it, function(x) x$id, "")
@@ -103,25 +151,7 @@ foret <- function(id) {
     for (m in MOIS) {
       itm <- it[as.integer(substr(dates, 6, 7)) == m]
       if (!length(itm)) next
-      jeton <- .pc_collection_token("sentinel-2-l2a")
-      ok <- vapply(itm, function(x) {
-        s <- file.path(brut, x$id); dir.create(s, showWarnings = FALSE)
-        for (essai in 1:2) {
-          r <- tryCatch({
-            for (b in .ICD_BANDES) {
-              sortie <- file.path(s, paste0(b, ".tif"))
-              if (file.exists(sortie)) next
-              r <- rast(paste0("/vsicurl/", .pc_apply_token(x$assets[[b]]$href, jeton)))
-              writeRaster(crop(r, ext(project(zv, crs(r))) + 40, snap = "out"), sortie,
-                          datatype = "INT2U", overwrite = TRUE)
-            }
-            TRUE
-          }, error = function(e) { unlink(s, recursive = TRUE); dir.create(s); FALSE })
-          if (r) return(TRUE)
-          Sys.sleep(3)
-        }
-        FALSE
-      }, logical(1))
+      ok <- lire_mois(itm, zv, brut)
       ratees <- ratees + sum(!ok); lues <- lues + sum(ok)
       sc <- data.frame(scene_id = vapply(itm, function(x) x$id, "")[ok])
       if (nrow(sc)) {
@@ -141,6 +171,8 @@ foret <- function(id) {
       }
       unlink(list.files(brut, full.names = TRUE), recursive = TRUE)
     }
+    faites <- c(faites, an)
+    saveRDS(list(V = V, ratees = ratees, lues = lues, faites = faites), partiel)
     cat(an, lues, "scènes,", round(as.numeric(difftime(Sys.time(), t0, units = "secs"))), "s\n")
   }
   unlink(brut, recursive = TRUE)
@@ -168,6 +200,7 @@ foret <- function(id) {
   saveRDS(list(id = id, moitie = fo$moitie, res = res, n_px = table(.ICD_ESSENCES[fo$ess[px]]),
                scenes = lues, ratees = ratees,
                duree = as.numeric(difftime(Sys.time(), t0, units = "secs"))), f)
+  unlink(partiel)
 }
 
 source("data-raw/etude_seuils_icd/calculs.R")
