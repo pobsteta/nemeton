@@ -1,7 +1,12 @@
 """Tests sur données fabriquées : python -m pytest data-raw/etude_embedding_mensuel/test_etude.py"""
-import numpy as np
+import io
+import tarfile
+from pathlib import Path
 
-from fonctions import (PRESTO, en_db, entrees_presto, exactitude_equilibree, gain, ic_par_massif,
+import numpy as np
+import pytest
+
+from fonctions import (PRESTO, S2, en_db, entrees_presto, exactitude_equilibree, gain, ic_par_massif,
                        indices, mensuel, reflectance, rmse)
 from lecture import apprendre
 
@@ -59,3 +64,25 @@ def test_contre_epreuve_etiquettes_melangees():
     mele = apprendre("essence", X[tr], rng.permutation(y[tr]), massif[tr]).predict(X[te])
     assert exactitude_equilibree(y[te], vrai) > 0.9
     assert exactitude_equilibree(y[te], mele) < 0.4                       # hasard : 0,25
+
+
+def test_entrees_presto_egales_a_la_normalisation_de_presto():
+    """Même exemple, mêmes bandes dans le même ordre : l'écart avec Presto doit être nul."""
+    pipeline = pytest.importorskip("presto.dataops.pipelines.s1_s2_era5_srtm")
+    archive = Path(pipeline.__file__).parents[3] / "data" / "dw_144_mini_shard_44.tar"
+    if not archive.exists():
+        pytest.skip("exemple de Presto absent")
+    with tarfile.open(archive) as t:                       # lu en mémoire, rien n'est extrait
+        nom = sorted(n for n in t.getnames() if n.endswith("SRTM_2020_2021.npy"))[0]
+        brut = np.load(io.BytesIO(t.extractfile(nom).read()))[:20, :12]
+
+    assert [b for b in pipeline.BANDS if b != "B9"] == PRESTO
+    attendu = pipeline.S1_S2_ERA5_SRTM.normalize(brut.copy())
+    col = pipeline.BANDS.index
+    for i, pixel in enumerate(brut):
+        x, masque = entrees_presto(pixel[None, :, :2].astype("float32"),
+                                   pixel[None][:, :, [col(b) for b in S2]].astype("float32"),
+                                   pixel[:, [col("temperature_2m"), col("total_precipitation")]],
+                                   pixel[:1, [col("elevation"), col("slope")]], avec_meteo=True)
+        assert not masque.any()
+        np.testing.assert_allclose(x[0], attendu[i], rtol=0, atol=1e-6)     # arrondi float32

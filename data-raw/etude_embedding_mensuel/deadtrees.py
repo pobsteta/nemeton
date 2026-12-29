@@ -79,7 +79,8 @@ Lu dans les pages publiques (sitemap, métadonnées de chaque page), sans aucune
 
 - {len(jeux)} jeux lus, **{len(fr)} en France** ({len(fr) / len(jeux):.1%}), bien moins que les
   1 100 estimés par le brief sur 400 tirages.
-- {len(ok)} sont sous CC BY et datés de 2018 ou après, dans **{len(lieux)} lieux** distincts
+- Sur ces {len(fr)}, {len(fr) - len(ok)} sont datés d'avant 2018 et écartés ; les {len(ok)} autres, tous sous CC BY, sont
+  dans le CSV. Ils couvrent **{len(lieux)} lieux** distincts
   (environ {gironde} autour de Bordeaux et dans le Médoc).
 - **Foyers possibles** : au plus quelques centaines, au moins {len(lieux)} lieux à examiner. Le seuil du
   brief (30 foyers dans 10 forêts) paraît atteignable, mais rien ne le prouve encore : une page

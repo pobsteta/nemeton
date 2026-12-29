@@ -11656,7 +11656,7 @@ quelque chose un an avant ; calage sur 4 coupes. Biais de normale trouvé en rel
 corrigé. Ne pas étendre au hêtre et au chêne sous cette forme. Rien dans `R/`, pas de
 release : `data-raw/etude_poids_icd/RAPPORT.md` (PR #886).
 
-### 2026-12-29 — mission 378 : un embedding mensuel de la forêt, essence et hauteur
+### 2026-12-29 — mission 378 : une signature (*embedding*) mensuelle de la forêt, essence et hauteur
 
 **Presto, tel quel, ne fait pas mieux qu'AlphaEarth** sur 12 massifs qu'il n'a pas vus (16
 autres pour apprendre). Essence : exactitude équilibrée 0,34 contre 0,37 (écart non
@@ -11670,3 +11670,8 @@ fenêtres de 2,56 km, régions partagées au sort (graine 378) ; année des imag
 LiDAR ; radar « RTC » et altitude Copernicus 30 m du Planetary Computer ; météo ERA5 par
 Open-Meteo ; au plus 5 dates Sentinel-2 et 6 passages radar par mois ; lecture linéaire ;
 étude en Python, tests `pytest` dans le dossier de l'étude, hors CI.
+
+Reprise 1 (texte seul, aucun chiffre changé) : limites ajoutées (Presto appris en L1C, nourri
+ici en L2A ; radar ; deux essences d'un seul massif ; 4 et 5 régions), sources et licences,
+versions figées, test de mise en forme contre la normalisation de Presto. « Signature » au lieu
+du mot anglais dans les textes (décision de Pascal) ; noms de fichiers et de code inchangés.

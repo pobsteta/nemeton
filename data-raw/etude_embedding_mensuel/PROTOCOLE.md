@@ -60,3 +60,10 @@ par validation croisée **par massif**, sur l'apprentissage seul.
   si rien ne dépasse AlphaEarth, arrêter.
 - Contre-épreuve : étiquettes d'apprentissage mélangées, le score doit tomber au hasard.
 - Résultat aussi selon la part de mois sans image claire.
+
+## Note du 2026-12-29 (après les calculs)
+
+Le texte ci-dessus n'est pas réécrit. Les autres textes de l'étude disent désormais
+« signature » (*embedding*). Écarts constatés à la relecture, détaillés dans les limites de
+`RAPPORT.md` : Presto a appris sur du L1C et non du L2A ; son radar vient d'un seul sens
+d'orbite ; 4 régions d'apprentissage et 5 de contrôle sont réellement couvertes.

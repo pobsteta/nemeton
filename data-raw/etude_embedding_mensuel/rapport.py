@@ -137,14 +137,14 @@ def rapport():
         if retenu:
             r = "**Presto est retenu** : il dépasse AlphaEarth et le témoin, intervalle au-dessus de zéro"
         elif passe[JUGEE, "aef"][0] <= 0 and passe["temoin", "aef"][0] <= 0:
-            r = "**Presto n'est pas retenu**, et le témoin ne dépasse pas non plus AlphaEarth : rien ne justifie d'aller plus loin"
+            r = "**Presto n'est pas retenu**, et le témoin ne dépasse pas non plus AlphaEarth : la règle fixée d'avance dit d'arrêter"
         else:
             r = "**Presto n'est pas retenu**"
         reponse.append(f"- **{cible.capitalize()}** : {r}.")
     nb = massifs.camp.value_counts()
     limites = (ICI / "limites.md").read_text() if (ICI / "limites.md").exists() else ""
     (ICI / "RAPPORT.md").write_text(
-        "# Embedding mensuel de la forêt : essence et hauteur (mission 378)\n\n## La réponse\n\n"
+        "# Signature (*embedding*) mensuelle de la forêt : essence et hauteur (mission 378)\n\n## La réponse\n\n"
         + ((ICI / "reponse.md").read_text() + "\nApplication de la règle :\n\n" if (ICI / "reponse.md").exists() else "")
         + "\n".join(reponse) + "\n\n" + "\n\n".join(blocs)
         + f"\n\n## Coût mesuré\n\n{len(infos)} massifs ({nb.get('apprentissage', 0)} d'apprentissage, "
