@@ -1,0 +1,7 @@
+"essai","jeu","poids","part","ic_bas","ic_haut","coupes","pixels"
+"fausse_coupe_temoin","apprentissage","note",0.594444444444444,0.383333333333333,0.877777777777778,4,22
+"fausse_coupe_temoin","apprentissage","egaux",0.588888888888889,0.383333333333333,0.872222222222222,4,22
+"fausse_coupe_temoin","apprentissage","cales",0.588888888888889,0.377777777777778,0.855555555555556,4,22
+"fausse_coupe_temoin","secours","note",0.636667478882391,0.495260822774529,0.780533219623132,12,80
+"fausse_coupe_temoin","secours","egaux",0.57393599740091,0.450024366471735,0.702485380116959,12,80
+"fausse_coupe_temoin","secours","cales",0.420471897335932,0.263550601039636,0.566951449805068,12,80
