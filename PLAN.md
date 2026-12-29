@@ -11690,3 +11690,7 @@ Arbres morts **abandonnés** au comptage (au plus 9 forêts métropolitaines, se
 dépérissement (DISFOR) : protocole fixé (`PROTOCOLE-2.md`), calcul détaché `calcul-389`, aucun
 score lu. Prochaine étape : `data-raw/etude_embedding_mensuel/LISEZMOI-2.md`. Rien dans `R/`, pas
 de release.
+
+**Journal** — *2026-12-29* (mission 389, reprise 1) : calcul fini (734 points sur 734). Presto n'est
+retenu nulle part (moins bien que les indices pour dater les coupes). `RAPPORT-2.md` complété, PR
+#891 sortie du brouillon.
