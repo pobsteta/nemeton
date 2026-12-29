@@ -14,7 +14,10 @@ valider_station_gradients(chemin, tif = NULL)
 \code{NA} skips the check of the bands.}
 }
 \value{
-The contract, as a list of class \code{station_gradients}.
+The contract, as a list of class \code{station_gradients}. With a \code{null}
+key agreement, \code{validation$accord_cle} is \code{NULL} (the element is kept in
+the list) and \code{validation$accord_cle_raison} holds the reason.
+
 Its \code{bandes} are kept as lists; use \code{\link[=moyenne_station_ugf]{moyenne_station_ugf()}} with
 \code{contrat =} to carry \code{avant_traitement} into the result.
 }
@@ -30,6 +33,18 @@ written in French: missing field, unknown schema version, missing band,
 The versioning regime is the one of \code{deperis-v1}: \code{version_schema} is an
 integer, an optional field may be added without changing the version, a
 breaking change creates v2, and an unknown version is refused.
+
+\code{validation.accord_cle} is required but may be \code{null}, for a layer that has
+no type key. \code{validation.accord_cle_raison} (non-empty text) is then
+required. An absent field is refused: \code{null} must be written. When you
+rewrite a contract with jsonlite, use \code{null = "null"}, otherwise \code{null} is
+written as an empty object and refused.
+
+With a type key:
+\preformatted{"accord_cle": \{"valeur": 0.432, "critere": 0.7\}}
+Without a type key:
+\preformatted{"accord_cle": null,
+"accord_cle_raison": "La hauteur potentielle n'a pas de cle de types."}
 
 The check of the grid (origin \code{xmin}/\code{ymax}, resolution, dimensions against
 the GeoTIFF) tolerates half a cell.
