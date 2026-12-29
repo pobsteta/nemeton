@@ -1,0 +1,17 @@
+cible,de,sur,gain,bas,haut
+essence,presto_sans,aef,-0.0319,-0.0987,0.059
+essence,presto_sans,temoin,0.0438,-0.0325,0.236
+essence,presto_sans,plancher,0.1759,0.0854,0.3254
+essence,presto_avec,aef,-0.0075,-0.0689,0.0786
+essence,presto_avec,temoin,0.0682,-0.0197,0.2545
+essence,presto_avec,plancher,0.2004,0.1073,0.3513
+essence,temoin,aef,-0.0757,-0.2357,-0.021
+essence,temoin,plancher,0.1322,-0.0096,0.2112
+hauteur,presto_sans,aef,-1.8369,-2.3957,-1.3063
+hauteur,presto_sans,temoin,0.7995,-0.0752,1.4653
+hauteur,presto_sans,plancher,1.2781,0.4859,2.0973
+hauteur,presto_avec,aef,-2.2144,-2.8947,-1.4992
+hauteur,presto_avec,temoin,0.422,-0.4655,1.1861
+hauteur,presto_avec,plancher,0.9006,-0.0654,1.9473
+hauteur,temoin,aef,-2.6365,-3.5494,-1.5819
+hauteur,temoin,plancher,0.4786,-0.3575,1.2841
