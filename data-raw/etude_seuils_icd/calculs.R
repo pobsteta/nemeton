@@ -55,3 +55,13 @@ proposer <- function(n_reglage, n_controle, part_nouveau, part_commun) {
   dans <- function(p) p >= 0.03 & p <= 0.07
   n_reglage >= 10 && n_controle >= 10 && isTRUE(dans(part_nouveau)) && isTRUE(!dans(part_commun))
 }
+
+# Fenêtres carrées (coin bas gauche, côté en mètres), dans l'ordre du tirage : FALSE pour celle
+# qui recouvre une fenêtre déjà retenue (se toucher par un bord n'est pas se recouvrir).
+sans_recouvrement <- function(x, y, cote = 1000) {
+  garde <- logical(length(x))
+  for (i in seq_along(x)) {
+    garde[i] <- !any(abs(x[garde] - x[i]) < cote & abs(y[garde] - y[i]) < cote)
+  }
+  garde
+}

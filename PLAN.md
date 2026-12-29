@@ -283,7 +283,7 @@ Reste l'étape 3 (calibration sur placettes IFN, D-7).
 ### 2026-12-29 — Mission 377 : seuil d'alerte ICD par essence (étude conclue)
 
 `data-raw/etude_seuils_icd/RAPPORT.md` : la règle du protocole propose −2,45 (chêne, de justesse)
-et −1,05 (hêtre), garde −2 pour sapin-épicéa et Douglas. **Rien ne change dans `R/`** ; Pascal
+et −1,05 (hêtre : 34 % des sains en alerte en 2020), garde −2 pour sapin-épicéa et Douglas. **Rien ne change dans `R/`** ; Pascal
 tranche. Pas de version.
 
 ### 2026-12-21 — Mission 327 : temps de rotation par bloc d'UGF

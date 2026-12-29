@@ -36,3 +36,14 @@ test_that("un pixel est sain si son NBR d'été tient les deux années suivantes
   expect_false(e$proposer(9, 10, 0.05, 0.12))
   expect_false(e$proposer(10, 10, 0.05, 0.06))
 })
+
+test_that("une fenêtre qui en recouvre une déjà retenue est écartée", {
+  skip_if_not(file.exists(f))
+  e <- new.env(parent = asNamespace("nemeton"))
+  sys.source(f, e)
+  # la 2e recouvre la 1re ; la 3e touche la 1re par un bord
+  expect_equal(e$sans_recouvrement(c(0, 80, 1000), c(0, 0, 0)), c(TRUE, FALSE, TRUE))
+  # la 3e ne recouvre que la 2e, déjà écartée : retenue
+  expect_equal(e$sans_recouvrement(c(0, 80, 1040), c(0, 0, 0)), c(TRUE, FALSE, TRUE))
+  expect_equal(e$sans_recouvrement(c(0, 0), c(0, 999)), c(TRUE, FALSE))
+})

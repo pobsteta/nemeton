@@ -50,6 +50,9 @@ forets <- function(quota = 11) {
       p <- rep[[j]]; k <- lot[j]
       if (is.null(p) || !nrow(p) || !any(n < quota)) next
       c0 <- coin(k)
+      # jamais deux fois le même terrain (protocole, ajout daté)
+      if (!utils::tail(sans_recouvrement(c(vapply(out, `[[`, 0, "x"), c0[[1]]),
+                                         c(vapply(out, `[[`, 0, "y"), c0[[2]])), 1)) next
       v <- values(.icd_raster_essence(p, grille_foret(c0[1], c0[2]), 20), mat = FALSE)
       e <- .ICD_ESSENCES[which(tabulate(v, 4) >= 125 & n[, moitie[k]] < quota)]
       if (!length(e)) next

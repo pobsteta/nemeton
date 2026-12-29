@@ -1,7 +1,12 @@
-# Lu par etude.R (`rapport`) : tableaux, décision du protocole, RAPPORT_chiffres.md et CSV.
+# Lu par etude.R (`rapport`) : tableaux, décision du protocole et CSV.
 # Rien de localisé ne sort : ni coordonnées ni identifiants de parcelle.
 SECHES <- c(2018, 2019, 2020, 2022); CALMES <- setdiff(MESURE, SECHES)
 fo <- lapply(list.files(file.path(CACHE, "forets"), full.names = TRUE), readRDS)
+# les fenêtres qui en recouvrent une autre sont retirées (protocole, ajout daté)
+fen <- forets()
+garde <- sans_recouvrement(vapply(fen, `[[`, 0, "x"), vapply(fen, `[[`, 0, "y"))
+cat("forêts retirées pour recouvrement :", vapply(fen[!garde], `[[`, 0, "id"), "\n")
+fo <- Filter(function(f) f$id %in% vapply(fen[garde], `[[`, 0, "id"), fo)
 par_foret <- list(); tab <- list()
 for (e in .ICD_ESSENCES) {
   ms <- .ICD_MOIS[[e]]
@@ -35,8 +40,10 @@ tab <- do.call(rbind, tab)
 # par année, les deux moitiés ensemble, à −2
 annees <- do.call(rbind, lapply(tab$essence, function(e) {
   d <- lapply(Filter(function(f) !is.null(f$res[[e]]), fo), function(f) f$res[[e]])
+  s <- tab$seuil[tab$essence == e]
   data.frame(essence = e, annee = MESURE, t(sapply(MESURE, function(a) {
-    k <- compter(d, .ICD_MOIS[[e]], -2, a); c(pixels = sum(k[, "n"]), part_a_2 = part(k))
+    k <- compter(d, .ICD_MOIS[[e]], -2, a)
+    c(pixels = sum(k[, "n"]), part_a_2 = part(k), part_au_seuil = part(compter(d, .ICD_MOIS[[e]], s, a)))
   })))
 }))
 ecrire <- function(x, f) utils::write.csv(x, file.path("data-raw/etude_seuils_icd", f), row.names = FALSE)
@@ -44,3 +51,8 @@ ecrire(tab, "resultats.csv"); ecrire(do.call(rbind, par_foret), "par_foret.csv")
 print(t(tab), quote = FALSE); print(annees, row.names = FALSE)
 cat("scènes lues", sum(sapply(fo, `[[`, "scenes")), "illisibles", sum(sapply(fo, `[[`, "ratees")),
     "; durée cumulée (h)", round(sum(sapply(fo, `[[`, "duree")) / 3600, 2), "\n")
+# chêne : le seuil tient-il si l'on retire une forêt de réglage, ou avec une seule année ?
+ch <- lapply(Filter(function(f) !is.null(f$res$chene) && f$moitie == "reglage", fo), function(f) f$res$chene)
+cat("chêne, une forêt retirée :", range(sapply(seq_along(ch), function(i)
+  seuil_cible(ch[-i], .ICD_MOIS$chene, CALMES))), "\n")
+cat("chêne, une seule année", CALMES, ":", sapply(CALMES, function(a) seuil_cible(ch, .ICD_MOIS$chene, a)), "\n")

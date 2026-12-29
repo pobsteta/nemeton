@@ -58,3 +58,11 @@ Raison : la lecture directe saturait la liaison (plus de 10 h estimées). Vérif
 
 **2026-12-29, à la conclusion.** DISFOR : toutes les placettes au label 231 (188 évaluables),
 normale propre seule (points isolés, pas de voisins), année du début du label et année d'avant.
+
+**2026-12-29, après les résultats, sur relecture.**
+- Les fenêtres de contrôle 74 et 77 (hêtre) se recouvrent à 92 % : le tirage ne l'interdisait pas.
+  La 74 est gardée, la 77 retirée (10 forêts de contrôle). Aucune autre paire ne se recouvre.
+  Règle ajoutée au tirage et au rapport : une fenêtre qui en recouvre une déjà retenue est écartée.
+  Le tirage en cache n'est pas refait. Les quatre décisions ne changent pas.
+- Ajouts au rapport, hors règle de décision : années sèches une à une, sensibilité du seuil du
+  chêne, DISFOR par groupes (`cluster_id`) et par mois de notation.
