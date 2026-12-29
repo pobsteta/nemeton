@@ -63,3 +63,8 @@ intervalles au-dessus de zéro. « Quand » : même règle contre les indices se
 aussi bien, les garder ; si rien ne dépasse AlphaEarth, arrêter. Une cible jugée sur moins de 10
 lieux de contrôle, ou sur un seul pays, est **indicative**, sans verdict. Contre-épreuve : étiquettes
 d'apprentissage mélangées, le score « quoi » doit tomber près de 0,5.
+
+## Note du 2026-12-29 (avant tout score)
+
+Essai sur un lieu : la lecture du radar et d'AlphaEarth est bornée par le débit. Pour tenir sous
+6 heures, le radar est lu à **2 passages par mois** au plus (et non 4). Rien d'autre ne change.
