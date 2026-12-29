@@ -10,6 +10,10 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+### Fixed
+
+- `detect_ndp()` lève `height_ml` pour `chm_source` `spot` et `theia_formspot`, comme `opencanopy`.
+
 ## [2026.12.27] - 2026-12-24
 
 ### Added

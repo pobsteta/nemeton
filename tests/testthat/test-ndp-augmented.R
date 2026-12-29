@@ -133,3 +133,34 @@ test_that("chm_source='lidar_hd' reports height_lidar augmented flag", {
   expect_true("height_lidar" %in% r$augmented)
   expect_false("height_ml" %in% r$augmented)
 })
+
+# ---- hauteur prédite par un modèle : toutes les sources (mission 376) -------
+
+test_that("detect_ndp flags height_ml for every ML height source", {
+  for (src in c("opencanopy", "spot", "theia_formspot")) {
+    df <- data.frame(x = 1)
+    attr(df, "chm_source") <- src
+    r <- detect_ndp(df)
+    expect_true("height_ml" %in% r$augmented, label = src)
+    expect_identical(canopy_provenance(r$augmented), "opencanopy", label = src)
+  }
+})
+
+test_that("detect_ndp does not flag height_ml for lidar_hd, NULL or unknown", {
+  for (src in list("lidar_hd", NULL, "inconnue", NA_character_)) {
+    df <- data.frame(x = 1)
+    attr(df, "chm_source") <- src
+    expect_false("height_ml" %in% detect_ndp(df)$augmented,
+                 label = paste(format(src), collapse = ""))
+  }
+})
+
+test_that("ML height sources leave the NDP level unchanged", {
+  for (src in c("opencanopy", "spot", "theia_formspot")) {
+    df <- data.frame(x = 1)
+    attr(df, "chm_source") <- src
+    expect_equal(detect_ndp(df)$level, 0L, label = src)
+    attr(df, "has_lidar_hd") <- TRUE
+    expect_equal(detect_ndp(df)$level, 1L, label = src)
+  }
+})

@@ -15,7 +15,10 @@ A single character key:
 \describe{
 \item{\code{"prosail_s2"}}{Sentinel-2 LAI (PROSAIL inversion) — the NDP-0
 satellite fallback used when LiDAR HD is absent (flag \code{lai_ml}).}
-\item{\code{"opencanopy"}}{Open-Canopy ML canopy-height model (flag \code{height_ml}).}
+\item{\code{"opencanopy"}}{Canopy height predicted by a model (flag
+\code{height_ml}). Historical key name: it covers every ML height source of
+\code{\link{detect_ndp}} (\code{"opencanopy"}, \code{"spot"},
+\code{"theia_formspot"}), not only Open-Canopy.}
 \item{\code{"lidar_hd"}}{Native LiDAR HD structure (PAI) — the default when no
 satellite / ML canopy flag is present.}
 }

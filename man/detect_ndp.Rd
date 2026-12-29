@@ -15,7 +15,7 @@ An object of class \code{"ndp_result"} — a list with:
     \item{level}{Integer. Detected NDP level (0-4).}
     \item{confidence}{Numeric. Fibonacci confidence phi for \code{level}.}
     \item{augmented}{Character vector. ML-augmentation flags (e.g.
-      \code{"height_ml"} when \code{chm_source = "opencanopy"}).}
+      \code{"height_ml"} when \code{chm_source = "spot"}).}
     \item{sources}{Character vector. Data sources detected as present.}
   }
   The object also carries \code{level} as an integer attribute so
@@ -43,7 +43,9 @@ Source attributes checked (cumulative):
 
 ML-augmentation flags recognised:
 \itemize{
-  \item \code{"height_ml"} : \code{attr(data, "chm_source") == "opencanopy"}
+  \item \code{"height_ml"} : canopy height predicted by a model, i.e.
+    \code{attr(data, "chm_source") \%in\% c("opencanopy", "spot", "theia_formspot")}
+    (\code{"opencanopy"} is kept for older projects)
   \item \code{"species_ml"} : \code{attr(data, "species_source") \%in\% c("tree_sat", "maestro")}
   \item \code{"texture_ml"} : \code{attr(data, "texture_source") == "maestro"}
   \item \code{"lai_ml"} : \code{attr(data, "lai_source") == "prosail_s2"} (spec 033)
