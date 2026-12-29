@@ -27,3 +27,11 @@ cache FORMS-T (`~/.cache/nemeton/forms_t`), lecture de `alphaearthnemeton`.
 - Écart annuel : médiane des écarts mensuels de juin à octobre.
 - Au plus 600 pixels coupés par carré.
 - IRECI : pas calculé. DISFOR et peupliers : à faire.
+
+## État au 2026-12-29, 1 h 30
+
+- Carrés extraits : 1 (0 pixel), 4 (20 pixels, 12 coupes), 8 (158 pixels, 80 coupes).
+  Carré 9 (premier contrôle) en cours.
+- L'analyse tourne de bout en bout sur ces carrés (aucun résultat retenu : pas de
+  contrôle). L'essai à vide est à surveiller sur l'échantillon complet : il doit
+  rendre 0,5 dans son intervalle.

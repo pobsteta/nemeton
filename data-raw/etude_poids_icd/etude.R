@@ -319,13 +319,22 @@ analyser <- function() {
   sortie(data.frame(seuil = c(-1.5, -2, -3), fa), "fausses_alertes.csv")
   # un témoin de chaque groupe joue le coupé, face aux autres témoins du groupe
   p <- rbind(app$p, ctl$p); X <- rbind(app$e[[1]]$Xt, ctl$e[[1]]$Xt)
-  premier <- !duplicated(p$cas); r <- match(p$cas[!premier], p$cas[premier])
-  Xf <- X[premier, , drop = FALSE][r, , drop = FALSE]; Xr <- X[!premier, , drop = FALSE]
+  # le témoin qui joue le coupé est tiré au hasard (le premier est le plus proche en hauteur)
+  set.seed(375)
+  joueur <- unlist(lapply(split(seq_len(nrow(p)), p$cas), function(i) i[sample.int(length(i), 1)]))
+  reste <- setdiff(seq_len(nrow(p)), joueur)
+  Xf <- X[joueur[match(p$cas[reste], p$cas[joueur])], , drop = FALSE]; Xr <- X[reste, , drop = FALSE]
   ok <- complete.cases(Xf) & complete.cases(Xr)
-  vide <- sapply(jeux[!vapply(jeux, anyNA, TRUE)], function(w)
-    part_bien_classee(Xf[ok, , drop = FALSE], Xr[ok, , drop = FALSE], p$coupe[!premier][ok], w))
-  print(vide)
-  sortie(data.frame(essai = "temoins_contre_temoins", poids = names(vide), part = vide), "essai_a_vide.csv")
+  Xf <- Xf[ok, , drop = FALSE]; Xr <- Xr[ok, , drop = FALSE]; cp <- p$coupe[reste][ok]
+  vide <- do.call(rbind, lapply(names(jeux), function(w) {
+    if (anyNA(jeux[[w]])) return(NULL)
+    set.seed(375)
+    ic <- ic_par_coupes(cp, function(i, g) part_bien_classee(Xf[i, , drop = FALSE], Xr[i, , drop = FALSE], g, jeux[[w]]))
+    data.frame(essai = "temoins_contre_temoins", poids = w,
+               part = part_bien_classee(Xf, Xr, cp, jeux[[w]]), ic_bas = ic[1], ic_haut = ic[2])
+  }))
+  print(vide, row.names = FALSE)
+  sortie(vide, "essai_a_vide.csv")
 }
 
 a <- commandArgs(TRUE)

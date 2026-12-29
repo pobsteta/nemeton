@@ -11647,3 +11647,10 @@ Contre-épreuve de l'origine : tolérance de xmin ouverte → 1 échec (origine 
 **Journal** — *2026-12-22* (release 2026.12.26, orchestrateur de nemetonplateforme) : mission 330 (`ecart_croissance_libre()`, #873) ; tag posé par release.yml après le R-CMD-check vert sur main.
 
 **Journal** — *2026-12-24* (release 2026.12.27, demande de Pascal) : houppiers LSMS sans OTB ni LiDAR (#875), script `points_sous_houppiers.R` (#877), licence OTB et couches LiDAR HD de `FR.json` (#878), ICD : `repli_voisins`, `coupes` et composites provisoires (#880, repris par l'app dans nemetonshiny#449). Essai réel de l'ICD à Marsannay (2017-2026) : 64,5 ha sur 219 en alerte ou plus en 2026, taches jugées justes par Pascal (sécheresse) ; `repli_voisins` y est sans effet, tous les pixels ayant leur propre normale. Tag posé par release.yml après le R-CMD-check vert sur main.
+
+### 2026-12-29 — mission 375 : calage des poids de l'ICD sur l'épicéa (en cours)
+
+Étude dans `data-raw/etude_poids_icd/` (rien dans `R/`, pas de release). Chaîne complète
+écrite, calculs testés sur données simulées ; carrés tirés (8 apprentissage, 4 contrôle,
+BD Forêt V3 version de test de l'IGN). **Pas encore de verdict** : reprise et choix
+tranchés dans `data-raw/etude_poids_icd/REPRISE.md` (PR #886, brouillon).
