@@ -19300,3 +19300,16 @@ avec `accord_cle_raison`. Choix : raison faite de blancs refusée ;
 raison non contrôlée avec un accord chiffré (compatibilité) ; messages
 en français seul, comme le reste du contrat ; pas de nouveau lecteur R.
 Reste côté `nemetonshiny` : afficher un accord `NULL`.
+
+### 2026-12-29 — mission 389 : signature mensuelle, second temps (calcul en cours)
+
+Arbres morts **abandonnés** au comptage (au plus 9 forêts
+métropolitaines, seuil 10). Coupes et dépérissement (DISFOR) : protocole
+fixé (`PROTOCOLE-2.md`), calcul détaché `calcul-389`, aucun score lu.
+Prochaine étape : `data-raw/etude_embedding_mensuel/LISEZMOI-2.md`. Rien
+dans `R/`, pas de release.
+
+**Journal** — *2026-12-29* (mission 389, reprise 1) : calcul fini (734
+points sur 734). Presto n’est retenu nulle part (moins bien que les
+indices pour dater les coupes). `RAPPORT-2.md` complété, PR \#891 sortie
+du brouillon.
