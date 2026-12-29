@@ -28,26 +28,32 @@ lire_carre <- function(n) {
   cas <- match(p$cas, px); tem <- match(p$temoin, px)
   chute <- sapply(c(0.1, 0.2), function(s) nbr_deja_chute(ete[cas, , drop = FALSE], ANNEES, p$annee, s))
   # fenêtre : mêmes mois pour le témoin que pour son pixel coupé
-  w <- fenetre_avant(ANNEES, MOIS, date[cas])
-  fen <- lapply(.ICD_INDICES, function(ix) {
-    Z <- do.call(cbind, lapply(MOIS, function(m) {
-      X <- .icd_retirer_coupes(pile(ix, m), ANNEES, rep(m, length(ANNEES)), date)
-      .icd_z(X, ANNEES, .ICD_PLANCHERS[[ix]])
-    })) * .ICD_SIGNES[[ix]]
-    med <- function(lignes) vapply(seq_along(lignes), function(i)
-      stats::median(Z[lignes[i], w[i, ]], na.rm = TRUE), numeric(1))
-    cbind(med(cas), med(tem))
-  })
-  f1 <- function(j) sapply(setNames(seq_along(fen), .ICD_INDICES), function(i) fen[[i]][, j])
+  # écarts refaits depuis les composites (pixels.rds ne sert qu'aux paires)
+  Z <- ecarts_paires(pile, cas, tem, date[cas], ANNEES, MOIS)
+  e <- lapply(1:3, function(lag) resumer_paires(Z, saison_avant(ANNEES, MOIS, p$annee, lag)))
+  # fenêtre : mêmes mois pour le témoin que pour son pixel coupé
+  e[[4]] <- resumer_paires(Z, fenetre_avant(ANNEES, MOIS, date[cas]))
+  # fausse coupe : un témoin sain prend la place du pixel coupé, avec sa date,
+  # face aux autres témoins du groupe
+  set.seed(375 + n)
+  groupes <- split(seq_len(nrow(p)), paste(p$coupe, p$cas))
+  joueur <- unlist(lapply(groupes, function(i) rep(i[sample.int(length(i), 1)], length(i))))
+  lignes <- unlist(groupes); autres <- lignes != joueur
+  joueur <- joueur[autres]; lignes <- lignes[autres]
+  faux <- resumer_paires(ecarts_paires(pile, tem[joueur], tem[lignes], date[cas][lignes], ANNEES, MOIS),
+                         saison_avant(ANNEES, MOIS, p$annee[lignes], 1))
+  e[[5]] <- faux
   p$carre <- n; p$chute1 <- chute[, 1]; p$chute2 <- chute[, 2]
   p$cas <- paste(p$coupe, p$cas)
-  list(p = p, e = c(x$ecarts, list(list(Xc = f1(1), Xt = f1(2)))))
+  pf <- p[lignes, ]
+  list(p = p, pf = pf, e = e)
 }
 
 assembler <- function(nums) {
   l <- Filter(Negate(is.null), lapply(nums, lire_carre))
   if (!length(l)) return(NULL)
-  list(p = do.call(rbind, lapply(l, `[[`, "p")), e = lapply(1:4, function(k) list(
+  list(p = do.call(rbind, lapply(l, `[[`, "p")), pf = do.call(rbind, lapply(l, `[[`, "pf")),
+       e = lapply(1:5, function(k) list(
     Xc = do.call(rbind, lapply(l, function(x) x$e[[k]]$Xc)),
     Xt = do.call(rbind, lapply(l, function(x) x$e[[k]]$Xt)))))
 }
@@ -118,14 +124,11 @@ analyser <- function() {
   for (jeu in names(S)) {
     s <- S[[jeu]]; if (is.null(s)) next
     X <- s$e[[1]]$Xt; p <- s$p
-    set.seed(375)
-    joueur <- unlist(lapply(split(seq_len(nrow(p)), p$cas), function(i) i[sample.int(length(i), 1)]))
-    reste <- setdiff(seq_len(nrow(p)), joueur)
-    m <- list(Xc = X[joueur[match(p$cas[reste], p$cas[joueur])], , drop = FALSE],
-              Xt = X[reste, , drop = FALSE], p = p[reste, ])
+    m <- list(Xc = s$e[[5]]$Xc, Xt = s$e[[5]]$Xt, p = s$pf)
     ok <- complete.cases(m$Xc) & complete.cases(m$Xt)
     m <- list(Xc = m$Xc[ok, , drop = FALSE], Xt = m$Xt[ok, , drop = FALSE], p = m$p[ok, ])
-    for (w in names(P)) vide[[length(vide) + 1]] <- cbind(jeu = jeu, poids = w, ligne(m, P[[w]]))
+    for (w in names(P)) vide[[length(vide) + 1]] <- cbind(essai = "fausse_coupe_temoin", jeu = jeu,
+                                                          poids = w, ligne(m, P[[w]]))
     t1 <- X[!duplicated(paste(p$carre, p$temoin, p$annee)) & complete.cases(X), , drop = FALSE]
     for (sl in c(-1.5, -2, -3)) alertes[[length(alertes) + 1]] <- data.frame(jeu = jeu, seuil = sl,
       note = mean(drop(t1 %*% note) < sl), cales = mean(drop(t1 %*% cale) < sl), temoins = nrow(t1))

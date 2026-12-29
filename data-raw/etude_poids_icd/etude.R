@@ -6,6 +6,10 @@
 #   images   <n>          composites mensuels Sentinel-2 du carré n
 #   extraire <n>          pixels coupés, témoins, écarts à la normale
 #   analyser              calage, mesure, essais à vide, CSV (analyse.R)
+# Ordre : carres, controle.R, images/coupes/extraire par carré (environ 30 min ;
+# ne pas modifier ce fichier pendant un calcul), analyser, disfor.R <dossier>.
+# Prérequis : copie de nemetonsar, venv/ (py7zr) et disfor/pixel_data.parquet dans
+# le cache, FORMS-T (~/.cache/nemeton/forms_t), dépôt alphaearthnemeton en lecture.
 # Les coordonnées restent dans le cache : rien de localisé ne sort.
 suppressPackageStartupMessages({library(sf); library(terra); pkgload::load_all(".", quiet = TRUE)})
 source("data-raw/etude_poids_icd/calculs.R")
@@ -250,25 +254,13 @@ extraire <- function(n) {
   if (is.null(paires)) { saveRDS(NULL, f); return(invisible()) }
   paires$annee <- an[paires$cas]
   paires$coupe <- paste(n, id[paires$cas])
-  # écarts à la normale : fonctions de nemeton, années après coupe retirées
+  # écarts à la normale : fonctions de nemeton ; mois après coupe retirés au cas et au témoin
   px <- unique(c(paires$cas, paires$temoin))
-  z <- list()
-  for (ix in .ICD_INDICES) {
-    parmois <- lapply(MOIS, function(m) {
-      X <- pile(ix, m)[px, , drop = FALSE]
-      X <- .icd_retirer_coupes(X, ANNEES, rep(m, length(ANNEES)), date[px])
-      .icd_z(X, ANNEES, .ICD_PLANCHERS[[ix]])
-    })
-    Z <- simplify2array(parmois)                                 # pixels x années x mois
-    z[[ix]] <- apply(Z, c(1, 2), stats::median, na.rm = TRUE) * .ICD_SIGNES[[ix]]
-  }
-  irec <- NULL   # IRECI : non extrait (voir le rapport)
-  lire <- function(p, a) {
-    k <- cbind(match(p, px), match(a, ANNEES))
-    sapply(.ICD_INDICES, function(ix) z[[ix]][k])
-  }
-  res <- lapply(1:3, function(lag) list(
-    Xc = lire(paires$cas, paires$annee - lag), Xt = lire(paires$temoin, paires$annee - lag)))
+  cas_px <- match(paires$cas, px)
+  Z <- ecarts_paires(function(ix, m) pile(ix, m)[px, , drop = FALSE], cas_px,
+                     match(paires$temoin, px), date[px][cas_px], ANNEES, MOIS)
+  res <- lapply(1:3, function(lag)
+    resumer_paires(Z, saison_avant(ANNEES, MOIS, paires$annee, lag)))
   saveRDS(list(paires = paires, ecarts = res,
                n_coupes = length(unique(paires$coupe))), f)
 }

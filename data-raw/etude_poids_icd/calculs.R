@@ -97,3 +97,33 @@ fenetre_avant <- function(annees, mois, date_coupe) {
   d <- as.integer(format(date_coupe, "%Y")) * 12L + as.integer(format(date_coupe, "%m"))
   outer(d, t, function(d, t) t <= d - 2L & t > d - 14L)
 }
+
+#' Écarts à la normale de paires coupé/témoin. Le témoin perd les mêmes mois que
+#' SON pixel coupé (à partir de `date_cas`) : sinon sa normale, plus longue,
+#' biaise la comparaison. `pile(indice, mois)` : pixels x années ; `cas`, `tem` :
+#' lignes de la pile. Rend, par indice, un tableau (cas puis témoins) x années x
+#' mois, signé comme dans l'ICD.
+ecarts_paires <- function(pile, cas, tem, date_cas, annees, mois) {
+  lignes <- c(cas, tem); d <- c(date_cas, date_cas)
+  lapply(stats::setNames(.ICD_INDICES, .ICD_INDICES), function(ix) {
+    simplify2array(lapply(mois, function(m) {
+      X <- .icd_retirer_coupes(pile(ix, m)[lignes, , drop = FALSE], annees, rep(m, length(annees)), d)
+      .icd_z(X, annees, .ICD_PLANCHERS[[ix]])
+    }), higher = TRUE) * .ICD_SIGNES[[ix]]
+  })
+}
+
+#' Médiane des mois retenus : `garde` = paires x (années x mois, à plat).
+#' Rend list(Xc, Xt), paires x indices.
+resumer_paires <- function(Z, garde) {
+  n <- nrow(garde)
+  une <- function(decale) sapply(Z, function(z) vapply(seq_len(n), function(i)
+    stats::median(as.vector(z[i + decale, , ])[garde[i, ]], na.rm = TRUE), numeric(1)))
+  forme <- function(x) matrix(x, n, dimnames = list(NULL, names(Z)))
+  list(Xc = forme(une(0L)), Xt = forme(une(n)))
+}
+
+#' Les mois de la saison `lag` ans avant l'année de coupe `an_coupe`.
+saison_avant <- function(annees, mois, an_coupe, lag) {
+  outer(an_coupe - lag, rep(annees, times = length(mois)), "==")
+}

@@ -71,3 +71,21 @@ test_that("contamination : ete d'avant deja chute, fenetre arretee deux mois ava
   expect_setequal(dates[f[1, ]], c("2021-07", "2021-08", "2021-09", "2021-10", "2022-06"))
   expect_setequal(dates[f[2, ]], c("2021-06", "2021-07", "2021-08", "2021-09", "2021-10"))
 })
+
+test_that("fausse coupe : temoin et pixel coupe ont la meme normale", {
+  skip_if_not(file.exists(chemin))
+  source(chemin, local = TRUE)
+  withr::local_seed(375)
+  an <- 2017:2025; n <- 400
+  # tous les pixels sont sains, avec une dérive d'année en année
+  X <- lapply(1:2, function(m) matrix(rnorm(2 * n * length(an), sd = 0.02), 2 * n) +
+                rep(seq(0, 0.2, length.out = length(an)), each = 2 * n))
+  pile <- function(ix, m) X[[m - 5]]
+  d <- rep(as.Date("2022-03-01"), n)
+  garde <- saison_avant(an, 6:7, rep(2022, n), 1)
+  r <- resumer_paires(ecarts_paires(pile, 1:n, n + 1:n, d, an, 6:7), garde)
+  w <- setNames(rep(0.2, 5), colnames(r$Xc))
+  expect_equal(part_bien_classee(r$Xc, r$Xt, 1:n, w), 0.5, tolerance = 0.15)
+  meme <- resumer_paires(ecarts_paires(pile, 1:n, 1:n, d, an, 6:7), garde)
+  expect_identical(meme$Xc, meme$Xt)
+})
