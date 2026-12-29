@@ -1,5 +1,6 @@
 # nemeton 2026.12.27.9000 (development)
 
+- **feat: contrat `station-gradients-v1` sans accord de clé** (mission 383). `validation.accord_cle` reste obligatoire mais accepte `null`, pour une couche sans clé de types ; `validation.accord_cle_raison` (texte non vide, des blancs seuls sont refusés) devient alors obligatoire. Avec un accord chiffré, rien ne change ; `version_schema` reste 1. `valider_station_gradients()` rend `accord_cle` à `NULL` et la raison. À savoir pour un producteur ou une copie : le `null` doit être écrit (`jsonlite`, `null = "null"`), un champ absent est refusé. Un nemeton plus ancien refuse un tel contrat. `nemetonshiny` affiche l'accord de clé sans prévoir `NULL` : à adapter avant d'importer une telle couche.
 - **fix: une hauteur tirée de SPOT est une hauteur prédite** : `detect_ndp()` lève `height_ml` pour `chm_source` = `"spot"` et `"theia_formspot"`, comme pour `"opencanopy"` (gardée pour les anciens projets). Le niveau NDP et la confiance φ ne changent pas. `canopy_provenance()` répond toujours `"opencanopy"` pour tout `height_ml` : la clé est historique et désigne désormais toute hauteur prédite, pas seulement Open-Canopy.
 
 # nemeton 2026.12.27 (2026-12-24)

@@ -46,7 +46,8 @@
       "properties": {
         "statut": { "enum": ["valide", "non_valide"] },
         "accord_cle": {
-          "type": "object",
+          "type": ["object", "null"],
+          "description": "Accord avec la clé de types. Chiffré : {\"valeur\": 0.432, \"critere\": 0.7}. Couche sans clé de types : null, et accord_cle_raison dit pourquoi, par exemple \"accord_cle\": null, \"accord_cle_raison\": \"La hauteur potentielle n'a pas de clé de types.\" Le champ ne peut pas être omis : écrire le null (jsonlite : null = \"null\").",
           "required": ["valeur", "critere"],
           "properties": {
             "valeur": { "type": "number", "minimum": 0, "maximum": 1 },
@@ -54,6 +55,13 @@
           }
         },
         "part_extrapolee": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "if": { "required": ["accord_cle"], "properties": { "accord_cle": { "type": "null" } } },
+      "then": {
+        "required": ["accord_cle_raison"],
+        "properties": {
+          "accord_cle_raison": { "type": "string", "minLength": 1, "pattern": "\\S", "description": "Exigée quand accord_cle est null : pourquoi l'accord de clé manque (texte non vide). Ignorée avec un accord chiffré." }
+        }
       }
     },
     "bandes": {
