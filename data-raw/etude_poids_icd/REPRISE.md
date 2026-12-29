@@ -35,3 +35,7 @@ cache FORMS-T (`~/.cache/nemeton/forms_t`), lecture de `alphaearthnemeton`.
 - L'analyse tourne de bout en bout sur ces carrés (aucun résultat retenu : pas de
   contrôle). L'essai à vide est à surveiller sur l'échantillon complet : il doit
   rendre 0,5 dans son intervalle.
+- 1 h 36 : le carré 9 a ses images (45 mois attendus), ses coupes restent à faire. L'échec
+  noté au journal vient d'une modification de `etude.R` pendant l'exécution
+  (`Rscript` lit le fichier au fil de l'eau) : **ne pas le modifier pendant un calcul**.
+  Relancer : `sh ~/.cache/nemetonplateforme/m375/lancer.sh 9 11 10 12 2 3`.
