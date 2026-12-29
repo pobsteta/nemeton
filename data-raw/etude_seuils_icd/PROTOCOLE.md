@@ -55,3 +55,6 @@ Computer (`/item/crop`, résolution native, plus proche voisin) au lieu de la le
 Raison : la lecture directe saturait la liaison (plus de 10 h estimées). Vérifié sur 2 scènes et
 10 bandes : écart maximal nul. Les premières années de 12 forêts, lues directement, sont gardées.
 6 processus sur 4 cœurs ; environ 3 h estimées, 11 forêts par moitié conservées.
+
+**2026-12-29, à la conclusion.** DISFOR : toutes les placettes au label 231 (188 évaluables),
+normale propre seule (points isolés, pas de voisins), année du début du label et année d'avant.

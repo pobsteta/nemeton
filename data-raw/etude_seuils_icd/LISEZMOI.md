@@ -1,6 +1,6 @@
-# Étude des seuils ICD par essence : où elle en est, comment la suivre et la finir
+# Étude des seuils ICD par essence : résultat et reproduction
 
-Depuis la racine du dépôt. `C=~/.cache/nemetonplateforme/m377`.
+Résultat : `RAPPORT.md`. Depuis la racine du dépôt. `C=~/.cache/nemetonplateforme/m377`.
 
 - **Lancer ou reprendre** : `setsid nohup sh data-raw/etude_seuils_icd/lancer.sh > $C/lancer.log 2>&1 &`
   (une forêt finie est sautée, une forêt commencée reprend à l'année suivante).
@@ -10,6 +10,5 @@ Depuis la racine du dépôt. `C=~/.cache/nemetonplateforme/m377`.
 - **Résultat** : le lanceur finit par `etude.R rapport`, qui écrit `resultats.csv`, `par_foret.csv`,
   `par_annee.csv` ici et les tableaux dans `$C/rapport.log`.
 
-Reste à faire après `FIN` : vérifier les échecs, écrire `RAPPORT.md`, commiter les CSV ; si un seuil
-est proposé pour sapin-épicéa, mesurer d'abord la part des malades de DISFOR encore détectés
-(données dans le cache de la mission 375, voir `../etude_poids_icd/disfor.R`), règle des 10 points.
+DISFOR : `Rscript data-raw/etude_seuils_icd/disfor.R <dossier de labels et samples> <pixel_data.parquet>`,
+après le rapport ; écrit `disfor.csv`.
