@@ -25,6 +25,12 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ---
 
+# Chantier — hauteur prédite depuis SPOT (mission 376, 2026-12-29)
+
+- Fait : `detect_ndp()` lève `height_ml` pour `opencanopy`, `spot` et `theia_formspot` (liste unique `.CHM_SOURCES_ML`, `R/ndp.R`) ; NEWS sous `2026.12.27.9000`.
+- Choix tranchés : clé `canopy_provenance()` `"opencanopy"` inchangée (contrat stable, lue par nemetonshiny), son sens élargi est documenté ; `microclimate_run()` non touché (scaffold qui échoue toujours ; son argument `structure` nomme un mode de calcul, pas un `chm_source`) ; `aef_regression` hors périmètre.
+- Suite : libellé du badge canopée côté nemetonshiny, à adapter s'il nomme Open-Canopy.
+
 # Chantier — houppiers sans LiDAR ni OTB (spec 051 § 9 et 10, 2026-12-22)
 
 - Fait : moteurs natifs LSMS (Rust et repli R) dans `segment_houppiers(algorithme = "lsms")`, argument `moteur_lsms` ; NEWS sous `2026.12.26.9000`.
