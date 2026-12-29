@@ -36,3 +36,31 @@ On propose de changer de source si, sur les forêts de contrôle :
 
 Sinon, l'ICD reste sur Sen2Cor. Les deux branches demandent des malades : détection non jugée = pas
 de changement. Pascal tranche.
+
+## Ajout daté 2026-12-29 (reprise 1, avant tout calcul) : étude réduite
+
+Question : au seuil −2 commun, un projet lu avec THEIA 2A alerte-t-il à tort plus, moins ou autant
+qu'avec Sen2Cor ? La détection des malades et les synthèses 3A sortent de l'étude ; la « Règle de
+décision » ci-dessus, qui demande des malades, ne s'applique plus.
+
+- **Mesure principale** : part de pixels-années sains en alerte à −2, années 2018-2024, par essence et
+  ensemble (somme des pixels-années), A et B ; écart B − A apparié par forêt ; intervalle à 95 % par
+  1000 tirages de forêts avec remise (graine 379). Toutes les forêts retenues comptent : rien n'est
+  réglé à −2.
+- **Lecture** : A comme à la 377 (Planetary Computer, une scène par date). B comme un projet
+  `source_s2 = "theia"` : `ingest_s2_raw_bands_to_cache()` (catalogue MAJA, masque CLM tenant lieu de
+  SCL), toutes les scènes gardées, nuages ≤ 70 %. Seule la géométrie de zone est donnée sans base.
+- **Appariement** : mêmes pixels sains ; un pixel-mois d'ICD absent d'une source est retiré des deux.
+- **Ce qui sera dit** (écart B − A, par essence et ensemble) :
+  - « plus » : intervalle entièrement au-dessus de 0 et écart d'au moins 2 points ;
+  - « moins » : intervalle entièrement au-dessous de 0 et écart d'au moins 2 points ;
+  - « autant » : sinon, si l'intervalle tient dans [−2, +2] points ;
+  - « on ne peut pas dire » : dans les autres cas.
+- **Secondaires** : seuil propre à chaque source pour 5 % (réglé sur « réglage », années 2021, 2023,
+  2024, tenue dite sur « contrôle ») ; chutes d'un seul mois à −2 ; mois perdus ; années sèches (2018,
+  2019, 2020, 2022) à part.
+- **Biais du tri** : mêmes mesures en triant les pixels sains avec le NBR de B (même règle), sur toutes
+  les forêts lues.
+- **Échantillon** : les 84 forêts de la 377 si le temps mesuré sur un carré le permet ; sinon, dans
+  chaque essence et chaque moitié, les premières dans l'ordre du tirage de la 377, taille fixée après
+  le carré (temps et volume seuls, aucune part d'alerte regardée).
