@@ -25,7 +25,8 @@
 #'   With the option on, pass the source of the run.
 #' @return A one-layer [terra::SpatRaster], with attributes `annee`,
 #'   `a_date`, `provisoire` (the year under way), `n_pixels_zone`,
-#'   `n_pixels_icd`, `n_pixels_sans_icd`; `NULL` when the year has not been
+#'   `n_pixels_icd`, `n_pixels_sans_icd`, `source_coupes` (see
+#'   [run_icd_decoloration()]; `NA` for older results); `NULL` when the year has not been
 #'   computed.
 #' @seealso [run_icd_decoloration()], [read_icd_pixel_series()].
 #' @export
@@ -50,6 +51,8 @@ read_icd_raster <- function(zone_id, annee, result_dir,
   for (k in c("n_pixels_zone", "n_pixels_icd", "n_pixels_sans_icd")) {
     attr(r, k) <- meta[[k]] %||% NA_integer_
   }
+  # NA : resultat ecrit avant que la source des coupes soit gardee.
+  attr(r, "source_coupes") <- meta$source_coupes %||% NA_character_
   r
 }
 

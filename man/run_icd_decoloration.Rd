@@ -28,7 +28,8 @@ run_icd_decoloration(
   aoi = NULL,
   source_s2 = NULL,
   coupes = NULL,
-  repli_voisins = FALSE
+  repli_voisins = FALSE,
+  nemetonsar_dates = NULL
 )
 }
 \arguments{
@@ -109,11 +110,21 @@ temporal, so a drought shared by the neighbours is not cancelled. With too
 few neighbours the pixel stays `NA`, never level 0. Only pixels of the zone
 serve as neighbours when `apply_zone_mask = TRUE`. This rule is **not** in
 the method note; pixels with their own normal are unchanged.}
+
+\item{nemetonsar_dates}{Optional \code{SpatRaster} of nemetonsar clear-cut
+dates (\code{dates.tif} of \code{nemetonsar_run()}: \code{YYDDD}, \code{NA}
+or \code{0} = no cut), instead of \code{sufosat_dates} (giving both is an
+error). There is no probability layer, so \strong{no probability filter} is
+applied and \code{sufosat_proba} is refused. Limits: nemetonsar starts in
+\strong{2019} (SUFOSAT in 2018); its dates are detection dates; since
+2026-06-30 (Sentinel-1C/1D) more false detections are possible.}
 }
 \value{
 A list with `status` (`"success"`, `"cancelled"`, `"error"`),
   `zone_dir`, `annees`, `poids` (the weights actually used, with the
-  attributes of [icd_poids_valider()]), `coupes_retirees` (logical),
+  attributes of [icd_poids_valider()]), `coupes_retirees` (logical), `source_coupes` (where the removed
+  clear-cuts come from: `"aucune"`, or one or more of `"sufosat"`,
+  `"nemetonsar"`, `"autre"` for `coupes`; also written in `meta.json`),
   `n_pixels_zone`, `n_pixels_icd`, `n_pixels_sans_icd`, `alertes` (rows
   inserted) and `message`. With `repli_voisins = TRUE`, also
   `repli_voisins`: `n_pixels_voisins` and `n_pixels_sans_normale` (last year,

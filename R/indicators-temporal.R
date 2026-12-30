@@ -524,11 +524,19 @@ indicateur_t2_changement <- function(units,
 #'   comparable at the same `window_years`. Anchoring on the current year —
 #'   `reference_year = as.integer(format(Sys.Date(), "%Y"))` — makes
 #'   "the last N years" mean exactly that.
+#' @param nemetonsar_dates A terra SpatRaster of nemetonsar clear-cut dates
+#'   (`dates.tif` of `nemetonsar_run()`: `YYDDD`, `NA` or `0` = no cut), instead
+#'   of `sufosat_dates` (giving both is an error). There is no probability
+#'   layer, so **no probability filter** is applied: `min_proba` has no effect
+#'   and `sufosat_proba` is refused. Limits: nemetonsar starts in **2019**
+#'   (SUFOSAT in 2018), so a window reaching 2018 misses that year; its dates
+#'   are detection dates; since 2026-06-30 (Sentinel-1C/1D) more false
+#'   detections are possible.
 #'
 #' @return The input \code{units} (same class, rows and order) with an added numeric column \code{T3}, one value per unit: recency-weighted percentage of
 #'   the unit footprint under clear-cut within the window (0-100, high = more
 #'   clear-cutting). `NA` where `sufosat_dates` is `NULL` or the unit does not
-#'   overlap the raster. Also adds `t3_status` (`"calculated"`, `"skipped_no_sufosat"` or `"skipped_no_coverage"`).
+#'   overlap the raster. Also adds `t3_status` (`"calculated"`, `"skipped_no_sufosat"` (no clear-cut map at all) or `"skipped_no_coverage"`) and `t3_source` (`"sufosat"`, `"nemetonsar"` or `"aucune"`).
 #'
 #' @section Lifecycle:
 #' Stable: covered by the 1.0 API contract (spec 057).
@@ -539,13 +547,40 @@ indicateur_t3_coupes_rases <- function(units,
                                        sufosat_proba  = NULL,
                                        window_years   = 5L,
                                        min_proba      = 0.9,
-                                       reference_year = NULL) {
-  res <- .t3_calcul(units, sufosat_dates = sufosat_dates,
+                                       reference_year = NULL,
+                                       nemetonsar_dates = NULL) {
+  .coupes_une_seule_source(sufosat_dates, sufosat_proba, nemetonsar_dates)
+  source <- "aucune"
+  dates <- sufosat_dates
+  if (!is.null(sufosat_dates)) source <- "sufosat"
+  if (!is.null(nemetonsar_dates)) {
+    source <- "nemetonsar"
+    dates <- nemetonsar_dates
+    if (!inherits(dates, "SpatRaster")) {
+      cli::cli_abort("{.arg nemetonsar_dates} must be a terra SpatRaster.")
+    }
+    cli::cli_inform(c("i" = "T3: nemetonsar clear-cuts carry no probability: no probability filter."))
+  }
+  res <- .t3_calcul(units, sufosat_dates = dates,
                     sufosat_proba = sufosat_proba, window_years = window_years,
                     min_proba = min_proba, reference_year = reference_year)
-  res$t3_status <- if (is.null(sufosat_dates)) rep("skipped_no_sufosat", nrow(res))
+  res$t3_status <- if (is.null(dates)) rep("skipped_no_sufosat", nrow(res))
                    else .statut_conditionnel(res$T3)
+  res$t3_source <- rep(source, nrow(res))
   res
+}
+
+# Une seule carte de coupes a la fois ; la probabilite est celle de SUFOSAT.
+.coupes_une_seule_source <- function(sufosat_dates, sufosat_proba,
+                                     nemetonsar_dates) {
+  if (is.null(nemetonsar_dates)) return(invisible())
+  if (!is.null(sufosat_dates)) {
+    cli::cli_abort("Give {.arg sufosat_dates} or {.arg nemetonsar_dates}, not both.")
+  }
+  if (!is.null(sufosat_proba)) {
+    cli::cli_abort("{.arg sufosat_proba} does not apply to {.arg nemetonsar_dates}.")
+  }
+  invisible()
 }
 
 # Corps de T3 (colonne T3 seule) ; indicateur_t3_coupes_rases() y ajoute
