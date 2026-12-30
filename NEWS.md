@@ -1,4 +1,6 @@
-# nemeton 2026.12.27.9000 (development)
+# nemeton 2026.12.28 (2026-12-30)
+
+Resume : T3 et l'ICD savent lire les coupes de nemetonsar, à côté de SUFOSAT qui reste la source par défaut (mission 373 a) ; contrat des cartes de station sans accord de clé (mission 383) ; hauteur tirée de SPOT reconnue comme prédite.
 
 - **feat: T3 et l'ICD savent lire les coupes de nemetonsar** (mission 373 a). Nouvel argument `nemetonsar_dates = NULL`, dernier de la signature de `indicateur_t3_coupes_rases()` et de `run_icd_decoloration()` (`dates.tif` de nemetonsar, `AAJJJ`). SUFOSAT reste en place : sans ce nouvel argument, les valeurs sont les mêmes qu'avant. Donner les deux cartes, ou `sufosat_proba` avec nemetonsar, est une erreur. nemetonsar n'a **pas de probabilité** : aucun filtre, et c'est dit (`min_proba` sans effet). La source est rendue : colonne `t3_source` de T3 (`"sufosat"`, `"nemetonsar"`, `"aucune"`) ; `source_coupes` pour l'ICD (retour, `meta.json`, attribut de `read_icd_raster()` ; `"aucune"`, `"sufosat"`, `"nemetonsar"`, `"autre"`, plusieurs valeurs quand `coupes` s'ajoute à un raster ; `NA` pour un calcul plus ancien). **Limites** : nemetonsar commence en 2019 (SUFOSAT en 2018) ; ses dates sont celles de la détection ; depuis le 2026-06-30 (Sentinel-1C/1D), plus de fausses détections possibles.
 - **fix: licence de SUFOSAT dans `FR.json`** : CC BY-NC 4.0 (https://doi.org/10.71961/M18T-KB92, lu le 2026-12-29), et non « Licence Ouverte 2.0 (à confirmer) ».
