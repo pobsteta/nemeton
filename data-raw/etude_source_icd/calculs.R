@@ -38,13 +38,24 @@ comparer_sources <- function(sources, mois, cible = 0.05) {
 
 # Deux matrices des mêmes pixels-années : un mois illisible dans l'une est retiré des deux, puis seuls
 # restent les pixels-années évaluables par les deux. Rend les alertes au seuil s.
-compter_apparie <- function(Ma, Mb, mois, s = -2) {
+# `apparier = FALSE` laisse à chaque source ses mois (complément fait après avoir vu les résultats).
+compter_apparie <- function(Ma, Mb, mois, s = -2, apparier = TRUE) {
+  Ma <- as.matrix(Ma); Mb <- as.matrix(Mb)
+  manque <- is.na(Ma) | is.na(Mb)
+  if (apparier) { Ma[manque] <- NA; Mb[manque] <- NA }
+  a <- en_alerte(Ma, mois, s); b <- en_alerte(Mb, mois, s)
+  ok <- !is.na(a) & !is.na(b)
+  c(kA = sum(a[ok]), kB = sum(b[ok]), n = sum(ok))
+}
+
+# Alertes des deux sources sur les mois communs : combien sont les mêmes pixels-années.
+compter_communes <- function(Ma, Mb, mois, s = -2) {
   Ma <- as.matrix(Ma); Mb <- as.matrix(Mb)
   manque <- is.na(Ma) | is.na(Mb)
   Ma[manque] <- NA; Mb[manque] <- NA
   a <- en_alerte(Ma, mois, s); b <- en_alerte(Mb, mois, s)
   ok <- !is.na(a) & !is.na(b)
-  c(kA = sum(a[ok]), kB = sum(b[ok]), n = sum(ok))
+  c(kA = sum(a[ok]), kB = sum(b[ok]), communes = sum(a[ok] & b[ok]))
 }
 
 # `cpt` : une ligne par forêt (kA, kB, n). Parts, écart B - A et intervalle à 95 % (tirage des forêts).

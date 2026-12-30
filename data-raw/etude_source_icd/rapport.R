@@ -65,3 +65,46 @@ write.csv(principal, file.path(D, "resultats.csv"), row.names = FALSE)
 write.csv(secondaires, file.path(D, "secondaires.csv"), row.names = FALSE)
 write.csv(cbind(forets = length(forets), bilan), file.path(D, "lecture.csv"), row.names = FALSE)
 print(principal, digits = 3); print(secondaires, digits = 3); print(bilan)
+
+# Compléments demandés en relecture, FAITS APRÈS AVOIR VU LES RÉSULTATS (les mots ne changent pas).
+# Tri Sen2Cor, 2018-2024, seuil -2.
+groupes <- c("ensemble", .ICD_ESSENCES)
+du_groupe <- function(e, sans = integer(0)) Filter(function(l) (e == "ensemble" || l$essence == e) && !l$id %in% sans, lots)
+mat <- function(l, s) l$M[[s]][l$sain$A, saison(l), drop = FALSE]
+par_foret <- function(L, f, gabarit) rowsum(t(vapply(L, f, gabarit)), vapply(L, `[[`, 0, "id"))
+ligne <- function(cas, e, sans = integer(0), apparier = TRUE) {
+  r <- ecart_apparie(par_foret(du_groupe(e, sans), function(l)
+    compter_apparie(mat(l, "A"), mat(l, "B"), .ICD_MOIS[[l$essence]], apparier = apparier), c(kA = 0, kB = 0, n = 0)))
+  cbind(cas = cas, essence = e, r, mot = verdict(r$ecart, r$bas, r$haut))
+}
+complements <- do.call(rbind, c(lapply(groupes, function(e) ligne("sans_retrait", e, apparier = FALSE)),
+  lapply(groupes, function(e) ligne("sans_foret_17", e, sans = 17)),
+  lapply(groupes, function(e) ligne("sans_retrait_sans_foret_17", e, sans = 17, apparier = FALSE))))
+communes <- do.call(rbind, lapply(groupes, function(e) {
+  x <- par_foret(du_groupe(e), function(l) compter_communes(mat(l, "A"), mat(l, "B"), .ICD_MOIS[[l$essence]]),
+                 c(kA = 0, kB = 0, communes = 0))
+  data.frame(essence = e, t(colSums(x)))
+}))
+chutes <- do.call(rbind, lapply(.ICD_ESSENCES, function(e) {
+  L <- du_groupe(e)
+  empile <- function(s) do.call(rbind, lapply(L, function(l) {
+    i <- l$sain$A; x <- l$M[[s]][i, , drop = FALSE]
+    x[is.na(l$M$A[i, , drop = FALSE]) | is.na(l$M$B[i, , drop = FALSE])] <- NA; x
+  }))
+  a <- empile("A"); b <- empile("B")
+  data.frame(essence = e, A = 100 * chutes_un_mois(a, -2) / nrow(a), B = 100 * chutes_un_mois(b, -2) / nrow(b))
+}))
+ecarts <- par_foret(du_groupe("ensemble"), function(l)
+  compter_apparie(mat(l, "A"), mat(l, "B"), .ICD_MOIS[[l$essence]]), c(kA = 0, kB = 0, n = 0))
+ecarts <- data.frame(foret = as.integer(rownames(ecarts)), part_A = ecarts[, "kA"] / ecarts[, "n"],
+                     part_B = ecarts[, "kB"] / ecarts[, "n"])
+f17 <- forets[[which(vapply(forets, `[[`, 0, "id") == 17)]]
+perdus_17 <- vapply(f17$V, function(v) mean(is.na(v$NDVI)), 0)
+write.csv(complements, file.path(D, "complements.csv"), row.names = FALSE)
+write.csv(communes, file.path(D, "communes.csv"), row.names = FALSE)
+write.csv(chutes, file.path(D, "chutes_communes.csv"), row.names = FALSE)
+print(complements, digits = 3); print(communes); print(chutes, digits = 3); print(perdus_17)
+d <- 100 * (ecarts$part_B - ecarts$part_A)
+cat("ecarts par foret (points) :", nrow(ecarts), "forets ; quantiles", round(quantile(d), 2),
+    "; |ecart|>=2 :", sum(abs(d) >= 2), "; B>A de 2 :", sum(d >= 2), "; A>B de 2 :", sum(d <= -2), "\n")
+print(round(cbind(ecarts$foret, 100 * ecarts$part_A, 100 * ecarts$part_B)[order(-abs(d))[1:5], ], 1))

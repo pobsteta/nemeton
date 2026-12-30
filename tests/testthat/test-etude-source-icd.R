@@ -45,3 +45,12 @@ test_that("les mots du protocole", {
   e <- ecart_apparie(cbind(kA = c(1, 1), kB = c(3, 3), n = c(10, 10)), tirages = 50)
   expect_equal(c(e$ecart, e$bas, e$haut), c(0.2, 0.2, 0.2))
 })
+
+test_that("sans retrait, chaque source garde ses mois ; les alertes communes sont comptées", {
+  skip_if_not(file.exists(chemin))
+  source(chemin, local = TRUE)
+  A <- rbind(c(-3, -3, 0), c(-3, -3, 0), c(0, 0, 0))
+  B <- rbind(c(-3, NA, 0), c(0, 0, 0), c(-3, -3, 0))
+  expect_equal(compter_apparie(A, B, mois = 6:8, apparier = FALSE), c(kA = 2, kB = 1, n = 3))
+  expect_equal(compter_communes(A, B, mois = 6:8), c(kA = 1, kB = 1, communes = 0))
+})

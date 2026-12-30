@@ -11715,3 +11715,9 @@ retenu nulle part (moins bien que les indices pour dater les coupes). `RAPPORT-2
 « autant » n'est établi que pour le sapin-épicéa ; chêne, hêtre et Douglas : on ne peut pas dire. Seuil −2
 conservé (décision de Pascal), aucun code de `R/` touché, pas de release. Voir
 `data-raw/etude_source_icd/RAPPORT.md`.
+
+### 2026-12-30 — mission 379 : relecture et décision
+
+Décision de Pascal : l’ICD garde Sen2Cor, son réglage par défaut, pour la rapidité de lecture. Rapport
+complété après avoir vu les résultats : « autant » vaut sur les mois communs (le sapin-épicéa n’y résiste
+pas), alertes en partie différentes, Sen2Cor lu à une image par date.
