@@ -560,11 +560,11 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
       vapply(seq_along(.ICD_ESSENCES), function(k) sum(ess_v == k, na.rm = TRUE), numeric(1)),
       .ICD_ESSENCES)
     date_coupe <- NULL
-    res$source_coupes <- c(if (!is.null(sufosat_dates)) "sufosat",
-                           if (!is.null(nemetonsar_dates)) "nemetonsar",
-                           if (!is.null(coupes)) "autre")
-    res$coupes_retirees <- length(res$source_coupes) > 0L
-    if (!res$coupes_retirees) res$source_coupes <- "aucune"
+    sources <- c(if (!is.null(sufosat_dates)) "sufosat",
+                 if (!is.null(nemetonsar_dates)) "nemetonsar",
+                 if (!is.null(coupes)) "autre")
+    res$coupes_retirees <- length(sources) > 0L
+    res$source_coupes <- if (res$coupes_retirees) sources else "aucune"
     if (!is.null(sufosat_dates)) {
       date_coupe <- as.Date(terra::values(
         .icd_date_coupe(sufosat_dates, sufosat_proba, grille), mat = FALSE),

@@ -673,7 +673,7 @@ test_that("mediane par ligne : le repli sans matrixStats donne les memes valeurs
   "poids", "somme_saisie", "renormalise")
 .cles_retour_icd_main <- c("status", "zone_id", "annees", "message", "poids",
   "zone_dir", "n_pixels_zone", "n_pixels_icd", "n_pixels_sans_icd", "par_essence",
-  "source_coupes", "coupes_retirees", "alertes")
+  "coupes_retirees", "source_coupes", "alertes")
 
 test_that("ICD sans source_s2 : memes cles et memes dossiers qu'avant, aucun avertissement (retro 096)", {
   skip_if_not_installed("terra"); skip_if_not_installed("sf")
