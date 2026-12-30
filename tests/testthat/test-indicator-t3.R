@@ -110,3 +110,42 @@ test_that("T3 normalization inverts the sense (high clear-cut -> low score)", {
   out <- normalize_indicator("indicateur_t3_coupes_rases", c(0, 12, 100))
   expect_equal(out, c(100, 88, 0), tolerance = 1e-6)
 })
+
+# --- Coupes de nemetonsar (mission 373 a) -----------------------------------
+
+# Comme nemetonsar::nemetonsar_run() : dates AAJJJ, NA hors detection, pas de
+# probabilite.
+.t3_sar <- function() {
+  d <- .t3_rasters()$dates
+  d[d == 0] <- NA
+  d
+}
+
+test_that("T3 accepte les coupes de nemetonsar, sans filtre de probabilite", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  skip_if_not_installed("exactextractr")
+  expect_message(
+    out <- indicateur_t3_coupes_rases(.t3_unit(), nemetonsar_dates = .t3_sar(),
+                                      min_proba = 0.99),
+    "no probability")
+  expect_equal(out$T3, 12, tolerance = 1e-6)
+  expect_equal(out$t3_source, "nemetonsar")
+  expect_equal(out$t3_status, "calculated")
+})
+
+test_that("T3 rend la source utilisee et refuse deux sources", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  skip_if_not_installed("exactextractr")
+  r <- .t3_rasters()
+  expect_equal(indicateur_t3_coupes_rases(.t3_unit(), r$dates, r$proba)$t3_source,
+               "sufosat")
+  expect_equal(indicateur_t3_coupes_rases(.t3_unit())$t3_source, "aucune")
+  expect_error(indicateur_t3_coupes_rases(.t3_unit(), r$dates,
+                                          nemetonsar_dates = .t3_sar()),
+               "nemetonsar_dates")
+  expect_error(indicateur_t3_coupes_rases(.t3_unit(), sufosat_proba = r$proba,
+                                          nemetonsar_dates = .t3_sar()),
+               "sufosat_proba")
+  expect_error(indicateur_t3_coupes_rases(.t3_unit(), nemetonsar_dates = "x"),
+               "SpatRaster")
+})

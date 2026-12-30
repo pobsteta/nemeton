@@ -1055,7 +1055,7 @@
         "producer": "CNES / CESBIO — SUFOSAT",
         "method": "Sentinel-1 radar change detection of temperate forest clear-cuts (submonthly)."
       },
-      "license": "Etalab Open Licence 2.0 (to confirm at the Theia catalogue record)"
+      "license": "CC BY-NC 4.0 (product v3.0.1, https://doi.org/10.71961/M18T-KB92, read on 2026-12-29)"
     },
     "theia_species": {
       "type": "raster_local",

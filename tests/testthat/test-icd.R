@@ -1032,3 +1032,60 @@ test_that("essences : code TFV en tete de libelle, colonne ess_id", {
                c(1L, 2L, 3L, NA, NA, NA))
   expect_equal(.icd_code_essence(c("4", 1, 7, NA), deja_code = TRUE), c(4L, 1L, NA, NA))
 })
+
+test_that("run_icd_decoloration : coupes de nemetonsar, source ecrite et relue", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache)
+  zf <- zone_et_foret(g)
+  lancer <- function(dossier, ...) {
+    run_icd_decoloration(
+      con = NULL, zone_id = 7L, cache_dir = cache,
+      result_dir = file.path(tmp, dossier), bdforet = zf$bdforet, aoi = zf$zone,
+      ingest = FALSE, write_alerts = FALSE, start_year = 2019L, end_year = 2023L,
+      today = as.Date("2023-11-15"), ...)
+  }
+  # coupe en mai 2023 sur les deux premieres colonnes de la grille (pixel 1
+  # et 2 degrades), a 10 m, NA ailleurs, sans probabilite
+  d10 <- terra::disagg(terra::rast(g), 2L)
+  terra::values(d10) <- NA_real_
+  d10[terra::cells(d10, terra::ext(terra::xmin(g), terra::xmin(g) + 40,
+                                    terra::ymax(g) - 20, terra::ymax(g)))] <- 23130
+  lire <- function(dossier, layer = "niveau") {
+    read_icd_raster(7L, 2023L, file.path(tmp, dossier), layer)
+  }
+
+  sans <- lancer("sans")
+  expect_equal(sans$source_coupes, "aucune")
+  expect_equal(attr(lire("sans"), "source_coupes"), "aucune")
+
+  sar <- lancer("sar", nemetonsar_dates = d10)
+  expect_equal(sar$status, "success")
+  expect_equal(sar$source_coupes, "nemetonsar")
+  expect_true(sar$coupes_retirees)
+  expect_equal(attr(lire("sar"), "source_coupes"), "nemetonsar")
+  # les pixels coupes sortent de l'ICD
+  v <- terra::values(lire("sar"), mat = FALSE)
+  expect_true(all(is.na(v[1:2]) | v[1:2] == 0))
+
+  # memes dates en SUFOSAT : memes rasters au pixel pres
+  suf <- lancer("suf", sufosat_dates = d10)
+  expect_equal(suf$source_coupes, "sufosat")
+  for (l in c("niveau", "classe", "icd_min", "mois_alerte", "n_mois_valides")) {
+    expect_identical(terra::values(lire("suf", l)), terra::values(lire("sar", l)))
+  }
+
+  # polygones seuls, puis polygones et nemetonsar
+  cp <- sf::st_sf(date_coupe = as.Date("2023-05-10"),
+                  geometry = sf::st_geometry(zf$zone))
+  expect_equal(lancer("poly", coupes = cp)$source_coupes, "autre")
+  mix <- lancer("mix", coupes = cp, nemetonsar_dates = d10)
+  expect_equal(mix$source_coupes, c("nemetonsar", "autre"))
+  expect_equal(attr(lire("mix"), "source_coupes"), c("nemetonsar", "autre"))
+
+  expect_error(lancer("deux", sufosat_dates = d10, nemetonsar_dates = d10),
+               "nemetonsar_dates")
+  expect_error(lancer("proba", sufosat_proba = d10, nemetonsar_dates = d10),
+               "sufosat_proba")
+})

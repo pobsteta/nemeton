@@ -318,6 +318,13 @@
 #' @param coupes Optional `sf` of known clear-cuts (e.g. from management
 #'   records) with a Date column `date_coupe`. Added to SUFOSAT; the earliest
 #'   date wins.
+#' @param nemetonsar_dates Optional `SpatRaster` of nemetonsar clear-cut dates
+#'   (`dates.tif` of `nemetonsar_run()`: `YYDDD`, `NA` or `0` = no cut),
+#'   instead of `sufosat_dates` (giving both is an error). There is no
+#'   probability layer, so **no probability filter** is applied and
+#'   `sufosat_proba` is refused. Limits: nemetonsar starts in **2019** (SUFOSAT
+#'   in 2018); its dates are detection dates; since 2026-06-30 (Sentinel-1C/1D)
+#'   more false detections are possible.
 #' @param repli_voisins Logical, default `FALSE` (the method note: fewer than 4
 #'   reference years, no anomaly). `TRUE` gives such a pixel a normal drawn from
 #'   its neighbours: pixels of the same species within 300 m that have their
@@ -347,7 +354,10 @@
 #' @param aoi Optional `sf` zone polygon, instead of reading it from `con`.
 #' @return A list with `status` (`"success"`, `"cancelled"`, `"error"`),
 #'   `zone_dir`, `annees`, `poids` (the weights actually used, with the
-#'   attributes of [icd_poids_valider()]), `coupes_retirees` (logical),
+#'   attributes of [icd_poids_valider()]), `coupes_retirees` (logical), `source_coupes`
+#'   (where the removed clear-cuts come from: `"aucune"`, or one or more of
+#'   `"sufosat"`, `"nemetonsar"`, `"autre"` for `coupes`; also written in
+#'   `meta.json`),
 #'   `n_pixels_zone`, `n_pixels_icd`, `n_pixels_sans_icd`, `alertes` (rows
 #'   inserted) and `message`. With `repli_voisins = TRUE`, also
 #'   `repli_voisins`: `n_pixels_voisins` and `n_pixels_sans_normale` (last year,
@@ -386,7 +396,9 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
                                  aoi = NULL,
                                  source_s2 = NULL,
                                  coupes = NULL,
-                                 repli_voisins = FALSE) {
+                                 repli_voisins = FALSE,
+                                 nemetonsar_dates = NULL) {
+  .coupes_une_seule_source(sufosat_dates, sufosat_proba, nemetonsar_dates)
   mois_en_cours <- match.arg(mois_en_cours)
   source_s2 <- .s2_source_valider(source_s2)
   if (!is.logical(repli_voisins) || length(repli_voisins) != 1L || is.na(repli_voisins)) {
@@ -404,6 +416,7 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
       write_alerts = write_alerts, progress_callback = progress_callback,
       cancel_path = cancel_path, today = today, aoi = aoi,
       coupes = coupes, repli_voisins = repli_voisins,
+      nemetonsar_dates = nemetonsar_dates,
       source_effective = src, meta_source = meta_source)
   }
   # Sans `source_s2` : l'appel d'avant, tel quel (recherche par defaut, cache et
@@ -448,7 +461,8 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
                                       aoi, coupes = NULL,
                                       repli_voisins = FALSE,
                                       source_effective = NULL,
-                                      meta_source = NULL) {
+                                      meta_source = NULL,
+                                      nemetonsar_dates = NULL) {
   emit <- function(payload) {
     if (!is.null(progress_callback)) {
       tryCatch(progress_callback(payload), error = function(e) invisible(NULL))
@@ -546,10 +560,21 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
       vapply(seq_along(.ICD_ESSENCES), function(k) sum(ess_v == k, na.rm = TRUE), numeric(1)),
       .ICD_ESSENCES)
     date_coupe <- NULL
-    res$coupes_retirees <- !is.null(sufosat_dates) || !is.null(coupes)
+    res$source_coupes <- c(if (!is.null(sufosat_dates)) "sufosat",
+                           if (!is.null(nemetonsar_dates)) "nemetonsar",
+                           if (!is.null(coupes)) "autre")
+    res$coupes_retirees <- length(res$source_coupes) > 0L
+    if (!res$coupes_retirees) res$source_coupes <- "aucune"
     if (!is.null(sufosat_dates)) {
       date_coupe <- as.Date(terra::values(
         .icd_date_coupe(sufosat_dates, sufosat_proba, grille), mat = FALSE),
+        origin = "1970-01-01")
+    }
+    if (!is.null(nemetonsar_dates)) {
+      # Pas de probabilite chez nemetonsar : toutes les detections comptent.
+      cli::cli_inform(c("i" = "nemetonsar clear-cuts carry no probability: no probability filter."))
+      date_coupe <- as.Date(terra::values(
+        .icd_date_coupe(nemetonsar_dates, NULL, grille), mat = FALSE),
         origin = "1970-01-01")
     }
     if (!is.null(coupes)) {
@@ -558,7 +583,7 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
       date_coupe <- if (is.null(date_coupe)) dc else pmin(date_coupe, dc, na.rm = TRUE)
     }
     if (!res$coupes_retirees) {
-      cli::cli_inform(c("i" = "No SUFOSAT clear-cut layer: clear-cut pixels are not removed from the ICD."))
+      cli::cli_inform(c("i" = "No clear-cut layer: clear-cut pixels are not removed from the ICD."))
     }
 
     # 3. Composites mensuels
@@ -739,6 +764,7 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
     .icd_ecrire_meta(zdir, c(list(
       zone_hash = zhash, annees = annees, annee_provisoire = as.integer(format(today, "%Y")),
       calcule_le = as.character(today), coupes_retirees = res$coupes_retirees,
+      source_coupes = res$source_coupes,
       buffer_interieur = buffer_interieur,
       annees_reference = annees_reference,
       n_pixels_zone = res$n_pixels_zone, n_pixels_icd = res$n_pixels_icd,
