@@ -1,6 +1,11 @@
 # Changelog
 
-## nemeton 2026.12.27.9000 (development)
+## nemeton 2026.12.28 (2026-12-30)
+
+Resume : T3 et l’ICD savent lire les coupes de nemetonsar, à côté de
+SUFOSAT qui reste la source par défaut (mission 373 a) ; contrat des
+cartes de station sans accord de clé (mission 383) ; hauteur tirée de
+SPOT reconnue comme prédite.
 
 - **feat: T3 et l’ICD savent lire les coupes de nemetonsar** (mission
   373 a). Nouvel argument `nemetonsar_dates = NULL`, dernier de la
