@@ -1,0 +1,13 @@
+cible,question,contre,gain,bas,haut,lieux,pays
+coupe,coupe : quoi (exactitude équilibrée),aef,-0.007692307692307665,-0.058069663676281344,0.0415649221160597,75,14
+coupe,coupe : quoi (exactitude équilibrée),presto_avec,0.023076923076923106,-0.013005895180620092,0.054326923076923106,75,14
+coupe,coupe : quoi (exactitude équilibrée),indices,0.02692307692307694,-0.022226162332545235,0.07446268472906405,75,14
+coupe,coupe : quoi (exactitude équilibrée),plancher,0.31923076923076926,0.25803432873564214,0.3782868466294178,75,14
+coupe,coupe : quand (score à ±2 mois),presto_avec,0.04047619047619044,-0.01337259719612655,0.09657898577762175,66,14
+coupe,coupe : quand (score à ±2 mois),indices,-0.08425925925925926,-0.15532765490467834,-0.016980902530503706,66,14
+deperissement,deperissement : quoi (exactitude équilibrée),aef,-0.014790764790764799,-0.068926204004329,0.03563145485466914,25,2
+deperissement,deperissement : quoi (exactitude équilibrée),presto_avec,0.028739778739778732,-0.007361425339366492,0.05741884678284124,25,2
+deperissement,deperissement : quoi (exactitude équilibrée),indices,0.005531505531505498,-0.05970246171738715,0.07363103999709245,25,2
+deperissement,deperissement : quoi (exactitude équilibrée),plancher,0.17869167869167868,0.050555934424475805,0.2978885874738245,25,2
+deperissement,deperissement : quand (score à ±2 mois),presto_avec,-0.03333333333333344,-0.1605758857597093,0.08547413234913213,20,2
+deperissement,deperissement : quand (score à ±2 mois),indices,-0.018055555555555602,-0.15389753040146598,0.1204832218970863,20,2

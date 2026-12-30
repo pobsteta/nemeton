@@ -8,4 +8,4 @@ Depuis la racine du dépôt, avec les clés `TLD_*` dans `.Renviron`. `C=~/.cach
 - **Suivre** : `tail $C/etat.txt` (une ligne par forêt, `FIN` au bout) ; détail dans `$C/foret-<n>.log`.
 - **Arrêter** : `systemctl --user stop calcul-379`.
 - **Résultat** : à la fin, `rapport.R` écrit `resultats.csv`, `secondaires.csv`, `lecture.csv` ici.
-  Reste à écrire `RAPPORT.md`.
+  Lecture des chiffres : `RAPPORT.md`.

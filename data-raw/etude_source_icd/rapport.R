@@ -41,7 +41,7 @@ principal <- do.call(rbind, lapply(c("A", "B"), function(tri)
       L <- Filter(function(l) e == "ensemble" || l$essence == e, lots)
       cpt <- rowsum(t(vapply(L, compte, c(kA = 0, kB = 0, n = 0), tri, an)), vapply(L, `[[`, 0, "id"))
       r <- ecart_apparie(cpt)
-      cbind(tri = tri, annees = paste(range(an), collapse = "-"), nb_annees = length(an), essence = e, r,
+      cbind(tri = tri, annees = paste(an, collapse = " "), nb_annees = length(an), essence = e, r,
             mot = verdict(r$ecart, r$bas, r$haut))
     }))))))
 

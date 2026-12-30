@@ -11697,3 +11697,21 @@ THEIA 2A limité à la France, donc sans malades DISFOR. Choix prudents : C éca
 jugée » sous 100 pixels de morts relus sur 10 sites français, et alors aucun changement de source.
 Aucun code de `R/` touché, pas de release. Reste : premier carré (non mesuré), comparaison, rapport.
 Voir `data-raw/etude_source_icd/`.
+
+### 2026-12-29 — mission 389 : signature mensuelle, second temps (calcul en cours)
+
+Arbres morts **abandonnés** au comptage (au plus 9 forêts métropolitaines, seuil 10). Coupes et
+dépérissement (DISFOR) : protocole fixé (`PROTOCOLE-2.md`), calcul détaché `calcul-389`, aucun
+score lu. Prochaine étape : `data-raw/etude_embedding_mensuel/LISEZMOI-2.md`. Rien dans `R/`, pas
+de release.
+
+**Journal** — *2026-12-29* (mission 389, reprise 1) : calcul fini (734 points sur 734). Presto n'est
+retenu nulle part (moins bien que les indices pour dater les coupes). `RAPPORT-2.md` complété, PR
+#891 sortie du brouillon.
+
+### 2026-12-30 — mission 379 : Theia contre Sen2Cor, rapport
+
+37 forêts lues. Au seuil −2, sur l'ensemble : **autant** de fausses alertes (5,2 % contre 5,0 %). Par essence,
+« autant » n'est établi que pour le sapin-épicéa ; chêne, hêtre et Douglas : on ne peut pas dire. Seuil −2
+conservé (décision de Pascal), aucun code de `R/` touché, pas de release. Voir
+`data-raw/etude_source_icd/RAPPORT.md`.
