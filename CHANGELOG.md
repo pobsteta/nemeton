@@ -10,6 +10,8 @@ For a narrative, per-feature description of each release, see
 
 ## [Unreleased]
 
+## [2026.12.28] - 2026-12-30
+
 ### Added
 
 - `indicateur_t3_coupes_rases()` et `run_icd_decoloration()` gagnent `nemetonsar_dates = NULL` (dernier argument) : coupes de nemetonsar à la place de SUFOSAT, sans filtre de probabilité. La source est rendue (`t3_source`, `source_coupes`).

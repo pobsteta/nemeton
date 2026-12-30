@@ -11729,3 +11729,5 @@ de Pascal du 2026-11-18) : un argument à part plutôt qu'un sélecteur de sourc
 erreur ; `source_coupes` peut porter plusieurs valeurs (raster + polygones `coupes`) ; `t3_source` est toujours
 rendue. Preuve : SUFOSAT identique (Couchey, Marsannay) ; écarts nemetonsar mesurés sur Marsannay seul (pas de
 carte en cache pour Couchey), tableaux hors dépôt. Suite : 373 b (`nemetonshiny`).
+
+**Journal** — *2026-12-30* (release 2026.12.28, demande de Pascal) : coupes de nemetonsar pour T3 et l'ICD, SUFOSAT par défaut (mission 373 a, #893), contrat `station-gradients-v1` sans accord de clé (mission 383), hauteur SPOT prédite (mission 376). Suite : mission 373 b dans nemetonshiny.
