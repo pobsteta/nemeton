@@ -668,12 +668,12 @@ test_that("mediane par ligne : le repli sans matrixStats donne les memes valeurs
 # --- source_s2 (mission 096) -------------------------------------------------
 
 .cles_meta_icd_main <- c("zone_hash", "annees", "annee_provisoire", "calcule_le",
-  "coupes_retirees", "buffer_interieur", "annees_reference", "n_pixels_zone",
+  "coupes_retirees", "source_coupes", "buffer_interieur", "annees_reference", "n_pixels_zone",
   "n_pixels_icd", "n_pixels_sans_icd", "par_essence", "mois_utilisables_a_date",
   "poids", "somme_saisie", "renormalise")
 .cles_retour_icd_main <- c("status", "zone_id", "annees", "message", "poids",
   "zone_dir", "n_pixels_zone", "n_pixels_icd", "n_pixels_sans_icd", "par_essence",
-  "coupes_retirees", "alertes")
+  "source_coupes", "coupes_retirees", "alertes")
 
 test_that("ICD sans source_s2 : memes cles et memes dossiers qu'avant, aucun avertissement (retro 096)", {
   skip_if_not_installed("terra"); skip_if_not_installed("sf")
