@@ -19301,6 +19301,16 @@ raison non contrôlée avec un accord chiffré (compatibilité) ; messages
 en français seul, comme le reste du contrat ; pas de nouveau lecteur R.
 Reste côté `nemetonshiny` : afficher un accord `NULL`.
 
+### 2026-12-29 — mission 379 : source Sentinel-2 de l’ICD, accès et protocole
+
+Synthèses 3A non lisibles pour 2018-2024 (fichiers DLR en 404, GEODES
+injoignable depuis ce poste) ; THEIA 2A limité à la France, donc sans
+malades DISFOR. Choix prudents : C écartée ; détection « non jugée »
+sous 100 pixels de morts relus sur 10 sites français, et alors aucun
+changement de source. Aucun code de `R/` touché, pas de release. Reste :
+premier carré (non mesuré), comparaison, rapport. Voir
+`data-raw/etude_source_icd/`.
+
 ### 2026-12-29 — mission 389 : signature mensuelle, second temps (calcul en cours)
 
 Arbres morts **abandonnés** au comptage (au plus 9 forêts
@@ -19313,3 +19323,18 @@ dans `R/`, pas de release.
 points sur 734). Presto n’est retenu nulle part (moins bien que les
 indices pour dater les coupes). `RAPPORT-2.md` complété, PR \#891 sortie
 du brouillon.
+
+### 2026-12-30 — mission 379 : Theia contre Sen2Cor, rapport
+
+37 forêts lues. Au seuil −2, sur l’ensemble : **autant** de fausses
+alertes (5,2 % contre 5,0 %). Par essence, « autant » n’est établi que
+pour le sapin-épicéa ; chêne, hêtre et Douglas : on ne peut pas dire.
+Seuil −2 conservé (décision de Pascal), aucun code de `R/` touché, pas
+de release. Voir `data-raw/etude_source_icd/RAPPORT.md`.
+
+### 2026-12-30 — mission 379 : relecture et décision
+
+Décision de Pascal : l’ICD garde Sen2Cor, son réglage par défaut, pour
+la rapidité de lecture. Rapport complété après avoir vu les résultats :
+« autant » vaut sur les mois communs (le sapin-épicéa n’y résiste pas),
+alertes en partie différentes, Sen2Cor lu à une image par date.
