@@ -15,7 +15,8 @@ indicateur_t3_coupes_rases(
   sufosat_proba = NULL,
   window_years = 5L,
   min_proba = 0.9,
-  reference_year = NULL
+  reference_year = NULL,
+  nemetonsar_dates = NULL
 )
 ```
 
@@ -61,6 +62,17 @@ indicateur_t3_coupes_rases(
   `reference_year = as.integer(format(Sys.Date(), "%Y"))` — makes "the
   last N years" mean exactly that.
 
+- nemetonsar_dates:
+
+  A terra SpatRaster of nemetonsar clear-cut dates (`dates.tif` of
+  `nemetonsar_run()`: `YYDDD`, `NA` or `0` = no cut), instead of
+  `sufosat_dates` (giving both is an error). There is no probability
+  layer, so **no probability filter** is applied: `min_proba` has no
+  effect and `sufosat_proba` is refused. Limits: nemetonsar starts in
+  **2019** (SUFOSAT in 2018), so a window reaching 2018 misses that
+  year; its dates are detection dates; since 2026-06-30 (Sentinel-1C/1D)
+  more false detections are possible.
+
 ## Value
 
 The input `units` (same class, rows and order) with an added numeric
@@ -68,7 +80,9 @@ column `T3`, one value per unit: recency-weighted percentage of the unit
 footprint under clear-cut within the window (0-100, high = more
 clear-cutting). `NA` where `sufosat_dates` is `NULL` or the unit does
 not overlap the raster. Also adds `t3_status` (`"calculated"`,
-`"skipped_no_sufosat"` or `"skipped_no_coverage"`).
+`"skipped_no_sufosat"` (no clear-cut map at all) or
+`"skipped_no_coverage"`) and `t3_source` (`"sufosat"`, `"nemetonsar"` or
+`"aucune"`).
 
 ## Details
 

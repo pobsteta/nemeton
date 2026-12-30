@@ -60,8 +60,9 @@ read_icd_raster(
 
 A one-layer \[terra::SpatRaster\], with attributes \`annee\`,
 \`a_date\`, \`provisoire\` (the year under way), \`n_pixels_zone\`,
-\`n_pixels_icd\`, \`n_pixels_sans_icd\`; \`NULL\` when the year has not
-been computed.
+\`n_pixels_icd\`, \`n_pixels_sans_icd\`, \`source_coupes\` (see
+\[run_icd_decoloration()\]; \`NA\` for older results); \`NULL\` when the
+year has not been computed.
 
 ## See also
 

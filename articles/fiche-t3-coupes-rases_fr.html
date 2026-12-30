@@ -160,7 +160,9 @@ Obstetar</h4>
 <blockquote>
 <p><strong>Document de référence</strong> — Néméton (package cœur),
 2026-08-27. Indicateur <strong>conditionné</strong> : calculé seulement
-si un raster SUFOSAT est fourni (spec 030).</p>
+si une carte de coupes est fournie, SUFOSAT (<code>sufosat_dates</code>,
+spec 030) ou nemetonsar (<code>nemetonsar_dates</code>), une seule à la
+fois.</p>
 </blockquote>
 <hr>
 <div class="section level2">
@@ -212,7 +214,10 @@ si un raster SUFOSAT est fourni (spec 030).</p>
 </tr>
 <tr class="even">
 <td>Source</td>
-<td>SUFOSAT (CNES/CESBIO), suivi submensuel des coupes</td>
+<td>SUFOSAT (CNES/CESBIO), suivi submensuel des coupes, ou nemetonsar
+(<code>dates.tif</code>) ; la source utilisée est rendue dans
+<code>t3_source</code>
+</td>
 </tr>
 </tbody>
 </table>
@@ -258,6 +263,11 @@ des valeurs et des fractions de couverture.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Avec nemetonsar</strong> : pas de probabilité, donc
+<strong>aucun filtre</strong> <code>min_proba</code> (un message le
+dit). La carte commence en <strong>2019</strong> (SUFOSAT en 2018), ses
+dates sont celles de la détection, et depuis le 2026-06-30
+(Sentinel-1C/1D) plus de fausses détections sont possibles.</p>
 </div>
 <div class="section level2">
 <h2 id="le-calcul-par-niveau-ndp">3. Le calcul par niveau NDP<a class="anchor" aria-label="anchor" href="#le-calcul-par-niveau-ndp"></a>
@@ -276,15 +286,15 @@ des valeurs et des fractions de couverture.</p>
 <tbody>
 <tr class="odd">
 <td>
-<strong>0</strong> sans SUFOSAT</td>
+<strong>0</strong> sans carte de coupes</td>
 <td>rien</td>
 <td>
 <strong><code>NA</code></strong> — indicateur non applicable</td>
 </tr>
 <tr class="even">
 <td>
-<strong>0</strong> + SUFOSAT</td>
-<td>Sentinel-1/2, submensuel</td>
+<strong>0</strong> + SUFOSAT ou nemetonsar</td>
+<td>Sentinel-1, submensuel</td>
 <td><strong>calculé</strong></td>
 </tr>
 <tr class="odd">
@@ -306,9 +316,10 @@ local</td>
 </tbody>
 </table>
 <p>T3 est un <strong>indicateur de source</strong>, pas de résolution :
-il existe ou n’existe pas, selon que le produit SUFOSAT a été fourni.
-Comme R5 (dépérissement FORDEAD), il porte le nombre d’indicateurs de 31
-à 33 dans le décompte historique du <code>CLAUDE.md</code>.</p>
+il existe ou n’existe pas, selon qu’une carte de coupes (SUFOSAT ou
+nemetonsar) a été fournie. Comme R5 (dépérissement FORDEAD), il porte le
+nombre d’indicateurs de 31 à 33 dans le décompte historique du
+<code>CLAUDE.md</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="trois-pièges">4. Trois pièges<a class="anchor" aria-label="anchor" href="#trois-pi%C3%A8ges"></a>

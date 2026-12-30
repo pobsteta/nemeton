@@ -69,7 +69,8 @@ run_icd_decoloration(
   aoi = NULL,
   source_s2 = NULL,
   coupes = NULL,
-  repli_voisins = FALSE
+  repli_voisins = FALSE,
+  nemetonsar_dates = NULL
 )
 ```
 
@@ -203,18 +204,30 @@ run_icd_decoloration(
   \`apply_zone_mask = TRUE\`. This rule is \*\*not\*\* in the method
   note; pixels with their own normal are unchanged.
 
+- nemetonsar_dates:
+
+  Optional `SpatRaster` of nemetonsar clear-cut dates (`dates.tif` of
+  `nemetonsar_run()`: `YYDDD`, `NA` or `0` = no cut), instead of
+  `sufosat_dates` (giving both is an error). There is no probability
+  layer, so **no probability filter** is applied and `sufosat_proba` is
+  refused. Limits: nemetonsar starts in **2019** (SUFOSAT in 2018); its
+  dates are detection dates; since 2026-06-30 (Sentinel-1C/1D) more
+  false detections are possible.
+
 ## Value
 
 A list with \`status\` (\`"success"\`, \`"cancelled"\`, \`"error"\`),
 \`zone_dir\`, \`annees\`, \`poids\` (the weights actually used, with the
 attributes of \[icd_poids_valider()\]), \`coupes_retirees\` (logical),
-\`n_pixels_zone\`, \`n_pixels_icd\`, \`n_pixels_sans_icd\`, \`alertes\`
-(rows inserted) and \`message\`. With \`repli_voisins = TRUE\`, also
-\`repli_voisins\`: \`n_pixels_voisins\` and \`n_pixels_sans_normale\`
-(last year, full season) and \`n_pixels_decalage_nul\` (pixels whose
-offset fell back to 0, all their other years lacking valid neighbours);
-the yearly rasters then carry a layer \`origine\` (1 own normal, 2
-neighbours, 0 none).
+\`source_coupes\` (where the removed clear-cuts come from: \`"aucune"\`,
+or one or more of \`"sufosat"\`, \`"nemetonsar"\`, \`"autre"\` for
+\`coupes\`; also written in \`meta.json\`), \`n_pixels_zone\`,
+\`n_pixels_icd\`, \`n_pixels_sans_icd\`, \`alertes\` (rows inserted) and
+\`message\`. With \`repli_voisins = TRUE\`, also \`repli_voisins\`:
+\`n_pixels_voisins\` and \`n_pixels_sans_normale\` (last year, full
+season) and \`n_pixels_decalage_nul\` (pixels whose offset fell back to
+0, all their other years lacking valid neighbours); the yearly rasters
+then carry a layer \`origine\` (1 own normal, 2 neighbours, 0 none).
 
 ## Details
 

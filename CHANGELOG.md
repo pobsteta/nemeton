@@ -13,8 +13,21 @@ concise, categorised trail.
 
 ## [Unreleased](https://github.com/pobsteta/nemeton/compare/v0.19.7...HEAD)
 
+### Added
+
+- [`indicateur_t3_coupes_rases()`](https://pobsteta.github.io/nemeton/reference/indicateur_t3_coupes_rases.md)
+  et
+  [`run_icd_decoloration()`](https://pobsteta.github.io/nemeton/reference/run_icd_decoloration.md)
+  gagnent `nemetonsar_dates = NULL` (dernier argument) : coupes de
+  nemetonsar à la place de SUFOSAT, sans filtre de probabilité. La
+  source est rendue (`t3_source`, `source_coupes`).
+
 ### Fixed
 
+- Licence de SUFOSAT dans `FR.json` : CC BY-NC 4.0
+  (<https://doi.org/10.71961/M18T-KB92>, lu le 2026-12-29).
+- `meta.json` de l’ICD ne garde plus la source des coupes d’un calcul
+  précédent après un échec ou un arrêt.
 - [`detect_ndp()`](https://pobsteta.github.io/nemeton/reference/detect_ndp.md)
   lève `height_ml` pour `chm_source` `spot` et `theia_formspot`, comme
   `opencanopy`.

@@ -245,7 +245,8 @@ persistence and months are those of the note.</p>
 <span>  aoi <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  source_s2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  coupes <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  repli_voisins <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  repli_voisins <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  nemetonsar_dates <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -374,12 +375,24 @@ few neighbours the pixel stays `NA`, never level 0. Only pixels of the zone
 serve as neighbours when `apply_zone_mask = TRUE`. This rule is **not** in
 the method note; pixels with their own normal are unchanged.</p></dd>
 
+
+<dt id="arg-nemetonsar-dates">nemetonsar_dates<a class="anchor" aria-label="anchor" href="#arg-nemetonsar-dates"></a></dt>
+<dd><p>Optional <code>SpatRaster</code> of nemetonsar clear-cut
+dates (<code>dates.tif</code> of <code>nemetonsar_run()</code>: <code>YYDDD</code>, <code>NA</code>
+or <code>0</code> = no cut), instead of <code>sufosat_dates</code> (giving both is an
+error). There is no probability layer, so <strong>no probability filter</strong> is
+applied and <code>sufosat_proba</code> is refused. Limits: nemetonsar starts in
+<strong>2019</strong> (SUFOSAT in 2018); its dates are detection dates; since
+2026-06-30 (Sentinel-1C/1D) more false detections are possible.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with `status` (`"success"`, `"cancelled"`, `"error"`),
   `zone_dir`, `annees`, `poids` (the weights actually used, with the
-  attributes of [icd_poids_valider()]), `coupes_retirees` (logical),
+  attributes of [icd_poids_valider()]), `coupes_retirees` (logical), `source_coupes` (where the removed
+  clear-cuts come from: `"aucune"`, or one or more of `"sufosat"`,
+  `"nemetonsar"`, `"autre"` for `coupes`; also written in `meta.json`),
   `n_pixels_zone`, `n_pixels_icd`, `n_pixels_sans_icd`, `alertes` (rows
   inserted) and `message`. With `repli_voisins = TRUE`, also
   `repli_voisins`: `n_pixels_voisins` and `n_pixels_sans_normale` (last year,

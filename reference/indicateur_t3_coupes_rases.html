@@ -144,7 +144,8 @@ radar value is inverted downstream (see <code>normalization.R</code>).</p>
 <span>  sufosat_proba <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  window_years <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  min_proba <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  reference_year <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  reference_year <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  nemetonsar_dates <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -190,13 +191,24 @@ not comparable at the same <code>window_years</code>. Anchoring on the current y
 <code>reference_year = as.integer(format(Sys.Date(), "%Y"))</code> — makes "the last
 N years" mean exactly that.</p></dd>
 
+
+<dt id="arg-nemetonsar-dates">nemetonsar_dates<a class="anchor" aria-label="anchor" href="#arg-nemetonsar-dates"></a></dt>
+<dd><p>A terra SpatRaster of nemetonsar clear-cut dates
+(<code>dates.tif</code> of <code>nemetonsar_run()</code>: <code>YYDDD</code>, <code>NA</code> or
+<code>0</code> = no cut), instead of <code>sufosat_dates</code> (giving both is an
+error). There is no probability layer, so <strong>no probability filter</strong> is
+applied: <code>min_proba</code> has no effect and <code>sufosat_proba</code> is refused.
+Limits: nemetonsar starts in <strong>2019</strong> (SUFOSAT in 2018), so a window
+reaching 2018 misses that year; its dates are detection dates; since
+2026-06-30 (Sentinel-1C/1D) more false detections are possible.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The input <code>units</code> (same class, rows and order) with an added numeric column <code>T3</code>, one value per unit: recency-weighted percentage of the unit
 footprint under clear-cut within the window (0-100, high = more
 clear-cutting). <code>NA</code> where <code>sufosat_dates</code> is <code>NULL</code> or the
-unit does not overlap the raster. Also adds <code>t3_status</code> (<code>"calculated"</code>, <code>"skipped_no_sufosat"</code> or <code>"skipped_no_coverage"</code>).</p>
+unit does not overlap the raster. Also adds <code>t3_status</code> (<code>"calculated"</code>, <code>"skipped_no_sufosat"</code> (no clear-cut map at all) or <code>"skipped_no_coverage"</code>) and <code>t3_source</code> (<code>"sufosat"</code>, <code>"nemetonsar"</code> or <code>"aucune"</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

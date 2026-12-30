@@ -1,8 +1,9 @@
 # Fiche indicateur T3 - Coupes rases (SUFOSAT)
 
 > **Document de référence** — Néméton (package cœur), 2026-08-27.
-> Indicateur **conditionné** : calculé seulement si un raster SUFOSAT
-> est fourni (spec 030).
+> Indicateur **conditionné** : calculé seulement si une carte de coupes
+> est fournie, SUFOSAT (`sufosat_dates`, spec 030) ou nemetonsar
+> (`nemetonsar_dates`), une seule à la fois.
 
 ------------------------------------------------------------------------
 
@@ -17,7 +18,7 @@
 | Unité brute | **0–100, orienté « haut = beaucoup de coupes »** |
 | Sens | **Inversé à la normalisation** : `score = 100 − valeur` |
 | Fonction | [`indicateur_t3_coupes_rases()`](https://pobsteta.github.io/nemeton/reference/indicateur_t3_coupes_rases.md) — `R/indicators-temporal.R:335` |
-| Source | SUFOSAT (CNES/CESBIO), suivi submensuel des coupes |
+| Source | SUFOSAT (CNES/CESBIO), suivi submensuel des coupes, ou nemetonsar (`dates.tif`) ; la source utilisée est rendue dans `t3_source` |
 
 ## 2. Le calcul
 
@@ -40,20 +41,25 @@ des fractions de couverture.
 | 60 % coupé                     | 60      | **40,0**  |
 | Coupe rase totale récente      | 100     | **0,0**   |
 
+**Avec nemetonsar** : pas de probabilité, donc **aucun filtre**
+`min_proba` (un message le dit). La carte commence en **2019** (SUFOSAT
+en 2018), ses dates sont celles de la détection, et depuis le 2026-06-30
+(Sentinel-1C/1D) plus de fausses détections sont possibles.
+
 ## 3. Le calcul par niveau NDP
 
 | NDP | Ce qui existe | T3 |
 |----|----|----|
-| **0** sans SUFOSAT | rien | **`NA`** — indicateur non applicable |
-| **0** + SUFOSAT | Sentinel-1/2, submensuel | **calculé** |
+| **0** sans carte de coupes | rien | **`NA`** — indicateur non applicable |
+| **0** + SUFOSAT ou nemetonsar | Sentinel-1, submensuel | **calculé** |
 | **1–2** | — | inchangé : SUFOSAT est un produit national, pas un capteur local |
 | **3** | registre de coupes de l’aménagement | vérité terrain |
 | **4** | — | — |
 
 T3 est un **indicateur de source**, pas de résolution : il existe ou
-n’existe pas, selon que le produit SUFOSAT a été fourni. Comme R5
-(dépérissement FORDEAD), il porte le nombre d’indicateurs de 31 à 33
-dans le décompte historique du `CLAUDE.md`.
+n’existe pas, selon qu’une carte de coupes (SUFOSAT ou nemetonsar) a été
+fournie. Comme R5 (dépérissement FORDEAD), il porte le nombre
+d’indicateurs de 31 à 33 dans le décompte historique du `CLAUDE.md`.
 
 ## 4. Trois pièges
 

@@ -19338,3 +19338,14 @@ Décision de Pascal : l’ICD garde Sen2Cor, son réglage par défaut, pour
 la rapidité de lecture. Rapport complété après avoir vu les résultats :
 « autant » vaut sur les mois communs (le sapin-épicéa n’y résiste pas),
 alertes en partie différentes, Sen2Cor lu à une image par date.
+
+### 2026-12-30 — mission 373 a : coupes de nemetonsar pour T3 et l’ICD
+
+Ajout de `nemetonsar_dates` (T3, ICD), source rendue, licence de SUFOSAT
+corrigée. Choix tranchés (délégation de Pascal du 2026-11-18) : un
+argument à part plutôt qu’un sélecteur de source ; donner les deux
+cartes est une erreur ; `source_coupes` peut porter plusieurs valeurs
+(raster + polygones `coupes`) ; `t3_source` est toujours rendue. Preuve
+: SUFOSAT identique (Couchey, Marsannay) ; écarts nemetonsar mesurés sur
+Marsannay seul (pas de carte en cache pour Couchey), tableaux hors
+dépôt. Suite : 373 b (`nemetonshiny`).
