@@ -37,14 +37,6 @@ NULL
 #'   point cloud (spec 067). It ranks after a measured age and an
 #'   establishment year and before BD Forêt and NDVI, which saturate at 100
 #'   and 120 years. \code{NULL} (default): T1 is unchanged.
-#' @param nemetonsar_dates A terra SpatRaster of nemetonsar clear-cut dates
-#'   (`dates.tif` of `nemetonsar_run()`: `YYDDD`, `NA` or `0` = no cut), instead
-#'   of `sufosat_dates` (giving both is an error). There is no probability
-#'   layer, so **no probability filter** is applied: `min_proba` has no effect
-#'   and `sufosat_proba` is refused. Limits: nemetonsar starts in **2019**
-#'   (SUFOSAT in 2018), so a window reaching 2018 misses that year; its dates
-#'   are detection dates; since 2026-06-30 (Sentinel-1C/1D) more false
-#'   detections are possible.
 #'
 #' @return The input \code{units} (same class, rows and order) with an added numeric column \code{T1}: estimated age in years -- NOT a
 #' 0-100 score. **Higher = older = more favourable**, so it is not
@@ -532,6 +524,14 @@ indicateur_t2_changement <- function(units,
 #'   comparable at the same `window_years`. Anchoring on the current year —
 #'   `reference_year = as.integer(format(Sys.Date(), "%Y"))` — makes
 #'   "the last N years" mean exactly that.
+#' @param nemetonsar_dates A terra SpatRaster of nemetonsar clear-cut dates
+#'   (`dates.tif` of `nemetonsar_run()`: `YYDDD`, `NA` or `0` = no cut), instead
+#'   of `sufosat_dates` (giving both is an error). There is no probability
+#'   layer, so **no probability filter** is applied: `min_proba` has no effect
+#'   and `sufosat_proba` is refused. Limits: nemetonsar starts in **2019**
+#'   (SUFOSAT in 2018), so a window reaching 2018 misses that year; its dates
+#'   are detection dates; since 2026-06-30 (Sentinel-1C/1D) more false
+#'   detections are possible.
 #'
 #' @return The input \code{units} (same class, rows and order) with an added numeric column \code{T3}, one value per unit: recency-weighted percentage of
 #'   the unit footprint under clear-cut within the window (0-100, high = more

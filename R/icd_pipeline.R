@@ -637,6 +637,9 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
     }
 
     # 4. Anomalies z et ICD par mois
+    # Les rasters vont etre reecrits : l'ancien meta.json ne doit plus dire d'ou
+    # venaient les coupes, sinon un echec ou un arret la laisserait fausse.
+    .icd_oublier_coupes(zdir)
     w_ess <- lapply(.ICD_ESSENCES, function(e) {
       unlist(pw[pw$essence == e, .ICD_INDICES])
     })
@@ -853,8 +856,25 @@ run_icd_decoloration <- function(con = NULL, zone_id, cache_dir,
 }
 
 .icd_ecrire_meta <- function(zdir, meta) {
+  # Ecriture atomique, comme les rasters : temporaire puis renommage.
+  tmp <- file.path(zdir, ".tmp_meta.json")
   writeLines(jsonlite::toJSON(meta, auto_unbox = TRUE, digits = NA, null = "null"),
-             file.path(zdir, "meta.json"))
+             tmp)
+  if (!file.rename(tmp, file.path(zdir, "meta.json"))) {
+    unlink(tmp)
+    cli::cli_abort("Cannot write {.file meta.json} in {.path {zdir}}.")
+  }
+}
+
+# Retire la source des coupes du meta.json d'un calcul precedent, le reste
+# intact (lecture sans simplification : les types sont gardes).
+.icd_oublier_coupes <- function(zdir) {
+  f <- file.path(zdir, "meta.json")
+  if (!file.exists(f)) return(invisible())
+  meta <- tryCatch(jsonlite::read_json(f), error = function(e) NULL)
+  if (is.null(meta)) return(invisible())
+  meta$coupes_retirees <- meta$source_coupes <- NULL
+  .icd_ecrire_meta(zdir, meta)
 }
 
 .icd_lire_meta <- function(zdir) {

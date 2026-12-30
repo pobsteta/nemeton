@@ -1089,3 +1089,87 @@ test_that("run_icd_decoloration : coupes de nemetonsar, source ecrite et relue",
   expect_error(lancer("proba", sufosat_proba = d10, nemetonsar_dates = d10),
                "sufosat_proba")
 })
+
+test_that("run_icd_decoloration : apres un echec ou un arret, la source des coupes n'est pas celle d'avant", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  cache <- file.path(tmp, "cache"); dir.create(cache)
+  g <- fabriquer_cache(cache); zf <- zone_et_foret(g)
+  d10 <- terra::disagg(terra::rast(g), 2L)
+  terra::values(d10) <- 23130
+  rd <- file.path(tmp, "icd")
+  lancer <- function(...) {
+    run_icd_decoloration(zone_id = 7L, cache_dir = cache, result_dir = rd,
+      bdforet = zf$bdforet, aoi = zf$zone, ingest = FALSE, start_year = 2019L,
+      end_year = 2023L, today = as.Date("2023-11-15"), ...)
+  }
+  source_lue <- function() {
+    attr(read_icd_raster(7L, 2023L, rd, "niveau"), "source_coupes")
+  }
+  meta <- function() .icd_lire_meta(.icd_dossier_zone(rd, 7L))
+
+  # alertes en echec, apres l'ecriture de tous les rasters
+  expect_equal(lancer(write_alerts = FALSE, sufosat_dates = d10)$status, "success")
+  expect_equal(source_lue(), "sufosat")
+  local({
+    local_mocked_bindings(.insert_health_alerts = function(...) stop("base absente"))
+    r <- lancer(con = structure(list(), class = "DBIConnection"),
+                nemetonsar_dates = d10)
+    expect_equal(r$status, "error")
+  })
+  expect_identical(source_lue(), NA_character_)
+  expect_null(meta()$coupes_retirees)
+  expect_false(is.null(meta()$zone_hash))
+
+  # arret pendant l'etape annuelle
+  expect_equal(lancer(write_alerts = FALSE, sufosat_dates = d10)$status, "success")
+  expect_equal(source_lue(), "sufosat")
+  drapeau <- file.path(tmp, "stop")
+  r <- lancer(write_alerts = FALSE, nemetonsar_dates = d10, cancel_path = drapeau,
+              progress_callback = function(p) {
+                if (p$current == "icd:annuel") file.create(drapeau)
+              })
+  expect_equal(r$status, "cancelled")
+  expect_identical(source_lue(), NA_character_)
+  expect_null(meta()$coupes_retirees)
+})
+
+test_that("read_icd_raster : ancien resultat sans la cle ou sans meta.json, source NA", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  tmp <- withr::local_tempdir()
+  zdir <- .icd_dossier_zone(tmp, 1L)
+  dir.create(file.path(zdir, "annuel"), recursive = TRUE)
+  r <- terra::rast(nrows = 2, ncols = 2, vals = 0, names = "niveau")
+  terra::writeRaster(r, file.path(zdir, "annuel", "2023.tif"))
+  lire <- function() attr(read_icd_raster(1L, 2023L, tmp, "niveau"), "source_coupes")
+  expect_identical(lire(), NA_character_)                     # sans meta.json
+  writeLines('{"coupes_retirees":true}', file.path(zdir, "meta.json"))
+  expect_identical(lire(), NA_character_)                     # meta sans la cle
+})
+
+test_that(".icd_date_coupe : carte nemetonsar decalee ou dans un autre CRS", {
+  skip_if_not_installed("terra"); skip_if_not_installed("sf")
+  grille <- terra::rast(xmin = 850000, xmax = 850200, ymin = 6700000,
+                        ymax = 6700200, resolution = 20, crs = "EPSG:2154")
+  # moitie ouest coupee (x < 850100), NA ailleurs, comme dates.tif
+  bloc <- sf::st_as_sfc(sf::st_bbox(c(xmin = 849900, ymin = 6699900,
+    xmax = 850100, ymax = 6700300), crs = sf::st_crs(2154)))
+  carte <- function(crs, xmin, ymin) {
+    r <- terra::rast(xmin = xmin, xmax = xmin + 600, ymin = ymin,
+                     ymax = ymin + 600, resolution = 10, crs = crs)
+    terra::rasterize(terra::project(terra::vect(bloc), crs), r, field = 23130)
+  }
+  utm <- terra::ext(terra::project(terra::as.polygons(grille, extent = TRUE),
+                                   "EPSG:32631"))
+  cartes <- list(
+    decalee = carte("EPSG:2154", 849803, 6699807),
+    utm = carte("EPSG:32631", floor(terra::xmin(utm)) - 197,
+                floor(terra::ymin(utm)) - 193))
+  x <- terra::xyFromCell(grille, seq_len(terra::ncell(grille)))[, 1L]
+  for (nom in names(cartes)) {
+    v <- terra::values(.icd_date_coupe(cartes[[nom]], NULL, grille), mat = FALSE)
+    # a plus d'un pixel du bord de la coupe
+    expect_true(all(v[x < 850080] == as.numeric(as.Date("2023-05-10"))), info = nom)
+    expect_true(all(is.na(v[x > 850120])), info = nom)
+  }
+})
