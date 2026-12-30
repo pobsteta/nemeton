@@ -10,7 +10,8 @@ indicateur_t3_coupes_rases(
   sufosat_proba = NULL,
   window_years = 5L,
   min_proba = 0.9,
-  reference_year = NULL
+  reference_year = NULL,
+  nemetonsar_dates = NULL
 )
 }
 \arguments{
@@ -41,12 +42,21 @@ cut still counts as "recent", and two projects with different last-cut years are
 not comparable at the same \code{window_years}. Anchoring on the current year —
 \code{reference_year = as.integer(format(Sys.Date(), "\%Y"))} — makes "the last
 N years" mean exactly that.}
+
+\item{nemetonsar_dates}{A terra SpatRaster of nemetonsar clear-cut dates
+(\code{dates.tif} of \code{nemetonsar_run()}: \code{YYDDD}, \code{NA} or
+\code{0} = no cut), instead of \code{sufosat_dates} (giving both is an
+error). There is no probability layer, so \strong{no probability filter} is
+applied: \code{min_proba} has no effect and \code{sufosat_proba} is refused.
+Limits: nemetonsar starts in \strong{2019} (SUFOSAT in 2018), so a window
+reaching 2018 misses that year; its dates are detection dates; since
+2026-06-30 (Sentinel-1C/1D) more false detections are possible.}
 }
 \value{
 The input \code{units} (same class, rows and order) with an added numeric column \code{T3}, one value per unit: recency-weighted percentage of the unit
 footprint under clear-cut within the window (0-100, high = more
 clear-cutting). \code{NA} where \code{sufosat_dates} is \code{NULL} or the
-unit does not overlap the raster. Also adds \code{t3_status} (\code{"calculated"}, \code{"skipped_no_sufosat"} or \code{"skipped_no_coverage"}).
+unit does not overlap the raster. Also adds \code{t3_status} (\code{"calculated"}, \code{"skipped_no_sufosat"} (no clear-cut map at all) or \code{"skipped_no_coverage"}) and \code{t3_source} (\code{"sufosat"}, \code{"nemetonsar"} or \code{"aucune"}).
 }
 \description{
 Recency-weighted fraction of a forest unit affected by clear-cuts, derived
