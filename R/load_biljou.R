@@ -45,35 +45,64 @@
           base, x, y, min(years), max(years), paste(params, collapse = ","))
 }
 
-# Forçage SAFRAN par unité via l'EDR GéoSAS. Reprojette les centroïdes en L93,
-# une requête CSV par point -> data.frame brut (colonne DATE ajoutée pour
-# safran_to_meteo). Best-effort : liste nommée par id, éléments NULL si vide.
-# La raison de chaque échec est gardée dans `attr(, "erreurs")` (vecteur nommé
-# par id) pour que l'appelant puisse avertir au lieu de retirer l'unité en
-# silence (audit 1.0).
+# Forçage SAFRAN par unité : EDR GéoSAS (une requête CSV par point), relais
+# Météo-France quand GéoSAS est muet (voir safran_source.R). data.frame brut par
+# point (colonne DATE ajoutée pour safran_to_meteo). Liste nommée par id,
+# éléments NULL si vide ; `attr(, "erreurs")` garde la raison de chaque échec
+# (audit 1.0), `attr(, "source")` et `attr(, "annees")` disent d'où et quoi.
 .biljou_forcing_safran <- function(points, years, emit = NULL,
                                    params = .BILJOU_SAFRAN_PARAMS) {
   if (is.null(emit)) emit <- function(payload) NULL
-  xy <- sf::st_coordinates(sf::st_transform(
-    sf::st_as_sf(points, coords = c("lon", "lat"), crs = 4326), 2154))
+  choix <- .safran_option()
   n <- nrow(points)
+  res <- stats::setNames(vector("list", n), as.character(points$id))
   erreurs <- character(0)
-  res <- lapply(seq_len(n), function(i) {
-    emit(list(current = "biljou:safran_unit", i = i, n = n, id = points$id[i]))
-    url <- .biljou_safran_edr_url(xy[i, 1], xy[i, 2], years, params = params)
-    raison <- NULL
-    df <- tryCatch(utils::read.csv(url, check.names = FALSE),
-                   error = function(e) { raison <<- conditionMessage(e); NULL })
-    if (is.null(df) || !nrow(df) || !"time" %in% names(df)) {
-      erreurs[[as.character(points$id[i])]] <<-
-        raison %||% "empty or malformed EDR response"
-      return(NULL)
+  source <- "geosas"
+  if (choix != "meteo_france") {
+    xy <- sf::st_coordinates(sf::st_transform(
+      sf::st_as_sf(points, coords = c("lon", "lat"), crs = 4326), 2154))
+    repond <- .geosas_disponible()
+    if (!repond) erreurs[names(res)] <- "G\u00e9oSAS does not answer"
+    for (i in seq_len(n)) {
+      if (!repond || .geosas_en_panne()) break
+      emit(list(current = "biljou:safran_unit", i = i, n = n, id = points$id[i]))
+      url <- .biljou_safran_edr_url(xy[i, 1], xy[i, 2], years, params = params)
+      lu <- .geosas_lire(url)
+      df <- lu$df
+      if (is.null(df) || !"time" %in% names(df)) {
+        erreurs[[names(res)[i]]] <- lu$raison %||% "empty or malformed EDR response"
+        next
+      }
+      df$DATE <- as.Date(substr(df$time, 1, 10))
+      res[[i]] <- df
     }
-    df$DATE <- as.Date(substr(df$time, 1, 10))
-    df
-  })
-  res <- stats::setNames(res, as.character(points$id))
+  }
+  # Relais : GéoSAS muet (au départ ou en route), ou aucun point obtenu. Tous les
+  # points sont alors relus chez Météo-France : une seule source par série.
+  relais <- choix == "meteo_france" ||
+    (choix == "auto" &&
+       (.geosas_en_panne() || all(vapply(res, is.null, logical(1)))))
+  if (relais) {
+    m <- .sim_forcage(points, years, params, emit)
+    if (!all(vapply(m, is.null, logical(1)))) {
+      erreurs <- attr(m, "erreurs")
+      res <- m
+      source <- "meteo_france"
+    } else {
+      erreurs[names(attr(m, "erreurs"))] <- attr(m, "erreurs")
+    }
+  }
+  obtenus <- Filter(Negate(is.null), res)
+  # Un point jamais demandé (bascule sans relais) a aussi sa raison.
+  sans <- setdiff(names(res)[vapply(res, is.null, logical(1))], names(erreurs))
+  erreurs[sans] <- "G\u00e9oSAS does not answer"
   attr(res, "erreurs") <- erreurs
+  if (length(obtenus)) {
+    attr(res, "source") <- source
+    attr(res, "annees") <- sort(unique(unlist(lapply(obtenus, function(d) {
+      as.integer(format(d$DATE, "%Y"))
+    }))))
+  }
   res
 }
 
@@ -205,7 +234,17 @@
 #'
 #' @return A per-unit named list of `meteo` data frames (or a single
 #'   `data.frame`), or `NULL` on graceful degradation. Units whose SAFRAN
-#'   request failed are left out of the list, with a warning naming their ids.
+#'   request failed are left out of the list, with a warning of class
+#'   `nemeton_warning_safran_indisponible` naming their ids. With SAFRAN, the
+#'   result carries the attributes `source` (`"geosas"` or `"meteo_france"`)
+#'   and `annees` (years actually covered).
+#' @section SAFRAN relay:
+#' GeoSAS is read first. When it does not answer (a 10 s probe, or two failures
+#' in a row; remembered a few minutes for the R session), the same SIM daily
+#' data are read from the Meteo-France yearly files on data.gouv.fr (Licence
+#' Ouverte 2.0, about 140 MB per year), reduced once into a machine-wide cache
+#' (`safran_sim/` under the nemeton global cache directory). Set
+#' `options(nemeton.safran_source = "geosas")` or `"meteo_france"` to force one.
 #' @section Lifecycle:
 #' Experimental: may change in any release, without deprecation (spec 057).
 #'
@@ -248,12 +287,16 @@ load_biljou_forcing <- function(aoi, years, source = c("safran", "era5"),
 
   manquants <- character(0)
   raison_echec <- NULL
+  fournisseur <- NULL
+  annees <- NULL
   meteo <- tryCatch({
     if (source == "safran") {
       # Acquisition SAFRAN via l'OGC API-EDR GéoSAS (sans auth) -> data.frame
       # brut par unité -> safran_to_meteo() (ETP_Q fourni : pas de Penman).
       raws <- .biljou_forcing_safran(points, years, emit = emit)
       erreurs <- attr(raws, "erreurs") %||% character(0)
+      fournisseur <- attr(raws, "source")
+      annees <- attr(raws, "annees")
       m <- lapply(names(raws), function(id) {
         df <- raws[[id]]
         if (is.null(df)) return(NULL)
@@ -272,10 +315,12 @@ load_biljou_forcing <- function(aoi, years, source = c("safran", "era5"),
       # les unités perdues et la première raison.
       if (length(manquants)) {
         raison_echec <- unname(erreurs[manquants][1])
+        raison_echec <- .safran_raison(raison_echec %||% "no data")
         cli::cli_warn(c(
           "SAFRAN forcing unavailable for {length(manquants)} unit{?s} out of {length(m)}; dropped from the BILJOU run.",
           i = "Unit id{?s}: {.val {manquants}}.",
-          x = "First error: {raison_echec}"))
+          x = "First error: {raison_echec}"),
+          class = "nemeton_warning_safran_indisponible")
       }
       m <- m[!vides]
       if (!length(m)) NULL else m
@@ -284,9 +329,10 @@ load_biljou_forcing <- function(aoi, years, source = c("safran", "era5"),
                            emit = emit)
     }
   }, error = function(e) {
-    raison_echec <<- conditionMessage(e)
+    raison_echec <<- .safran_raison(conditionMessage(e))
     cli::cli_warn(c("BILJOU {source} forcing acquisition failed.",
-                    x = raison_echec))
+                    x = "{raison_echec}"),
+                  class = if (source == "safran") "nemeton_warning_safran_indisponible")
     NULL
   })
   if (is.null(meteo)) {
@@ -295,8 +341,12 @@ load_biljou_forcing <- function(aoi, years, source = c("safran", "era5"),
     return(NULL)
   }
   emit(list(current = "biljou:complete", source = source,
+            provider = fournisseur,
             n_units = length(meteo), missing_ids = manquants))
-  .biljou_filter_years(meteo, years)
+  meteo <- .biljou_filter_years(meteo, years)
+  attr(meteo, "source") <- fournisseur
+  attr(meteo, "annees") <- annees
+  meteo
 }
 
 #' Build the BILJOU soil object(s) for management units

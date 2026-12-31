@@ -4,7 +4,8 @@
 \alias{build_safran_stations}
 \title{Build the SAFRAN pseudo-station grid for meteoland (spec P4)}
 \usage{
-build_safran_stations(aoi, buffer_m, years, dem, spacing_m = 8000, fetch = NULL)
+build_safran_stations(aoi, buffer_m, years, dem, spacing_m = 8000,
+  fetch = NULL, progress_callback = NULL)
 }
 \arguments{
 \item{aoi}{An \code{sf}/\code{sfc} of the management units.}
@@ -21,8 +22,15 @@ resolution).}
 \item{fetch}{Acquisition function (for testing); defaults to the internal
 GéoSAS SAFRAN reader. Signature \code{function(points, years)} returning a named
 list of raw daily data frames keyed by \code{points$id}.}
+
+\item{progress_callback}{Optional function receiving the progress payloads of
+the SAFRAN acquisition (see [load_biljou_forcing()]).}
 }
 \value{
+Attributes \code{source} (\code{"geosas"} or \code{"meteo_france"}) and
+\code{annees} (years covered); \code{NULL}, with a warning of class
+\code{nemeton_warning_safran_indisponible}, if no series resolves.
+
 A list \code{list(points, series)}: \code{points} an \code{sf} of pseudo-stations
 (\code{id}, \code{elevation}, geometry in the DEM CRS) restricted to those with a
 non-empty series and a finite elevation; \code{series} the matching named list.

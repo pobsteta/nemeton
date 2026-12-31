@@ -362,21 +362,15 @@
                                  collapse = ","), an, mois, fin)
 }
 
-# Un mois SAFRAN (CSV) sur `bbox` (Lambert-93) ; 3 essais, attente croissante ;
-# NULL en cas d'échec (le JSON d'erreur servi à la place du CSV est détecté).
+# Un mois SAFRAN (CSV) sur `bbox` (Lambert-93) ; 2 essais, aucun si GéoSAS est
+# connu muet ; NULL en cas d'échec.
 .safran_mois <- function(an, mois, bbox) {
-  if (!requireNamespace("curl", quietly = TRUE)) return(NULL)
+  if (!.geosas_disponible()) return(NULL)
   url <- .safran_url(bbox, an, mois)
-  tmp <- tempfile(fileext = ".csv")
-  on.exit(unlink(tmp), add = TRUE)
-  for (k in 1:3) {
-    ok <- tryCatch({ curl::curl_download(url, tmp, quiet = TRUE); TRUE },
-                   error = function(e) FALSE)
-    if (ok && file.size(tmp) > 0 &&
-        !grepl("^\\s*\\{", readLines(tmp, n = 1, warn = FALSE))) {
-      return(utils::read.csv(tmp, stringsAsFactors = FALSE))
-    }
-    Sys.sleep(5 * k)
+  for (k in 1:2) {
+    if (.geosas_en_panne()) break
+    df <- .geosas_lire(url)$df
+    if (!is.null(df)) return(df)
   }
   NULL
 }
@@ -404,7 +398,7 @@
 
 # Grille SAFRAN reconstruite depuis les centres de mailles (safran_rasters()) :
 # `annuels` = liste nommée par année de data.frame(x, y, tmax, pr).
-.safran_rasters <- function(annuels, pas = 8000) {
+.safran_rasters <- function(annuels, pas = 8000, crs = "EPSG:2154") {
   d <- do.call(rbind, lapply(names(annuels), function(a) {
     cbind(annuels[[a]][, c("x", "y", "tmax", "pr")], annee = as.integer(a))
   }))
@@ -414,7 +408,7 @@
   g <- terra::rast(xmin = min(ux) - dx / 2, xmax = max(ux) + dx / 2,
                    ymin = min(uy) - dy / 2, ymax = max(uy) + dy / 2,
                    ncols = round((max(ux) - min(ux)) / dx) + 1,
-                   nrows = round((max(uy) - min(uy)) / dy) + 1, crs = "EPSG:2154")
+                   nrows = round((max(uy) - min(uy)) / dy) + 1, crs = crs)
   cell <- terra::cellFromXY(g, cbind(d$x, d$y))
   ans <- sort(unique(d$annee))
   remplir <- function(v) {
@@ -438,16 +432,71 @@
   fin_ete <- function(an) seq(as.Date(sprintf("%d-%02d-01", an, max(mois))),
                               by = "month", length.out = 2)[2] - 1
   annees <- annees[vapply(annees, function(a) fin_ete(a) < Sys.Date(), TRUE)]
+  choix <- .safran_option()
+  caches <- file.path(dir, sprintf("safran_ete_%d.csv", annees))
+  if (choix == "meteo_france" && !all(file.exists(caches))) {
+    return(.climat_series_sim(bbox, mois, annees, emit))
+  }
   annuels <- list()
   for (i in seq_along(annees)) {
     emit(list(current = "climat:annee", source = "safran", annee = annees[i],
               i = i, n = length(annees)))
-    a <- .safran_ete(annees[i], mois, bbox,
-                     file.path(dir, sprintf("safran_ete_%d.csv", annees[i])))
-    if (!is.null(a)) annuels[[as.character(annees[i])]] <- a
+    a <- .safran_ete(annees[i], mois, bbox, caches[i])
+    if (!is.null(a)) {
+      annuels[[as.character(annees[i])]] <- a
+    } else if (.geosas_en_panne()) {
+      # Panne : inutile d'essayer les autres années.
+      if (choix == "auto") return(.climat_series_sim(bbox, mois, annees, emit))
+      cli::cli_abort("SAFRAN unavailable: G\u00e9oSAS does not answer.")
+    }
   }
   if (!length(annuels)) return(NULL)
-  .safran_rasters(annuels)
+  c(.safran_rasters(annuels), serveur = "geosas")
+}
+
+# Relais Météo-France pour la carte : seulement si toutes les années demandées
+# sont déjà dans le cache machine (on ne télécharge pas 60 ans pour une carte).
+.climat_series_sim <- function(bbox, mois, annees, emit) {
+  indispo <- function() {
+    cli::cli_abort(paste0("SAFRAN unavailable: G\u00e9oSAS does not answer and the ",
+                          "M\u00e9t\u00e9o-France cache does not hold all the years."))
+  }
+  if (!all(file.exists(vapply(annees, .sim_chemin, "")))) indispo()
+  annuels <- list()
+  mailles <- NULL
+  for (i in seq_along(annees)) {
+    emit(list(current = "climat:annee", source = "safran", annee = annees[i],
+              i = i, n = length(annees)))
+    sim <- .sim_annee(annees[i], telecharger = FALSE)
+    if (is.null(sim)) indispo()
+    if (is.null(mailles)) {
+      p <- sf::st_coordinates(sf::st_transform(sf::st_as_sf(
+        data.frame(x = sim$x, y = sim$y), coords = c("x", "y"), crs = 27572),
+        2154))
+      mailles <- paste(sim$x, sim$y)[p[, 1] >= bbox[1] - 8000 &
+                                       p[, 1] <= bbox[3] + 8000 &
+                                       p[, 2] >= bbox[2] - 8000 &
+                                       p[, 2] <= bbox[4] + 8000]
+    }
+    k <- match(mailles, paste(sim$x, sim$y))
+    jours <- as.integer(format(sim$dates, "%m")) %in% mois
+    if (sum(jours) != .eobs_jours_attendus(annees[i], mois)) next
+    v <- function(n) sim$vars[[n]][jours, k, drop = FALSE] / 10
+    annuels[[as.character(annees[i])]] <- data.frame(
+      x = sim$x[k], y = sim$y[k], tmax = colMeans(v("TSUP_H")),
+      pr = colSums(v("PRELIQ") + v("PRENEI")))
+  }
+  if (!length(annuels)) return(NULL)
+  # La grille SIM est régulière en Lambert II étendu : on la construit là, puis
+  # on la porte en Lambert-93 (8 km, plus proche voisin : valeurs conservées).
+  r <- .safran_rasters(annuels, crs = "EPSG:27572")
+  r <- lapply(r, function(x) {
+    y <- terra::project(x, "EPSG:2154", method = "near", res = 8000)
+    terra::time(y) <- terra::time(x)
+    names(y) <- names(x)
+    y
+  })
+  c(r, serveur = "meteo_france")
 }
 
 # ---- API exportée --------------------------------------------------------------------
@@ -473,7 +522,12 @@
 #' - **CHELSA**: remote reads (`/vsicurl/`) of the monthly COGs, cropped to the
 #'   circle, cached per project and circle (`cache_dir`).
 #' - **SAFRAN**: GéoSAS OGC-EDR API (INRAE), one request per month on the
-#'   circle's Lambert-93 bounding box, cached per summer.
+#'   circle's Lambert-93 bounding box, cached per summer. When GéoSAS does not
+#'   answer, the Météo-France machine cache (see [load_biljou_forcing()]) is used
+#'   only if it already holds every requested year; otherwise the status is
+#'   `"indisponible"` at once, with a warning of class
+#'   `nemeton_warning_safran_indisponible`. Nothing is downloaded for the map.
+#'   `meta$serveur` says `"geosas"` or `"meteo_france"`.
 #'
 #' @param aoi An `sf`/`sfc` of the project units (the circle is centred on the
 #'   centroid of their union).
@@ -503,7 +557,7 @@
 #'   `"hors_couverture"`, `"indisponible"`, `"donnees_insuffisantes"`),
 #'   `reason`, `source`, `resolution_native`, `annees`, `mois`, `crs`,
 #'   `rayon_km`, `centre` (lon, lat), `attribution` and `fichiers` (cached
-#'   paths, when `cache_dir` is given).
+#'   paths, when `cache_dir` is given); for SAFRAN also `serveur`.
 #' @section Lifecycle:
 #' Experimental: may change in any release, without deprecation (spec 057).
 #'
@@ -566,9 +620,15 @@ climat_ete_series <- function(aoi, source = c("eobs", "chelsa", "safran"),
       emit(list(current = "climat:cache_hit", source = source, file = basename(fichiers$tx)))
       tx <- terra::rast(fichiers$tx); rr <- terra::rast(fichiers$rr)
       ans <- as.integer(names(tx))
-      return(rendre(tx, rr, list(status = "ok", reason = NULL, annees = ans,
-                                 crs = terra::crs(tx, describe = TRUE)$code,
-                                 fichiers = fichiers)))
+      deja <- list(status = "ok", reason = NULL, annees = ans,
+                   crs = terra::crs(tx, describe = TRUE)$code,
+                   fichiers = fichiers)
+      if (source == "safran") {
+        deja$serveur <- tryCatch(jsonlite::read_json(fichiers$meta)$serveur,
+                                 error = function(e) NULL) %||% "geosas"
+        if (deja$serveur == "meteo_france") base_meta$attribution <- .SIM_ATTRIBUTION
+      }
+      return(rendre(tx, rr, deja))
     }
   }
   travail <- if (is.null(cache_dir)) file.path(tempdir(), "nemeton_climat", cle) else
@@ -591,11 +651,17 @@ climat_ete_series <- function(aoi, source = c("eobs", "chelsa", "safran"),
                                    travail, emit)
       }
       if (is.null(s)) cli::cli_abort("No {source} month could be read.")
-      list(tx = .climat_decouper(s$tx, cercle), rr = .climat_decouper(s$rr, cercle))
+      list(tx = .climat_decouper(s$tx, cercle), rr = .climat_decouper(s$rr, cercle),
+           serveur = s$serveur)
     }
   }, error = function(e) e)
   if (inherits(res, "error")) {
-    return(echec("indisponible", paste0(source, "_acquisition"), conditionMessage(res)))
+    raison <- .safran_raison(conditionMessage(res))
+    if (source == "safran") {
+      cli::cli_warn(c("SAFRAN is unavailable.", x = "{raison}"),
+                    class = "nemeton_warning_safran_indisponible")
+    }
+    return(echec("indisponible", paste0(source, "_acquisition"), raison))
   }
   if (is.null(res$tx) || is.null(res$rr)) {
     return(echec("donnees_insuffisantes", "no_complete_summer"))
@@ -607,6 +673,10 @@ climat_ete_series <- function(aoi, source = c("eobs", "chelsa", "safran"),
 
   meta <- list(status = "ok", reason = NULL, annees = as.integer(communes),
                crs = terra::crs(tx, describe = TRUE)$code)
+  if (!is.null(res$serveur)) {
+    meta$serveur <- res$serveur
+    if (res$serveur == "meteo_france") base_meta$attribution <- .SIM_ATTRIBUTION
+  }
   if (!is.null(fichiers)) {
     dir.create(dirname(fichiers$tx), recursive = TRUE, showWarnings = FALSE)
     tx <- terra::writeRaster(tx, fichiers$tx, overwrite = TRUE)

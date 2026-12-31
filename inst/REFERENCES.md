@@ -291,3 +291,12 @@ bord de route ne sont repris : aucune source libre ne les donne en prix sur pied
 - Orfeo ToolBox 9.1.1 (CNES, Apache-2.0), application `LargeScaleMeanShift`, dont
   `src/rust/src/meanshift.rs` et `R/houppiers_lsms_natif.R` sont un portage.
   <https://github.com/orfeotoolbox/OTB>. Licence et mentions : `inst/licenses/`.
+
+## SAFRAN : SIM quotidienne (relais Météo-France)
+
+Source : **Météo-France**, « Données changement climatique, SIM quotidienne »,
+<https://www.data.gouv.fr/datasets/donnees-changement-climatique-sim-quotidienne>,
+Licence Ouverte 2.0. Chaîne SAFRAN-ISBA-MODCOU, grille de 8 km (Lambert II
+étendu), 1958 à aujourd'hui. Mêmes données que la collection `safran-isba`
+servie par GéoSAS (INRAE), qui reste lue en premier. Unités : fichier
+`SIM_QUOTIDIENNE_parametres.pdf` du même jeu.

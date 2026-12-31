@@ -83,6 +83,18 @@ consumable by \code{biljou_run_grid()}; or a single \code{data.frame} when a sha
 (no \pkg{biljouR}, no CDS key, network failure, AOI outside coverage) so the caller
 can fall back.
 }
+\section{SAFRAN relay}{
+
+GeoSAS is read first. When it does not answer (a 10 s probe, or two failures
+in a row; remembered a few minutes for the R session), the same SIM daily data
+are read from the Meteo-France yearly files on data.gouv.fr (Licence Ouverte
+2.0, about 140 MB per year), reduced once into a machine-wide cache
+(\code{safran_sim/} under the nemeton global cache directory). Set
+\code{options(nemeton.safran_source = "geosas")} or \code{"meteo_france"} to
+force one. The result carries the attributes \code{source} and \code{annees};
+failures warn with class \code{nemeton_warning_safran_indisponible}.
+}
+
 \section{Lifecycle}{
 
 Experimental: may change in any release, without deprecation (spec 057).
