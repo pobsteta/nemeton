@@ -52,7 +52,7 @@ test_that("a mute server is detected within the probe delay and remembered", {
     if (!is.null(srv)) { port <- p; break }
   }
   skip_if(is.null(port), "no free port")
-  on.exit(close(srv))
+  withr::defer(close(srv))
   local_mocked_bindings(.GEOSAS_SONDE_URL = sprintf("http://127.0.0.1:%d/", port))
   t <- system.time(expect_false(nemeton:::.geosas_disponible()))[["elapsed"]]
   expect_lt(t, 10)
@@ -377,7 +377,7 @@ test_that("a download is bounded in total duration", {
     if (!is.null(srv)) { port <- p; break }
   }
   skip_if(is.null(port), "no free port")
-  on.exit(close(srv))
+  withr::defer(close(srv))
   t <- system.time(expect_error(nemeton:::.sim_telecharger(
     sprintf("http://127.0.0.1:%d/", port), tempfile(), identity, 2018)))
   expect_lt(t[["elapsed"]], 10)
