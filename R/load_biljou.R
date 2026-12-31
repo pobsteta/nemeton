@@ -74,7 +74,9 @@
         next
       }
       df$DATE <- as.Date(substr(df$time, 1, 10))
-      res[[i]] <- df
+      # La requête couvre min..max : ne garder que les années demandées.
+      df <- df[as.integer(format(df$DATE, "%Y")) %in% years, , drop = FALSE]
+      if (nrow(df)) res[[i]] <- df
     }
   }
   # Relais : GéoSAS muet (au départ ou en route), ou aucun point obtenu. Tous les
@@ -237,7 +239,8 @@
 #'   request failed are left out of the list, with a warning of class
 #'   `nemeton_warning_safran_indisponible` naming their ids. With SAFRAN, the
 #'   result carries the attributes `source` (`"geosas"` or `"meteo_france"`)
-#'   and `annees` (years actually covered).
+#'   and `annees` (years actually returned; a year Météo-France has not
+#'   published yet is left out with a warning).
 #' @section SAFRAN relay:
 #' GeoSAS is read first. When it does not answer (a 10 s probe, or two failures
 #' in a row; remembered a few minutes for the R session), the same SIM daily

@@ -26,8 +26,10 @@
 
 .safran_delais <- function() {
   # sonde : essai court ; silence : sans un octet reçu ; total : une requête ;
-  # memoire : durée pendant laquelle l'état du serveur est retenu.
-  utils::modifyList(list(sonde = 10, silence = 25, total = 60, memoire = 300),
+  # memoire : durée pendant laquelle l'état du serveur est retenu ;
+  # telechargement : durée totale d'un fichier Météo-France.
+  utils::modifyList(list(sonde = 10, silence = 25, total = 60, memoire = 300,
+                         telechargement = 1200),
                     as.list(getOption("nemeton.safran_delais", list())))
 }
 
@@ -107,6 +109,11 @@
       df <- tryCatch(utils::read.csv(tmp, check.names = FALSE),
                      error = function(e) NULL)
     }
+    # Des colonnes sans ligne (point hors grille) : le serveur va bien.
+    if (!is.null(df) && !nrow(df) && ncol(df) > 1L) {
+      .geosas_noter(TRUE)
+      return(list(df = NULL, raison = "no data for this request"))
+    }
     if (is.null(df) || !nrow(df)) {
       df <- NULL
       r <- list(panne = TRUE, raison = "empty or malformed EDR response")
@@ -131,6 +138,8 @@
 
 .sim_min_mailles <- function() 9000L
 
+.sim_aujourdhui <- function() Sys.Date()
+
 # Téléchargement vers `dest` ; un fichier plus court qu'annoncé est refusé.
 .sim_telecharger <- function(url, dest, emit, annee) {
   if (!requireNamespace("curl", quietly = TRUE)) {
@@ -139,6 +148,7 @@
   dernier <- Sys.time()
   h <- curl::new_handle(
     connecttimeout = .safran_delais()$sonde, low_speed_limit = 1L,
+    timeout = .safran_delais()$telechargement,
     low_speed_time = 30L, noprogress = FALSE,
     progressfunction = function(down, up) {
       if (difftime(Sys.time(), dernier, units = "secs") >= 5) {
@@ -150,6 +160,10 @@
       TRUE
     })
   res <- curl::curl_fetch_disk(url, dest, handle = h)
+  if (res$status_code == 404) {
+    cli::cli_abort("M\u00e9t\u00e9o-France has not published this file (HTTP 404).",
+                   class = "nemeton_sim_absente")
+  }
   if (res$status_code >= 400) {
     cli::cli_abort("M\u00e9t\u00e9o-France answered HTTP status {res$status_code}.")
   }
@@ -225,6 +239,7 @@
   sim <- if (file.exists(chemin)) {
     tryCatch(suppressWarnings(readRDS(chemin)), error = function(e) NULL)
   }
+  if (telecharger) .sim_menage()
   if (!telecharger || (!is.null(sim) && !.sim_perime(sim, chemin))) return(sim)
   neuf <- tryCatch(.sim_construire(annee, emit), error = function(e) e)
   if (inherits(neuf, "error")) {
@@ -233,6 +248,12 @@
     stop(neuf)
   }
   neuf
+}
+
+# Un processus interrompu laisse son fichier de travail : effacé après un jour.
+.sim_menage <- function() {
+  f <- list.files(.sim_dir(), pattern = "^(dl|part)_", full.names = TRUE)
+  unlink(f[difftime(Sys.time(), file.mtime(f), units = "hours") > 24])
 }
 
 .sim_construire <- function(annee, emit) {
@@ -248,13 +269,27 @@
   }
   cli::cli_inform("Downloading M\u00e9t\u00e9o-France SIM {annee} (about 140 MB) into the machine cache.")
   col <- lire(sprintf("QUOT_SIM2_%d.csv.gz", as.integer(annee)))
-  # L'année en cours s'arrête avant le mois courant : compléter avec `latest`.
-  if (as.integer(annee) == as.integer(format(Sys.Date(), "%Y"))) {
+  # Le fichier annuel s'arrête avant la fin : compléter avec `latest`, pour
+  # l'année en cours et, en janvier, pour la précédente. Sans trou seulement.
+  recente <- annee >= as.integer(format(.sim_aujourdhui(), "%Y")) - 1L
+  if (recente && max(col$DATE) < annee * 10000L + 1231L) {
     plus <- lire("QUOT_SIM2_latest.csv.gz")
     ajout <- plus$DATE %/% 10000L == annee & plus$DATE > max(col$DATE)
-    col <- Map(function(a, b) c(a, b[ajout]), col, plus[names(col)])
+    jour <- function(d) as.Date(as.character(d), "%Y%m%d")
+    if (any(ajout) && jour(min(plus$DATE[ajout])) == jour(max(col$DATE)) + 1) {
+      col <- Map(function(a, b) c(a, b[ajout]), col, plus[names(col)])
+    }
   }
   sim <- .sim_reduire(col, annee)
+  # Ne jamais remplacer un cache par un plus court (re-daté : revu demain).
+  chemin <- .sim_chemin(annee)
+  ancien <- if (file.exists(chemin)) {
+    tryCatch(suppressWarnings(readRDS(chemin)), error = function(e) NULL)
+  }
+  if (!is.null(ancien) && max(ancien$dates) > max(sim$dates)) {
+    Sys.setFileTime(chemin, Sys.time())
+    return(ancien)
+  }
   # Écrire à côté puis renommer : un autre processus ne voit qu'un fichier entier.
   saveRDS(sim, part)
   if (!file.rename(part, .sim_chemin(annee))) {
@@ -281,7 +316,7 @@
   b <- .SAFRAN_BBOX_FRANCE
   dedans <- p93[, 1] >= b[1] & p93[, 1] <= b[3] & p93[, 2] >= b[2] &
     p93[, 2] <= b[4]
-  hors <- "outside the SAFRAN grid (metropolitan France only)"
+  hors <- "outside the SAFRAN grid"
   erreurs[ids[!dedans]] <- hors
   fin <- function(res, erreurs) {
     attr(res, "erreurs") <- erreurs
@@ -290,9 +325,14 @@
   if (!any(dedans)) return(fin(res, erreurs))
   pl <- xy(27572)
   series <- vector("list", length(ids))
-  annees <- seq(min(years), max(years))
-  for (an in annees) {
+  absentes <- integer(0)
+  for (an in sort(unique(as.integer(years)))) {
     sim <- tryCatch(.sim_annee(an, emit), error = function(e) e)
+    # Année pas encore publiée (début janvier) : les autres restent rendues.
+    if (inherits(sim, "nemeton_sim_absente")) {
+      absentes <- c(absentes, an)
+      next
+    }
     if (inherits(sim, "error")) {
       erreurs[ids[dedans]] <- .safran_raison(conditionMessage(sim))
       return(fin(res, erreurs))
@@ -312,5 +352,14 @@
     }
   }
   for (i in which(dedans)) res[[i]] <- series[[i]]
+  if (length(absentes)) {
+    manque <- sprintf("SAFRAN year(s) %s not published yet by M\u00e9t\u00e9o-France",
+                      paste(absentes, collapse = ", "))
+    if (all(vapply(res, is.null, logical(1)))) {
+      erreurs[ids[dedans]] <- manque
+    } else {
+      cli::cli_warn("{manque}.", class = "nemeton_warning_safran_indisponible")
+    }
+  }
   fin(res, erreurs)
 }

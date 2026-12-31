@@ -180,7 +180,7 @@ test_that("outside France is said without downloading; failures warn without URL
   })
   res <- nemeton:::.biljou_forcing_safran(
     data.frame(id = 1, lon = 30, lat = 60), 2018)
-  expect_match(attr(res, "erreurs")[["1"]], "metropolitan France")
+  expect_match(attr(res, "erreurs")[["1"]], "SAFRAN grid")
   skip_if_not_installed("terra")
   aoi <- sf::st_transform(sf::st_sfc(sf::st_point(c(5, 45)), crs = 4326), 2154)
   aoi <- sf::st_sf(geometry = sf::st_buffer(aoi, 500))
@@ -238,4 +238,154 @@ test_that("load_biljou_forcing says where the series come from, or warns", {
   expect_warning(
     expect_null(suppressMessages(load_biljou_forcing(NULL, 2019, points = pts))),
     class = "nemeton_warning_safran_indisponible")
+})
+
+# ---- Reprise 1 --------------------------------------------------------------------
+
+test_that("only the requested years are read, from both sources", {
+  .local_safran("meteo_france")
+  lues <- integer(0)
+  local_mocked_bindings(
+    .sim_min_mailles = function() 4L,
+    .sim_telecharger = function(url, dest, emit, annee) {
+      lues <<- c(lues, annee)
+      if (annee %in% 2019:2021) stop("unreadable")
+      .sim_fixture(dest, annee)
+    })
+  res <- suppressMessages(
+    nemeton:::.biljou_forcing_safran(.pts(1), c(2022, 2018)))
+  expect_equal(lues, c(2018, 2022))
+  expect_identical(attr(res, "annees"), c(2018L, 2022L))
+  expect_equal(nrow(res[["1"]]), 730)
+  # GéoSAS répond sur la plage entière : les années non demandées sont retirées.
+  withr::local_options(nemeton.safran_source = "geosas")
+  local_mocked_bindings(
+    .geosas_disponible = function() TRUE,
+    .geosas_http = function(url, dest, sonde = FALSE) {
+      writeLines(c("time,T_Q", paste0(2018:2020, "-01-01T00:00:00Z,3")), dest)
+      list(ok = TRUE, panne = FALSE)
+    })
+  res <- nemeton:::.biljou_forcing_safran(.pts(1), c(2018, 2020))
+  expect_identical(attr(res, "annees"), c(2018L, 2020L))
+})
+
+test_that("a well-formed empty CSV is not an outage", {
+  .local_safran()
+  contenu <- "time,T_Q"
+  local_mocked_bindings(.geosas_http = function(url, dest, sonde = FALSE) {
+    writeLines(contenu, dest)
+    list(ok = TRUE, panne = FALSE)
+  })
+  for (i in 1:3) expect_null(nemeton:::.geosas_lire("u")$df)
+  expect_false(nemeton:::.geosas_en_panne())
+  contenu <- "Internal error"
+  for (i in 1:2) nemeton:::.geosas_lire("u")
+  expect_true(nemeton:::.geosas_en_panne())
+})
+
+# Fichiers Météo-France vus d'une date simulée : annuel 2026 arrêté au 26
+# décembre, `latest` de `de` à `a`, pas encore de fichier 2027.
+.local_janvier <- function(jour, de = "2026-11-01", a = "2026-12-31",
+                           envir = parent.frame()) {
+  .local_safran("meteo_france", envir = envir)
+  local_mocked_bindings(
+    .sim_aujourdhui = function() as.Date(jour),
+    .sim_min_mailles = function() 4L,
+    .sim_telecharger = function(url, dest, emit, annee) {
+      if (grepl("latest", url)) {
+        .sim_fixture(dest, annee, debut = de, fin = a)
+      } else if (annee >= 2027) {
+        rlang::abort("HTTP status 404", class = "nemeton_sim_absente")
+      } else {
+        .sim_fixture(dest, annee, fin = "2026-12-26")
+      }
+    }, .env = envir)
+}
+
+test_that("31 December: the current year is completed by `latest`", {
+  .local_janvier("2026-12-31", a = "2026-12-30")
+  s <- suppressMessages(nemeton:::.sim_annee(2026))
+  expect_identical(max(s$dates), as.Date("2026-12-30"))
+})
+
+test_that("1 January: previous year completed, unpublished new year named", {
+  .local_janvier("2027-01-01")
+  expect_warning(
+    res <- suppressMessages(
+      nemeton:::.biljou_forcing_safran(.pts(1), 2026:2027)),
+    "2027", class = "nemeton_warning_safran_indisponible")
+  expect_identical(attr(res, "annees"), 2026L)
+  expect_identical(max(res[["1"]]$DATE), as.Date("2026-12-31"))
+  seul <- suppressMessages(nemeton:::.biljou_forcing_safran(.pts(1), 2027))
+  expect_null(seul[["1"]])
+  expect_match(attr(seul, "erreurs")[["1"]], "2027.*not published")
+})
+
+test_that("15 January: a cache is never replaced by a shorter one", {
+  .local_janvier("2027-01-15", a = "2026-12-30")
+  suppressMessages(nemeton:::.sim_annee(2026))
+  # `latest` a tourné : il ne recouvre plus décembre.
+  .local_latest <- function(url, dest, emit, annee) {
+    if (grepl("latest", url)) {
+      .sim_fixture(dest, annee, debut = "2027-01-01", fin = "2027-01-14")
+    } else {
+      .sim_fixture(dest, annee, fin = "2026-12-26")
+    }
+  }
+  local_mocked_bindings(.sim_telecharger = .local_latest)
+  chemin <- nemeton:::.sim_chemin(2026)
+  Sys.setFileTime(chemin, Sys.time() - 2 * 86400)
+  s <- suppressMessages(nemeton:::.sim_annee(2026))
+  expect_identical(max(s$dates), as.Date("2026-12-30"))
+  expect_identical(max(readRDS(chemin)$dates), as.Date("2026-12-30"))
+})
+
+test_that("an HTTP 404 on a year file is told apart from other failures", {
+  skip_if_not_installed("curl")
+  local_mocked_bindings(
+    curl_fetch_disk = function(url, path, handle) {
+      list(status_code = 404L, headers = raw(0))
+    }, .package = "curl")
+  expect_error(nemeton:::.sim_telecharger("u", tempfile(), identity, 2027),
+               class = "nemeton_sim_absente")
+})
+
+test_that("abandoned downloads are removed after a day", {
+  .local_safran("meteo_france")
+  dir.create(nemeton:::.sim_dir(), recursive = TRUE)
+  vieux <- file.path(nemeton:::.sim_dir(), "dl_old.csv.gz")
+  neuf <- file.path(nemeton:::.sim_dir(), "dl_new.csv.gz")
+  file.create(vieux, neuf)
+  Sys.setFileTime(vieux, Sys.time() - 2 * 86400)
+  local_mocked_bindings(
+    .sim_min_mailles = function() 4L,
+    .sim_telecharger = function(url, dest, emit, annee) .sim_fixture(dest, annee))
+  suppressMessages(nemeton:::.sim_annee(2018))
+  expect_false(file.exists(vieux))
+  expect_true(file.exists(neuf))
+})
+
+test_that("a download is bounded in total duration", {
+  skip_if_not_installed("curl")
+  .local_safran("meteo_france")
+  withr::local_options(nemeton.safran_delais = list(sonde = 1,
+                                                    telechargement = 2))
+  expect_equal(nemeton:::.safran_delais()$telechargement, 2)
+  port <- NULL
+  for (p in sample(20000:40000, 20)) {
+    srv <- tryCatch(serverSocket(p), error = function(e) NULL)
+    if (!is.null(srv)) { port <- p; break }
+  }
+  skip_if(is.null(port), "no free port")
+  on.exit(close(srv))
+  t <- system.time(expect_error(nemeton:::.sim_telecharger(
+    sprintf("http://127.0.0.1:%d/", port), tempfile(), identity, 2018)))
+  expect_lt(t[["elapsed"]], 10)
+})
+
+test_that("a point off the grid is told so", {
+  .local_safran("meteo_france")
+  res <- nemeton:::.biljou_forcing_safran(
+    data.frame(id = 1, lon = 30, lat = 60), 2018)
+  expect_match(attr(res, "erreurs")[["1"]], "^outside the SAFRAN grid$")
 })

@@ -11,6 +11,8 @@
   par année) ; l'année en cours se périme après un jour.
 - La carte climatique SAFRAN échoue tout de suite, ou passe par le relais si
   toutes les années demandées sont déjà en cache.
+- Seules les années demandées sont lues. Une année pas encore publiée par
+  Météo-France est nommée dans un avertissement, les autres restent rendues.
 - Les résultats disent leur source (attributs `source` et `annees`,
   `meta$serveur` pour la carte). Les échecs donnent un avertissement de classe
   `nemeton_warning_safran_indisponible`, sans adresse complète.

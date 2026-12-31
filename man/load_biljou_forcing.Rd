@@ -91,7 +91,8 @@ are read from the Meteo-France yearly files on data.gouv.fr (Licence Ouverte
 2.0, about 140 MB per year), reduced once into a machine-wide cache
 (\code{safran_sim/} under the nemeton global cache directory). Set
 \code{options(nemeton.safran_source = "geosas")} or \code{"meteo_france"} to
-force one. The result carries the attributes \code{source} and \code{annees};
+force one. The result carries the attributes \code{source} and \code{annees} (years
+actually returned; a year not published yet is left out with a warning);
 failures warn with class \code{nemeton_warning_safran_indisponible}.
 }
 
