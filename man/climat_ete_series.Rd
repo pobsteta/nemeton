@@ -81,6 +81,15 @@ circle, cached per project and circle (\code{cache_dir}).
 circle's Lambert-93 bounding box, cached per summer.
 }
 }
+\section{SAFRAN relay}{
+
+When GéoSAS does not answer, the Météo-France machine cache is used only if it
+already holds every requested year; otherwise the status is
+\code{"indisponible"} at once, with a warning of class
+\code{nemeton_warning_safran_indisponible}. Nothing is downloaded for the map.
+\code{meta$serveur} says \code{"geosas"} or \code{"meteo_france"}.
+}
+
 \section{Lifecycle}{
 
 Experimental: may change in any release, without deprecation (spec 057).

@@ -118,7 +118,10 @@
 #'
 #' @return A list `list(points, series)`: `points` an `sf` of pseudo-stations
 #'   (`id`, `elevation`, geometry in the DEM CRS) restricted to those with a
-#'   non-empty series; `series` the matching named list. `NULL` if none resolve.
+#'   non-empty series; `series` the matching named list. Attributes `source`
+#'   (`"geosas"` or `"meteo_france"`, see [load_biljou_forcing()]) and `annees`.
+#'   `NULL`, with a warning of class `nemeton_warning_safran_indisponible`, if
+#'   none resolve.
 #' @section Lifecycle:
 #' Experimental: may change in any release, without deprecation (spec 057).
 #'
@@ -126,14 +129,18 @@
 #' @export
 build_safran_stations <- function(aoi, buffer_m, years, dem,
                                    spacing_m = 8000,
-                                   fetch = NULL) {
+                                   fetch = NULL, progress_callback = NULL) {
   validate_sf(if (inherits(aoi, "sfc")) sf::st_sf(geometry = aoi) else aoi)
   if (!inherits(dem, "SpatRaster")) {
     cli::cli_abort("{.arg dem} must be a {.cls SpatRaster}.")
   }
   fetch <- fetch %||% function(points, years) {
     # jeu meteoland : Tmin/Tmax journalières en plus (gel R7 / stress thermique).
-    .biljou_forcing_safran(points, years, params = .SAFRAN_METEOLAND_PARAMS)
+    emit <- if (!is.null(progress_callback)) {
+      function(p) tryCatch(progress_callback(p), error = function(e) NULL)
+    }
+    .biljou_forcing_safran(points, years, emit = emit,
+                           params = .SAFRAN_METEOLAND_PARAMS)
   }
   crs_dem <- sf::st_crs(dem)
   buf <- .eobs_aoi_buffer(aoi, buffer_m, crs_dem)
@@ -146,7 +153,12 @@ build_safran_stations <- function(aoi, buffer_m, years, dem,
 
   series <- fetch(points, years)
   keep <- !vapply(series, function(s) is.null(s) || !NROW(s), logical(1))
-  if (!any(keep)) return(NULL)
+  if (!any(keep)) {
+    raison <- .safran_raison(unname(attr(series, "erreurs"))[1] %||% "no data")
+    cli::cli_warn(c("SAFRAN is unavailable.", x = "{raison}"),
+                  class = "nemeton_warning_safran_indisponible")
+    return(NULL)
+  }
 
   elev <- as.numeric(terra::extract(
     dem, terra::vect(sf::st_transform(grid, crs_dem)), ID = FALSE)[[1]])
@@ -155,7 +167,10 @@ build_safran_stations <- function(aoi, buffer_m, years, dem,
   # emprise MNT (elevation NA) autant que celles sans série.
   keep <- keep & is.finite(elev)
   if (!any(keep)) return(NULL)
-  list(points = pts_sf[keep, ], series = series[keep])
+  res <- list(points = pts_sf[keep, ], series = series[keep])
+  attr(res, "source") <- attr(series, "source")
+  attr(res, "annees") <- attr(series, "annees")
+  res
 }
 
 
@@ -317,9 +332,10 @@ build_safran_stations <- function(aoi, buffer_m, years, dem,
 #' @param calibrate Run the (expensive) meteoland LOO calibration first
 #'   (default `FALSE`).
 #' @param ... Ignored (forward-compat).
+#' @param progress_callback Passed to [build_safran_stations()].
 #'
 #' @return A daily `SpatRaster` (one layer per interpolated day, `terra::time()`
-#'   set, DEM CRS), ready to pass as `tmin =` to [indicateur_r7_gel()]; or `NULL`
+#'   set, DEM CRS, attributes `source` and `annees`), ready to pass as `tmin =` to [indicateur_r7_gel()]; or `NULL`
 #'   when unavailable.
 #' @section Lifecycle:
 #' Experimental: may change in any release, without deprecation (spec 057).
@@ -329,7 +345,8 @@ build_safran_stations <- function(aoi, buffer_m, years, dem,
 meteoland_daily_grid <- function(aoi, dem, years, variable = "MinTemperature",
                                  dates = NULL, doy_range = c(60L, 180L),
                                  buffer_m = 25000, max_cells = 5e5,
-                                 min_stations = 5L, calibrate = FALSE, ...) {
+                                 min_stations = 5L, calibrate = FALSE, ...,
+                                 progress_callback = NULL) {
   if (!requireNamespace("meteoland", quietly = TRUE) ||
       !requireNamespace("stars", quietly = TRUE)) {
     return(NULL)
@@ -348,7 +365,8 @@ meteoland_daily_grid <- function(aoi, dem, years, variable = "MinTemperature",
       return(NULL)
     }
     aoi_buf <- .eobs_aoi_buffer(aoi, buffer_m, sf::st_crs(dem_n))
-    stations <- build_safran_stations(aoi, buffer_m + 8000, yrs, dem_n)
+    stations <- build_safran_stations(aoi, buffer_m + 8000, yrs, dem_n,
+                                      progress_callback = progress_callback)
     if (is.null(stations) || nrow(stations$points) < min_stations) {
       cli::cli_warn("meteoland_daily_grid(): too few SAFRAN pseudo-stations.")
       return(NULL)
@@ -377,6 +395,8 @@ meteoland_daily_grid <- function(aoi, dem, years, variable = "MinTemperature",
     stk <- terra::mask(stk, terra::vect(aoi_buf))
     terra::time(stk) <- as.Date(dates)
     names(stk) <- format(as.Date(dates), "%Y-%m-%d")
+    attr(stk, "source") <- attr(stations, "source")
+    attr(stk, "annees") <- attr(stations, "annees")
     stk
   }, error = function(e) {
     cli::cli_warn("meteoland_daily_grid(): interpolation failed ({conditionMessage(e)}).")

@@ -15,7 +15,8 @@ meteoland_daily_grid(
   max_cells = 5e5,
   min_stations = 5L,
   calibrate = FALSE,
-  ...
+  ...,
+  progress_callback = NULL
 )
 }
 \arguments{
@@ -46,6 +47,8 @@ late frost.}
 (default \code{FALSE}).}
 
 \item{...}{Ignored (forward-compat).}
+
+\item{progress_callback}{Passed to \code{build_safran_stations()}.}
 }
 \value{
 A daily \code{SpatRaster} (one layer per interpolated day, \code{terra::time()}

@@ -143,12 +143,18 @@ test_that("load_biljou_forcing warns with the ids of units whose SAFRAN request 
 })
 
 test_that(".biljou_forcing_safran keeps the reason of each failed request", {
-  local_mocked_bindings(read.csv = function(file, ...) stop("HTTP error 504"),
-                        .package = "utils")
+  nemeton:::.geosas_reinitialiser()
+  withr::defer(nemeton:::.geosas_reinitialiser())
+  withr::local_options(nemeton.safran_source = "geosas")
+  local_mocked_bindings(
+    .geosas_disponible = function() TRUE,
+    .geosas_http = function(url, dest, sonde = FALSE) {
+      list(ok = FALSE, panne = FALSE, raison = "HTTP status 404")
+    })
   pts <- data.frame(id = 1:2, lon = c(5, 5.1), lat = c(45, 45.1))
   res <- nemeton:::.biljou_forcing_safran(pts, 2018)
   expect_null(res[["1"]])
-  expect_equal(attr(res, "erreurs"), c(`1` = "HTTP error 504", `2` = "HTTP error 504"))
+  expect_equal(attr(res, "erreurs"), c(`1` = "HTTP status 404", `2` = "HTTP status 404"))
 })
 
 test_that("load_biljou_forcing validates years", {
