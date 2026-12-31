@@ -187,6 +187,12 @@
 <hr></div>
 </div>
 <div class="section level1">
+<h1 id="chantier--relais-météo-france-pour-safran-mission-429-2026-12-31">Chantier — relais Météo-France pour SAFRAN (mission 429, 2026-12-31)<a class="anchor" aria-label="anchor" href="#chantier--relais-m%C3%A9t%C3%A9o-france-pour-safran-mission-429-2026-12-31"></a></h1>
+<ul><li>Fait : <code>R/safran_source.R</code> (GéoSAS d’abord, sonde 10 s retenue 5 min, relais « SIM quotidienne », cache machine <code>safran_sim/</code>), branché sur bilan hydrique, gel et carte climatique ; NEWS sous « development version ».</li>
+<li>Choix (délégation) : option <code>nemeton.safran_source</code> ; une bascule relit <strong>tous</strong> les points chez Météo-France (une seule source par série) ; une panne isolée d’un point ne télécharge rien ; la carte ne mélange pas les deux grilles et dit <code>meta$serveur</code> (<code>meta$source</code> reste <code>"safran"</code>).</li>
+<li>Reste : comparer à GéoSAS champ par champ quand il répondra.</li>
+</ul><hr></div>
+<div class="section level1">
 <h1 id="chantier--hauteur-prédite-depuis-spot-mission-376-2026-12-29">Chantier — hauteur prédite depuis SPOT (mission 376, 2026-12-29)<a class="anchor" aria-label="anchor" href="#chantier--hauteur-pr%C3%A9dite-depuis-spot-mission-376-2026-12-29"></a></h1>
 <ul><li>Fait : <code><a href="reference/detect_ndp.html">detect_ndp()</a></code> lève <code>height_ml</code> pour <code>opencanopy</code>, <code>spot</code> et <code>theia_formspot</code> (liste unique <code>.CHM_SOURCES_ML</code>, <code>R/ndp.R</code>) ; NEWS sous <code>2026.12.27.9000</code>.</li>
 <li>Choix tranchés : clé <code><a href="reference/canopy_provenance.html">canopy_provenance()</a></code> <code>"opencanopy"</code> inchangée (contrat stable, lue par nemetonshiny), son sens élargi est documenté ; <code>microclimate_run()</code> non touché (scaffold qui échoue toujours ; son argument <code>structure</code> nomme un mode de calcul, pas un <code>chm_source</code>) ; <code>aef_regression</code> hors périmètre.</li>

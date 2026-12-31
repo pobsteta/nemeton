@@ -11,7 +11,8 @@ already wired; no new one.
 ## Usage
 
 ``` r
-build_safran_stations(aoi, buffer_m, years, dem, spacing_m = 8000, fetch = NULL)
+build_safran_stations(aoi, buffer_m, years, dem, spacing_m = 8000,
+  fetch = NULL, progress_callback = NULL)
 ```
 
 ## Arguments
@@ -42,7 +43,16 @@ build_safran_stations(aoi, buffer_m, years, dem, spacing_m = 8000, fetch = NULL)
   SAFRAN reader. Signature `function(points, years)` returning a named
   list of raw daily data frames keyed by `points$id`.
 
+- progress_callback:
+
+  Optional function receiving the progress payloads of the SAFRAN
+  acquisition (see \[load_biljou_forcing()\]).
+
 ## Value
+
+Attributes `source` (`"geosas"` or `"meteo_france"`) and `annees` (years
+covered); `NULL`, with a warning of class
+`nemeton_warning_safran_indisponible`, if no series resolves.
 
 A list `list(points, series)`: `points` an `sf` of pseudo-stations
 (`id`, `elevation`, geometry in the DEM CRS) restricted to those with a

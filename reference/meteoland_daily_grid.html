@@ -164,7 +164,8 @@ few stations) returns <code>NULL</code>, never an error, so callers degrade grac
 <span>  max_cells <span class="op">=</span> <span class="fl">5e5</span>,</span>
 <span>  min_stations <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  calibrate <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  progress_callback <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -220,6 +221,10 @@ late frost.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Ignored (forward-compat).</p></dd>
+
+
+<dt id="arg-progress-callback">progress_callback<a class="anchor" aria-label="anchor" href="#arg-progress-callback"></a></dt>
+<dd><p>Passed to <code><a href="build_safran_stations.html">build_safran_stations()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

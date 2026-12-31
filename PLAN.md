@@ -34,6 +34,21 @@ Légende : ✅ livré · 🟨 en cours · ⬜ à venir.
 
 ------------------------------------------------------------------------
 
+# Chantier — relais Météo-France pour SAFRAN (mission 429, 2026-12-31)
+
+- Fait : `R/safran_source.R` (GéoSAS d’abord, sonde 10 s retenue 5 min,
+  relais « SIM quotidienne », cache machine `safran_sim/`), branché sur
+  bilan hydrique, gel et carte climatique ; NEWS sous « development
+  version ».
+- Choix (délégation) : option `nemeton.safran_source` ; une bascule
+  relit **tous** les points chez Météo-France (une seule source par
+  série) ; une panne isolée d’un point ne télécharge rien ; la carte ne
+  mélange pas les deux grilles et dit `meta$serveur` (`meta$source`
+  reste `"safran"`).
+- Reste : comparer à GéoSAS champ par champ quand il répondra.
+
+------------------------------------------------------------------------
+
 # Chantier — hauteur prédite depuis SPOT (mission 376, 2026-12-29)
 
 - Fait :

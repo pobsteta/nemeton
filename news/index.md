@@ -1,5 +1,30 @@
 # Changelog
 
+## nemeton (development version)
+
+### SAFRAN : relais Météo-France quand GéoSAS ne répond pas
+
+- Le bilan hydrique
+  ([`load_biljou_forcing()`](https://pobsteta.github.io/nemeton/reference/load_biljou_forcing.md)),
+  le gel
+  ([`build_safran_stations()`](https://pobsteta.github.io/nemeton/reference/build_safran_stations.md),
+  [`meteoland_daily_grid()`](https://pobsteta.github.io/nemeton/reference/meteoland_daily_grid.md))
+  lisent la « SIM quotidienne » de Météo-France (data.gouv.fr, Licence
+  Ouverte 2.0) quand GéoSAS est muet : essai de 10 s, retenu 5 minutes
+  pour la session, bascule après deux échecs de suite.
+  `options(nemeton.safran_source = "geosas" | "meteo_france")` force une
+  source.
+- Cache commun à tous les projets (`safran_sim/` du cache global,
+  environ 37 Mo par année) ; l’année en cours se périme après un jour.
+- La carte climatique SAFRAN échoue tout de suite, ou passe par le
+  relais si toutes les années demandées sont déjà en cache.
+- Seules les années demandées sont lues. Une année pas encore publiée
+  par Météo-France est nommée dans un avertissement, les autres restent
+  rendues.
+- Les résultats disent leur source (attributs `source` et `annees`,
+  `meta$serveur` pour la carte). Les échecs donnent un avertissement de
+  classe `nemeton_warning_safran_indisponible`, sans adresse complète.
+
 ## nemeton 2026.12.28 (2026-12-30)
 
 Resume : T3 et l’ICD savent lire les coupes de nemetonsar, à côté de

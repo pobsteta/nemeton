@@ -114,6 +114,19 @@ A per-unit named list of `meteo` data frames (or a single `data.frame`),
 or `NULL` on graceful degradation. Units whose SAFRAN request failed are
 left out of the list, with a warning naming their ids.
 
+## SAFRAN relay
+
+GeoSAS is read first. When it does not answer (a 10 s probe, or two
+failures in a row; remembered a few minutes for the R session), the same
+SIM daily data are read from the Meteo-France yearly files on
+data.gouv.fr (Licence Ouverte 2.0, about 140 MB per year), reduced once
+into a machine-wide cache (`safran_sim/` under the nemeton global cache
+directory). Set `options(nemeton.safran_source = "geosas")` or
+`"meteo_france"` to force one. The result carries the attributes
+`source` and `annees` (years actually returned; a year not published yet
+is left out with a warning); failures warn with class
+`nemeton_warning_safran_indisponible`.
+
 ## Lifecycle
 
 Experimental: may change in any release, without deprecation (spec 057).

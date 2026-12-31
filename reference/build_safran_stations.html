@@ -141,7 +141,8 @@ not a station network, but that is exactly what meteoland needs as reference
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">build_safran_stations</span><span class="op">(</span><span class="va">aoi</span>, <span class="va">buffer_m</span>, <span class="va">years</span>, <span class="va">dem</span>, spacing_m <span class="op">=</span> <span class="fl">8000</span>, fetch <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">build_safran_stations</span><span class="op">(</span><span class="va">aoi</span>, <span class="va">buffer_m</span>, <span class="va">years</span>, <span class="va">dem</span>, spacing_m <span class="op">=</span> <span class="fl">8000</span>,</span>
+<span>  fetch <span class="op">=</span> <span class="cn">NULL</span>, progress_callback <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -174,10 +175,18 @@ resolution).</p></dd>
 GéoSAS SAFRAN reader. Signature <code>function(points, years)</code> returning a named
 list of raw daily data frames keyed by <code>points$id</code>.</p></dd>
 
+
+<dt id="arg-progress-callback">progress_callback<a class="anchor" aria-label="anchor" href="#arg-progress-callback"></a></dt>
+<dd><p>Optional function receiving the progress payloads of
+the SAFRAN acquisition (see [load_biljou_forcing()]).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list <code>list(points, series)</code>: <code>points</code> an <code>sf</code> of pseudo-stations
+    <p>Attributes <code>source</code> (<code>"geosas"</code> or <code>"meteo_france"</code>) and
+<code>annees</code> (years covered); <code>NULL</code>, with a warning of class
+<code>nemeton_warning_safran_indisponible</code>, if no series resolves.</p>
+<p>A list <code>list(points, series)</code>: <code>points</code> an <code>sf</code> of pseudo-stations
 (<code>id</code>, <code>elevation</code>, geometry in the DEM CRS) restricted to those with a
 non-empty series and a finite elevation; <code>series</code> the matching named list.
 <code>NULL</code> if none resolve.</p>

@@ -260,6 +260,16 @@ layer per year (named by year), <code>NULL</code> unless <code>meta$status == "o
 paths, when <code>cache_dir</code> is given).</p>
     </div>
     <div class="section level2">
+    <h2 id="safran-relay">SAFRAN relay<a class="anchor" aria-label="anchor" href="#safran-relay"></a></h2>
+
+
+<p>When GéoSAS does not answer, the Météo-France machine cache is used only if it
+already holds every requested year; otherwise the status is
+<code>"indisponible"</code> at once, with a warning of class
+<code>nemeton_warning_safran_indisponible</code>. Nothing is downloaded for the map.
+<code>meta$serveur</code> says <code>"geosas"</code> or <code>"meteo_france"</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
 
 

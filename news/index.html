@@ -120,6 +120,17 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="nemeton-development-version">nemeton (development version)<a class="anchor" aria-label="anchor" href="#nemeton-development-version"></a></h2>
+<div class="section level3">
+<h3 id="safran--relais-météo-france-quand-géosas-ne-répond-pas-development-version">SAFRAN : relais Météo-France quand GéoSAS ne répond pas<a class="anchor" aria-label="anchor" href="#safran--relais-m%C3%A9t%C3%A9o-france-quand-g%C3%A9osas-ne-r%C3%A9pond-pas-development-version"></a></h3>
+<ul><li>Le bilan hydrique (<code><a href="../reference/load_biljou_forcing.html">load_biljou_forcing()</a></code>), le gel (<code><a href="../reference/build_safran_stations.html">build_safran_stations()</a></code>, <code><a href="../reference/meteoland_daily_grid.html">meteoland_daily_grid()</a></code>) lisent la « SIM quotidienne » de Météo-France (data.gouv.fr, Licence Ouverte 2.0) quand GéoSAS est muet : essai de 10 s, retenu 5 minutes pour la session, bascule après deux échecs de suite. <code>options(nemeton.safran_source = "geosas" | "meteo_france")</code> force une source.</li>
+<li>Cache commun à tous les projets (<code>safran_sim/</code> du cache global, environ 37 Mo par année) ; l’année en cours se périme après un jour.</li>
+<li>La carte climatique SAFRAN échoue tout de suite, ou passe par le relais si toutes les années demandées sont déjà en cache.</li>
+<li>Seules les années demandées sont lues. Une année pas encore publiée par Météo-France est nommée dans un avertissement, les autres restent rendues.</li>
+<li>Les résultats disent leur source (attributs <code>source</code> et <code>annees</code>, <code>meta$serveur</code> pour la carte). Les échecs donnent un avertissement de classe <code>nemeton_warning_safran_indisponible</code>, sans adresse complète.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.28" id="nemeton-20261228-2026-12-30">nemeton 2026.12.28 (2026-12-30)<a class="anchor" aria-label="anchor" href="#nemeton-20261228-2026-12-30"></a></h2>
 <p>Resume : T3 et l’ICD savent lire les coupes de nemetonsar, à côté de SUFOSAT qui reste la source par défaut (mission 373 a) ; contrat des cartes de station sans accord de clé (mission 383) ; hauteur tirée de SPOT reconnue comme prédite.</p>
 <ul><li>

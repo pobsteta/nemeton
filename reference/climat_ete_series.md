@@ -105,6 +105,14 @@ layer per year (named by year), `NULL` unless `meta$status == "ok"`;
 `rayon_km`, `centre` (lon, lat), `attribution` and `fichiers` (cached
 paths, when `cache_dir` is given).
 
+## SAFRAN relay
+
+When GéoSAS does not answer, the Météo-France machine cache is used only
+if it already holds every requested year; otherwise the status is
+`"indisponible"` at once, with a warning of class
+`nemeton_warning_safran_indisponible`. Nothing is downloaded for the
+map. `meta$serveur` says `"geosas"` or `"meteo_france"`.
+
 ## Lifecycle
 
 Experimental: may change in any release, without deprecation (spec 057).

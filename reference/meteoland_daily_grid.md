@@ -31,7 +31,8 @@ meteoland_daily_grid(
   max_cells = 5e5,
   min_stations = 5L,
   calibrate = FALSE,
-  ...
+  ...,
+  progress_callback = NULL
 )
 ```
 
@@ -84,6 +85,11 @@ meteoland_daily_grid(
 - ...:
 
   Ignored (forward-compat).
+
+- progress_callback:
+
+  Passed to
+  [`build_safran_stations()`](https://pobsteta.github.io/nemeton/reference/build_safran_stations.md).
 
 ## Value
 
